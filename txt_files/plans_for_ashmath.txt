@@ -1,0 +1,31 @@
+functions: ackermann function, hyper operations, iterated log, slog, 
+
+number theory: Diophantine equations, 
+
+transforms and series: fouier series, fourier transforms, Mellin transform, Laplace transform, 
+
+Tensor calculus:
+
+Quaternions:
+
+Large number system:
+
+
+
+
+
+
+More around zeta and number theory
+
+Zeros of ζ: the nth nontrivial zero, and counting zeros up to height T.
+Riemann's R(x) and the explicit formula for π(x).
+Continued fractions: expanding a number, convergents, and best rational approximations.
+
+Tools outside special functions
+
+Statistics and distributions: normal, t, χ², F, beta, gamma and Poisson, each with pdf, cdf, inverse cdf and quantiles. You already have the hard part (the incomplete gamma and beta functions).
+Series acceleration: Richardson, Shanks, Levin and nsum for slowly converging sums, and limit() for numerical limits.
+Interpolation and approximation: Lagrange, splines, Padé approximants, and Chebyshev fits of any function.
+Optimization: minimum or maximum of a function of one or several variables, using your derivatives.
+Integral transforms: numerical Laplace and inverse Laplace, Fourier transforms, and an exact FFT on Num.
+Quaternions, as another number type alongside vectors and matrices.
