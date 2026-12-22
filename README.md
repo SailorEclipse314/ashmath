@@ -63,6 +63,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
 | `statistics` | mean, variance, correlation; normal, gamma, beta and t distributions |
+| `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
 
 `ashmath_summary.txt` lists every function.
 
@@ -90,6 +91,7 @@ Quick checks, then one file for each folder:
     python tests/test_slopes.py             # derivatives and roots of special functions
     python tests/test_statistics.py
     python tests/test_differential_equations.py
+    python tests/test_transforms.py
 
 Add `--python` to test the Python version of `Num` instead of the C++ core
 (all but the first and `test_statistics.py`), or names of tests to run only those.

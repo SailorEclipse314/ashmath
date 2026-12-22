@@ -2,8 +2,8 @@
 ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
-calculus, differential equations, number theory, special functions and
-statistics.
+calculus, differential equations, number theory, special functions,
+statistics and integral transforms.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -48,6 +48,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('1.7724538509055160272981674833411451827975494561224')
     >>> hyper([1, 1], [2], Num("0.5"))                    # 2F1 = 2 ln 2
     Num('1.3862943611198906188344642429163531361510002687205')
+    >>> laplace_transform(sin, 2)                         # transforms
+    Num('0.2')
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -64,7 +66,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics
+from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, transforms
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -72,10 +74,11 @@ from .calculus import *
 from .special import *
 from .differential_equations import *
 from .statistics import *
+from .transforms import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + transforms.__all__
 
 for _module in (
     core.integers,
@@ -133,6 +136,10 @@ for _module in (
     differential_equations.pde,
     statistics.descriptive,
     statistics.distributions,
+    transforms.half_line,
+    transforms.integral_transforms,
+    transforms.fourier_series,
+    transforms.fft,
 ):
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):

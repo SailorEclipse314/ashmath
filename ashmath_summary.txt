@@ -7,12 +7,12 @@ As of December 22, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 11). Without a C++
+parts also come in C++, written from scratch (section 12). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 258 public names in about 16,000 lines of Python and 6,200 of C++.
-It began as one file, num.py, and is now a package of 55 Python files in
-7 folders (section 15).
+It has 277 public names in about 17,000 lines of Python and 6,200 of C++.
+It began as one file, num.py, and is now a package of 59 Python files in
+8 folders (section 16).
 
     from ashmath import *
 
@@ -198,7 +198,40 @@ every digit right even when it is tiny.
     2 * t_cdf(2.5, 10, upper=True)                a two-sided p-value
 
 
-11. THE C++ CORE
+11. TRANSFORMS
+==============
+
+lists           fft  ifft  convolve
+                any length; a power of 2 is fastest
+Fourier series  fourier_series(f, lower, upper, terms)
+                a FourierSeries: call it, print it, or ask for its
+                coefficients a(n), b(n) and c(n)
+integrals       fourier_transform   sine_transform     cosine_transform
+                laplace_transform   mellin_transform
+                hankel_transform    hilbert_transform
+and back        the same names with inverse_ in front
+
+With a number they give a value, without one a new function:
+
+    fft([1, 2, 3, 4])                             10, -2+2i, -2, -2-2i
+    fourier_series(lambda x: x, terms=3)          2*sin(x) - sin(2*x) + ...
+    fourier_transform(lambda t: exp(-t**2), 1)    sqrt(pi) * e^(-1/4)
+    F = laplace_transform(sin)
+    F(2)                                          1/5
+    inverse_laplace_transform(lambda s: 1/s**2, 5)          5
+    mellin_transform(lambda t: 1/(1 + t), "0.5")            pi
+    inverse_mellin_transform(gamma, 1, 2)         e^(-2); the 1 is a point
+                                                  in the strip for s
+
+If f jumps, has a corner, or has a narrow peak far from 0, say where:
+
+    pulse = lambda t: 1 if abs(t) < 1 else 0
+    fourier_transform(pulse, 2, breaks=[-1, 1])   sin(2)
+
+help(fourier_transform) and so on give the exact definitions.
+
+
+12. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -221,13 +254,19 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-12. CONVENTIONS TO REMEMBER
+13. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
 - integral, contour_integral, line_integral, solve_ode and solve_bvp give
   15 digits unless you pass precision=. solve_pde gives 10.
-- find_root, minimize, maximize and the special functions use Num.precision.
+- The integral transforms and fourier_series also give 15 digits unless you
+  pass precision=.
+- find_root, minimize, maximize, fft and the special functions use
+  Num.precision.
+- fourier_transform uses e^(-iwt) with w in radians and no factor in front;
+  the inverse has 1/(2 pi). fft has no factor either, and ifft has 1/n.
+- In a Fourier series the constant term is a(0)/2.
 - Elliptic functions take the parameter m = k^2, not the modulus k.
 - hermite is the physicists' version.
 - bernoulli(1) is -1/2.
@@ -241,7 +280,7 @@ installs as Python only. To see which one you have:
 - limit(f, inf) only looks at whole numbers.
 
 
-13. TESTING
+14. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy or exact known answers. The
@@ -260,10 +299,15 @@ every push to main. The larger comparisons with mpmath and sympy are
 separate scripts that are not part of the package.
 
 
-14. KNOWN LIMITS
+15. KNOWN LIMITS
 ================
 
-- Improper integrals (infinite limits) are not supported, by choice.
+- integral doesn't take infinite limits, by choice. (The transforms do go to
+  infinity.)
+- The transforms give numbers, not formulas. An inverse transform of a
+  function that is itself a transform can take minutes.
+- inverse_laplace_transform can miss a part of F that blows up far from the
+  real line, as 1/(s^2 + 10^8) does.
 - Indefinite integrals are not supported.
 - lerchphi covers |z| < 1 and the region where |ln z| < 2 pi.
 - jacobi_am is for real u and real m < 1. erfinv is for real x.
@@ -282,7 +326,7 @@ separate scripts that are not part of the package.
 - legenp raises an error at z = 1 or -1 where the function is infinite.
 
 
-15. PACKAGE LAYOUT
+16. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -377,13 +421,20 @@ ashmath_project/
             descriptive.py      mean, variance, quantile, correlation
             distributions.py    normal, gamma, beta and t distributions
 
+        transforms/
+            __init__.py
+            fft.py              fft, ifft, convolve
+            fourier_series.py   fourier_series, FourierSeries
+            integral_transforms.py   Fourier, Laplace, Mellin and others
+            half_line.py        the integrals to infinity behind them
 
-16. IDEAS NOT DONE YET
+
+17. IDEAS NOT DONE YET
 ======================
 
 - Zeros of zeta, Riemann's R(x), continued fractions
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization with constraints
-- Laplace and Fourier transforms, FFT
+- Transforms that give formulas, like laplace_transform(sin) = 1/(s^2 + 1)
 - Quaternions
