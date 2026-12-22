@@ -6,8 +6,8 @@
 
 namespace ash {
 
-// Called now and then during long work. Lets Ctrl-C stop it. Only for the main
-// thread, so jobs given to in_parallel must not use it.
+// Called now and then during long work. Lets Ctrl-C stop it. It does nothing
+// on other threads than the main one, so jobs given to in_parallel may call it.
 inline void (*check_interrupt)() = [] {};
 
 // Runs job(0) ... job(count - 1), in any order, on as many cores as the work is

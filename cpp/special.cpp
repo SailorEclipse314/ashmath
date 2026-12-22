@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <mutex>
 
 #include "parallel.hpp"
 
@@ -77,6 +78,8 @@ std::vector<BigInt> tangent_numbers(std::size_t n) {
 
 Real bernoulli(std::size_t k, long long p) {
     static Bernoulli table;
+    static std::mutex lock;   // the zeros of zeta are polished on several threads
+    std::lock_guard<std::mutex> hold(lock);
     if (table.tangents.size() < k) {
         std::size_t n = std::max(k, table.tangents.size() * 3 / 2 + 30);
         table.tangents = tangent_numbers(n);

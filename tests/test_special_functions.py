@@ -366,6 +366,16 @@ KNOWN = [
     ("legendre", [80, "0.3"], "0.0749145153153265441175989357272481962299407876"),
     ("hermite", [60, "-2.3"], "4.4669102220108775427963191091783883416745662e+50"),
     ("laguerre", [50, "0.5", "42"], "107388313.824612953357170907612157357567766708"),
+    # zeta_zeros.py
+    ("siegelz_rs", ["1000.5"], "2.54926113555555556426309925731759642582231831"),
+    ("theta_prime", ["17.5"], "0.51209384110932921934113684950398664805401849"),
+    ("theta_prime", ["3"], "-0.372122029870198746912923409258312187443550325"),
+    ("theta_prime", ["2500.75"], "2.99323444639663797838646689055148113663003778"),
+    ("theta_prime", ["5+0.1i"],
+     "-0.114958093780073360897977348216516818549347726+0.0100325281927117459041584624138216707382283295i"),
+    ("gram_point", [-1], "9.66690805613019214126153552310223221303114249"),
+    ("gram_point", [0], "17.8455995404108608168263384125190970356932874"),
+    ("gram_point", [1000], "1421.25638903275015868705731542034693966928476"),
 ]
 
 
@@ -463,6 +473,24 @@ def test_zeta_family():
     close([stieltjes(0), stieltjes(0, "2.5")], [euler_gamma(), -digamma("2.5")])
     raises(ValueError, zeta, 1)
     raises(ValueError, polylog, 1, 1)
+
+
+# zeta_zeros.py
+
+def test_zeta_zeros():
+    zeros = find_zeta_zeros(26, precision=12)
+    assert zeros == [Num("14.1347251417"), Num("21.0220396388"), Num("25.0108575801")]
+    assert find_zeta_zeros(14) == [] and find_zeta_zeros(-3) == []
+    assert Riemann_von_Mangoldt(22, exact=True) == 2
+    close(Riemann_von_Mangoldt(100, precision=40), Num("29.0023435873253479880881583149660262079835032"), 38)
+    assert Riemann_von_Mangoldt(100) == Num("29.00234359")
+    t = Num("40.25")
+    close(siegelz_rs(t), siegelz(t))
+    close(siegeltheta(gram_point(5)), 5 * pi())
+    raises(ValueError, gram_point, -2)
+    raises(ValueError, find_zeta_zeros, 30, 0)
+    raises(ValueError, siegelz_rs, 1 + I)
+    raises(ValueError, theta_prime, I)
 
 
 # error_functions.py

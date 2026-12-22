@@ -129,6 +129,7 @@ for _module in (
     special.bessel,
     special.lambert_agm,
     special.zeta_family,
+    special.zeta_zeros,
     special.error_functions,
     special.exponential_integrals,
     special.theta_modular,

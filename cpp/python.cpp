@@ -1,5 +1,7 @@
 // The module ashmath._native.
 
+#include <thread>
+
 #include "parallel.hpp"
 #include "python.hpp"
 
@@ -26,14 +28,17 @@ static PyModuleDef definition = {PyModuleDef_HEAD_INIT, "ashmath._native",
                                  nullptr, nullptr, nullptr, nullptr};
 
 PyMODINIT_FUNC PyInit__native() {
+    // Only the main thread may ask Python about Ctrl-C.
+    static const std::thread::id main_thread = std::this_thread::get_id();
     ash::check_interrupt = [] {
-        if (PyErr_CheckSignals()) throw ash::PythonError();
+        if (std::this_thread::get_id() == main_thread && PyErr_CheckSignals())
+            throw ash::PythonError();
     };
     PyObject* module = PyModule_Create(&definition);
     if (module && !(ash::add_bigint(module) && ash::add_number(module) &&
                     ash::add_formula(module) && ash::add_matrix(module) &&
                     ash::add_floats(module) && ash::add_primes(module) &&
-                    ash::add_special(module))) {
+                    ash::add_special(module) && ash::add_zeros(module))) {
         Py_DECREF(module);
         return nullptr;
     }

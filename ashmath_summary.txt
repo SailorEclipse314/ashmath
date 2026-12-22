@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 12). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 278 public names in about 20,000 lines of Python and 6,200 of C++.
-It began as one file, num.py, and is now a package of 72 Python files in
+It has 283 public names in about 20,500 lines of Python and 7,400 of C++.
+It began as one file, num.py, and is now a package of 73 Python files in
 8 folders (section 16).
 
     from ashmath import *
@@ -164,6 +164,8 @@ Bessel and others  besselj  bessely  besseli  besselk  hankel1  hankel2
 zeta family        zeta  xi  siegeltheta  siegelz  hurwitz_zeta  stieltjes
                    dirichlet_eta  dirichlet_beta  dirichlet_l
                    polylog  lerchphi
+zeros of zeta      find_zeta_zeros  Riemann_von_Mangoldt  gram_point
+                   siegelz_rs  theta_prime
 error functions    erf  erfc  erfi  erfinv  dawson  fresnels  fresnelc
 integrals          ei  e1  expint  li  si  ci  shi  chi
 elliptic           ellipk  ellipe  ellipf  ellippi
@@ -261,8 +263,10 @@ same answers as the Python version and is used for:
     primes         sieve, isprime, factorint and primepi
     special        the slowest parts: gamma, hypergeometric series, zeta and
                    the incomplete gamma and beta functions
+    zeros of zeta  siegelz_rs, theta_prime, gram_point, find_zeta_zeros and
+                   Riemann_von_Mangoldt(exact=True), all in C++
 
-Large matrix and prime jobs use all CPU cores. Without a compiler, ashmath
+Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
 installs as Python only. To see which one you have:
 
     from ashmath.core.number import Number
@@ -437,6 +441,7 @@ ashmath_project/
             bessel.py           Bessel, Hankel and Airy functions
             lambert_agm.py      lambertw, agm
             zeta_family.py      zeta, xi, hurwitz_zeta, stieltjes, polylog
+            zeta_zeros.py       find_zeta_zeros, gram_point, siegelz_rs
             error_functions.py  erf family, dawson, Fresnel integrals
             exponential_integrals.py   ei, e1, li, si, ci
             elliptic.py         elliptic integrals, Jacobi functions
@@ -460,7 +465,7 @@ ashmath_project/
 17. IDEAS NOT DONE YET
 ======================
 
-- Zeros of zeta, Riemann's R(x), continued fractions
+- Riemann's R(x), continued fractions
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization with constraints

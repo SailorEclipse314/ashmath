@@ -120,6 +120,33 @@ def test_many_digits():
     set_precision(50)
 
 
+def test_zeta_zeros():
+    for p in (15, 50):
+        set_precision(p)
+        both("siegelz_rs", "40.5")
+        both("siegelz_rs", "250.125")
+        both("theta_prime", "6.25")
+        both("theta_prime", "1234.5")
+        both("gram_point", "3")
+    set_precision(50)
+    c = compiled
+    # Riemann-Siegel where t is large, checked against mpmath 1.3 with 70 digits
+    for t, value in [("54321.25", "1.35311336183152556418387373819030085583186973"),
+                     ("1000000", "-2.80613387843069847868900402435190888246872061")]:
+        assert abs(c.siegelz_rs(t) - c.Num(value)) < c.Num(10) ** -44
+    assert abs(c.gram_point(10**6) - c.Num("600270.459834343689503774292343251800841753852")) < c.Num(10) ** -38
+    assert c.siegelz_rs(t) and c._native.siegelz_used_rs()
+    # N(T) for T = 10**4 and 10**5 is known: 10142 and 138069
+    assert [c.Riemann_von_Mangoldt(10**k, exact=True) for k in (4, 5)] == [10142, 138069]
+    zeros = c.find_zeta_zeros(10**4)
+    assert len(zeros) == 10142 and zeros[-1] == c.Num("9998.850397") and zeros[9999] == c.Num("9877.782654")
+    assert all(a < b for a, b in zip(zeros, zeros[1:]))
+    first = c.find_zeta_zeros(30, precision=45)[0]
+    assert first == c.Num("14.1347251417346937904572519835624702707842571")
+    # more digits than floats hold, where Riemann-Siegel takes over
+    assert c.find_zeta_zeros(9878, precision=25)[-1] == c.Num("9877.782654005501142774099")
+
+
 def test_bernoulli():
     for n in range(121):
         assert (compiled.number_theory.sequences._bernoulli_fraction(n) ==
@@ -135,7 +162,9 @@ def test_bad_arguments():
               lambda: native.hypergeometric([1], [], half, 5), lambda: native.zeta(one, one),
               lambda: native.hypergeometric([one], [], one, 50), lambda: native.zeta(one * 2, one * 0),
               lambda: native.lerch(one, one, one), lambda: native.lerch(half, half, -one),
-              lambda: native.hypergeometric([one], [-one], half, 50)]:
+              lambda: native.hypergeometric([one], [-one], half, 50),
+              lambda: native.gram_point(-2), lambda: native.zeta_zeros(100.0, 0),
+              lambda: native.siegelz_rs(compiled.Num(1, 1))]:
         try:
             f()
         except (TypeError, ValueError, ArithmeticError):
