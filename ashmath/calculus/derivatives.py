@@ -3,7 +3,7 @@
 from ..core.state import _tracing
 from ..core.num import Num
 from ..core.dual import _Dual, _split
-from ..core.expressions import Expr, _arity, _diff, _Formula, _simplify, _trace, _var_names
+from ..core.expressions import Expr, _arity, _CantWrite, _diff, _Formula, _simplify, _trace, _var_names
 from ..core.vector import Vector, _is_function, _vector_function_of
 from ..core.matrix import Matrix
 
@@ -35,18 +35,21 @@ def derivative(f, n=1):
     if vector is not None:                 # a vector function: part by part
         return vector.derivative(n)
     tree, var = _trace(f)
-    if tree is None:                       # can't be written as a formula
-        g = f
-        for _ in range(n):
-            g = _derivative_once(g)
-        return _Unprintable(g, getattr(f, "__name__", "f"),
-                            f"derivative {n}", _trace.why)
-    if len(var) != 1:
-        raise TypeError(f"f has {len(var)} variables; use partial() to say "
-                        f"which one to take the derivative for")
+    why = _trace.why if tree is None else None
+    if tree is not None:
+        if len(var) != 1:
+            raise TypeError(f"f has {len(var)} variables; use partial() to say "
+                            f"which one to take the derivative for")
+        try:
+            for _ in range(n):
+                tree = _simplify(_diff(tree, {}))
+            return _Formula(tree, var)
+        except _CantWrite as problem:
+            why = str(problem)
+    g = f                                  # can't be written as a formula
     for _ in range(n):
-        tree = _simplify(_diff(tree, {}))
-    return _Formula(tree, var)
+        g = _derivative_once(g)
+    return _Unprintable(g, getattr(f, "__name__", "f"), f"derivative {n}", why)
 
 
 def formula(f):
@@ -125,16 +128,20 @@ def partial(f, *wrt):
             raise ValueError(f"{w!r} isn't one of the variables {names}")
     label = "partial derivative by " + ", ".join(shown[k] for k in order)
     tree, var = _trace(f)
-    if tree is None:                       # can't be written as a formula
-        g = f
-        for k in order:
-            g = _partial_once(g, k)
-        result = _Unprintable(g, getattr(f, "__name__", "f"), label, _trace.why)
-        result._names = names
-        return result
+    why = _trace.why if tree is None else None
+    if tree is not None:
+        try:
+            for k in order:
+                tree = _simplify(_diff(tree, {}, k))
+            return _Formula(tree, var)
+        except _CantWrite as problem:
+            why = str(problem)
+    g = f                                  # can't be written as a formula
     for k in order:
-        tree = _simplify(_diff(tree, {}, k))
-    return _Formula(tree, var)
+        g = _partial_once(g, k)
+    result = _Unprintable(g, getattr(f, "__name__", "f"), label, why)
+    result._names = names
+    return result
 
 
 def _partial_once(f, k):

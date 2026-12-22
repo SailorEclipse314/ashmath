@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 12). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 277 public names in about 17,000 lines of Python and 6,200 of C++.
-It began as one file, num.py, and is now a package of 59 Python files in
+It has 278 public names in about 20,000 lines of Python and 6,200 of C++.
+It began as one file, num.py, and is now a package of 72 Python files in
 8 folders (section 16).
 
     from ashmath import *
@@ -83,13 +83,17 @@ other            pinv  least_squares  cond  expm  adjugate  minor
 ===========
 
 derivative(f, n)       a new function that prints as its own formula. Works
-                       on the special functions too, but then it only
-                       gives numbers, not a formula
+                       on the special functions too. erf, gamma, ei, si and
+                       the like give a formula, the others only numbers
 partial(f, "x", "y")   partial derivatives, also printable
 formula(f)             print any function as a formula
 integral(lower, upper, f, n)
                        definite integrals, single or multiple; complex
                        functions and end points work
+antiderivative(f)      the indefinite integral, as a formula: fractions of
+integral(f)            polynomials, products of powers, exp, sin and cos, logs,
+                       roots, substitution, integration by parts; also with
+                       erf, ei, si, ci, li and the Fresnel integrals
 find_root(f, start)    a root from a guess or an interval, also of the
                        special functions
 minimize(f, start)     the lowest point: x and the value there. start is a
@@ -106,6 +110,9 @@ sums and limits        nsum  nprod  limit  inf
 acceleration           shanks  richardson  levin
 
     derivative(lambda x: x**2 * sin(x))
+    antiderivative(lambda x: x*cos(x))            x*sin(x) + cos(x)
+    antiderivative(lambda x: 1/(x**2 + 1))        atan(x)
+    antiderivative(lambda x: exp(-x**2))          sqrt(pi)*erf(x)/2
     find_root(siegelz, 14)                        14.1347..., a zero of zeta
     minimize(lambda x: x**2 - 4*x, 1)             x = 2, value = -4
     maximize(lambda x, y: x*y*(3-x-y), [1, 2])    x = Vector(1, 1), value = 1
@@ -211,13 +218,17 @@ integrals       fourier_transform   sine_transform     cosine_transform
                 hankel_transform    hilbert_transform
 and back        the same names with inverse_ in front
 
-With a number they give a value, without one a new function:
+With a number they give a value. Without one they give a new function, which
+prints as a formula if one is found:
 
     fft([1, 2, 3, 4])                             10, -2+2i, -2, -2-2i
     fourier_series(lambda x: x, terms=3)          2*sin(x) - sin(2*x) + ...
     fourier_transform(lambda t: exp(-t**2), 1)    sqrt(pi) * e^(-1/4)
-    F = laplace_transform(sin)
+    F = laplace_transform(sin)                    1/(s**2 + 1)
     F(2)                                          1/5
+    inverse_laplace_transform(lambda s: 1/(s**2 + 4))       sin(2*t)/2
+    fourier_transform(lambda t: 1/(1 + t**2))     pi*exp(-abs(w))
+    mellin_transform(lambda t: exp(-t))           gamma(s)
     inverse_laplace_transform(lambda s: 1/s**2, 5)          5
     mellin_transform(lambda t: 1/(1 + t), "0.5")            pi
     inverse_mellin_transform(gamma, 1, 2)         e^(-2); the 1 is a point
@@ -227,6 +238,10 @@ If f jumps, has a corner, or has a narrow peak far from 0, say where:
 
     pulse = lambda t: 1 if abs(t) < 1 else 0
     fourier_transform(pulse, 2, breaks=[-1, 1])   sin(2)
+
+There are formulas for sums and products of powers, exp, sin and cos, for
+fractions of polynomials, bell curves, and a table of others such as ln, erf
+and 1/cosh. No formula is found for functions with an if statement in them.
 
 help(fourier_transform) and so on give the exact definitions.
 
@@ -261,7 +276,10 @@ installs as Python only. To see which one you have:
 - integral, contour_integral, line_integral, solve_ode and solve_bvp give
   15 digits unless you pass precision=. solve_pde gives 10.
 - The integral transforms and fourier_series also give 15 digits unless you
-  pass precision=.
+  pass precision=. A transform that has a formula gives Num.precision digits
+  when you call it as a function: laplace_transform(sin)(2).
+- antiderivative writes ln(x), not ln(abs(x)). For negative x that adds a
+  constant pi*i, which goes away in F(b) - F(a).
 - find_root, minimize, maximize, fft and the special functions use
   Num.precision.
 - fourier_transform uses e^(-iwt) with w in radians and no factor in front;
@@ -304,11 +322,17 @@ separate scripts that are not part of the package.
 
 - integral doesn't take infinite limits, by choice. (The transforms do go to
   infinity.)
-- The transforms give numbers, not formulas. An inverse transform of a
-  function that is itself a transform can take minutes.
+- An inverse transform of a function that is itself a transform can take
+  minutes if no formula is found.
+- The formulas of the transforms can't hold pulses, steps or spikes, so
+  fourier_transform(cos) and inverse_laplace_transform(lambda s: exp(-s)/s)
+  have none.
 - inverse_laplace_transform can miss a part of F that blows up far from the
   real line, as 1/(s^2 + 10^8) does.
-- Indefinite integrals are not supported.
+- antiderivative doesn't find every formula that exists, and many functions
+  have none. It then raises a ValueError. An answer can have jumps that the
+  function doesn't have, as 2*atan(tan(x/2)/sqrt(3))/sqrt(3) for 1/(2 + cos(x))
+  has at pi; F(b) - F(a) is wrong across such a jump.
 - lerchphi covers |z| < 1 and the region where |ln z| < 2 pi.
 - jacobi_am is for real u and real m < 1. erfinv is for real x.
 - nsum raises an error when it can't confirm an answer. That includes some
@@ -378,6 +402,9 @@ ashmath_project/
             __init__.py
             derivatives.py      derivative, partial, formula, jacobian
             integrals.py        integral
+            antiderivatives.py  antiderivative
+            waves.py            sums of products of powers, exp, sin and cos
+            fractions.py        exact polynomials and partial fractions
             roots.py            find_root, polyroots
             optimization.py     minimize, maximize
             contours.py         contour_integral, circle, arc, Path
@@ -427,6 +454,7 @@ ashmath_project/
             fourier_series.py   fourier_series, FourierSeries
             integral_transforms.py   Fourier, Laplace, Mellin and others
             half_line.py        the integrals to infinity behind them
+            formulas.py         their formulas
 
 
 17. IDEAS NOT DONE YET
@@ -436,5 +464,4 @@ ashmath_project/
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization with constraints
-- Transforms that give formulas, like laplace_transform(sin) = 1/(s^2 + 1)
 - Quaternions

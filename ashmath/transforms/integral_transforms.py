@@ -2,7 +2,10 @@
 
 from ..core.num import I, Num
 from ..core.functions import cos, exp, ln, sin
+from ..core.expressions import _Formula
 from ..core.precision import _round_to
+from . import formulas
+from .formulas import _Transform
 from .half_line import (
     _checked_breaks, _digits_wanted, _FAILS, _half_line, _remembered, _working)
 
@@ -13,11 +16,18 @@ __all__ = ["fourier_transform", "inverse_fourier_transform", "sine_transform",
            "hilbert_transform", "inverse_hilbert_transform"]
 
 
-def _function_or_value(value, x, f, name):
-    """value(x), or without an x the function value itself."""
+def _function_or_value(value, x, f, name, find, var, precision):
+    """value(x), or without an x a function that prints as a formula if there
+    is one. find looks for it (see formulas.py); var is its variable."""
     if not callable(f) or isinstance(f, Num):
         raise TypeError(f"{name} needs a function, like lambda t: exp(-t**2)")
-    return value if x is None else value(x)
+    return _Transform(name, f, value, find, var, precision) if x is None else value(x)
+
+
+def _plain(f):
+    """f, or the bare formula if f is a transform that has one. The integral
+    for an inverse goes to places where the first integral doesn't exist."""
+    return _Formula(f.tree, f.vars) if isinstance(f, _Transform) and f.tree is not None else f
 
 
 def _real(x, what):
@@ -50,8 +60,10 @@ def fourier_transform(f, w=None, breaks=(), precision=None):
         fourier_transform(lambda t: exp(-t**2), 1)     # sqrt(pi) * e**(-1/4)
         F = fourier_transform(lambda t: exp(-abs(t)))  # a function
         F(2)                                           # 2/5
+        print(F)                                       # lambda w: 2/(w**2 + 1)
 
-    Without w it gives a new function. breaks lists the places where f jumps,
+    Without w it gives a new function, which prints as a formula if one is
+    found. F(w) then comes from the formula, to Num.precision digits. breaks lists the places where f jumps,
     has a corner, or has a narrow peak far from 0 (0 itself is never needed):
 
         pulse = lambda t: 1 if abs(t) < 1 else 0
@@ -68,7 +80,7 @@ def fourier_transform(f, w=None, breaks=(), precision=None):
         p = _digits_wanted(precision)
         v = _two_sided(f, _real(w, "w"), p, breaks)
         return _round_parts(v, p)
-    return _function_or_value(value, w, f, "fourier_transform")
+    return _function_or_value(value, w, f, "fourier_transform", formulas._fourier, "w", precision)
 
 
 def inverse_fourier_transform(F, t=None, breaks=(), precision=None):
@@ -78,7 +90,7 @@ def inverse_fourier_transform(F, t=None, breaks=(), precision=None):
 
         inverse_fourier_transform(lambda w: 2/(1 + w**2), 1)     # e**(-1)
 
-    Works like fourier_transform(). breaks are places on the w line. Where f
+    Works like fourier_transform(), also with formulas. breaks are places on the w line. Where f
     jumps, the answer is halfway between the two sides. Give F as a formula if
     you can: F = fourier_transform(f) works too, but can take minutes, because
     it does an integral for each of the many values of F that this needs.
@@ -91,7 +103,8 @@ def inverse_fourier_transform(F, t=None, breaks=(), precision=None):
         with _working(p):
             v = v / (2 * Num.pi())
         return _round_parts(v, p)
-    return _function_or_value(value, t, F, "inverse_fourier_transform")
+    return _function_or_value(value, t, F, "inverse_fourier_transform",
+                              formulas._inverse_fourier, "t", precision)
 
 
 def _round_parts(v, p):
@@ -113,7 +126,8 @@ def _one_sided(name, kind, inverse, f, x, breaks, precision):
         with _working(p):
             v = (-v if kind == "sin" and x < 0 else v) * (2 / Num.pi() if inverse else 1)
         return _round_parts(v, p)
-    return _function_or_value(value, x, f, name)
+    return _function_or_value(value, x, f, name, formulas._one_sided(kind, inverse),
+                              "t" if inverse else "w", precision)
 
 
 def sine_transform(f, w=None, breaks=(), precision=None):
@@ -122,6 +136,7 @@ def sine_transform(f, w=None, breaks=(), precision=None):
         F(w) = integral of f(t) * sin(w*t) for t from 0 to inf
 
         sine_transform(lambda t: exp(-t), 2)           # 2/5
+        print(sine_transform(lambda t: exp(-t)))       # lambda w: w/(w**2 + 1)
 
     Without w it gives a function. See fourier_transform() for the options.
     """
@@ -144,6 +159,7 @@ def cosine_transform(f, w=None, breaks=(), precision=None):
         F(w) = integral of f(t) * cos(w*t) for t from 0 to inf
 
         cosine_transform(lambda t: exp(-t), 2)         # 1/5
+        print(cosine_transform(lambda t: exp(-t)))     # lambda w: 1/(w**2 + 1)
 
     Without w it gives a function. See fourier_transform() for the options.
     """
@@ -170,8 +186,10 @@ def laplace_transform(f, s=None, breaks=(), precision=None):
         laplace_transform(sin, 2)                      # 1/5
         F = laplace_transform(lambda t: t**2)          # a function
         F(3)                                           # 2/27
+        print(F)                                       # lambda s: 2/s**3
 
-    Without s it gives a new function. breaks lists the places where f jumps
+    Without s it gives a new function, which prints as a formula if one is
+    found. F(s) then comes from the formula, to Num.precision digits. breaks lists the places where f jumps
     or has a corner:
 
         step = lambda t: 1 if t > 2 else 0
@@ -191,7 +209,7 @@ def laplace_transform(f, s=None, breaks=(), precision=None):
         with _working(p):
             v = v / scale
         return _round_parts(v, p)
-    return _function_or_value(value, s, f, "laplace_transform")
+    return _function_or_value(value, s, f, "laplace_transform", formulas._laplace, "s", precision)
 
 
 def _symmetric(F, c):
@@ -290,14 +308,18 @@ def inverse_laplace_transform(F, t=None, precision=None):
         inverse_laplace_transform(lambda s: 1/(s**2 + 1), 2)     # sin(2)
         f = inverse_laplace_transform(lambda s: 1/s**2)          # a function
         f(5)                                                     # 5
+        print(f)                                                 # lambda t: t
 
-    F must work for complex s. Without t it gives a new function. precision
+    F must work for complex s. Without t it gives a new function, which prints
+    as a formula if one is found. precision
     is the number of significant digits, normally 15.
 
     F is only looked at in a region around 0. If it blows up at an s whose
     imaginary part is above about 100/t, as 1/(s**2 + 10**8) does for t = 1,
     that part of the answer can be missed. It works best if F is a formula.
     """
+    F, given = _plain(F), F
+
     def value(t):
         p, t = _digits_wanted(precision), _real(t, "t")
         if t <= 0:
@@ -319,7 +341,8 @@ def inverse_laplace_transform(F, t=None, precision=None):
             pass
         raise ArithmeticError(f"couldn't get the inverse Laplace transform to {p} digits. "
                               f"It may jump at this t, or F may not be a Laplace transform.")
-    return _function_or_value(value, t, F, "inverse_laplace_transform")
+    return _function_or_value(value, t, given, "inverse_laplace_transform",
+                              formulas._inverse_laplace, "t", precision)
 
 
 # ---- Mellin ----
@@ -331,8 +354,9 @@ def mellin_transform(f, s=None, breaks=(), precision=None):
 
         mellin_transform(lambda t: exp(-t), 5)         # gamma(5) = 24
         mellin_transform(lambda t: 1/(1 + t), "0.5")   # pi
+        print(mellin_transform(lambda t: exp(-t)))     # lambda s: gamma(s)
 
-    Without s it gives a new function. It usually only exists for s in a
+    Without s it gives a new function, as a formula if one is found. It usually only exists for s in a
     strip, like 0 < s < 1 for 1/(1 + t). breaks lists the places where f jumps
     or has a corner. precision is the number of significant digits, normally 15.
     """
@@ -343,7 +367,7 @@ def mellin_transform(f, s=None, breaks=(), precision=None):
         # t**(s - 1), in a way that also works for complex s
         power = (lambda t: t ** (s - 1)) if s.is_integer() else (lambda t: exp((s - 1) * ln(t)))
         return _round_parts(_half_line(lambda t: f(t) * power(t), p, None, breaks), p)
-    return _function_or_value(value, s, f, "mellin_transform")
+    return _function_or_value(value, s, f, "mellin_transform", formulas._mellin, "s", precision)
 
 
 def inverse_mellin_transform(F, c, x=None, precision=None):
@@ -353,12 +377,14 @@ def inverse_mellin_transform(F, c, x=None, precision=None):
 
         inverse_mellin_transform(gamma, 1, 2)          # e**(-2)
         f = inverse_mellin_transform(gamma, 1)         # a function
+        print(f)                                       # lambda x: exp(-x)
 
     c is a real number inside the strip where F is the transform. In another
     strip F belongs to another function, so c matters: gamma with c = -0.5
     gives e**(-x) - 1. F must work for complex s.
     """
     c = _real(c, "c")
+    F, given = _plain(F), F
 
     def value(x):
         p, x = _digits_wanted(precision), _real(x, "x")
@@ -369,7 +395,8 @@ def inverse_mellin_transform(F, c, x=None, precision=None):
             log = -ln(x)
             v = _along_line(F, c, log, p + 2, both, abs(log) or None)
         return _round_parts(v, p)
-    return _function_or_value(value, x, F, "inverse_mellin_transform")
+    return _function_or_value(value, x, given, "inverse_mellin_transform",
+                              formulas._inverse_mellin(c), "x", precision)
 
 
 # ---- Hankel ----
@@ -381,11 +408,16 @@ def hankel_transform(f, k=None, nu=0, breaks=(), precision=None):
 
         hankel_transform(lambda r: exp(-r**2/2), 1)    # e**(-1/2)
         hankel_transform(lambda r: 1/r, 4)             # 1/4
+        print(hankel_transform(lambda r: 1/r))         # lambda k: 1/k
 
     With nu = 0 this is the Fourier transform of a function on the plane that
     only depends on the distance r (divided by 2*pi). Without k it gives a
     new function. See fourier_transform() for the options.
     """
+    return _hankel(f, k, nu, breaks, precision, "k")
+
+
+def _hankel(f, k, nu, breaks, precision, var):
     from ..special.bessel import besselj
     breaks, nu = _checked_breaks(breaks), _real(nu, "nu")
     if nu <= -1:
@@ -397,13 +429,13 @@ def hankel_transform(f, k=None, nu=0, breaks=(), precision=None):
             raise ValueError("k must be 0 or more")
         v = _half_line(lambda r: f(r) * r * besselj(nu, k * r), p, k, breaks)
         return _round_parts(v, p)
-    return _function_or_value(value, k, f, "hankel_transform")
+    return _function_or_value(value, k, f, "hankel_transform", formulas._hankel(nu), var, precision)
 
 
 def inverse_hankel_transform(F, r=None, nu=0, breaks=(), precision=None):
     """The function whose Hankel transform is F, at r. The Hankel transform
     undoes itself, so this is the same as hankel_transform(F, r, nu)."""
-    return hankel_transform(F, r, nu, breaks, precision)
+    return _hankel(F, r, nu, breaks, precision, "r")
 
 
 # ---- Hilbert ----
@@ -415,6 +447,7 @@ def hilbert_transform(f, t=None, breaks=(), precision=None):
 
         hilbert_transform(lambda x: 1/(1 + x**2), 2)   # 2/5
         hilbert_transform(cos, 1)                      # sin(1)
+        print(hilbert_transform(cos))                  # lambda t: sin(t)
 
     The integral blows up at x = t, but the two sides cancel (the principal
     value). Without t it gives a new function. See fourier_transform() for
@@ -431,11 +464,11 @@ def hilbert_transform(f, t=None, breaks=(), precision=None):
         with _working(p):
             v = v / Num.pi()
         return _round_parts(v, p)
-    return _function_or_value(value, t, f, "hilbert_transform")
+    return _function_or_value(value, t, f, "hilbert_transform", formulas._hilbert, "t", precision)
 
 
 def inverse_hilbert_transform(H, x=None, breaks=(), precision=None):
     """The function whose Hilbert transform is H, at x: the Hilbert transform
     again, with a minus sign. A constant is lost, since its transform is 0."""
-    forward = hilbert_transform(H, None, breaks, precision)
-    return _function_or_value(lambda x: -forward(x), x, H, "inverse_hilbert_transform")
+    return _function_or_value(lambda x: -hilbert_transform(H, x, breaks, precision), x, H,
+                              "inverse_hilbert_transform", formulas._inverse_hilbert, "x", precision)

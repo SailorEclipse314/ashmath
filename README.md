@@ -7,6 +7,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Num("0.1") + Num("0.2")                      # 0.3
     derivative(lambda x: x**2 * sin(x))          # lambda x: x**2*cos(x) + 2*x*sin(x)
     integral(0, pi(), sin)                       # 2
+    antiderivative(lambda x: x * exp(x))         # lambda x: exp(x)*(x - 1)
+    laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
     nsum(lambda n: 1/n**2, 1, inf)               # pi**2/6
     Num.precision = 100                          # work with 100 digits
 
@@ -58,7 +60,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 |---|---|
 | `core` | Num, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
-| `calculus` | derivatives, integrals, roots, minimum and maximum, vector calculus, sums, limits |
+| `calculus` | derivatives, definite and indefinite integrals, roots, minimum and maximum, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
