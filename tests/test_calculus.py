@@ -1,0 +1,201 @@
+"""Checks derivatives, integrals, roots, sums and limits against known answers.
+
+Run: python tests/test_calculus.py [names of tests] [--python]
+"""
+
+from checks import close, raises, run
+
+from ashmath import *
+
+HALF = Num("0.5")
+
+
+# derivatives.py
+
+def test_derivatives():
+    assert str(derivative(lambda x: x**2 * sin(x))) == "lambda x: x**2*cos(x) + 2*x*sin(x)"
+    x = Num("0.6")
+    for f, df in [(exp, exp), (ln, lambda x: 1 / x), (sin, cos), (tan, lambda x: sec(x) ** 2),
+                  (asin, lambda x: 1 / sqrt(1 - x * x)), (atan, lambda x: 1 / (1 + x * x)),
+                  (sinh, cosh), (tanh, lambda x: 1 - tanh(x) ** 2), (atanh, lambda x: 1 / (1 - x * x)),
+                  (sqrt, lambda x: 1 / (2 * sqrt(x))), (lambda x: x**x, lambda x: x**x * (ln(x) + 1)),
+                  (lambda x: 1 / x**3, lambda x: -3 / x**4)]:
+        close(derivative(f)(x), df(x))
+    close(derivative(lambda x: exp(x * x), 5)(1), 312 * e(), 44)
+    close(derivative(lambda z: z**3)(I), -3)
+    assert derivative(lambda x: x**3 if x > 0 else -x)(2) == 12          # with an if
+
+
+def test_partial_derivatives():
+    f = lambda x, y: x**2 * y + sin(x * y)
+    close(partial(f, "x")(1, 2), 4 + 2 * cos(2))
+    close(partial(f, 1)(1, 2), 1 + cos(2))
+    close(partial(f, "x", "y")(1, 2), 2 + cos(2) - 2 * sin(2))
+    assert str(partial(f, "x")) == "lambda x, y: 2*x*y + y*cos(x*y)"
+    J = jacobian(Vector(lambda x, y: x * y, lambda x, y: x + y**2))
+    assert str(J) == "lambda x, y: Matrix([[y, x], [1, 2*y]])"
+    assert J(1, 2) == Matrix([[2, 1], [1, 4]])
+    assert str(formula(lambda x: x * x)) == "lambda x: x**2"
+
+
+# integrals.py
+
+def test_integrals():
+    close(integral(0, 1, lambda x: exp(-x**2), precision=40), sqrt(pi()) / 2 * erf(1), 39)
+    close(integral(0, 1, ln), -1, 14)                                    # blows up at 0
+    close(integral(0, 4, sqrt), Num(16) / 3, 14)                          # steep at 0
+    close(integral(0, 1 + I, lambda z: z**2), (1 + I) ** 3 / 3, 14)
+    close(integral(2, 0, lambda x: x), -2, 14)
+    close(integral([0, 0], [1, lambda x: x], lambda x, y: x * y, n=2), "0.125", 14)
+    close(integral(0, 1, lambda x, y, z: x * y * z, n=3, precision=8), "0.125", 7)
+    raises(ArithmeticError, integral, 0, 1, lambda x: 1 / x)
+
+
+# roots.py
+
+def test_find_root():
+    close(find_root(cos, 1), pi() / 2)
+    close(find_root(lambda x: x**2 + 1, 1 + I), I)
+    r = find_root(lambda x: x**3 - x - 1, (1, 2))
+    close(r**3 - r, 1, 47)
+    close(find_root(lambda x: exp(x) - 5, 1, precision=80), ln(5), 48)
+    raises(ValueError, find_root, lambda x: x - 1, (2, 3))
+    raises(ArithmeticError, find_root, exp, 0)
+
+
+def test_polynomial_roots():
+    close(polyroots([1, -6, 11, -6]), [1, 2, 3])
+    close(polyroots([1, -3, 3, -1]), [1, 1, 1])
+    close(polyroots([1, 0, 1]), [-I, I])
+    assert polyroots([2, 4]) == [-2] and polyroots([5]) == []
+    wilkinson = Polynomial([1])
+    for k in range(1, 16):                              # tiny errors would move these a lot
+        wilkinson = wilkinson * Polynomial([-k, 1])
+    close(wilkinson.roots(), list(range(1, 16)))
+
+
+# contours.py
+
+def test_contour_integrals():
+    one_over = lambda z: 1 / z
+    square = [1 + I, -1 + I, -1 - I, 1 - I, 1 + I]
+    ellipse = curve(lambda t: 2 * cos(t) + I * sin(t), 0, 2 * pi())
+    for path in (square, ellipse, circle(HALF, 2)):
+        close(contour_integral(one_over, path), 2 * pi() * I, 14)
+    close(contour_integral(lambda z: exp(z) / z**3, -circle(0, 1)), -pi() * I, 14)
+    close(contour_integral(one_over, circle(3, 1)), 0, 14)
+    close(contour_integral(exp, line(0, I)), exp(I) - 1, 14)
+    close(contour_integral(lambda z: z**2, arc(0, 1, 0, pi())), Num(-2) / 3, 14)
+    path = line(0, 1) + line(1, 1 + I)
+    assert isinstance(path, Path)
+    close(contour_integral(lambda z: z, path), I, 14)
+    raises(ArithmeticError, contour_integral, lambda z: 1 / (z - 1), circle(0, 1))
+
+
+# vector_calculus.py
+
+def test_vector_calculus():
+    f = lambda x, y, z: x**2 * y * sin(z)
+    F = VectorField(lambda x, y, z: x * y, lambda x, y, z: y * z, lambda x, y, z: z * x)
+    close(gradient(f)(1, 2, 3), Vector(4 * sin(3), sin(3), 2 * cos(3)))
+    assert str(gradient(lambda x, y: x**2 * y)) == "lambda x, y: Vector(2*x*y, x**2)"
+    assert divergence(F)(1, 2, 3) == 6 and curl(F)(1, 2, 3) == Vector(-2, -3, -1)
+    close(curl(gradient(f))(1, 2, 3), Vector(0, 0, 0))
+    close(divergence(curl(F))(1, 2, 3), 0)
+    close(laplacian(f)(1, 2, 3), 4 * sin(3) - 2 * sin(3))
+    close(laplacian(lambda x, y, z: 1 / sqrt(x**2 + y**2 + z**2))(1, 2, 3), 0)
+    g = lambda x, y: x**2 * y
+    close(directional_derivative(g, Vector(3, 4))(1, 2), "3.2")
+    close(directional_derivative(g, Vector(3, 4), normalize=False)(1, 2), 16)
+
+
+def test_vector_fields():
+    F = VectorField(lambda x, y: -y, lambda x, y: x)
+    G = Vector(lambda x, y: x, lambda x, y: x * y)
+    assert isinstance(G, VectorField) and F(1, 2) == F(Vector(1, 2)) == Vector(-2, 1)
+    assert (F + G)(2, 3) == Vector(-1, 8) and (F - G)(2, 3) == Vector(-5, -4)
+    assert (2 * F)(1, 2) == Vector(-4, 2) and dot(F, G)(2, 3) == 6
+
+
+def test_line_integrals():
+    circle_path = Vector(cos, sin)
+    F = VectorField(lambda x, y: -y, lambda x, y: x)
+    close(line_integral(F, circle_path, 0, 2 * pi()), 2 * pi(), 14)
+    close(line_integral(F, [(0, 0), (1, 0), (1, 1)]), 1, 14)
+    close(line_integral(lambda x, y: x * y, circle_path, 0, pi() / 2), HALF, 14)
+    f = lambda x, y: x**2 * y                            # a gradient: only the ends matter
+    close(line_integral(gradient(f), Vector(lambda t: t, exp), 0, 1), e(), 14)
+
+
+# series.py
+
+def test_sums():
+    close(nsum(lambda n: (-1) ** n / (2 * n + 1), 0, inf), pi() / 4)
+    close(nsum(lambda n: 1 / (n**2 + 1), -inf, inf), pi() / tanh(pi()))
+    close(nsum(lambda n: HALF**n, 0, inf), 2)
+    assert nsum(lambda n: n**2, 1, 100) == 338350
+    close(nprod(lambda n: 1 - 1 / n**2, 2, inf), HALF)
+    close(nprod(lambda n: n, 1, 10), 3628800)
+    raises(ArithmeticError, nsum, lambda n: 1 / n, 1, inf)
+    raises(ArithmeticError, nprod, lambda n: 1 + 1 / n, 1, inf)
+
+
+def test_acceleration():
+    def totals(f, count=40):
+        found, total = [], Num(0)
+        for k in range(1, count + 1):
+            total += f(Num(k))
+            found.append(total)
+        return found
+    alternating = totals(lambda k: (-1) ** (k + 1) / k)
+    squares = totals(lambda k: 1 / k**2)
+    close(shanks(alternating), ln(2), 25)
+    close(levin(alternating), ln(2), 25)
+    close(richardson(squares), pi() ** 2 / 6, 25)
+
+
+# limits.py
+
+def test_limits():
+    close(limit(lambda x: sin(x) / x, 0), 1)
+    close(limit(lambda x: (1 - cos(x)) / x**2, 0), HALF)
+    close(limit(lambda x: (x**2 - 4) / (x - 2), 2), 4)
+    close(limit(lambda x: x * ln(x), 0, direction=1), 0)
+    close(limit(lambda n: (3 * n + 1) / (n - 7), -inf), 3)
+    step = lambda x: abs(x) / x
+    assert limit(step, 0, direction=1) == 1 and limit(step, 0, direction=-1) == -1
+    raises(ArithmeticError, limit, step, 0)
+
+
+# quadrature.py
+
+def test_gauss_rules():
+    """An n-point rule must be exact up to degree 2n - 1."""
+    n, a, b = 5, Num("0.5"), Num("1.5")
+    even = lambda k, value: value if k % 2 == 0 else Num(0)
+    for kind, options, moment in [
+            ("legendre", (), lambda k: even(k, Num(2) / (k + 1))),
+            ("chebyshev1", (), lambda k: even(k, beta(HALF, Num(k + 1) / 2))),
+            ("chebyshev2", (), lambda k: even(k, beta("1.5", Num(k + 1) / 2))),
+            ("hermite", (), lambda k: even(k, gamma(Num(k + 1) / 2))),
+            ("laguerre", (a,), lambda k: gamma(k + a + 1)),
+            ("gegenbauer", (b,), lambda k: even(k, beta(b + HALF, Num(k + 1) / 2)))]:
+        nodes, weights = gauss_rule(kind, n, *options)
+        assert len(nodes) == len(weights) == n
+        for k in range(2 * n):
+            total = sum((w * x**k for x, w in zip(nodes, weights)), Num(0))
+            close(total, moment(k), 42)
+    nodes, weights = gauss_rule("jacobi", n, a, b)       # moments of 1 + x
+    for k in range(2 * n):
+        total = sum((w * (1 + x) ** k for x, w in zip(nodes, weights)), Num(0))
+        close(total, 2 ** (a + b + k + 1) * beta(a + 1, b + k + 1), 42)
+
+
+def test_gauss_quadrature():
+    close(gauss_quadrature(exp, 20, lower=0, upper=1), e() - 1)
+    close(gauss_quadrature(lambda x: x**3, 4, "laguerre"), 6)
+    close(gauss_quadrature(cos, 25, "hermite"), sqrt(pi()) * exp(Num("-0.25")), 30)
+
+
+if __name__ == "__main__":
+    run(globals())
