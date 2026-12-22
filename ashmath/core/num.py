@@ -2,39 +2,42 @@
 
 from .integers import _digits
 from .state import _tracing
+from .number import Number
 from .arithmetic import (
     MAX_EXACT, ONE, ZERO, _abs, _add, _cabs, _cdiv, _cmp, _cmul, _csqrt, _div, _mul, _neg,
     _norm, _round, _to_int, _top, _whole)
 from .constants import (
     _acos_real, _acosh_real, _asin_real, _asinh_real, _atan2, _atanh_real, _cexp, _cln,
     _constant, _cpow, _cpow_int, _half_pi, _ln, _sin_cos, _sinh_cosh, _tidy)
-from .text import _join, _parse, _show, _show_places, _to_places
+from .text import _join, _parse, _show, _show_digits, _show_places, _to_places
 
 __all__ = ["Num", "I"]
 
 
-class Num:
-    """An arbitrary precision real or complex number. Values never change."""
+class Num(Number):
+    """An arbitrary precision real or complex number. Values never change.
 
-    __slots__ = ("_re", "_im")
+    Number, in number.py, has the arithmetic. It comes in C++ and in Python.
+    """
+
+    __slots__ = ()
 
     precision = 50     # significant digits; set with Num.precision = 100
 
-    def __new__(cls, value=0, imag=0):
+    @classmethod
+    def _create(cls, value=0, imag=0):
+        """What Num(value, imag) returns."""
         if isinstance(value, (_Dual, Expr)) or isinstance(imag, (_Dual, Expr)):
             if isinstance(imag, int) and imag == 0:
                 return value                  # inside derivative()
             return (value if isinstance(value, Expr) else _lift(value)) + I * imag
-        return object.__new__(cls)
-
-    def __init__(self, value=0, imag=0):
-        re, im = self._read(value)
+        re, im = cls._read(value)
         if not (isinstance(imag, int) and imag == 0):
-            extra = self._read(imag)
+            extra = cls._read(imag)
             if im[0] or extra[1][0]:
                 raise ValueError("with two arguments, both must be real")
             im = extra[0]
-        self._re, self._im = re, im
+        return cls._make((re, im))
 
     @staticmethod
     def _read(value):
@@ -49,12 +52,6 @@ class Num:
         if isinstance(value, str):
             return _parse(value)
         raise TypeError(f"can't make a Num from {type(value).__name__}")
-
-    @staticmethod
-    def _make(parts):
-        new = object.__new__(Num)
-        new._re, new._im = parts
-        return new
 
     @staticmethod
     def _other(value):
@@ -75,29 +72,6 @@ class Num:
             raise ValueError("Num.precision must be a whole number, 1 or more")
         return p
 
-    @property
-    def _z(self):
-        return self._re, self._im
-
-    # ---- parts ----
-
-    @property
-    def real(self):
-        return Num._make((self._re, ZERO))
-
-    @property
-    def imag(self):
-        return Num._make((self._im, ZERO))
-
-    def is_real(self):
-        return self._im[0] == 0
-
-    def is_integer(self):
-        return self.is_real() and _whole(self._re)
-
-    def conjugate(self):
-        return Num._make((self._re, _neg(self._im)))
-
     def arg(self):
         """Angle in radians, from -pi to pi."""
         return Num._make((_atan2(self._im, self._re, self._p()), ZERO))
@@ -105,9 +79,13 @@ class Num:
     # ---- display ----
 
     def __str__(self):
+        re, im = self._digit_parts()
         if self.is_real():
-            return _show(self._re)
-        return _join(_show(self._re) if self._re[0] else None, _show(self._im))
+            return _show_digits(*re)
+        return _join(_show_digits(*re) if self.real else None, _show_digits(*im))
+
+    def __reduce__(self):      # for pickle and copy
+        return Num._make, (self._z,)
 
     def __repr__(self):
         return f"Num('{self}')"
@@ -129,98 +107,10 @@ class Num:
             return show(self._re)
         return _join(show(self._re) if self._re[0] else None, show(self._im))
 
-    # ---- arithmetic ----
+    # ---- functions ----
 
-    def __pos__(self):
-        return self
-
-    def __neg__(self):
-        return Num._make((_neg(self._re), _neg(self._im)))
-
-    def __abs__(self):
-        if self.is_real():
-            return Num._make((_abs(self._re), ZERO))
-        return Num._make((_cabs(self._z, self._p()), ZERO))
-
-    def __add__(self, other):
-        other = self._other(other)
-        if other is None:
-            return NotImplemented
-        parts = []
-        for x, y in zip(self._z, other._z):
-            exact = _whole(x, y) and max(_top(x), _top(y)) <= MAX_EXACT
-            parts.append(_add(x, y, None if exact else self._p()))
-        return Num._make(tuple(parts))
-
-    __radd__ = __add__
-
-    def __sub__(self, other):
-        other = self._other(other)
-        return NotImplemented if other is None else self + -other
-
-    def __rsub__(self, other):
-        return -self + other
-
-    def __mul__(self, other):
-        other = self._other(other)
-        if other is None:
-            return NotImplemented
-        z, w = self._z, other._z
-        exact = (_whole(*z, *w)
-                 and max(map(_top, z)) + max(map(_top, w)) <= MAX_EXACT)
-        return Num._make(_cmul(z, w, None if exact else self._p()))
-
-    __rmul__ = __mul__
-
-    def __truediv__(self, other):
-        other = self._other(other)
-        if other is None:
-            return NotImplemented
-        return Num._make(_cdiv(self._z, other._z, self._p()))
-
-    def __rtruediv__(self, other):
-        other = self._other(other)
-        return NotImplemented if other is None else other / self
-
-    def __divmod__(self, other):
-        other = self._other(other)
-        if other is None:
-            return NotImplemented
-        if not (self.is_real() and other.is_real()):
-            raise TypeError("// and % only work on real numbers")
-        x, y = self._re, other._re
-        if not y[0]:
-            raise ZeroDivisionError("division by zero")
-        e = min(x[1], y[1])
-        if max(x[1], y[1]) - e > MAX_EXACT:
-            raise OverflowError("numbers are too far apart in size for // and %")
-        q, r = divmod(x[0] * 10 ** (x[1] - e), y[0] * 10 ** (y[1] - e))
-        return Num(q), Num._make((_norm(r, e), ZERO))
-
-    def __rdivmod__(self, other):
-        other = self._other(other)
-        return NotImplemented if other is None else divmod(other, self)
-
-    def __floordiv__(self, other):
-        result = self.__divmod__(other)
-        return result if result is NotImplemented else result[0]
-
-    def __rfloordiv__(self, other):
-        other = self._other(other)
-        return NotImplemented if other is None else other // self
-
-    def __mod__(self, other):
-        result = self.__divmod__(other)
-        return result if result is NotImplemented else result[1]
-
-    def __rmod__(self, other):
-        other = self._other(other)
-        return NotImplemented if other is None else other % self
-
-    def __pow__(self, other):
-        other = self._other(other)
-        if other is None:
-            return NotImplemented
+    def _general_power(self, other):
+        """self ** other for a Num other."""
         p = self._p()
         if other.is_integer() and _top(other._re) < 1000:
             n = _to_int(other._re)
@@ -237,15 +127,6 @@ class Num:
         if other._z == ((5, -1), ZERO):
             return self.sqrt()
         return Num._make(_tidy(_cpow(self._z, other._z, p), p))
-
-    def __rpow__(self, other):
-        other = self._other(other)
-        return NotImplemented if other is None else other ** self
-
-    # ---- functions ----
-
-    def sqrt(self):
-        return Num._make(_csqrt(self._z, self._p()))
 
     def root(self, n):
         """The principal n-th root, e.g. Num(8).root(3) is 2."""
@@ -320,14 +201,6 @@ class Num:
 
     def cot(self):
         return self.cos() / self.sin()
-
-    def _times_i(self):
-        """self * i, done exactly (no rounding)."""
-        return Num._make((_neg(self._im), self._re))
-
-    def _over_i(self):
-        """self / i, done exactly."""
-        return Num._make((self._im, _neg(self._re)))
 
     def sinh(self):
         if self.is_real():
@@ -436,44 +309,6 @@ class Num:
         re = _div(_ln(ratio, p + 5), (2, 0), p)
         return Num._make((re if x[0] > 0 else _neg(re), _half_pi(p)))
 
-    # ---- comparing ----
-
-    def __eq__(self, other):
-        other = self._other(other)
-        return NotImplemented if other is None else self._z == other._z
-
-    def __hash__(self):
-        if self.is_integer() and _top(self._re) <= MAX_EXACT:
-            return hash(_to_int(self._re))
-        return hash(float(self) if self.is_real() else complex(self))
-
-    def _compare(self, other):
-        other = self._other(other)
-        if other is None:
-            return None
-        if not (self.is_real() and other.is_real()):
-            raise TypeError("complex numbers have no order; compare abs() instead")
-        return _cmp(self._re, other._re)
-
-    def __lt__(self, other):
-        c = self._compare(other)
-        return NotImplemented if c is None else c < 0
-
-    def __le__(self, other):
-        c = self._compare(other)
-        return NotImplemented if c is None else c <= 0
-
-    def __gt__(self, other):
-        c = self._compare(other)
-        return NotImplemented if c is None else c > 0
-
-    def __ge__(self, other):
-        c = self._compare(other)
-        return NotImplemented if c is None else c >= 0
-
-    def __bool__(self):
-        return bool(self._re[0] or self._im[0])
-
     # ---- converting ----
 
     def _need_real(self, kind):
@@ -508,5 +343,7 @@ class Num:
 from .functions import ln, sqrt   # noqa: E402
 from .dual import _Dual, _lift   # noqa: E402
 from .expressions import Expr   # noqa: E402
+
+Number._results_are(Num)
 
 I = Num(0, 1)     # the imaginary unit

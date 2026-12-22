@@ -24,6 +24,7 @@ jobs:
       - run: pip install -v -e .
       - run: python tests/test_ashmath.py
       - run: python tests/test_bigint.py
+      - run: python tests/test_number.py
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist
         if: matrix.python == '3.14'

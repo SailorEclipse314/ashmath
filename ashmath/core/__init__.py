@@ -6,6 +6,7 @@ from . import state
 from . import arithmetic
 from . import constants
 from . import text
+from . import number
 from .num import I, Num
 from .functions import (
     acos, acosh, arg, asin, asinh, atan, atanh, conjugate, cos, cosh, cot, csc, e, exp, imag,

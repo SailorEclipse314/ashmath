@@ -15,6 +15,12 @@ int limb_digits(limb x) {
     return n;
 }
 
+limb power_of_ten(int n) {   // n <= 19
+    limb r = 1;
+    while (n--) r *= 10;
+    return r;
+}
+
 }  // namespace
 
 void BigInt::trim() {
@@ -203,6 +209,54 @@ BigInt BigInt::raise_limbs(std::size_t n) const {
     std::copy(mag_.data(), mag_.data() + size(), r.mag_.data() + n);
     r.negative_ = negative_;
     return r;
+}
+
+BigInt BigInt::raise_digits(std::size_t n) const {
+    int part = (int)(n % LIMB_DIGITS);
+    BigInt r = part ? *this * from_limb(power_of_ten(part)) : *this;
+    return n >= LIMB_DIGITS ? r.raise_limbs(n / LIMB_DIGITS) : r;
+}
+
+std::size_t BigInt::strip() {
+    std::size_t n = size(), zeros = 0;
+    while (zeros < n && mag_[zeros] == 0) zeros++;
+    if (zeros) {
+        std::copy(mag_.data() + zeros, mag_.data() + n, mag_.data());
+        mag_.shrink(n - zeros);
+    }
+    return zeros;
+}
+
+std::size_t BigInt::round_digits(std::size_t p, bool more) {
+    std::size_t have = digits();
+    if (have <= p) return strip();
+    std::size_t cut = have - p, whole = cut / LIMB_DIGITS, n = size();
+    limb unit = power_of_ten((int)(cut % LIMB_DIGITS));   // of the lowest limb that stays
+
+    // Compare what is cut off with one half.
+    limb low = mag_[whole] % unit, half = unit / 2;
+    std::size_t below = whole;
+    if (unit == 1) {
+        low = mag_[--below];
+        half = BASE / 2;
+    }
+    bool up = low > half;
+    if (low == half) {
+        up = more || mag_[whole] / unit % 2;
+        for (std::size_t i = below; i-- && !up;) up = mag_[i] != 0;
+    }
+
+    limb* m = mag_.data();
+    std::copy(m + whole, m + n, m);
+    n -= whole;
+    m[0] -= m[0] % unit;
+    if (up && add_limbs(m, m, n, &unit, 1)) {   // 99...9 became 100...0
+        m[0] = 1;
+        mag_.shrink(1);
+        return whole + n;
+    }
+    mag_.shrink(n);
+    return whole + strip();
 }
 
 BigInt BigInt::power(unsigned long long n) const {
