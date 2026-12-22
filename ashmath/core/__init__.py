@@ -13,6 +13,7 @@ from .functions import (
     is_integer, is_real, ln, log, pi, real, root, sec, sin, sinh, sqrt, tan, tanh)
 from . import dual
 from . import expressions
+from . import slopes
 from . import precision
 from . import compiled
 from . import floats

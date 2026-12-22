@@ -87,6 +87,7 @@ Quick checks, then one file for each folder:
     python tests/test_linear_algebra.py
     python tests/test_calculus.py
     python tests/test_special_functions.py
+    python tests/test_slopes.py             # derivatives and roots of special functions
     python tests/test_statistics.py
     python tests/test_differential_equations.py
 

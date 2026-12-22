@@ -93,6 +93,7 @@ sums and limits        nsum  nprod  limit  inf
 acceleration           shanks  richardson  levin
 
     derivative(lambda x: x**2 * sin(x))
+    find_root(siegelz, 14)                        14.1347..., a zero of zeta
     integral(0, pi(), sin)                        2
     nsum(lambda n: 1/n**2, 1, inf)                pi^2/6
     limit(lambda n: (1 + 1/n)**n, inf)            e
@@ -211,6 +212,9 @@ at 15 and 40 digits and sometimes at up to 100.
 
 tests/ has checks with known answers, one file for each folder, and needs nothing
 installed. The larger comparisons with mpmath and sympy are separate scripts
+tests/test_ashmath.py has quick checks with known answers, and
+tests/test_slopes.py checks derivatives and roots of the special functions.
+They need nothing installed. The larger comparisons with mpmath and sympy are separate scripts
 that are not part of the package.
 
 
@@ -240,6 +244,9 @@ ashmath_project/
     ashmath_summary.txt
     tests/
         test_*.py               known answers, one file for each folder; C++ checks
+        test_ashmath.py
+        test_slopes.py
+        test_statistics.py
     examples/
         demo.py
     ashmath/
@@ -257,6 +264,7 @@ ashmath_project/
             functions.py        sqrt, exp, sin, ...
             precision.py        extra-digit and rounding helpers
             dual.py             automatic differentiation
+            slopes.py           derivatives of the special functions
             expressions.py      printable formulas
             compiled.py         runs your functions in C++ where possible
             vector.py           Vector, VectorFunction, dot, cross
