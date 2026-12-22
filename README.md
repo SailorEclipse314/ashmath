@@ -19,6 +19,22 @@ From this folder:
 `-e` means changes you make to the files take effect right away.
 Without installing, `import ashmath` works from any script in this folder.
 
+## The C++ core
+
+Installing also builds `ashmath._native`, a C++ core written from scratch in
+`cpp/`. So far it holds one piece, `BigInt`: whole numbers of any size, stored
+in base 10**19. The rest of ashmath doesn't use it yet.
+
+    from ashmath._native import BigInt
+
+    BigInt(2) ** 200 // 7
+
+On Windows, building needs the free
+[Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+with "Desktop development with C++" ticked. Without a compiler, ashmath still
+installs, but as Python only. After changing a file in `cpp/`, run
+`pip install -e .` again.
+
 ## Folders
 
 | Folder | Contents |
@@ -46,3 +62,4 @@ that uses it.
 ## Tests
 
     python tests/test_ashmath.py
+    python tests/test_bigint.py             # needs the C++ core
