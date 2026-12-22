@@ -12,6 +12,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     nsum(lambda n: 1/n**2, 1, inf)               # pi**2/6
     sin(Interval(1, 2))                          # [0.84147..., 1], sure to hold the answer
     proven_roots(lambda x: x**2 - 2, -5, 5)      # both roots, and proof there are no others
+    proven_zeros(lambda z: exp(z) - z, circle(0, 10))   # all 4 complex zeros, with proof
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -41,6 +42,11 @@ lists all 138,069 zeros below 100,000 in under a second, and
 `Riemann_von_Mangoldt(10**10, exact=True)` counts the 32,130,158,315 zeros
 below 10<sup>10</sup> by Turing's method in a fraction of a second.
 Everything else is Python code built on `Num`.
+
+The proofs about complex functions are only in C++ and need the core:
+`proven_zeros`, `proven_poles`, `count_zeros`, `count_poles`, `proven_residue`,
+`proven_taylor`, `proven_laurent` and `proven_contour_integral`. They raise a
+`RuntimeError` without it.
 
 For large matrices where 15 digits are enough, `Matrix(rows, fast=True)` uses
 ordinary floats, which is far faster. `help(Matrix)` says how it works.
@@ -99,6 +105,7 @@ Quick checks, then one file for each folder:
     python tests/test_interval.py
     python tests/test_complex_interval.py
     python tests/test_proofs.py             # proven roots, integrals and minimums
+    python tests/test_complex_analysis.py   # proven zeros, poles and contour integrals (needs the C++ core)
     python tests/test_number_theory.py
     python tests/test_linear_algebra.py
     python tests/test_calculus.py

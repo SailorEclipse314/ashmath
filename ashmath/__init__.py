@@ -132,6 +132,7 @@ for _module in (
     calculus.optimization,
     calculus.quadrature,
     calculus.proofs,
+    calculus.complex_analysis,
     special.gamma_family,
     special.hypergeometric,
     special.bessel,

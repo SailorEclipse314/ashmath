@@ -2,6 +2,7 @@
 
 from ..core.state import _wanted
 from ..core.num import I, Num
+from ..core.interval import Interval
 from ..core.functions import exp
 from ..core.precision import _round_to
 from .derivatives import _derivative_once
@@ -17,6 +18,9 @@ __all__ = ["contour_integral", "circle", "arc", "line", "curve", "Path"]
 # contour integral of f along it is the sum over the pieces of the ordinary
 # integral of f(z(t)) * z'(t) dt, where z'(t) is worked out exactly with
 # derivative(). Pieces join with +, and -path goes the other way.
+#
+# shapes says the same without rounded numbers, for proven_contour_integral.
+# There a circle is closed exactly, while a piece ends at a rounded 2*pi.
 # ---------------------------------------------------------------------------
 
 class Path:
@@ -25,19 +29,21 @@ class Path:
     Make one with circle, arc, line or curve, or give a list of points.
     """
 
-    def __init__(self, pieces, label):
+    def __init__(self, pieces, label, shapes=None):
         self.pieces, self.label = pieces, label
+        self.shapes = shapes or [("curve", z, t0, t1) for z, t0, t1 in pieces]
 
     def __add__(self, other):
         other = _as_path(other)
-        return Path(self.pieces + other.pieces, f"{self.label} + {other.label}")
+        return Path(self.pieces + other.pieces, f"{self.label} + {other.label}",
+                    self.shapes + other.shapes)
 
     def __radd__(self, other):
         return _as_path(other) + self
 
     def __neg__(self):
         return Path([(z, t1, t0) for z, t0, t1 in reversed(self.pieces)],
-                    f"-({self.label})")
+                    f"-({self.label})", [_backwards(shape) for shape in reversed(self.shapes)])
 
     def __sub__(self, other):
         return self + -_as_path(other)
@@ -46,18 +52,35 @@ class Path:
         return f"<path: {self.label}>"
 
 
+def _backwards(shape):
+    if shape[0] == "circle":
+        return shape[:-1] + (-shape[-1],)          # the number of turns
+    return shape[:-2] + (shape[-1], shape[-2])
+
+
+def _rounded(x):
+    """x as a Num. An Interval, such as Interval.pi(), becomes its midpoint."""
+    return x.midpoint if isinstance(x, Interval) else Num(x)
+
+
+def _exactly(x):
+    return x if isinstance(x, Interval) else Num(x)
+
+
 def curve(z, t0, t1):
     """The curve z(t) for t from t0 to t1, e.g. an ellipse:
     curve(lambda t: 2*cos(t) + I*sin(t), 0, 2*pi())."""
     if not callable(z):
         raise TypeError("curve needs a function of t, like curve(lambda t: ..., 0, 1)")
-    return Path([(z, Num(t0), Num(t1))], "curve")
+    return Path([(z, _rounded(t0), _rounded(t1))], "curve",
+                [("curve", z, _exactly(t0), _exactly(t1))])
 
 
 def line(a, b):
     """The straight line from a to b."""
     a, b = Num(a), Num(b)
-    return Path([(lambda t: a + (b - a) * t, Num(0), Num(1))], f"line {a} to {b}")
+    return Path([(lambda t: a + (b - a) * t, Num(0), Num(1))], f"line {a} to {b}",
+                [("line", a, b)])
 
 
 def circle(center, radius):
@@ -67,7 +90,7 @@ def circle(center, radius):
     if not (r.is_real() and r > 0):
         raise ValueError("radius must be a positive real number")
     return Path([(lambda t: c + r * exp(I * t), Num(0), 2 * Num.pi())],
-                f"circle around {c}, radius {r}")
+                f"circle around {c}, radius {r}", [("circle", c, r, Num(0), 1)])
 
 
 def arc(center, radius, start, end):
@@ -76,8 +99,8 @@ def arc(center, radius, start, end):
     c, r = Num(center), Num(radius)
     if not (r.is_real() and r > 0):
         raise ValueError("radius must be a positive real number")
-    return Path([(lambda t: c + r * exp(I * t), Num(start), Num(end))],
-                f"arc around {c}, radius {r}")
+    return Path([(lambda t: c + r * exp(I * t), _rounded(start), _rounded(end))],
+                f"arc around {c}, radius {r}", [("arc", c, r, _exactly(start), _exactly(end))])
 
 
 def _as_path(p):

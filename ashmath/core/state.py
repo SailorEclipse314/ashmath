@@ -13,6 +13,9 @@ _proving = [0]      # above 0 while a proof calls f: then sqrt(2), pi() and so o
 #                     be intervals, because a rounded number would spoil the proof
 
 
+_proving_complex = [0]   # above 0 if that proof is about complex numbers
+
+
 _wanted = [None]     # digits that find_root, integral, ... need from what they call
 
 LIBRARY = {}         # every name in the library, filled in by ashmath/__init__.py;

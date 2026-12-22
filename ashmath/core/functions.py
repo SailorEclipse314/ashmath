@@ -1,6 +1,6 @@
 """Plain functions: sqrt(x), exp(x), sin(x), ... and pi() and e()."""
 
-from .state import _proving, _tracing
+from .state import _proving, _proving_complex, _tracing
 from .num import Num
 
 __all__ = ["sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc", "cot",
@@ -21,6 +21,8 @@ def _number(z):
     """What a function works on when z isn't part of a formula or a derivative."""
     if isinstance(z, (Interval, _Taylor, ComplexInterval)):
         return z
+    if _proving_complex[0]:
+        return ComplexInterval(z)
     return Interval(z) if _proving[0] else Num(z)
 
 
@@ -143,13 +145,13 @@ def is_integer(z):
 
 def pi():
     if _proving[0]:
-        return Interval.pi()
+        return ComplexInterval(Interval.pi()) if _proving_complex[0] else Interval.pi()
     return Expr("pi") if _tracing[0] else Num.pi()
 
 
 def e():
     if _proving[0]:
-        return Interval.e()
+        return ComplexInterval(Interval.e()) if _proving_complex[0] else Interval.e()
     return Expr("e") if _tracing[0] else Num.e()
 
 
