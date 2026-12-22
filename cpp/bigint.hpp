@@ -84,7 +84,7 @@ private:
 };
 
 struct DivideByZero : std::domain_error {
-    DivideByZero() : std::domain_error("division by zero") {}
+    explicit DivideByZero(const char* text = "division by zero") : std::domain_error(text) {}
 };
 
 class BigInt {
@@ -117,9 +117,14 @@ public:
         return multiply(a, b, Method::automatic);
     }
     static BigInt multiply(const BigInt& a, const BigInt& b, Method method);
+    // a * b without its lowest n limbs.
+    static BigInt multiply_drop(const BigInt& a, const BigInt& b, std::size_t n);
 
     // Rounds down, like Python: the remainder has the sign of b.
     static std::pair<BigInt, BigInt> divmod(const BigInt& a, const BigInt& b);
+
+    // Rounds towards zero.
+    BigInt over(limb b) const;
 
     static int compare(const BigInt& a, const BigInt& b);
 

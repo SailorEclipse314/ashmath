@@ -32,18 +32,12 @@ int trailing_zeros(limb x) {   // of a nonzero limb, in decimal
     return n;
 }
 
-// Which has the higher leading digit?
-int compare_tops(const Real& x, const Real& y) {
-    long long gap = (x.k - y.k).clamp();
-    long long d = gap * LIMB_DIGITS + (long long)x.m.digits() - (long long)y.m.digits();
-    return (d > 0) - (d < 0);
-}
-
-std::size_t limbs_for(long long digits) {   // rounded up; 0 for a negative count
-    return digits > 0 ? (std::size_t)((digits + LIMB_DIGITS - 1) / LIMB_DIGITS) : 0;
-}
-
 }  // namespace
+
+long long top_gap(const Real& x, const Real& y) {
+    return (x.k - y.k).clamp() * LIMB_DIGITS + (long long)x.m.digits() -
+           (long long)y.m.digits();
+}
 
 Real::Real(BigInt mantissa, Exponent exponent) {
     *this = rounded(std::move(mantissa), std::move(exponent), EXACT);
@@ -79,7 +73,7 @@ Real add(const Real& x, const Real& y, long long p) {
     if (x.is_zero()) return round(y, p);
     if (y.is_zero()) return round(x, p);
     if (p != EXACT) {
-        if (compare_tops(x, y) < 0) return add(y, x, p);
+        if (top_gap(x, y) < 0) return add(y, x, p);
         // If y is far too small to matter, a tiny stand-in rounds the same way
         // and avoids building a gigantic number. floor counts limbs from x.k.
         long long last = (long long)x.m.digits() - p - 4;    // well below the last digit kept
@@ -103,7 +97,7 @@ Real multiply(const Real& x, const Real& y, long long p) {
 Real divide(const Real& x, const Real& y, long long p) {
     if (y.is_zero()) throw DivideByZero();
     if (x.is_zero()) return Real();
-    if (x.is_whole() && y.is_whole() && x.top() <= MAX_EXACT && compare_tops(x, y) >= 0) {
+    if (x.is_whole() && y.is_whole() && x.top() <= MAX_EXACT && top_gap(x, y) >= 0) {
         auto [q, r] = BigInt::divmod(x.whole(), y.whole());
         if (r.is_zero()) return Real(std::move(q), 0);
     }
@@ -126,7 +120,7 @@ int compare(const Real& x, const Real& y) {
     int sx = x.sign(), sy = y.sign();
     if (sx != sy) return sx < sy ? -1 : 1;
     if (sx == 0) return 0;
-    if (int c = compare_tops(x, y)) return c * sx;
+    if (long long gap = top_gap(x, y)) return gap > 0 ? sx : -sx;
     // The leading limbs line up now. Whatever is left over in one is not zero.
     std::size_t n = x.m.size(), m = y.m.size();
     for (std::size_t i = 1; i <= std::min(n, m); i++)
@@ -187,19 +181,20 @@ Complex sqrt(const Complex& z, long long p) {
     return {round(std::move(t), p), round(std::move(other), p)};
 }
 
-Complex power(Complex z, unsigned long long n, long long p) {
-    long long g = p + 10 + (long long)BigInt::from_limb(n).digits();
+Complex power(Complex z, BigInt n, long long p) {
+    long long g = p + 10 + (long long)n.digits();
     if (z.re.is_whole() && z.im.is_whole()) {
         long long longest = std::max(z.re.is_zero() ? 0 : z.re.top() + 1,
                                      z.im.is_zero() ? 0 : z.im.top() + 1);
-        if (longest == 0 || (longest <= MAX_EXACT && n <= (limb)(MAX_EXACT / longest)))
+        if (longest == 0 ||
+            (longest <= MAX_EXACT && BigInt::compare(n, MAX_EXACT / longest) <= 0))
             g = p = EXACT;
     }
     Complex r{1, Real()};
-    while (n) {
-        if (n & 1) r = multiply(r, z, g);
-        n >>= 1;
-        if (n) z = multiply(z, z, g);
+    while (!n.is_zero()) {
+        if (n.is_odd()) r = multiply(r, z, g);
+        n = n.over(2);
+        if (!n.is_zero()) z = multiply(z, z, g);
     }
     return {round(std::move(r.re), p), round(std::move(r.im), p)};
 }

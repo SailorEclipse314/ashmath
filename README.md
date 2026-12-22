@@ -22,10 +22,10 @@ Without installing, `import ashmath` works from any script in this folder.
 ## The C++ core
 
 Installing also builds `ashmath._native`, a C++ core written from scratch in
-`cpp/`. `Num` uses it for arithmetic, comparing, square roots and whole powers.
-Functions like `exp` and `sin` are still in Python.
+`cpp/`. `Num` uses it for arithmetic and for functions like `exp`, `ln` and `sin`.
+Everything else is Python code built on `Num`.
 
-`ashmath/core/number.py` has the same arithmetic in Python. It's used when the
+`ashmath/core/number.py` has the same things in Python. It's used when the
 C++ core isn't built, and gives the same answers, only slower. To see which one
 you have:
 

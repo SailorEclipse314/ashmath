@@ -215,6 +215,88 @@ def test_precision_setting():
     set_precision(50)
 
 
+FUNCTIONS = ["exp", "ln", "log", "sin", "cos", "tan", "sinh", "cosh", "tanh", "asin", "acos",
+             "atan", "asinh", "acosh", "atanh", "arg", "sqrt", "sec", "csc", "cot"]
+
+
+def tricky(rng, p):
+    """A real number, often one that is hard for some function: near 0, 1, a
+    multiple of pi/2 or a power of e or 10, or large."""
+    style = rng.random()
+    if style < 0.45:
+        x = rng.uniform(-5, 5)
+    elif style < 0.55:
+        x = rng.uniform(-1, 1) * 10 ** rng.uniform(0, 4)
+    elif style < 0.65:
+        x = rng.randint(-20, 20)
+    else:
+        python.Num.precision = p + rng.randint(-3, 5) if p > 4 else p
+        x = in_python(rng.choice((
+            lambda: python.pi() * rng.randint(-9, 9) / 2, lambda: python.exp(rng.randint(-3, 3)),
+            lambda: python.Num(rng.randint(-1, 1)), lambda: python.Num(10) ** rng.randint(-5, 5))))
+        x += python.Num(rng.randint(-9, 9)) * python.Num(10) ** -rng.randint(1, 2 * p + 5)
+        python.Num.precision = p
+        return x._re
+    return python.Num(x)._re
+
+
+def same_function(f, *args):
+    """Like same, but if the true answer is almost exactly halfway between two
+    roundings, as ln(1 - 3e-49) is at 50 digits, either one will do."""
+    ours, right = outcome(f, *nums(compiled.Num, *args)), outcome(f, *nums(python.Num, *args))
+    if ours == right:
+        return
+    p = python.Num.precision
+    python.Num.precision = 4 * p + 60
+    true = outcome(f, *nums(python.Num, *args))
+    for answer in (ours, right):
+        for x, exact in zip(answer, true):
+            unit = python.Num(10) ** (python.core.arithmetic._top(exact) + 1 - p)
+            miss = abs(python.Num._make((x, (0, 0))) - python.Num._make((exact, (0, 0)))) / unit
+            assert miss < python.Num("0.500001"), f"{f} of {args}: {ours}, {right}, not {true}"
+    python.Num.precision = p
+
+
+def test_functions(cases=CASES):
+    rng = random.Random(6)
+    for i in range(cases // 4):
+        if i % 20 == 0:
+            p = rng.choice((1, 3, 4, 10, 15, 23, 24, 42, 43, 50, 61, 62, 80, 150, 400))
+            set_precision(p)
+        z = tricky(rng, p), (tricky(rng, p) if rng.random() < 0.4 else (0, 0))
+        w = tricky(rng, p), (tricky(rng, p) if rng.random() < 0.3 else (0, 0))
+        for name in rng.sample(FUNCTIONS, 6):
+            same_function(operator.methodcaller(name), z)
+        same_function(operator.methodcaller("root", rng.randint(2, 9)), z)
+        same_function(operator.pow, z, w)
+        same_function(lambda x, y: x.log(y), z, w)
+    set_precision(50)
+
+
+def test_functions_at_extremes():
+    zero = (0, 0)
+    for p in (5, 50):
+        set_precision(p)
+        for x in [(1, 0), (-1, 0), (1, 100), (-7, 1500), (1, 100_001), (1, -400),
+                  (-3, -(10**30)), (2, 10**30), zero]:
+            for y in (zero, (1, 0), (-1, 0), (1, -300)):
+                if y != zero and abs(x[1]) > 1000:      # would need too many digits
+                    continue
+                for name in FUNCTIONS:
+                    same(nums, operator.methodcaller(name), (x, y))
+    for p in (1000, 3000):
+        set_precision(p)
+        for x in ("1.5", "-0.3", "1234.5", "0.7+2i"):
+            for name in FUNCTIONS:
+                same(lambda Num, x: [Num(x)], operator.methodcaller(name), x)
+        assert plain(compiled.pi()) == plain(python.pi())
+    set_precision(50)
+    for bad in (0, -1, 2.5, "2", None):
+        same(nums, lambda x, n: x.root(n), ((2, 0), zero), bad)
+    for base in ("2", None, [], 0, 1, -2, 2.5, 1j):
+        same(nums, lambda x, b: x.log(b), ((3, 0), zero), base)
+
+
 def test_functions_and_the_rest(cases=CASES):
     """The parts still in Python must not notice what is underneath."""
     rng = random.Random(5)

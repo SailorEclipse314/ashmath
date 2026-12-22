@@ -16,8 +16,10 @@ setup(
         Extension(
             "ashmath._native",
             sources=["cpp/python.cpp", "cpp/python_bigint.cpp", "cpp/python_number.cpp",
-                     "cpp/number.cpp", "cpp/bigint.cpp", "cpp/multiply.cpp", "cpp/ntt.cpp"],
-            depends=["cpp/python.hpp", "cpp/number.hpp", "cpp/bigint.hpp", "cpp/multiply.hpp",
+                     "cpp/functions.cpp", "cpp/fixed.cpp", "cpp/number.cpp", "cpp/bigint.cpp",
+                     "cpp/multiply.cpp", "cpp/ntt.cpp"],
+            depends=["cpp/python.hpp", "cpp/functions.hpp", "cpp/fixed.hpp", "cpp/number.hpp",
+                     "cpp/bigint.hpp", "cpp/multiply.hpp",
                      "cpp/limb.hpp"],
             extra_compile_args=["/std:c++17", "/O2", "/W3"] if windows
             else ["-std=c++17", "-O3", "-Wall", "-Wextra", "-fvisibility=hidden"],
