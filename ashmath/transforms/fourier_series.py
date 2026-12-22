@@ -1,0 +1,163 @@
+"""Fourier series."""
+
+from ..core.num import I, Num
+from ..core.functions import cos, sin
+from ..core.dual import _Dual
+from ..core.expressions import (
+    Expr, _as_expr, _call, _Formula, _K, _s_add, _s_div, _s_mul, _s_pow, _simplify)
+from ..core.precision import _fraction_near, _nice, _round_to, _whole_number
+from .half_line import _careful, _checked_breaks, _digits_wanted, _pieces, _working
+
+__all__ = ["fourier_series", "FourierSeries"]
+
+
+class FourierSeries:
+    """The answer from fourier_series(): call it, print it, or ask for a(n),
+    b(n) and c(n). See help(fourier_series)."""
+
+    def __init__(self, f, lower, upper, terms, breaks, precision):
+        self.f, self.lower, self.upper = f, lower, upper
+        self.period = upper - lower
+        self.terms, self.precision = terms, precision
+        self._breaks = breaks
+        self._found = {}
+        self._formulas = {}
+
+    def _coefficient(self, wave, n):
+        """2/period times the integral of f(x) * wave(2*pi*n*x/period)."""
+        key = wave.__name__, n
+        if key in self._found:
+            return self._found[key]
+        f, lower, upper = self.f, self.lower, self.upper
+        places = [lower] + sorted({b for b in self._breaks + [Num(0)] if lower < b < upper}) + [upper]
+
+        def work(digits):
+            w = 2 * Num.pi() * n / (upper - lower)
+            total, size = Num(0), Num(0)
+            for a, b in zip(places, places[1:]):
+                v, s = _pieces(lambda x: f(x) * wave(w * x), a, b, digits, w)
+                total, size = total + v, size + s
+            scale = 2 / (upper - lower)
+            return total * scale, size * scale
+        self._found[key] = _careful(work, self.precision + 3)
+        return self._found[key]
+
+    def _rounded(self, v):
+        return _round_to(v, abs(v), self.precision)
+
+    def a(self, n):
+        """The coefficient of cos(2*pi*n*x/period). a(0) is twice the average of f."""
+        return self._rounded(self._coefficient(cos, abs(_whole_number(n, "a(n)"))))
+
+    def b(self, n):
+        """The coefficient of sin(2*pi*n*x/period)."""
+        n = _whole_number(n, "b(n)")
+        if not n:
+            return Num(0)
+        v = self._rounded(self._coefficient(sin, abs(n)))
+        return v if n > 0 else -v
+
+    def c(self, n):
+        """The coefficient of e**(2*pi*i*n*x/period), for n of any sign."""
+        n = _whole_number(n, "c(n)")
+        a = self._coefficient(cos, abs(n))
+        b = self._coefficient(sin, abs(n)) if n else Num(0)
+        v = (a - I * b if n > 0 else a + I * b) / 2
+        return self._rounded(v)
+
+    def __call__(self, x, terms=None):
+        """The sum of the series at x, up to `terms` waves."""
+        terms = self.terms if terms is None else _terms_wanted(terms)
+        if isinstance(x, (Expr, _Dual)):       # derivative() is asking
+            f = self.formula(terms)
+            return f.tree if isinstance(x, Expr) and x.key == Expr("x", 0).key else f(x)
+        x, w = Num(x), 2 * Num.pi() / self.period
+        total = self._coefficient(cos, 0) / 2
+        for n in range(1, terms + 1):
+            total += self._coefficient(cos, n) * cos(n * w * x)
+            total += self._coefficient(sin, n) * sin(n * w * x)
+        return self._rounded(total)
+
+    def formula(self, terms=None):
+        """The series up to `terms` waves, as a function that prints as a formula."""
+        terms = self.terms if terms is None else _terms_wanted(terms)
+        if terms in self._formulas:
+            return self._formulas[terms]
+        x, digits = Expr("x", 0), self.precision
+        with _working(digits):
+            ratio = _fraction_near(2 * Num.pi() / self.period, digits + 3)
+            if ratio is not None:
+                w = _s_div(_K(ratio[0]), _K(ratio[1]))
+            else:                              # 2/period times pi
+                w = _s_mul(_nice(2 / self.period, digits + 3), Expr("pi"))
+            tree = _written(self._coefficient(cos, 0) / 2, digits)
+            for n in range(1, terms + 1):
+                inside = _s_mul(_s_mul(_K(n), w), x)
+                for wave in (cos, sin):
+                    value = self._coefficient(wave, n)
+                    if value:
+                        tree = _s_add(tree, _s_mul(_written(value, digits),
+                                                   _call(wave.__name__, inside)))
+        self._formulas[terms] = _Formula(_simplify(tree), ["x"])
+        return self._formulas[terms]
+
+    def __repr__(self):
+        return f"<Fourier series up to n = {self.terms}: {self.formula()}>"
+
+    __str__ = __repr__
+
+
+def _terms_wanted(terms):
+    terms = _whole_number(terms, "terms")
+    if terms < 0:
+        raise ValueError("terms must be 0 or more")
+    return terms
+
+
+def _written(v, digits):
+    """v as part of a formula: 2/3, pi/2 or -4/pi**2 if that's what it is."""
+    if v.is_real():
+        for power in (0, -1, 1, -2, 2):
+            f = _fraction_near(v / Num.pi() ** power, digits + 3)
+            # with more digits than this, it's likely to be a coincidence
+            if f is not None and abs(f[0]) * f[1] < 10 ** (digits // 2):
+                return _s_mul(_s_div(_K(f[0]), _K(f[1])), _s_pow(Expr("pi"), _K(power)))
+    return _as_expr(_round_to(v, abs(v), digits))
+
+
+def fourier_series(f, lower=None, upper=None, terms=10, breaks=(), precision=None):
+    """The Fourier series of f, a function that repeats every upper - lower:
+
+        f(x) = a(0)/2 + sum of a(n)*cos(w*n*x) + b(n)*sin(w*n*x) for n = 1, 2, ...
+
+    with w = 2*pi/(upper - lower). lower and upper are -pi and pi if left out.
+
+        S = fourier_series(lambda x: x, terms=3)
+        S                    # 2*sin(x) - sin(2*x) + 2*sin(3*x)/3
+        S(1)                 # its value at 1
+        S(1, terms=20)       # with more waves
+        S.a(5), S.b(5)       # any coefficient, also above terms
+        S.c(-2)              # the ones for e**(i*n*w*x)
+        S.formula()          # as a function that prints, for derivative() etc.
+
+    Only f between lower and upper matters. If it jumps or has a corner in
+    between, list those places in breaks (0 isn't needed):
+
+        pulse = lambda x: 1 if abs(x) < 1 else 0
+        fourier_series(pulse, breaks=[-1, 1])
+        fourier_series(lambda x: 1 if x > 0 else -1)   # 4*sin(x)/pi + ...
+
+    precision is the number of significant digits, normally 15.
+    """
+    if not callable(f) or isinstance(f, Num):
+        raise TypeError("f must be a function, like lambda x: x**2")
+    precision, terms = _digits_wanted(precision), _terms_wanted(terms)
+    with _working(precision + 5):              # enough digits of pi
+        lower = -Num.pi() if lower is None else Num(lower)
+        upper = Num.pi() if upper is None else Num(upper)
+    if not (lower.is_real() and upper.is_real() and lower < upper):
+        raise ValueError("lower and upper must be real, and lower below upper")
+    breaks = sorted(set(_checked_breaks(breaks)))
+    if any(not lower <= b <= upper for b in breaks):
+        raise ValueError("breaks must be between lower and upper")
+    return FourierSeries(f, lower, upper, terms, breaks, precision)

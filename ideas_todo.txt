@@ -5,7 +5,7 @@ IDEAS TODO
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization with constraints
-- Laplace and Fourier transforms, FFT
+- Transforms that give formulas, like laplace_transform(sin) = 1/(s**2 + 1)
 - Quaternions
 - Symbolic mathematics
 - Complete calculus
