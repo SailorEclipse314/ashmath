@@ -12,12 +12,23 @@
 
 namespace ash {
 
+// Special functions that have a Taylor series everywhere, except for loggamma
+// (which has a cut at the negative numbers) and hyper with as many a as b + 1.
+struct SpecialFunction {
+    // zeta is (s - 1) zeta(s, a[0]), and zeta_without_pole is zeta(s, a[0]) - 1/(s - 1).
+    enum Kind { reciprocal_gamma, loggamma, zeta, zeta_without_pole, hyper };
+    Kind kind;
+    std::vector<Box> a, b;       // numbers that go with it, not depending on z
+    long long derivative = 0;    // which derivative is meant
+};
+
 // One step of a function, working on the results of earlier ones.
 struct AnalyticStep {
-    std::string kind;   // var, c, add, mul, div, power, or the name of a function
+    std::string kind;   // var, c, add, mul, div, power, special, or the name of a function
     std::size_t a = 0, b = 0;
     long long n = 0;    // for power, a whole number
     Box value;          // for c
+    SpecialFunction function{};   // for special
 };
 
 using BoxSeries = std::vector<Box>;   // coefficients that are left out at the end are 0
@@ -33,17 +44,19 @@ class Analytic {
 public:
     explicit Analytic(const std::vector<AnalyticStep>& steps);
 
-    enum Kind { variable, constant, add, multiply, divide, power, exp, ln, sqrt, wave, sine, cosine };
+    enum Kind { variable, constant, add, multiply, divide, power, exp, ln, sqrt, wave, sine, cosine,
+                special };
     struct Node {
         Kind kind;
         std::size_t a, b;
-        long long n;
+        long long n;          // the exponent, or which special function
         Box value;            // of a constant that was given
         bool is_constant;     // doesn't depend on the variable
     };
     using Factors = std::map<std::size_t, long long>;   // node -> exponent, never 0
 
     const std::vector<Node>& nodes() const { return nodes_; }
+    const SpecialFunction& special_function(long long n) const { return specials_[(std::size_t)n]; }
     std::size_t direct() const { return direct_; }
     const Factors& factors() const { return factors_; }
     std::size_t reduced() const { return reduced_; }    // the factors, multiplied out
@@ -55,10 +68,12 @@ private:
     std::size_t product(std::size_t a, std::size_t b);
     std::size_t raised(std::size_t a, long long n);
     std::size_t called(const std::string& name, std::size_t a);
+    std::size_t applied(const SpecialFunction& f, std::size_t a);
     std::size_t multiplied(const Factors& f);
     Factors factors_of_sum(const Factors& f, const Factors& g);
 
     std::vector<Node> nodes_;
+    std::vector<SpecialFunction> specials_;
     std::map<std::tuple<int, std::size_t, std::size_t, long long>, std::size_t> known_;
     Factors factors_;
     std::size_t direct_, reduced_;
@@ -89,6 +104,11 @@ private:
 BoxSeries product(const BoxSeries& a, const BoxSeries& b, std::size_t order, long long p);
 BoxSeries quotient(const BoxSeries& a, const BoxSeries& b, std::size_t order, long long p);
 BoxSeries whole_power(const BoxSeries& a, unsigned long long n, std::size_t order, long long p);
+BoxSeries exp_series(const BoxSeries& a, std::size_t order, long long p);
+BoxSeries ln_series(const BoxSeries& a, std::size_t order, long long p, Edge edge = Edge::none);
+
+// The coefficients at every point of the box (special_series.cpp).
+BoxSeries special_series(const SpecialFunction& f, const Box& z, std::size_t order, long long p);
 
 // ---------------------------------------------------------------------------
 // What the coefficients that are left out can add up to. If |f| <= M on the disc

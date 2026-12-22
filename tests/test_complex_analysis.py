@@ -13,7 +13,7 @@ from ashmath import (
     ComplexInterval, I, Interval, Num, acosh, arc, asin, atan, circle, contour_integral, cos, cosh,
     count_poles, count_zeros, curve, derivative, exp, line, ln, log, pi, polyroots,
     proven_contour_integral, proven_laurent, proven_poles, proven_residue, proven_taylor,
-    proven_zeros, root, sin, sqrt, tan, tanh, zeta)
+    proven_zeros, root, sin, sqrt, tan, tanh)
 from ashmath.calculus.complex_analysis import _box, _ends, _read
 
 SQUARE = ComplexInterval(Interval(-5, 5), Interval(-5, 5))
@@ -240,7 +240,7 @@ def test_contour_integrals():
 
 
 def test_errors():
-    for f in (abs, zeta, lambda z: z if z == 0 else 1, lambda z: "a", ashmath.conjugate):
+    for f in (abs, ashmath.lambertw, lambda z: z if z == 0 else 1, lambda z: "a", ashmath.conjugate):
         raises(TypeError, proven_zeros, f, SQUARE)
     raises(TypeError, proven_zeros, 5, SQUARE)
     raises(ValueError, proven_zeros, lambda z: z - z, SQUARE)

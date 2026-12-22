@@ -13,6 +13,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     sin(Interval(1, 2))                          # [0.84147..., 1], sure to hold the answer
     proven_roots(lambda x: x**2 - 2, -5, 5)      # both roots, and proof there are no others
     proven_zeros(lambda z: exp(z) - z, circle(0, 10))   # all 4 complex zeros, with proof
+    proven_zeros(zeta, ComplexInterval(Interval(0, 1), Interval(1, 30)))   # its first 3 zeros there
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -45,8 +46,9 @@ Everything else is Python code built on `Num`.
 
 The proofs about complex functions are only in C++ and need the core:
 `proven_zeros`, `proven_poles`, `count_zeros`, `count_poles`, `proven_residue`,
-`proven_taylor`, `proven_laurent` and `proven_contour_integral`. They raise a
-`RuntimeError` without it.
+`proven_taylor`, `proven_laurent` and `proven_contour_integral`. So are special
+functions such as gamma and zeta in any proof or with an `Interval`. These raise
+a `RuntimeError` without it.
 
 For large matrices where 15 digits are enough, `Matrix(rows, fast=True)` uses
 ordinary floats, which is far faster. `help(Matrix)` says how it works.
@@ -106,6 +108,7 @@ Quick checks, then one file for each folder:
     python tests/test_complex_interval.py
     python tests/test_proofs.py             # proven roots, integrals and minimums
     python tests/test_complex_analysis.py   # proven zeros, poles and contour integrals (needs the C++ core)
+    python tests/test_proven_special.py     # special functions in proofs (needs the C++ core)
     python tests/test_number_theory.py
     python tests/test_linear_algebra.py
     python tests/test_calculus.py

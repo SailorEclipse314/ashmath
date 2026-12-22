@@ -34,8 +34,8 @@ def _series(f, x, order):
     except (TypeError, AttributeError) as problem:
         why = "" if "_Taylor" in str(problem) else f" ({problem})"
         raise TypeError("proofs need a function made of +, -, *, /, ** and abs, and functions "
-                        "such as sqrt, exp and sin, with real values. Special functions and "
-                        f"what derivative() returns don't work here{why}") from problem
+                        "such as sqrt, exp, sin, gamma and zeta, with real values. What "
+                        f"derivative() returns doesn't work here{why}") from problem
     finally:
         _proving[0] -= 1
     return [Interval(0) if _is_none(c) else c for c in y.c]
@@ -118,8 +118,9 @@ def proven_roots(f, lower, upper, precision=None):
     where f touches 0 without crossing it, are always in possible, and so are
     places where f may be infinite or have no value.
 
-    f can use +, -, *, /, **, abs, sqrt, exp, sin and so on, pi() and e(), and
-    if statements. A constant counts as exactly the number it is, so write
+    f can use +, -, *, /, **, abs, sqrt, exp, sin and so on, pi() and e(), if
+    statements, and with the C++ core many special functions such as gamma, zeta,
+    erf and besselj. A constant counts as exactly the number it is, so write
     Interval(1)/3 or x/3 rather than Num(1)/3, which is rounded.
 
     precision is the number of significant digits (Num.precision if left out).
@@ -244,7 +245,9 @@ class _Roots:
             if sign == 0:
                 return Interval(m)
             slope = _series(self.f, x, 1)[1]
-            new = x & (m - _series(self.f, Interval(m), 0)[0] / slope)
+            new = x
+            if 0 not in slope:         # always so, except where bounds are rough
+                new = x & (m - _series(self.f, Interval(m), 0)[0] / slope)
             if new.width * 2 > x.width:
                 if sign is None:
                     x = new

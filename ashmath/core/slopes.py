@@ -1,8 +1,11 @@
 """Derivatives of functions that have no simple derivative rule."""
 
 from .arithmetic import _top
-from .state import _naming, _tracing
+from .state import _naming, _proving, _tracing
 from .num import Num
+from .interval import Interval
+from .complex_interval import ComplexInterval
+from .taylor import _Taylor
 from .dual import _Dual, _dual, _plus, _times
 from .expressions import Expr, _as_expr, _call, _SPECIAL_SLOPES
 
@@ -42,6 +45,15 @@ def _has_slope(args, kwargs):
         if isinstance(x, _Dual) or isinstance(x, (list, tuple)) and _has_slope(x, ()):
             return True
     return bool(kwargs) and _has_slope(tuple(kwargs.values()), ())
+
+
+def _has_box(args, kwargs):
+    """Is any argument an interval, or what a proof uses in place of a number?"""
+    for x in args:
+        if isinstance(x, (Interval, ComplexInterval, _Taylor)) or (
+                isinstance(x, (list, tuple)) and _has_box(x, ())):
+            return True
+    return bool(kwargs) and _has_box(tuple(kwargs.values()), ())
 
 
 def _carry_slopes(f, args, kwargs):
@@ -151,6 +163,9 @@ def _in_formula(f, args, kwargs):
 def _slopes_too(f):
     """Let f, which works on plain numbers, take numbers that carry slopes."""
     def inner(*args, **kwargs):
+        if _proving[0] or _has_box(args, kwargs):
+            from ..special.proven import _proven
+            return _proven(f, args, kwargs)
         if _has_slope(args, kwargs):
             return _carry_slopes(f, args, kwargs)
         if _naming[0] and _tracing[0]:

@@ -100,6 +100,7 @@ for _module in (
     core.interval,
     core.complex_interval,
     core.taylor,
+    core.steps,
     core.dual,
     core.expressions,
     core.slopes,

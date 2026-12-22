@@ -10,7 +10,7 @@ from checks import raises, run
 
 from ashmath import (
     Interval, Num, acos, acosh, asin, asinh, atan, atanh, cos, cosh, cot, csc, derivative, e, exp,
-    gamma, integral, ln, log, pi, proven_integral, proven_maximum, proven_minimum, proven_roots,
+    integral, lambertw, ln, log, pi, proven_integral, proven_maximum, proven_minimum, proven_roots,
     root, sec, sin, sinh, sqrt, tan, tanh)
 from ashmath.calculus.proofs import _series
 
@@ -167,7 +167,7 @@ def test_lowest_of_many():
 
 def test_misuse():
     raises(TypeError, proven_roots, 5, 0, 1)
-    raises(TypeError, proven_roots, gamma, 1, 2)
+    raises(TypeError, proven_roots, lambertw, 1, 2)
     raises(TypeError, proven_roots, derivative(sin), 1, 2)
     raises(TypeError, proven_integral, 0, 1, lambda x: math.sin(x))
     raises(TypeError, proven_minimum, lambda x: x * 1j, 0, 1)
