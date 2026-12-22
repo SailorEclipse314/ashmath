@@ -7,6 +7,12 @@ from ..core.functions import cos, exp, ln, sin
 from ..core.precision import _is_pole, _special, _whole_number
 from ..number_theory.sequences import _bernoulli_fraction
 
+try:
+    from .. import _native
+    _native.hypergeometric
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = ["gamma", "loggamma", "beta", "polygamma", "digamma", "euler_gamma", "lower_gamma",
            "upper_gamma", "incomplete_beta", "barnes_g", "k_function"]
 
@@ -60,11 +66,18 @@ def _stirling(w):
 
 def _loggamma_right(z):
     """log Gamma(z) for Re z > 0, with the branch that is continuous there."""
+    if _native:
+        return _native.log_gamma(z)
     N = _shift_for(z, 2 * _digits(_to_int(abs(z)._re) + 1))
     total = _stirling(z + N)
     for k in range(N):
         total -= ln(z + k)
     return total
+
+
+def _gamma_right(z):
+    """Gamma(z) for Re z > 0."""
+    return _native.gamma(z) if _native else exp(_loggamma_right(z))
 
 
 @_special
@@ -100,7 +113,7 @@ def gamma(z):
         return Num.pi() / (_sinpi(z) * gamma(1 - z))
     big = abs(z) * ln(abs(z) + 2)
     Num.precision += _digits(_to_int(big._re) + 1)
-    return exp(_loggamma_right(z))
+    return _gamma_right(z)
 
 
 @_special
@@ -173,6 +186,9 @@ def euler_gamma():
 # ---- incomplete gamma ----
 def _lower_series(s, x):
     """gamma(s, x) by its power series."""
+    if _native:
+        total, _ = _native.hypergeometric([Num(1)], [s + 1], x, 100000)
+        return exp(s * ln(x) - x) * total / s
     total, term, k = Num(0), 1 / s, 0
     tiny = Num(10) ** -(Num.precision + 2)
     while True:
@@ -188,6 +204,8 @@ def _lower_series(s, x):
 
 def _upper_fraction(s, x):
     """Gamma(s, x) by its continued fraction (modified Lentz)."""
+    if _native:
+        return exp(s * ln(x) - x) / _native.gamma_fraction(s, x)
     tiny = Num(10) ** -(2 * Num.precision)
     eps = Num(10) ** -(Num.precision + 2)
     b = x + 1 - s
@@ -268,6 +286,8 @@ def upper_gamma(s, x, regularized=False):
 
 # ---- incomplete beta ----
 def _beta_fraction(a, b, x):
+    if _native:
+        return _native.beta_fraction(a, b, x)
     tiny = Num(10) ** -(2 * Num.precision)
     eps = Num(10) ** -(Num.precision + 2)
     qab, qap, qam = a + b, a + 1, a - 1

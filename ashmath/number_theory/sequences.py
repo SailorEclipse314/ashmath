@@ -1,6 +1,6 @@
 """Bernoulli, Euler and Stirling numbers, and Ramanujan's tau."""
 
-from ..core.integers import _binomial, _gcd
+from ..core.integers import _binomial, _isqrt
 from ..core.num import Num
 from ..core.precision import _whole_number
 from ..core.polynomial import Polynomial, _Q
@@ -9,33 +9,45 @@ __all__ = ["bernoulli", "ramanujan_tau", "bernfrac", "bernpoly", "eulernum", "eu
            "stirling1", "stirling2"]
 
 
-_bernoulli_cache = [(1, 1)]          # B_0, B_1, B_2, ... as (numerator, denominator)
+try:
+    from .. import _native
+    _native.tangent_numbers
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
+
+def _tangent_numbers(n):
+    """T_1 ... T_n from tan x = T_1 x + T_2 x**3 / 3! + T_3 x**5 / 5! + ..."""
+    if _native:
+        return _native.tangent_numbers(n)
+    T = [0, 1]
+    for k in range(2, n + 1):
+        T.append((k - 1) * T[-1])
+    for k in range(2, n + 1):
+        for j in range(k, n + 1):
+            T[j] = (j - k) * T[j - 1] + (j - k + 2) * T[j]
+    return T[1:]
+
+
+_bernoulli_cache = [(1, 1), (-1, 2)]     # B_0, B_1, B_2, ... as (numerator, denominator)
 
 
 def _bernoulli_fraction(n):
     """B_n exactly, as (numerator, denominator), with B_1 = -1/2."""
     cache = _bernoulli_cache
-    while len(cache) <= n:
-        m = len(cache)
-        if m == 1:
-            cache.append((-1, 2))
-            continue
-        if m % 2:
-            cache.append((0, 1))
-            continue
-        # sum_{k=0}^{m} C(m+1, k) B_k = 0
-        num, den = 0, 1
-        for k in range(m):
-            a, b = cache[k]
-            if not a:
-                continue
-            c = _binomial(m + 1, k)
-            num, den = num * b + c * a * den, den * b
-            g = _gcd(num, den)
-            num, den = num // g, den // g
-        num, den = -num, den * (m + 1)
-        g = _gcd(num, den)
-        cache.append((num // g, den // g))
+    if len(cache) <= n:
+        # From the tangent numbers T: B_2k = +-2k T_k / (4**k (4**k - 1))
+        # (R. Brent and D. Harvey, 2011).
+        count = max(n // 2 + 1, len(cache) * 3 // 4, 20)
+        new = cache[:2]
+        for k, T in enumerate(_tangent_numbers(count), 1):
+            den = 1                       # by the von Staudt-Clausen theorem
+            for d in range(1, 2 * k + 1):
+                if 2 * k % d == 0 and all((d + 1) % p for p in range(2, _isqrt(d + 1) + 1)):
+                    den *= d + 1
+            num = (2 * k if k % 2 else -2 * k) * T * den // (4 ** k * (4 ** k - 1))
+            new += [(num, den), (0, 1)]
+        cache[:] = new
     return cache[n]
 
 

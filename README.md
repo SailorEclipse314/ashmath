@@ -29,6 +29,8 @@ symbols to read its formula. A function with an `if` that depends on its input,
 or one that uses special functions, is called as usual instead.
 Matrix arithmetic, `det`, `solve`, `inverse`, row reduction, `sieve`, `isprime`,
 `factorint` and `primepi` run in C++ too, on all CPU cores when the job is large.
+So do the slowest parts of the special functions: gamma, hypergeometric series,
+zeta and the continued fractions for incomplete gamma and beta.
 Everything else is Python code built on `Num`.
 
 For large matrices where 15 digits are enough, `Matrix(rows, fast=True)` uses
@@ -82,3 +84,4 @@ that uses it.
     python tests/test_formula.py
     python tests/test_matrix.py
     python tests/test_primes.py
+    python tests/test_special.py

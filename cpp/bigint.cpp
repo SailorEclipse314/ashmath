@@ -47,6 +47,23 @@ BigInt BigInt::from_limb(limb x) {
     return r;
 }
 
+BigInt BigInt::combine(const BigInt& x, limb a, const BigInt& y, limb b) {   // a + b < 2**63
+    std::size_t n = std::max(x.size(), y.size());
+    BigInt r;
+    r.mag_.resize_for_overwrite(n + 1);
+    limb carry = 0;
+    for (std::size_t i = 0; i < n; i++) {
+        Total t;
+        t.add(mul_wide(i < x.size() ? x[i] : 0, a));
+        t.add(mul_wide(i < y.size() ? y[i] : 0, b));
+        t.add({0, carry});
+        carry = div_base({t.b, t.a}, r.mag_[i]);
+    }
+    r.mag_[n] = carry;
+    r.trim();
+    return r;
+}
+
 BigInt BigInt::from_limbs(const limb* x, std::size_t n) {
     BigInt r;
     r.mag_.resize_for_overwrite(n);

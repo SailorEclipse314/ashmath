@@ -28,6 +28,7 @@ jobs:
       - run: python tests/test_formula.py
       - run: python tests/test_matrix.py
       - run: python tests/test_primes.py
+      - run: python tests/test_special.py
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist
         if: matrix.python == '3.14'

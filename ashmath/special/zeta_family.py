@@ -8,6 +8,12 @@ from ..core.precision import _is_pole, _log10_size, _special_guard, _whole_numbe
 from ..number_theory.sequences import _bernoulli_fraction
 from .gamma_family import digamma, gamma, loggamma, _rgamma, _sinpi
 
+try:
+    from .. import _native
+    _native.hypergeometric
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = ["zeta", "xi", "siegeltheta", "siegelz", "hurwitz_zeta", "dirichlet_eta",
            "dirichlet_beta", "dirichlet_l", "polylog", "lerchphi", "stieltjes"]
 
@@ -19,6 +25,8 @@ __all__ = ["zeta", "xi", "siegeltheta", "siegelz", "hurwitz_zeta", "dirichlet_et
 def _zeta_euler_maclaurin(s):
     """zeta(s) by Euler-Maclaurin summation; returns (value, size of the
     terms that were added up)."""
+    if _native:
+        return _native.zeta(s, Num(1))
     d = Num.precision
     t = abs(s.imag)
     N = _to_int((Num(d) * Num("0.4") + t / (2 * Num.pi()))._re) + 10
@@ -194,6 +202,8 @@ def _em_power(s, a, w, n):
 
 def _hurwitz_em(s, a):
     """zeta(s, a) by Euler-Maclaurin; returns (value, size of the terms)."""
+    if _native and not (_em_cache[0] and _em_cache[0][1] == a):
+        return _native.zeta(s, a)
     d = Num.precision
     target = Num(d) * Num("0.4") + abs(s.imag) / (2 * Num.pi()) + abs(s) / 4 + 10
     N = max(0, _to_int((target - a.real)._re) + 1)
@@ -399,6 +409,8 @@ def _eulerian_polylog(n, z):
 
 
 def _polylog_series(s, z):
+    if _native:
+        return z * _native.lerch(z, s, Num(1))[0]
     total, power = Num(0), z
     tiny = Num(10) ** -(Num.precision + 2)
     k = 1
@@ -507,7 +519,9 @@ def lerchphi(z, s, a):
                 total, size, power = Num(0), Num(0), Num(1)
                 tiny = Num(10) ** -(Num.precision + 2)
                 n = 0
-                while True:
+                if _native:
+                    total, size = _native.lerch(z, s, a)
+                while not _native:
                     term = power * exp(-s * ln(a + n))
                     total += term
                     size = max(size, abs(term))
