@@ -52,10 +52,20 @@ Interval(lower, upper)
     Interval(1, 2) * Interval(-3, 5)     [-6, 10]
     sqrt(Interval(2))                    two numbers with sqrt(2) between them
     sin(Interval(1, 2))                  [0.84147..., 1], as the peak is inside
+    zeta(Interval(3))                    two numbers with zeta(3) between them
 
     works with     + - * / ** abs, sqrt root exp ln log, and all the trig and
                    hyperbolic functions. Real numbers only, so
                    sqrt(Interval(-1, 1)) raises a ValueError
+    with the       gamma  loggamma  beta  polygamma  digamma  lower_gamma
+    C++ core also  upper_gamma  incomplete_beta  zeta  hurwitz_zeta  xi
+                   dirichlet_eta  dirichlet_beta  dirichlet_l  siegelz
+                   siegeltheta  polylog  hyper  hyp0f1  hyp1f1  hyp2f1
+                   besselj  besseli  bessely  besselk  airyai  airybi  ellipk
+                   ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
+                   li  si  ci  shi  chi  and the polynomials: legendre  chebyt
+                   chebyu  hermite  laguerre  jacobi  gegenbauer
+                   (section 15 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -167,6 +177,8 @@ acceleration           shanks  richardson  levin
     find_root(siegelz, 14)                        14.1347..., a zero of zeta
     count_zeros(lambda z: z**5 - z + 1, circle(0, 2))         5
     proven_residue(lambda z: 1/(z**2 + 1), I)                 -i/2
+    proven_poles(gamma, circle(0, 5.5))                       0, -1, ..., -5
+    proven_roots(siegelz, 10, 30)                 the zeros of zeta on its line
     minimize(lambda x: x**2 - 4*x, 1)             x = 2, value = -4
     maximize(lambda x, y: x*y*(3-x-y), [1, 2])    x = Vector(1, 1), value = 1
     integral(0, pi(), sin)                        2
@@ -316,7 +328,8 @@ same answers as the Python version and is used for:
     matrices       products, det, solve, inverse and row reduction
     primes         sieve, isprime, factorint and primepi
     complex        proven_zeros, proven_poles, proven_contour_integral and the
-    analysis       others for complex functions. These need the C++ core
+    analysis       others for complex functions. These need the C++ core, and
+                   so do special functions in proofs and with intervals
     special        the slowest parts: gamma, hypergeometric series, zeta and
                    the incomplete gamma and beta functions
     zeros of zeta  siegelz_rs, theta_prime, gram_point, find_zeta_zeros and
@@ -377,6 +390,7 @@ tests/ has a file of checks with known answers for each folder, plus
 test_ashmath.py (quick checks), test_interval.py and
 test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
+the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes and test_special check the C++ core, mostly against
@@ -394,9 +408,16 @@ separate scripts that are not part of the package.
   remember where they came from: for x = [1, 2], x - x is [-1, 1].
 - A ComplexInterval is always a rectangle, so it is wider than answers that
   are round or turned. Small rectangles lose much less.
-- The special functions, integral, find_root and so on don't take intervals.
+- integral, find_root and so on don't take intervals, and neither do these
+  special functions: lambertw, agm, barnes_g, stieltjes, lerchphi, meijerg,
+  expint, hankel1, theta and modular functions, and incomplete elliptic
+  integrals. They don't work in the proven_ functions either.
+- With intervals and in the proven_ functions, only the main argument of a
+  special function can vary, except for beta. Its series must converge:
+  |z| < 1 for ellipk, ellipe, hyp2f1 and polylog. polylog needs a whole order,
+  and bessely and besselk one that is not whole.
 - The proven_ functions are for one variable, and for functions made of
-  + - * / ** abs and the functions of section 2, not the special functions or
+  + - * / ** abs, the functions of section 2 and those special functions, not
   what derivative returns. For proven_roots, a double root is only ever
   "possible". Those for complex functions don't take abs, real, imag, conjugate.
 - proven_zeros and the like can't look across branch cuts, such as the negative
@@ -465,6 +486,7 @@ ashmath_project/
             interval.py         Interval, in C++ or Python
             complex_interval.py ComplexInterval
             taylor.py           Taylor series of intervals, for proofs
+            steps.py            turns functions into steps for proofs in C++
             functions.py        sqrt, exp, sin, ...
             precision.py        extra-digit and rounding helpers
             dual.py             automatic differentiation
@@ -532,6 +554,7 @@ ashmath_project/
             elliptic.py         elliptic integrals, Jacobi functions
             theta_modular.py    jtheta, dedekind_eta, eisenstein
             orthogonal.py       legendre, hermite, spherharm
+            proven.py           special functions in proofs and with intervals
 
         statistics/
             __init__.py

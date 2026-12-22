@@ -89,6 +89,21 @@ std::size_t Analytic::called(const std::string& name, std::size_t a) {
     throw std::invalid_argument("unknown function: " + name);
 }
 
+std::size_t Analytic::applied(const SpecialFunction& f, std::size_t a) {
+    auto equal_lists = [](const std::vector<Box>& x, const std::vector<Box>& y) {
+        return x.size() == y.size() && std::equal(x.begin(), x.end(), y.begin(), same);
+    };
+    std::size_t n = 0;
+    for (; n < specials_.size(); n++) {
+        const SpecialFunction& g = specials_[n];
+        if (f.kind == g.kind && f.derivative == g.derivative && equal_lists(f.a, g.a) &&
+            equal_lists(f.b, g.b))
+            break;
+    }
+    if (n == specials_.size()) specials_.push_back(f);
+    return make(special, a, 0, (long long)n);
+}
+
 std::size_t Analytic::multiplied(const Factors& f) {
     std::size_t top = number(ONE), bottom = top;
     for (auto [node, n] : f) {
@@ -158,6 +173,9 @@ Analytic::Analytic(const std::vector<AnalyticStep>& steps) {
                         throw std::invalid_argument("this power is too high");
                     include(f, node, n * s.n);
                 }
+        } else if (s.kind == "special") {
+            d = applied(s.function, direct[s.a]);
+            f[applied(s.function, multiplied(parts[s.a]))] = 1;
         } else {
             std::size_t inner = multiplied(parts[s.a]);
             // The functions that can be infinite are fractions.
@@ -234,24 +252,6 @@ BoxSeries smooth_power(const BoxSeries& a, long long n, std::size_t order, long 
     return b;
 }
 
-BoxSeries exp_series(const BoxSeries& a, std::size_t order, long long p) {
-    BoxSeries b{exp(a[0], p)};
-    if (a.size() > 1)
-        for (std::size_t k = 1; k <= order; k++)
-            b.push_back(over(convolution(a, b, k, 1, k, true, p), k, p));
-    return b;
-}
-
-BoxSeries ln_series(const BoxSeries& a, std::size_t order, long long p, Edge edge) {
-    BoxSeries b{ln(a[0], p, edge)};
-    if (a.size() > 1)
-        for (std::size_t k = 1; k <= order; k++) {
-            Box known = over(convolution(b, a, k, 1, k - 1, true, p), k, p);
-            b.push_back(divide(minus(at(a, k), known, p), a[0], p));
-        }
-    return b;
-}
-
 BoxSeries sqrt_series(const BoxSeries& a, std::size_t order, long long p, Edge edge) {
     BoxSeries b{sqrt(a[0], p, edge)};
     if (a.size() > 1 && order > 0) {
@@ -276,7 +276,47 @@ std::pair<BoxSeries, BoxSeries> wave_series(const BoxSeries& a, std::size_t orde
     return {std::move(s), std::move(c)};
 }
 
+// The sum of f[k] * (a - a[0])**k, which is the series of f(a) if f holds the
+// coefficients at a[0].
+BoxSeries composed(const BoxSeries& f, const BoxSeries& a, std::size_t order, long long p) {
+    if (a.size() == 1) return {f[0]};
+    if (a.size() == 2) {
+        BoxSeries r = f;
+        Box power = a[1];
+        for (std::size_t k = 1; k < r.size(); k++) {
+            r[k] = times(r[k], power, p);
+            if (k + 1 < r.size()) power = times(power, a[1], p);
+        }
+        return r;
+    }
+    BoxSeries step = a, r{f.back()};
+    step[0] = {};
+    for (std::size_t k = f.size() - 1; k-- > 0;) {
+        r = product(r, step, order, p);
+        r[0] = plus(r[0], f[k], p);
+    }
+    return r;
+}
+
 }  // namespace
+
+BoxSeries exp_series(const BoxSeries& a, std::size_t order, long long p) {
+    BoxSeries b{exp(a[0], p)};
+    if (a.size() > 1)
+        for (std::size_t k = 1; k <= order; k++)
+            b.push_back(over(convolution(a, b, k, 1, k, true, p), k, p));
+    return b;
+}
+
+BoxSeries ln_series(const BoxSeries& a, std::size_t order, long long p, Edge edge) {
+    BoxSeries b{ln(a[0], p, edge)};
+    if (a.size() > 1)
+        for (std::size_t k = 1; k <= order; k++) {
+            Box known = over(convolution(b, a, k, 1, k - 1, true, p), k, p);
+            b.push_back(divide(minus(at(a, k), known, p), a[0], p));
+        }
+    return b;
+}
 
 BoxSeries product(const BoxSeries& a, const BoxSeries& b, std::size_t order, long long p) {
     BoxSeries r(std::min(order + 1, a.size() + b.size() - 1));
@@ -354,6 +394,9 @@ Evaluator::Evaluator(const Analytic& f, std::size_t root, long long p, Edge edge
                 constants_[i] = {both.first, both.second};
                 break;
             }
+            case Analytic::special:
+                constants_[i] = special_series(f.special_function(node.n), one(node.a), 0, p);
+                break;
             case Analytic::sine: constants_[i] = {constants_[node.a][0]}; break;
             case Analytic::cosine: constants_[i] = {constants_[node.a][1]}; break;
             default: break;
@@ -396,6 +439,12 @@ BoxSeries Evaluator::operator()(const Box& x, std::size_t order) const {
             case Analytic::wave:
                 std::tie(r, cosines[i]) = wave_series(get(node.a), order, p_);
                 break;
+            case Analytic::special: {
+                const BoxSeries& a = get(node.a);
+                r = composed(special_series(f_.special_function(node.n), a[0],
+                                            a.size() == 1 ? 0 : order, p_), a, order, p_);
+                break;
+            }
             case Analytic::sine: r = done[node.a]; break;
             case Analytic::cosine: r = cosines[node.a]; break;
             default: break;

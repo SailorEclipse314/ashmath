@@ -51,6 +51,31 @@ std::string text(PyObject* o) {
     return PyBytes_AsString(bytes.get());
 }
 
+std::vector<Box> boxes_from(PyObject* o) {
+    Ref all(PySequence_Tuple(o));
+    std::vector<Box> r;
+    for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++)
+        r.push_back(box_from(PyTuple_GetItem(all.get(), i)));
+    return r;
+}
+
+SpecialFunction special_from(PyObject* o) {   // (name, a, b, derivative)
+    SpecialFunction f;
+    std::string name = text(item(o, 0, 4));
+    if (name == "rgamma") f.kind = SpecialFunction::reciprocal_gamma;
+    else if (name == "loggamma") f.kind = SpecialFunction::loggamma;
+    else if (name == "zeta") f.kind = SpecialFunction::zeta;
+    else if (name == "zeta_without_pole") f.kind = SpecialFunction::zeta_without_pole;
+    else if (name == "hyper") f.kind = SpecialFunction::hyper;
+    else throw std::invalid_argument("unknown special function: " + name);
+    f.a = boxes_from(item(o, 1, 4));
+    f.b = boxes_from(item(o, 2, 4));
+    f.derivative = whole(item(o, 3, 4));
+    if (f.derivative < 0 || f.derivative > 1000 || (name.substr(0, 4) == "zeta" && f.a.size() != 1))
+        throw std::invalid_argument("bad numbers for a special function");
+    return f;
+}
+
 // A step is (kind, a, b, extra), where unused parts are None.
 AnalyticStep step_from(PyObject* o) {
     AnalyticStep s;
@@ -60,6 +85,7 @@ AnalyticStep step_from(PyObject* o) {
     if (b != Py_None) s.b = (std::size_t)whole(b);
     if (s.kind == "c") s.value = box_from(extra);
     if (s.kind == "power") s.n = whole(extra);
+    if (s.kind == "special") s.function = special_from(extra);
     return s;
 }
 

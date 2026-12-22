@@ -13,7 +13,7 @@ from fractions import Fraction
 from checks import raises, run
 
 from ashmath import (
-    Interval, Num, acos, acosh, asin, asinh, atan, atanh, cos, cosh, cot, csc, exp, gamma, ln,
+    Interval, Num, acos, acosh, asin, asinh, atan, atanh, cos, cosh, cot, csc, exp, lambertw, ln,
     log, pi, root, sec, sin, sinh, sqrt, tan, tanh)
 from ashmath.core.arithmetic import _top
 
@@ -307,7 +307,7 @@ def test_errors():
     raises(ZeroDivisionError, log, 5, Interval("0.5", 2))
     raises(ZeroDivisionError, lambda: 1 / Interval(0))
     raises(OverflowError, exp, Interval(Num("1e200000")))
-    raises(TypeError, gamma, Interval(2))                # not one of the functions for intervals
+    raises(TypeError, lambertw, Interval(2))             # not one of the functions for intervals
     raises(TypeError, float, Interval(2))
 
 

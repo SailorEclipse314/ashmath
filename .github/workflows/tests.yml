@@ -32,6 +32,7 @@ jobs:
       - run: python tests/test_primes.py
       - run: python tests/test_special.py
       - run: python tests/test_complex_analysis.py
+      - run: python tests/test_proven_special.py
       # One file for each folder of ashmath, with the C++ core and then without it.
       - run: python tests/test_core.py
       - run: python tests/test_interval.py
