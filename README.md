@@ -62,6 +62,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
+| `statistics` | mean, variance, correlation; normal, gamma, beta and t distributions |
 
 `ashmath_summary.txt` lists every function.
 
@@ -79,6 +80,7 @@ that uses it.
 ## Tests
 
     python tests/test_ashmath.py
+    python tests/test_statistics.py
     python tests/test_bigint.py             # this one and the rest need the C++ core
     python tests/test_number.py
     python tests/test_formula.py

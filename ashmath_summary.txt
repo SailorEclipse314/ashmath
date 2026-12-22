@@ -8,8 +8,8 @@ As of December 21, 2026
 ashmath is a pure-Python math library with its own arbitrary-precision
 number class. It imports nothing at all, not even Python's own math module.
 
-It has 231 public names in about 14,000 lines. It began as one file, num.py,
-and is now a package of 50 code files in 6 folders (section 13).
+It has 251 public names in about 15,000 lines. It began as one file, num.py,
+and is now a package of 52 code files in 7 folders (section 14).
 
     from ashmath import *
 
@@ -164,7 +164,25 @@ related        legenp  legenq  spherharm
 quadrature     gauss_rule  gauss_quadrature
 
 
-10. CONVENTIONS TO REMEMBER
+10. STATISTICS
+==============
+
+one list        mean  median  mode  quantile  variance  standard_deviation
+two lists       covariance  correlation
+distributions   normal_pdf  normal_cdf  normal_quantile    (x, mean=0, sd=1)
+                gamma_pdf   gamma_cdf   gamma_quantile     (x, shape, scale=1)
+                beta_pdf    beta_cdf    beta_quantile      (x, a, b)
+                t_pdf       t_cdf       t_quantile         (x, df)
+
+pdf is the density, cdf the probability of being at most x, and quantile
+undoes cdf. upper=True uses the probability of being above x instead, with
+every digit right even when it is tiny.
+
+    normal_quantile(0.975)                        1.95996...
+    2 * t_cdf(2.5, 10, upper=True)                a two-sided p-value
+
+
+11. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -178,10 +196,13 @@ quadrature     gauss_rule  gauss_quadrature
 - legenp and spherharm include the (-1)^m Condon-Shortley phase.
 - Polynomial([1, 0, -2]) starts from the LOWEST power: 1 - 2x^2.
   polyroots([1, 0, -2]) starts from the HIGHEST: x^2 - 2.
+- variance, standard_deviation and covariance divide by n - 1. Pass
+  population=True to divide by n.
+- gamma distributions take a scale, not a rate.
 - limit(f, inf) only looks at whole numbers.
 
 
-11. TESTING
+12. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy or exact known answers. The
@@ -193,7 +214,7 @@ installed. The larger comparisons with mpmath and sympy are separate scripts
 that are not part of the package.
 
 
-12. KNOWN LIMITS
+13. KNOWN LIMITS
 ================
 
 - Improper integrals (infinite limits) are not supported, by choice.
@@ -203,12 +224,14 @@ that are not part of the package.
 - nsum raises an error when it can't confirm an answer. That includes some
   sums that do converge: ones that oscillate very slowly, and ones whose
   terms grow for hundreds of steps before they shrink.
+- Gamma distributions with a shape above about 900,000 raise an error for
+  many x, because lower_gamma's series is too slow there.
 - jtheta with derivative= slows down when |q| is very close to 1.
 - Being pure Python, it is slower than compiled libraries, especially
   above 100 digits.
 
 
-13. PACKAGE LAYOUT
+14. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -217,6 +240,7 @@ ashmath_project/
     ashmath_summary.txt
     tests/
         test_ashmath.py
+        test_statistics.py
     examples/
         demo.py
     ashmath/
@@ -291,12 +315,17 @@ ashmath_project/
             theta_modular.py    jtheta, dedekind_eta, eisenstein
             orthogonal.py       legendre, hermite, spherharm
 
+        statistics/
+            __init__.py
+            descriptive.py      mean, variance, quantile, correlation
+            distributions.py    normal, gamma, beta and t distributions
 
-14. IDEAS NOT DONE YET
+
+15. IDEAS NOT DONE YET
 ======================
 
 - Zeros of zeta, Riemann's R(x), continued fractions
-- Statistics and probability distributions
+- More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization (minimum and maximum of a function)
 - Laplace and Fourier transforms, FFT
