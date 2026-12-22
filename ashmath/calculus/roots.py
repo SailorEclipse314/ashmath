@@ -5,7 +5,7 @@ from ..core.num import I, Num
 from ..core.functions import exp
 from ..core.precision import _round_to
 from ..core.compiled import _compiled_slopes
-from .derivatives import _derivative_once
+from .derivatives import _derivative_once, _value_and_slope
 
 __all__ = ["find_root", "polyroots"]
 
@@ -25,8 +25,9 @@ class _NoRoot(Exception):
     pass
 
 
-def _polish(f, d1, d2, x, wp, scale=None):
-    """Run the iteration from x with wp working digits until it settles."""
+def _polish(f, slopes, x, wp, scale=None):
+    """Run the iteration from x with wp working digits until it settles.
+    slopes(x) gives f'(x) and f''(x)."""
     Num.precision = wp
     small = Num(10) ** -(wp - 5)
     x = Num(x)
@@ -36,7 +37,7 @@ def _polish(f, d1, d2, x, wp, scale=None):
     for _ in range(200):
         if not fx:
             return x
-        a, b = Num(d1(x)), Num(d2(x))
+        a, b = slopes(x)
         if not a:
             if abs(fx) <= noise:
                 return x
@@ -131,14 +132,21 @@ def find_root(f, start, precision=None, _scale=None):
     if not isinstance(p, int) or p < 1:
         raise ValueError("precision must be a whole number, 1 or more")
     d1 = _derivative_once(f)
-    d2 = _derivative_once(d1)
     wanted_before = _wanted[0]
     _wanted[0] = max(_wanted[0] or 0, p + 5)   # digits asked of solutions inside
     old = Num.precision
     wp = p + 15
     try:
         Num.precision = wp
-        f, d1, d2 = _compiled_slopes(f) or (f, d1, d2)
+        in_cpp = _compiled_slopes(f)
+        if in_cpp:
+            f, d1, d2 = in_cpp
+
+            def slopes(x):
+                return Num(d1(x)), Num(d2(x))
+        else:
+            def slopes(x):
+                return _value_and_slope(d1, x)
         try:
             start_size = abs(Num(f(Num(start if not isinstance(start, (list, tuple))
                                        else start[0]))))
@@ -157,13 +165,13 @@ def find_root(f, start, precision=None, _scale=None):
         else:
             x, lo = Num(start), None
         try:
-            x = _polish(f, d1, d2, x, wp, _scale)
+            x = _polish(f, slopes, x, wp, _scale)
             while True:
                 wp = 2 * wp
                 if wp > 40 * p + 400:
                     raise _NoRoot("its digits won't settle: the root may be "
                                   "very sensitive to rounding")
-                better = _polish(f, d1, d2, x, wp, _scale)
+                better = _polish(f, slopes, x, wp, _scale)
                 gap = abs(better - x)
                 size = abs(better)
                 x = better
