@@ -22,12 +22,18 @@ Without installing, `import ashmath` works from any script in this folder.
 ## The C++ core
 
 Installing also builds `ashmath._native`, a C++ core written from scratch in
-`cpp/`. So far it holds one piece, `BigInt`: whole numbers of any size, stored
-in base 10**19. The rest of ashmath doesn't use it yet.
+`cpp/`. `Num` uses it for arithmetic, comparing, square roots and whole powers.
+Functions like `exp` and `sin` are still in Python.
 
-    from ashmath._native import BigInt
+`ashmath/core/number.py` has the same arithmetic in Python. It's used when the
+C++ core isn't built, and gives the same answers, only slower. To see which one
+you have:
 
-    BigInt(2) ** 200 // 7
+    from ashmath.core.number import Number
+    print(Number)     # ashmath._native.Number is the C++ one
+
+If you change one version, change the other too. `tests/test_number.py` checks
+that they agree.
 
 On Windows, building needs the free
 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
@@ -62,4 +68,5 @@ that uses it.
 ## Tests
 
     python tests/test_ashmath.py
-    python tests/test_bigint.py             # needs the C++ core
+    python tests/test_bigint.py             # these two need the C++ core
+    python tests/test_number.py

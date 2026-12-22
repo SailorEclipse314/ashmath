@@ -79,6 +79,7 @@ for _module in (
     core.arithmetic,
     core.constants,
     core.text,
+    core.number,
     core.num,
     core.functions,
     core.dual,

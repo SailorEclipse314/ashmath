@@ -48,10 +48,14 @@ def _parse(text):
 
 def _show(x):
     m, e = x
-    if m == 0:
+    return _show_digits(m < 0, _int_to_str(abs(m)), e)
+
+
+def _show_digits(negative, s, e):
+    """The number with the digits s, times 10**e."""
+    if s == "0":
         return "0"
-    sign = "-" if m < 0 else ""
-    s = _int_to_str(abs(m))
+    sign = "-" if negative else ""
     top = len(s) - 1 + e
     if top < -7 or e > max(len(s), 20):               # scientific
         return f"{sign}{s[0]}{'.' + s[1:] if s[1:] else ''}e{top:+d}"

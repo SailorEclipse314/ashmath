@@ -132,6 +132,14 @@ public:
     BigInt slice(std::size_t from, std::size_t to) const;
     BigInt raise_limbs(std::size_t n) const;     // x * BASE**n
 
+    BigInt raise_digits(std::size_t n) const;    // x * 10**n
+
+    // Round to p >= 1 significant digits, ties to even, and take off the limbs
+    // at the end that are zero. Returns how many limbs were taken off. more
+    // says that the true value is slightly further from zero than this one.
+    std::size_t round_digits(std::size_t p, bool more = false);
+    std::size_t strip();                         // only take off the zeros
+
     // |x| modulo 2**61 - 1, which is what Python's hash() is built on.
     std::uint64_t hash_magnitude() const;
 
