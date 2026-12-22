@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 12). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 283 public names in about 20,500 lines of Python and 7,400 of C++.
-It began as one file, num.py, and is now a package of 73 Python files in
+It has 284 public names in about 21,200 lines of Python and 8,200 of C++.
+It began as one file, num.py, and is now a package of 74 Python files in
 8 folders (section 16).
 
     from ashmath import *
@@ -42,6 +42,23 @@ Functions (all take real or complex numbers):
     constants      pi()  e()
 
 Most also work as methods: Num(2).sqrt()
+
+Interval(lower, upper)
+                     all the numbers from lower to upper. What you work out
+                     with intervals is sure to hold the true answer: lower
+                     ends are rounded down and upper ends up. Interval(x) is
+                     the one number x.
+
+    Interval(1, 2) * Interval(-3, 5)     [-6, 10]
+    sqrt(Interval(2))                    two numbers with sqrt(2) between them
+    sin(Interval(1, 2))                  [0.84147..., 1], as the peak is inside
+
+    works with     + - * / ** abs, sqrt root exp ln log, and all the trig and
+                   hyperbolic functions. Real numbers only, so
+                   sqrt(Interval(-1, 1)) raises a ValueError
+    parts          .lower  .upper  .midpoint  .width
+    as a set       y in x    x & y (what both have)    x | y (holds both)
+    constants      Interval.pi()  Interval.e()
 
 
 3. VECTORS AND MATRICES
@@ -254,7 +271,8 @@ help(fourier_transform) and so on give the exact definitions.
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
 same answers as the Python version and is used for:
 
-    numbers        arithmetic, and functions such as exp, ln and sin
+    numbers        arithmetic, and functions such as exp, ln and sin, also
+                   for intervals
     your functions integral, nsum, nprod, find_root, minimize, maximize and
                    solve_ode turn the function you give them into a formula
                    and run that. One with an if that depends on its input,
@@ -278,6 +296,9 @@ installs as Python only. To see which one you have:
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
+- Interval(pi()) holds only the rounded pi. Interval.pi() holds the true one.
+- x < y raises a ValueError for intervals that overlap, as the answer depends
+  on which numbers you take. x == y asks if both ends are the same.
 - integral, contour_integral, line_integral, solve_ode and solve_bvp give
   15 digits unless you pass precision=. solve_pde gives 10.
 - The integral transforms and fourier_series also give 15 digits unless you
@@ -311,8 +332,8 @@ special functions were checked at random real and complex points, usually
 at 15 and 40 digits and sometimes at up to 100.
 
 tests/ has a file of checks with known answers for each folder, plus
-test_ashmath.py (quick checks) and test_slopes.py (derivatives and roots of
-the special functions). Nothing else has to be installed for them, and most
+test_ashmath.py (quick checks), test_interval.py (random checks of Interval)
+and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them, and most
 also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes and test_special check the C++ core, mostly against
 the Python version. README.md lists the commands.
@@ -325,6 +346,9 @@ separate scripts that are not part of the package.
 15. KNOWN LIMITS
 ================
 
+- Intervals can come out wider than they need to be, because they don't
+  remember where they came from: for x = [1, 2], x - x is [-1, 1].
+- The special functions, integral, find_root and so on don't take intervals.
 - integral doesn't take infinite limits, by choice. (The transforms do go to
   infinity.)
 - An inverse transform of a function that is itself a transform can take
@@ -383,6 +407,7 @@ ashmath_project/
             text.py             reading and printing numbers
             number.py            arithmetic and functions behind Num, in C++ or Python
             num.py              the Num class and I
+            interval.py         Interval, in C++ or Python
             functions.py        sqrt, exp, sin, ...
             precision.py        extra-digit and rounding helpers
             dual.py             automatic differentiation

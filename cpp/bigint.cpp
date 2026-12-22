@@ -267,22 +267,23 @@ std::size_t BigInt::strip() {
     return zeros;
 }
 
-std::size_t BigInt::round_digits(std::size_t p, bool more) {
+std::size_t BigInt::round_digits(std::size_t p, bool more, Cut how) {
     std::size_t have = digits();
     if (have <= p) return strip();
     std::size_t cut = have - p, whole = cut / LIMB_DIGITS, n = size();
     limb unit = power_of_ten((int)(cut % LIMB_DIGITS));   // of the lowest limb that stays
 
-    // Compare what is cut off with one half.
+    // Compare what is cut off with one half, or with zero.
     limb low = mag_[whole] % unit, half = unit / 2;
     std::size_t below = whole;
     if (unit == 1) {
         low = mag_[--below];
         half = BASE / 2;
     }
-    bool up = low > half;
-    if (low == half) {
-        up = more || mag_[whole] / unit % 2;
+    if (how == Cut::outwards) half = 0;
+    bool up = how != Cut::inwards && low > half;
+    if (low == half && how != Cut::inwards) {
+        up = more || (how == Cut::nearest && mag_[whole] / unit % 2);
         for (std::size_t i = below; i-- && !up;) up = mag_[i] != 0;
     }
 

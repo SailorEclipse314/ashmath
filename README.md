@@ -10,6 +10,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     antiderivative(lambda x: x * exp(x))         # lambda x: exp(x)*(x - 1)
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
     nsum(lambda n: 1/n**2, 1, inf)               # pi**2/6
+    sin(Interval(1, 2))                          # [0.84147..., 1], sure to hold the answer
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -50,6 +51,8 @@ you have:
     from ashmath.core.number import Number
     print(Number)     # ashmath._native.Number is the C++ one
 
+`ashmath/core/interval.py` does the same for `Interval`.
+
 If you change one version, change the other too. The tests that need the C++
 core (below) check that they agree.
 
@@ -63,7 +66,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 
 | Folder | Contents |
 |---|---|
-| `core` | Num, elementary functions, formulas, Vector, Matrix, Polynomial |
+| `core` | Num, Interval, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
 | `calculus` | derivatives, definite and indefinite integrals, roots, minimum and maximum, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
@@ -91,6 +94,7 @@ Quick checks, then one file for each folder:
 
     python tests/test_ashmath.py
     python tests/test_core.py
+    python tests/test_interval.py
     python tests/test_number_theory.py
     python tests/test_linear_algebra.py
     python tests/test_calculus.py

@@ -95,9 +95,14 @@ PyObject* wrap(Complex&& z);
 PyObject* wrap(Real&& x);
 long long precision();                // Num.precision
 
+// Pairs (m, e) of ints, meaning m * 10**e.
+Real from_pair(PyObject* pair);
+PyObject* to_pair(const Real& x);     // a new reference
+
 // Make the types and add them to the module. False if that failed.
 bool add_bigint(PyObject* module);
 bool add_number(PyObject* module);
+bool add_interval(PyObject* module);
 bool add_formula(PyObject* module);
 bool add_matrix(PyObject* module);
 bool add_floats(PyObject* module);

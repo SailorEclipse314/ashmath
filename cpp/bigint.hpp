@@ -83,6 +83,10 @@ private:
     limb small_[IN_PLACE];
 };
 
+// What to do with the digits past the ones that are kept: round to nearest, ties
+// to even; round towards zero; or round away from zero.
+enum class Cut { nearest, inwards, outwards };
+
 struct DivideByZero : std::domain_error {
     explicit DivideByZero(const char* text = "division by zero") : std::domain_error(text) {}
 };
@@ -141,10 +145,11 @@ public:
 
     BigInt raise_digits(std::size_t n) const;    // x * 10**n
 
-    // Round to p >= 1 significant digits, ties to even, and take off the limbs
-    // at the end that are zero. Returns how many limbs were taken off. more
-    // says that the true value is slightly further from zero than this one.
-    std::size_t round_digits(std::size_t p, bool more = false);
+    // Round to p >= 1 significant digits, and take off the limbs at the end that
+    // are zero. Returns how many limbs were taken off. more says that the true
+    // value is slightly further from zero than this one, which must then have
+    // more than p digits.
+    std::size_t round_digits(std::size_t p, bool more = false, Cut how = Cut::nearest);
     std::size_t strip();                         // only take off the zeros
 
     // |x| modulo 2**61 - 1, which is what Python's hash() is built on.

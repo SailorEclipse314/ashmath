@@ -30,7 +30,7 @@ def _function(name, slope):
         if isinstance(z, _Dual):
             value = f(z.val)
             return _dual(z.tag, value, _times(slope(z.val, value), z.eps))
-        return getattr(Num(z), name)()
+        return getattr(z if isinstance(z, Interval) else Num(z), name)()
     f.__name__ = f.__qualname__ = name
     return f
 
@@ -65,7 +65,7 @@ def root(z, n):
     if isinstance(z, _Dual):
         value = root(z.val, n)
         return _dual(z.tag, value, _times(value / (n * z.val), z.eps))
-    return Num(z).root(n)
+    return (z if isinstance(z, Interval) else Num(z)).root(n)
 
 
 def log(z, base=10):
@@ -75,7 +75,9 @@ def log(z, base=10):
         return ln(_as_expr(z)) / _call("ln", _as_expr(base))
     if isinstance(z, _Dual) or isinstance(base, _Dual):
         return ln(z) / ln(base)
-    return Num(z).log(base)
+    if isinstance(base, Interval):
+        z = Interval(z)
+    return (z if isinstance(z, Interval) else Num(z)).log(base)
 
 
 def real(z):
@@ -130,5 +132,6 @@ def e():
 
 # These files need this one, and it needs them, so they are imported last,
 # once everything above exists.
+from .interval import Interval   # noqa: E402
 from .dual import _Dual, _dual, _primal, _times   # noqa: E402
 from .expressions import Expr, _as_expr, _call   # noqa: E402

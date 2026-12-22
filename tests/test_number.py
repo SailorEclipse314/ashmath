@@ -62,7 +62,10 @@ def plain(result):
     """A result as something the two versions can be compared by."""
     if isinstance(result, tuple):
         return tuple(plain(x) for x in result)
-    return result._z if hasattr(result, "_z") else result
+    for name in ("_z", "_ends"):
+        if hasattr(result, name):
+            return getattr(result, name)
+    return result
 
 
 def outcome(f, *args):
@@ -317,6 +320,55 @@ def test_functions_and_the_rest(cases=CASES):
             a.integral(0, 1, a.cos, precision=30), a.find_root(lambda x: x**3 - 2, 1),
             a.eigenvalues(a.Matrix([[2, 1], [1, 3]])), a.nsum(lambda n: 1 / n**2, 1, a.inf))]
     assert tour(compiled) == in_python(tour, python)
+
+
+def test_intervals(cases=CASES):
+    """Interval must have the same ends in both versions."""
+    rng = random.Random(7)
+    names = [name for name in FUNCTIONS if name != "arg"]
+    binary = [operator.add, operator.sub, operator.mul, operator.truediv, operator.pow,
+              operator.eq, operator.lt, operator.le, operator.gt, operator.ge,
+              lambda x, y: x.log(y)]
+    unary = [operator.neg, abs, bool, hash, str, repr, lambda x: f"{x:.5f}", lambda x: f"{x:.3}",
+             lambda x: x.lower, lambda x: x.midpoint, lambda x: x.width]
+
+    def make(ash, *args):
+        return [ash.Interval._make(x) if isinstance(x, tuple) else x for x in args]
+
+    def check(f, *args):
+        ours = outcome(f, *make(compiled, *args))
+        right = in_python(lambda: outcome(f, *make(python, *args)))
+        assert ours == right, f"{f} of {args} at {p}: C++ gives {ours}, Python gives {right}"
+
+    def interval():
+        a, b = tricky(rng, p), tricky(rng, p)
+        if rng.random() < 0.3:
+            b = a
+        return (a, b) if python.core.arithmetic._cmp(a, b) <= 0 else (b, a)
+
+    for i in range(cases // 8):
+        if i % 20 == 0:
+            p = rng.choice((1, 3, 10, 15, 23, 42, 50, 62, 80, 150))
+            set_precision(p)
+        x, y = interval(), interval()
+        for f in binary:
+            check(f, x, y)
+        for f in unary:
+            check(f, x)
+        for name in rng.sample(names, 6):
+            check(operator.methodcaller(name), x)
+        check(operator.pow, x, rng.randint(-12, 12))
+        check(operator.methodcaller("root", rng.randint(1, 9)), x)
+    for p in (1, 18, 19, 50, 400):
+        set_precision(p)
+        assert plain(compiled.Interval.pi()) == plain(python.Interval.pi())
+        for x in ((1, 10**30), (-7, -(10**30)), (1, 100_001), (3, 1500), (1, -400), (0, 0)):
+            for f in binary:
+                check(f, (x, x), ((3, 0), (4, 0)))
+                check(f, ((3, 0), (4, 0)), (x, x))
+            for name in names:
+                check(operator.methodcaller(name), (x, x))
+    set_precision(50)
 
 
 def test_copying():

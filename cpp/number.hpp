@@ -94,12 +94,15 @@ inline std::size_t limbs_for(long long digits) {   // rounded up; 0 for a negati
 
 constexpr long long EXACT = 0;   // in place of a precision: don't round
 
-// Every result is the exact answer rounded once to p digits, ties to even.
-Real round(Real x, long long p);
-Real add(const Real& x, const Real& y, long long p);
-Real multiply(const Real& x, const Real& y, long long p);
-Real divide(const Real& x, const Real& y, long long p);   // whole results stay exact
-Real sqrt(const Real& x, long long p);                    // x >= 0
+enum class Round { nearest, down, up };   // nearest: ties to even. down: towards -infinity
+
+// Every result is the exact answer rounded once to p digits.
+Real round(Real x, long long p, Round to = Round::nearest);
+Real add(const Real& x, const Real& y, long long p, Round to = Round::nearest);
+Real multiply(const Real& x, const Real& y, long long p, Round to = Round::nearest);
+// Whole results stay exact.
+Real divide(const Real& x, const Real& y, long long p, Round to = Round::nearest);
+Real sqrt(const Real& x, long long p, Round to = Round::nearest);   // x >= 0
 int compare(const Real& x, const Real& y);
 long long top_gap(const Real& x, const Real& y);          // x.top() - y.top(), for any size
 bool equal(const Real& x, const Real& y);
