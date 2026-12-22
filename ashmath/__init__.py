@@ -26,6 +26,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('6.28318530717959i')
     >>> find_root(lambda x: x**2 - 2, 1)          # where f(x) = 0
     Num('1.4142135623730950488016887242096980785696718753769')
+    >>> minimize(lambda x: x**2 - 4*x, 1)         # the lowest point
+    Extremum(x=Num('2'), value=Num('-4'))
     >>> cross(Vector(1, 2, 3), Vector(4, 5, 6))
     Vector(-3, 6, -3)
     >>> derivative(Vector(cos, sin, lambda t: t))  # vector functions
@@ -110,6 +112,7 @@ for _module in (
     calculus.vector_calculus,
     calculus.series,
     calculus.limits,
+    calculus.optimization,
     calculus.quadrature,
     special.gamma_family,
     special.hypergeometric,

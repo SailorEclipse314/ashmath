@@ -74,6 +74,82 @@ def test_polynomial_roots():
     close(wilkinson.roots(), list(range(1, 16)))
 
 
+# optimization.py
+
+def test_minimum_of_one_variable():
+    x, value = minimize(lambda x: x**2 - 4 * x, 1)
+    assert (x, value) == (2, -4)
+    close(list(maximize(sin, 1)), [pi() / 2, 1], 49)
+    close(list(minimize(lambda x: x * ln(x), 1)), [exp(-1), -exp(-1)], 49)
+    close(minimize(gamma, 1).x, "1.4616321449683623412626595423257213284681962040064", 48)
+    close(find_root(digamma, 1), minimize(gamma, 1).x, 48)
+    assert minimize(lambda x: (x - 1)**4 + 1, 3) == (1, 1)               # very flat
+    assert minimize(lambda x: x**4, 1) == (0, 0)
+    close(minimize(cos, 0).x, pi())                                      # starts on a hilltop
+    third = lambda x: (x - Num(1) / 3)**2 + 2
+    close(minimize(third, 5, precision=80).x * 3, 1, 49)
+    assert len(str(minimize(third, 5, precision=80).x)) == 82
+    assert str(minimize(third, 5, precision=5).x) == "0.33333"
+
+
+def test_minimum_at_a_corner():
+    assert minimize(abs, 3) == (0, 0)
+    close(minimize(lambda x: abs(x - sqrt(2)) + 1, 5).x, sqrt(2), 49)
+    assert minimize(lambda x: (x - 1)**2 if x > 0 else 1 - x, 3) == (1, 0)
+    assert minimize(sqrt, 1) == (0, 0)                                   # the edge of where f is real
+    assert minimize(lambda x: abs(x - 1) + abs(x + 1), 5).value == 2     # level from -1 to 1
+
+
+def test_minimum_in_an_interval():
+    f = lambda x: x**3 - x
+    close(minimize(f, (-1, 3)).x, 1 / sqrt(3), 49)
+    assert minimize(f, (-3, 3)) == (-3, -24)                             # at an end
+    assert maximize(f, (3, -3)) == (3, 24)
+    x, value = maximize(lambda x: x * (10 - 2 * x)**2, (0, 5))
+    close([x, value], [Num(5) / 3, Num(2000) / 27])
+    bumpy = lambda x: sin(x) + sin(10 * x / 3)                           # the lowest of three dips
+    close(list(minimize(bumpy, ("2.7", "7.5"))), ["5.14573529025612", "-1.89959934915211"], 13)
+    close(maximize(sin, (0, 100)).x, pi() / 2)                           # the first of many
+    assert minimize(lambda x: exp(x * x), (-25, 24)) == (0, 1)
+
+
+def test_minimum_of_several_variables():
+    assert minimize(lambda x, y: (1 - x)**2 + 100 * (y - x * x)**2, ["-1.2", 1]) == (Vector(1, 1), 0)
+    assert maximize(lambda x, y: x * y * (3 - x - y), ["0.5", "0.5"]) == (Vector(1, 1), 1)
+    x, value = minimize(lambda x, y: x * ln(x) + (y - x)**2, Vector(1, 3))
+    close(x, Vector(exp(-1), exp(-1)), 48)
+    close(value, -exp(-1), 48)
+    powell = lambda a, b, c, d: (a + 10 * b)**2 + 5 * (c - d)**2 + (b - 2 * c)**4 + 10 * (a - d)**4
+    assert minimize(powell, [3, -1, 0, 1]) == (Vector(0, 0, 0, 0), 0)
+    well = lambda x, y: x**4 / 4 - x**2 / 2 + y**2                       # starts on a saddle
+    x, value = minimize(well, [0, 0])
+    assert abs(x[0]) == 1 and x[1] == 0 and value == Num("-0.25")
+    assert minimize(lambda *x: sum((c - i)**2 for i, c in enumerate(x)), [5, 5, 5]).x == Vector(0, 1, 2)
+    close(minimize(lambda x, y: gamma(x) + (y - x)**2, [1, 1], precision=20).x,
+          Vector(*["1.46163214496836234126"] * 2), 19)
+    assert minimize(lambda x, y: 4, [5, 3]) == (Vector(5, 3), 4)
+
+
+def test_no_minimum():
+    for f in (lambda x: x, lambda x: x**3, lambda x: exp(-x), zeta, ln, tan):
+        raises(ArithmeticError, minimize, f, 2)
+    raises(ArithmeticError, minimize, ln, (0, 1))
+    raises(ArithmeticError, maximize, lambda x: sin(x) / x, (0, 1))      # 0 itself is missing
+    for f in (lambda x, y: x + y, lambda x, y: x**2 - y**2, lambda x, y: x**3 + y**2,
+              lambda x, y: exp(-x) + y**2, lambda x, y: abs(x) + abs(y)):
+        raises(ArithmeticError, minimize, f, [0, 0])
+        raises(ArithmeticError, minimize, f, [1, 2])
+    # integral gives 15 digits, which isn't enough for 50 here
+    raises(ArithmeticError, minimize, lambda x: integral(0, x, lambda t: t - 1), "0.5")
+    raises(ArithmeticError, minimize, lambda x, y: integral(0, x, lambda t: t - 1) + y**2, [1, 1])
+    raises(ValueError, minimize, sqrt, -2)
+    raises(ValueError, minimize, sin, (0, inf))
+    raises(ValueError, minimize, sin, I)
+    raises(ValueError, minimize, sin, (1, 2, 3))
+    raises(ValueError, minimize, lambda x, y: x * y, 1)
+    raises(TypeError, minimize, 5, 1)
+
+
 # contours.py
 
 def test_contour_integrals():

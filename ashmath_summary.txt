@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 11). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 256 public names in about 15,500 lines of Python and 6,200 of C++.
-It began as one file, num.py, and is now a package of 54 Python files in
+It has 258 public names in about 16,000 lines of Python and 6,200 of C++.
+It began as one file, num.py, and is now a package of 55 Python files in
 7 folders (section 15).
 
     from ashmath import *
@@ -92,6 +92,9 @@ integral(lower, upper, f, n)
                        functions and end points work
 find_root(f, start)    a root from a guess or an interval, also of the
                        special functions
+minimize(f, start)     the lowest point: x and the value there. start is a
+maximize(f, start)     guess, an interval, or a list of guesses for a
+                       function of several variables
 polyroots(coeffs)      all the roots of a polynomial, highest power first
 contour_integral(f, path)
                        with circle, arc, line, curve and Path
@@ -104,6 +107,8 @@ acceleration           shanks  richardson  levin
 
     derivative(lambda x: x**2 * sin(x))
     find_root(siegelz, 14)                        14.1347..., a zero of zeta
+    minimize(lambda x: x**2 - 4*x, 1)             x = 2, value = -4
+    maximize(lambda x, y: x*y*(3-x-y), [1, 2])    x = Vector(1, 1), value = 1
     integral(0, pi(), sin)                        2
     nsum(lambda n: 1/n**2, 1, inf)                pi^2/6
     limit(lambda n: (1 + 1/n)**n, inf)            e
@@ -200,10 +205,10 @@ pip install -e . builds ashmath._native from the files in cpp/. It gives the
 same answers as the Python version and is used for:
 
     numbers        arithmetic, and functions such as exp, ln and sin
-    your functions integral, nsum, nprod, find_root and solve_ode turn the
-                   function you give them into a formula and run that. One
-                   with an if that depends on its input, or with special
-                   functions in it, is called as usual
+    your functions integral, nsum, nprod, find_root, minimize, maximize and
+                   solve_ode turn the function you give them into a formula
+                   and run that. One with an if that depends on its input,
+                   or with special functions in it, is called as usual
     matrices       products, det, solve, inverse and row reduction
     primes         sieve, isprime, factorint and primepi
     special        the slowest parts: gamma, hypergeometric series, zeta and
@@ -222,7 +227,7 @@ installs as Python only. To see which one you have:
 - log(x) is base 10. ln(x) is the natural log.
 - integral, contour_integral, line_integral, solve_ode and solve_bvp give
   15 digits unless you pass precision=. solve_pde gives 10.
-- find_root and the special functions use Num.precision.
+- find_root, minimize, maximize and the special functions use Num.precision.
 - Elliptic functions take the parameter m = k^2, not the modulus k.
 - hermite is the physicists' version.
 - bernoulli(1) is -1/2.
@@ -270,6 +275,10 @@ separate scripts that are not part of the package.
 - jtheta with derivative= slows down when |q| is very close to 1.
 - Without the C++ core it is much slower, especially above 100 digits. PDEs
   and other parts that are still in Python are slow either way.
+- minimize and maximize go to a nearby low or high point from a guess, which
+  may not be the lowest or highest of all. In an interval they can miss a very
+  narrow dip. With several variables the function must be smooth, and there
+  are no constraints.
 - legenp raises an error at z = 1 or -1 where the function is infinite.
 
 
@@ -326,6 +335,7 @@ ashmath_project/
             derivatives.py      derivative, partial, formula, jacobian
             integrals.py        integral
             roots.py            find_root, polyroots
+            optimization.py     minimize, maximize
             contours.py         contour_integral, circle, arc, Path
             vector_calculus.py  VectorField, gradient, curl, line_integral
             series.py           inf, nsum, nprod, shanks, richardson, levin
@@ -374,6 +384,6 @@ ashmath_project/
 - Zeros of zeta, Riemann's R(x), continued fractions
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
-- Optimization (minimum and maximum of a function)
+- Optimization with constraints
 - Laplace and Fourier transforms, FFT
 - Quaternions
