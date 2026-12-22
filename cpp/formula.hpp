@@ -7,11 +7,9 @@
 #include <vector>
 
 #include "functions.hpp"
+#include "parallel.hpp"
 
 namespace ash {
-
-// Called now and then during long work. Lets Ctrl-C stop it.
-inline void (*check_interrupt)() = [] {};
 
 using Function = Complex (*)(const Complex&, long long);
 

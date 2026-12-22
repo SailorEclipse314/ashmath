@@ -86,6 +86,7 @@ for _module in (
     core.expressions,
     core.precision,
     core.compiled,
+    core.floats,
     core.vector,
     core.matrix,
     core.polynomial,

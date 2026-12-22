@@ -27,7 +27,12 @@ Installing also builds `ashmath._native`, a C++ core written from scratch in
 give them in C++ (`ashmath/core/compiled.py`). To do that they call it once with
 symbols to read its formula. A function with an `if` that depends on its input,
 or one that uses special functions, is called as usual instead.
+Matrix arithmetic, `det`, `solve`, `inverse`, row reduction, `sieve`, `isprime`,
+`factorint` and `primepi` run in C++ too, on all CPU cores when the job is large.
 Everything else is Python code built on `Num`.
+
+For large matrices where 15 digits are enough, `Matrix(rows, fast=True)` uses
+ordinary floats, which is far faster. `help(Matrix)` says how it works.
 
 `ashmath/core/number.py` has the same things in Python. It's used when the
 C++ core isn't built, and gives the same answers, only slower. To see which one
@@ -36,8 +41,8 @@ you have:
     from ashmath.core.number import Number
     print(Number)     # ashmath._native.Number is the C++ one
 
-If you change one version, change the other too. `tests/test_number.py` and
-`tests/test_formula.py` check that they agree.
+If you change one version, change the other too. The tests that need the C++
+core (below) check that they agree.
 
 On Windows, building needs the free
 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
@@ -72,6 +77,8 @@ that uses it.
 ## Tests
 
     python tests/test_ashmath.py
-    python tests/test_bigint.py             # these three need the C++ core
+    python tests/test_bigint.py             # this one and the rest need the C++ core
     python tests/test_number.py
     python tests/test_formula.py
+    python tests/test_matrix.py
+    python tests/test_primes.py

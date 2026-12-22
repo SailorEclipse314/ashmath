@@ -26,6 +26,11 @@ bool is_number(PyObject* o) {
 }
 const Complex& number_value(PyObject* o) { return reinterpret_cast<Object*>(o)->value; }
 
+const Complex& number(PyObject* o) {
+    if (!o || !is_number(o)) wrong_type("needs a Num");
+    return number_value(o);
+}
+
 PyObject* wrap(Complex&& z) {
     PyObject* o = check(PyType_GenericAlloc(reinterpret_cast<PyTypeObject*>(num_class), 0));
     new (&reinterpret_cast<Object*>(o)->value) Complex(std::move(z));

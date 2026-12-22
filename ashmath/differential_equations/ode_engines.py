@@ -10,7 +10,7 @@ from ..core.expressions import _as_expr
 from ..core.precision import _round_to
 from ..core.compiled import Formula
 from ..core.vector import Vector
-from ..core.matrix import inverse, Matrix, solve
+from ..core.matrix import inverse, Matrix, solve, _lu, _lu_solve, _mat_mul, _native
 from ..calculus.roots import polyroots
 from ..core import functions as _functions
 
@@ -443,10 +443,16 @@ class _FastLU:
 
     Much faster than working with Num objects, for the big systems inside
     the BVP, PDE and stiff solvers, where a fixed number of digits is
-    enough. Handles complex entries as pairs of whole numbers.
+    enough. Handles complex entries as pairs of whole numbers. With the C++
+    core, working with Nums is faster, so then it does that.
     """
 
     def __init__(self, A, digits):
+        self.digits, self.factors = digits, None
+        if _native:
+            A = [[v if type(v) is Num else Num(v) for v in row] for row in A]
+            self.factors = self._with_digits(_lu, A, Num(10) ** -digits)
+            return
         self.w = w = digits
         self.S = S = 10 ** w
         n = len(A)
@@ -500,7 +506,18 @@ class _FastLU:
                             row[j] -= f * a // S
         self.rows, self.order = rows, order
 
+    def _with_digits(self, f, *args):
+        old = Num.precision
+        Num.precision = self.digits
+        try:
+            return f(*args)
+        finally:
+            Num.precision = old
+
     def solve(self, b):
+        if self.factors:
+            lu, order, _ = self.factors
+            return self._with_digits(_lu_solve, lu, order, [Num(v) for v in b])
         n, S, w, rows = self.n, self.S, self.w, self.rows
         if self.complex:
             y = [(_fix(Num(b[i]).real._re, w), _fix(Num(b[i]).imag._re, w)) for i in self.order]
@@ -586,27 +603,16 @@ class _StiffEngine:
         previous = None
         for _ in range(25):
             G = [self.p.G(t + c[i] * H, [a + b for a, b in zip(y, Z[i])]) for i in range(s)]
-            F = []
-            for i in range(s):
-                row = []
-                for k in range(n):
-                    total = Num(0)
-                    for j in range(s):
-                        if self.diag is not None:
-                            mz = self.diag[k] * Z[j][k] if self.diag[k] else Num(0)
-                        elif M:
-                            mz = sum((M[k][l] * Z[j][l] for l in range(n) if M[k][l]), Num(0))
-                        else:
-                            mz = Z[j][k]
-                        if Ainv[i, j]:
-                            total += Ainv[i, j] * mz
-                    row.append(total - H * G[i][k])
-                F.append(row)
-            Fw = [[sum((Tinv[i, j] * F[j][k] for j in range(s)), Num(0)) for k in range(n)]
-                  for i in range(s)]
+            if self.diag is not None:
+                MZ = [[d * z if d else Num(0) for d, z in zip(self.diag, row)] for row in Z]
+            elif M:
+                MZ = _mat_mul(Z, list(zip(*M)))
+            else:
+                MZ = Z
+            F = [[a - H * g for a, g in zip(*rows)] for rows in zip(_mat_mul(Ainv.entries, MZ), G)]
+            Fw = _mat_mul(Tinv.entries, F)
             dW = [blocks[i].solve([-v for v in Fw[i]]) for i in range(s)]
-            dZ = [[sum((T[i, j] * dW[j][k] for j in range(s)), Num(0)) for k in range(n)]
-                  for i in range(s)]
+            dZ = _mat_mul(T.entries, dW)
             if real:                              # drop rounding noise in i
                 dZ = [[v.real for v in row] for row in dZ]
             Z = [[a + b for a, b in zip(Z[i], dZ[i])] for i in range(s)]

@@ -4,6 +4,13 @@ from .num import Num
 from .dual import _Dual
 from .expressions import Expr
 from .vector import Vector, _is_function
+from .floats import Floats
+
+try:
+    from .. import _native
+    _native.matrix_multiply
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
 
 __all__ = ["Matrix", "det", "solve", "inverse"]
 
@@ -20,20 +27,56 @@ class Matrix:
         det(A), inverse(A), solve(A, Vector(5, 6))
         A[0, 1], A[0] (a row, as a Vector), A.shape
         Matrix.identity(3)
+
+    For big jobs where 15 digits are enough, Matrix(rows, fast=True) uses
+    ordinary floats, whatever Num.precision is. That's much faster for + - * @,
+    powers, det, solve, inverse and eigenvalues, and their results are fast
+    matrices too, also when only one of the matrices was fast. Numbers you
+    take out are Nums again, rounded to 15 digits. All other functions work,
+    but at their usual speed. Matrix(A, fast=False) turns A back.
     """
 
-    __slots__ = ("entries",)
+    __slots__ = ("_entries", "_floats")
 
-    def __init__(self, rows):
+    def __init__(self, rows, fast=None):
+        self._floats = None
         if isinstance(rows, Matrix):
+            if fast is None or fast == rows.is_fast:
+                self._entries, self._floats = rows._entries, rows._floats
+                return
             rows = rows.entries
         rows = [list(r) for r in rows]
         if not rows or not rows[0]:
             raise ValueError("a matrix needs at least one row and one column")
         if any(len(r) != len(rows[0]) for r in rows):
             raise ValueError("all rows of a matrix must be the same length")
-        self.entries = tuple(tuple(c if isinstance(c, (Num, _Dual, Expr)) else Num(c)
-                                   for c in r) for r in rows)
+        if fast:
+            self._entries = None
+            self._floats = Floats([[_to_float(c) for c in r] for r in rows])
+            return
+        self._entries = tuple(tuple(c if isinstance(c, (Num, _Dual, Expr)) else Num(c)
+                                    for c in r) for r in rows)
+
+    @staticmethod
+    def _of_floats(floats):
+        A = object.__new__(Matrix)
+        A._entries, A._floats = None, floats
+        return A
+
+    @property
+    def is_fast(self):
+        """Made with fast=True, or worked out from a matrix that was?"""
+        return self._floats is not None
+
+    @property
+    def entries(self):
+        """The numbers, as a tuple of rows."""
+        if self._entries is None:
+            self._entries = tuple(tuple(_from_float(c) for c in r) for r in self._floats.rows())
+        return self._entries
+
+    def _as_floats(self):
+        return Matrix(self, fast=True)._floats
 
     @staticmethod
     def identity(n):
@@ -63,11 +106,14 @@ class Matrix:
     @property
     def H(self):
         """The conjugate transpose (the transpose, for real matrices)."""
+        if self.is_fast:
+            return Matrix._of_floats(self._floats.conjugate_transpose())
         return Matrix([[c.conjugate() for c in r] for r in zip(*self.entries)])
 
     def _close(self, other):
         size = max([abs(c) for r in self.entries for c in r] + [Num(1)])
-        return all(abs(a - b) <= size * Num(10) ** -(Num.precision - 5)
+        digits = min(Num.precision, 16) if self.is_fast or other.is_fast else Num.precision
+        return all(abs(a - b) <= size * Num(10) ** -(digits - 5)
                    for r, s_ in zip(self.entries, other.entries) for a, b in zip(r, s_))
 
     def is_square(self):
@@ -123,11 +169,15 @@ class Matrix:
 
     @property
     def shape(self):
+        if self.is_fast:
+            return self._floats.shape
         return len(self.entries), len(self.entries[0])
 
     def __getitem__(self, index):
         if isinstance(index, tuple):
             i, j = index
+            if self._entries is None and isinstance(i, int) and isinstance(j, int):
+                return _from_float(self._floats.item(i, j))
             return self.entries[i][j]
         return Vector(self.entries[index])
 
@@ -142,6 +192,8 @@ class Matrix:
 
     @property
     def T(self):
+        if self.is_fast:
+            return Matrix._of_floats(self._floats.transpose())
         return Matrix(list(zip(*self.entries)))
 
     def transpose(self):
@@ -176,15 +228,21 @@ class Matrix:
         if not isinstance(other, Matrix):
             return NotImplemented
         self._same_shape(other, "add")
+        if self.is_fast or other.is_fast:
+            return Matrix._of_floats(self._as_floats().add(other._as_floats()))
         return Matrix([[a + b for a, b in zip(r, s)] for r, s in zip(self.entries, other.entries)])
 
     def __sub__(self, other):
         if not isinstance(other, Matrix):
             return NotImplemented
         self._same_shape(other, "subtract")
+        if self.is_fast or other.is_fast:
+            return Matrix._of_floats(self._as_floats().subtract(other._as_floats()))
         return Matrix([[a - b for a, b in zip(r, s)] for r, s in zip(self.entries, other.entries)])
 
     def __neg__(self):
+        if self.is_fast:
+            return Matrix._of_floats(self._floats.scale(-1.0))
         return Matrix([[-a for a in r] for r in self.entries])
 
     def __pos__(self):
@@ -196,13 +254,16 @@ class Matrix:
             m2, k = other.shape
             if m != m2:
                 raise ValueError(f"can't multiply a {n}x{m} matrix by a {m2}x{k} matrix")
-            cols = list(zip(*other.entries))
-            return Matrix([[_sum_products(r, c) for c in cols] for r in self.entries])
+            if self.is_fast or other.is_fast:
+                return Matrix._of_floats(self._as_floats().multiply(other._as_floats()))
+            return Matrix(_products(self.entries, other.entries))
         if isinstance(other, Vector):
             if len(other) != self.shape[1]:
                 raise ValueError(f"can't multiply a {self.shape[0]}x{self.shape[1]} "
                                  f"matrix by a vector with {len(other)} parts")
-            return Vector([_sum_products(r, other.parts) for r in self.entries])
+            if self.is_fast and _all_nums([other.parts]):
+                return (self @ Matrix([[c] for c in other.parts])).column(0)
+            return Vector([r[0] for r in _products(self.entries, [[c] for c in other.parts])])
         return NotImplemented
 
     def __rmatmul__(self, other):
@@ -215,16 +276,22 @@ class Matrix:
             return self @ other
         if _is_function(other):
             return NotImplemented
+        if self.is_fast and _is_number(other):
+            return Matrix._of_floats(self._floats.scale(_to_float(other)))
         return Matrix([[a * other for a in r] for r in self.entries])
 
     def __rmul__(self, other):
         if isinstance(other, Vector):
             return self.__rmatmul__(other)
+        if self.is_fast and _is_number(other):
+            return self * other
         return Matrix([[other * a for a in r] for r in self.entries])
 
     def __truediv__(self, other):
         if isinstance(other, Matrix):
             raise TypeError("to divide by a matrix, multiply by inverse(A), or use solve(A, b)")
+        if self.is_fast and _is_number(other):
+            return self * (1 / Num(other))
         return Matrix([[a / other for a in r] for r in self.entries])
 
     def __pow__(self, n):
@@ -234,7 +301,7 @@ class Matrix:
         if rows != cols:
             raise ValueError("only square matrices have powers")
         base = inverse(self) if n < 0 else self
-        result = Matrix.identity(rows)
+        result = Matrix(Matrix.identity(rows), fast=self.is_fast)
         n = abs(n)
         while n:
             if n & 1:
@@ -248,6 +315,42 @@ class Matrix:
         return sum(self.entries[i][i] for i in range(min(self.shape)))
 
 
+def _is_number(x):
+    return isinstance(x, (Num, int, float, complex))
+
+
+def _to_float(x):
+    """A number as a Python float, or a complex if it isn't real."""
+    if isinstance(x, (_Dual, Expr)):
+        raise TypeError("a fast matrix can only hold numbers")
+    if not isinstance(x, (float, complex)):
+        x = Num(x)
+        x = float(x) if x.is_real() else complex(x)
+    if x - x != 0:
+        raise OverflowError("that's too large for a fast matrix")
+    return x
+
+
+def _from_float(x):
+    if isinstance(x, complex):
+        return Num(_from_float(x.real), _from_float(x.imag))
+    if x - x != 0:
+        raise OverflowError("a number got too large for a fast matrix")
+    return Num(f"{x:.15g}")
+
+
+def _all_nums(rows):
+    return all(type(c) is Num for r in rows for c in r)
+
+
+def _products(a, b):
+    """The product of two matrices given as lists of rows."""
+    if _native and _all_nums(a) and _all_nums(b):
+        return _native.matrix_multiply(a, b)
+    columns = list(zip(*b))
+    return [[_sum_products(r, c) for c in columns] for r in a]
+
+
 def _sum_products(a, b):
     total = a[0] * b[0]
     for x, y in zip(a[1:], b[1:]):
@@ -255,16 +358,19 @@ def _sum_products(a, b):
     return total
 
 
-def _lu(A):
+def _lu(A, smallest=0):
     """LU factorization with partial pivoting of a square list-of-lists.
-    Returns (lu, order, sign) or raises ZeroDivisionError if singular."""
+    Returns (lu, order, sign), or raises ZeroDivisionError if singular: if
+    some column has no pivot larger than smallest."""
+    if _native and _all_nums(A):
+        return _native.matrix_factor(A, Num(smallest))
     n = len(A)
     lu = [list(r) for r in A]
     order = list(range(n))
     sign = 1
     for k in range(n):
         p = max(range(k, n), key=lambda i: abs(lu[i][k]))
-        if not lu[p][k]:
+        if not abs(lu[p][k]) > smallest:
             raise ZeroDivisionError("the matrix is singular (it has no inverse)")
         if p != k:
             lu[k], lu[p] = lu[p], lu[k]
@@ -284,6 +390,17 @@ def _lu(A):
 
 def _lu_solve(lu, order, b):
     """Solve with a factorization from _lu; b is a list."""
+    return [r[0] for r in _lu_solve_rows(lu, order, [[v] for v in b])]
+
+
+def _lu_solve_rows(lu, order, b):
+    """The same for several right sides at once: b is a list of rows."""
+    if _native and _all_nums(lu) and _all_nums(b):
+        return _native.matrix_solve(lu, order, b)
+    return list(zip(*[_lu_solve_column(lu, order, column) for column in zip(*b)]))
+
+
+def _lu_solve_column(lu, order, b):
     n = len(lu)
     y = [b[i] for i in order]
     for i in range(n):
@@ -325,7 +442,7 @@ def _rounded(x):
         return x + 0                     # rounds to the current precision
     if isinstance(x, Vector):
         return Vector([_rounded(c) for c in x])
-    if isinstance(x, Matrix):
+    if isinstance(x, Matrix) and not x.is_fast:
         return Matrix([[_rounded(c) for c in r] for r in x.entries])
     return x
 
@@ -333,8 +450,16 @@ def _rounded(x):
 def det(A):
     """The determinant of a square matrix."""
     from ..linear_algebra.linear_maps import _matrix_of
-    A = _matrix_of(A)
+    A = _matrix_of(A, fast=None)
     _square(A, "det")
+    if A.is_fast:
+        f, e = A._floats.det()
+        old = Num.precision
+        Num.precision = 15
+        try:
+            return Num(f.real, f.imag) * Num(2) ** e + 0
+        finally:
+            Num.precision = old
 
     def work():
         try:
@@ -351,23 +476,26 @@ def det(A):
 def solve(A, b):
     """Solve A x = b for x. b is a Vector (or a Matrix, column by column)."""
     from ..linear_algebra.linear_maps import _matrix_of
-    A = _matrix_of(A)
+    A = _matrix_of(A, fast=None)
     n = _square(A, "solve")
     if isinstance(b, (list, tuple)):
         b = Vector(b)
     if isinstance(b, Vector):
         if len(b) != n:
             raise ValueError(f"b has {len(b)} parts but A is {n}x{n}")
+        if A.is_fast and _all_nums([b.parts]):
+            return solve(A, Matrix([[c] for c in b])).column(0)
         return _rounded(_extra_digits(
             lambda: Vector(_lu_solve(*_lu([list(r) for r in A.entries])[:2], list(b)))))
     if isinstance(b, Matrix):
         if b.shape[0] != n:
             raise ValueError(f"b has {b.shape[0]} rows but A is {n}x{n}")
+        if A.is_fast or b.is_fast:
+            return Matrix._of_floats(A._as_floats().solve(b._as_floats()))
 
         def work():
             lu, order, _ = _lu([list(r) for r in A.entries])
-            cols = [_lu_solve(lu, order, [r[j] for r in b.entries]) for j in range(b.shape[1])]
-            return Matrix(list(zip(*cols)))
+            return Matrix(_lu_solve_rows(lu, order, b.entries))
         return _rounded(_extra_digits(work))
     raise TypeError("b must be a Vector or a Matrix")
 
@@ -375,16 +503,23 @@ def solve(A, b):
 def inverse(A):
     """The inverse of a square matrix."""
     from ..linear_algebra.linear_maps import _matrix_of
-    A = _matrix_of(A)
+    A = _matrix_of(A, fast=None)
     n = _square(A, "inverse")
+    if A.is_fast:
+        one = Floats([[float(i == j) for j in range(n)] for i in range(n)])
+        return Matrix._of_floats(A._floats.solve(one))
     return solve(A, Matrix.identity(n))
 
 
 def _mat_mul(A, B):
+    if _native and _all_nums(A) and _all_nums(B):
+        return _native.matrix_multiply(A, B)
     n, m, k = len(A), len(B), len(B[0])
     return [[sum((A[i][l] * B[l][j] for l in range(m) if A[i][l]), Num(0)) for j in range(k)]
             for i in range(n)]
 
 
 def _mat_vec(A, v):
+    if _native and _all_nums(A) and _all_nums([v]):
+        return [r[0] for r in _native.matrix_multiply(A, [[c] for c in v])]
     return [sum((a * b for a, b in zip(row, v) if a), Num(0)) for row in A]

@@ -11,6 +11,7 @@
 #include <Python.h>
 
 #include <new>
+#include <vector>
 
 #include "number.hpp"
 
@@ -59,6 +60,20 @@ R guard(F f, R failed = nullptr) {
     return failed;
 }
 
+[[noreturn]] inline void wrong_type(const char* text) {
+    PyErr_SetString(PyExc_TypeError, text);
+    throw PythonError();
+}
+
+// The list [make(items[0]), make(items[1]), ...].
+template <class T, class F>
+PyObject* list_of(std::vector<T>& items, F make) {
+    Ref list(PyList_New((Py_ssize_t)items.size()));
+    for (std::size_t i = 0; i < items.size(); i++)
+        PyList_SetItem(list.get(), (Py_ssize_t)i, check(make(items[i])));
+    return list.release();
+}
+
 inline PyObject* not_implemented() {
     Py_INCREF(Py_NotImplemented);
     return Py_NotImplemented;
@@ -73,6 +88,7 @@ PyObject* to_int(const BigInt& x);    // a new reference
 // For Num. wrap makes a new one.
 bool is_number(PyObject* o);
 const Complex& number_value(PyObject* o);
+const Complex& number(PyObject* o);    // number_value, or a TypeError
 PyObject* wrap(Complex&& z);
 PyObject* wrap(Real&& x);
 long long precision();                // Num.precision
@@ -81,7 +97,11 @@ long long precision();                // Num.precision
 bool add_bigint(PyObject* module);
 bool add_number(PyObject* module);
 bool add_formula(PyObject* module);
+bool add_matrix(PyObject* module);
+bool add_floats(PyObject* module);
+bool add_primes(PyObject* module);
 
+bool add_functions(PyObject* module, PyMethodDef* methods);
 bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObject** type);
 
 }  // namespace ash
