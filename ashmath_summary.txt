@@ -1,0 +1,291 @@
+aASHMATH - PROJECT SUMMARY
+As of December 21, 2026
+
+
+1. WHAT IT IS
+=============
+
+ashmath is a pure-Python math library with its own arbitrary-precision
+number class. It imports nothing at all, not even Python's own math module.
+
+Right now everything is in one file, num.py: about 13,700 lines and 231
+public names. The plan is to split it into a package called ashmath
+(section 13).
+
+mpmath and sympy were used only to TEST the answers. The library itself
+doesn't need them.
+
+
+2. NUMBERS
+==========
+
+Num(value, imag=0)   a real or complex number with any number of digits.
+                     If there is no imaginary part it shows as a plain real.
+Num.precision        significant digits for all work (default 50)
+I                    the imaginary unit
+
+    Num("0.1") + Num("0.2")      exactly 0.3
+    Num(3, 4)                    3 + 4i
+    Num.precision = 100          work with 100 digits
+
+Use quotes for decimals: Num("0.1"), so no digits are lost.
+
+Functions (all take real or complex numbers):
+    powers, logs   sqrt  root(z, n)  exp  ln  log(z, base=10)
+    trig           sin  cos  tan  sec  csc  cot  asin  acos  atan
+    hyperbolic     sinh  cosh  tanh  asinh  acosh  atanh
+    parts          real  imag  arg  conjugate  is_real  is_integer
+    constants      pi()  e()
+
+Most also work as methods: Num(2).sqrt()
+
+
+3. VECTORS AND MATRICES
+=======================
+
+Vector           +, -, scaling, dot, cross (3 and 7 dimensions), unit
+VectorFunction   a vector of functions of one variable
+VectorField      a vector of functions of several variables
+Matrix           arithmetic, .T, .H, .shape, .trace, .diagonal, and checks
+                 such as is_symmetric, is_unitary, is_positive_definite
+
+Also: dot  cross  det  solve  inverse
+
+
+4. LINEAR ALGEBRA
+=================
+
+rows and rank    rref  rank  nullity
+the subspaces    null_space  column_space  row_space  left_null_space
+spans            Subspace  span  basis  dimension  is_independent
+                 linear_combination  coordinates  change_of_basis
+linear maps      LinearMap (kernel, image, inverse, in_basis, ...)
+eigenvalues      eigenvalues  eigenvectors  characteristic_polynomial
+                 is_diagonalizable  diagonalize  jordan_form
+inner products   inner  norm  angle  project  gram_schmidt
+                 orthogonal_complement  is_orthogonal_set
+                 is_orthonormal_set
+decompositions   lu  qr  cholesky  svd
+other            pinv  least_squares  cond  expm  adjugate  minor
+                 cofactor  kron
+
+
+5. CALCULUS
+===========
+
+derivative(f, n)       a new function that prints as its own formula
+partial(f, "x", "y")   partial derivatives, also printable
+formula(f)             print any function as a formula
+integral(lower, upper, f, n)
+                       definite integrals, single or multiple; complex
+                       functions and end points work
+find_root(f, start)    a root from a guess or an interval
+polyroots(coeffs)      all the roots of a polynomial, highest power first
+contour_integral(f, path)
+                       with circle, arc, line, curve and Path
+line_integral(field, path, ...)
+                       scalar and vector fields
+vector calculus        gradient  divergence  curl  laplacian
+                       directional_derivative  jacobian
+sums and limits        nsum  nprod  limit  inf
+acceleration           shanks  richardson  levin
+
+    derivative(lambda x: x**2 * sin(x))
+    integral(0, pi(), sin)                        2
+    nsum(lambda n: 1/n**2, 1, inf)                pi^2/6
+    limit(lambda n: (1 + 1/n)**n, inf)            e
+
+
+6. DIFFERENTIAL EQUATIONS
+=========================
+
+solve_ode   starting values: any order, linear or nonlinear, and systems.
+            Switches to a stiff solver by itself when needed. Linear
+            equations with constant coefficients can be solved exactly.
+solve_bvp   conditions at both ends
+solve_pde   partial differential equations on an interval or a rectangle,
+            steady or changing in time (heat, wave, Laplace and others)
+
+Boundary conditions for PDEs: dirichlet  neumann  robin  periodic
+Solution objects: ODESolution  BVPSolution  PDESolution
+
+    sol = solve_ode(lambda t, y, dy: -y, 0, [1, 0])
+    sol(2)                                        cos(2)
+
+
+7. NUMBER THEORY
+================
+
+primes         sieve  isprime  factorint  primepi  nextprime  prevprime
+divisors       gcd  lcm  divisors  divisor_sigma  radical
+functions      totient  carmichael  mobius  liouville  mangoldt
+               primeomega  primenu  partition
+Chebyshev      chebyshev_theta  chebyshev_psi
+number lists   bernoulli  bernfrac  eulernum  stirling1  stirling2
+               ramanujan_tau
+polynomials    bernpoly  eulerpoly
+
+
+8. SPECIAL FUNCTIONS
+====================
+
+gamma family       gamma  loggamma  beta  polygamma  digamma  euler_gamma
+                   lower_gamma  upper_gamma  incomplete_beta
+                   barnes_g  k_function
+hypergeometric     hyper  hyp0f1  hyp1f1  hyp2f1  meijerg  foxh
+Bessel and others  besselj  bessely  besseli  besselk  hankel1  hankel2
+                   airyai  airybi  lambertw  agm
+zeta family        zeta  xi  siegeltheta  siegelz  hurwitz_zeta  stieltjes
+                   dirichlet_eta  dirichlet_beta  dirichlet_l
+                   polylog  lerchphi
+error functions    erf  erfc  erfi  erfinv  dawson  fresnels  fresnelc
+integrals          ei  e1  expint  li  si  ci  shi  chi
+elliptic           ellipk  ellipe  ellipf  ellippi
+                   elliprf  elliprc  elliprj  elliprd  elliprg
+Jacobi elliptic    ellipfun  jacobi_am  nome
+theta              jtheta
+modular forms      dedekind_eta  kleinj  jinvariant  eisenstein
+                   modular_lambda  modular_discriminant
+
+
+9. ORTHOGONAL POLYNOMIALS AND GAUSS QUADRATURE
+==============================================
+
+polynomials    legendre  chebyt  chebyu  hermite  laguerre  jacobi
+               gegenbauer
+               legendre(4)       the polynomial: (35*x**4 - 30*x**2 + 3)/8
+               legendre(4, x)    its value at x
+Polynomial     exact fraction coefficients; printing, +, -, *,
+               derivative, antiderivative, roots
+related        legenp  legenq  spherharm
+quadrature     gauss_rule  gauss_quadrature
+
+
+10. CONVENTIONS TO REMEMBER
+===========================
+
+- log(x) is base 10. ln(x) is the natural log.
+- integral, contour_integral, line_integral, solve_ode and solve_bvp give
+  15 digits unless you pass precision=. solve_pde gives 10.
+- find_root and the special functions use Num.precision.
+- Elliptic functions take the parameter m = k^2, not the modulus k.
+- hermite is the physicists' version.
+- bernoulli(1) is -1/2.
+- stirling1 is signed: stirling1(5, 2) = -50.
+- legenp and spherharm include the (-1)^m Condon-Shortley phase.
+- Polynomial([1, 0, -2]) starts from the LOWEST power: 1 - 2x^2.
+  polyroots([1, 0, -2]) starts from the HIGHEST: x^2 - 2.
+- limit(f, inf) only looks at whole numbers.
+
+
+11. TESTING
+===========
+
+Each feature was compared with mpmath, sympy or exact known answers. The
+special functions were checked at random real and complex points, usually
+at 15 and 40 digits and sometimes at up to 100.
+
+The test scripts so far are loose files (check.py, t3.py to t38.py), and
+they are not part of the delivered num.py.
+
+
+12. KNOWN LIMITS
+================
+
+- Improper integrals (infinite limits) are not supported, by choice.
+- Indefinite integrals are not supported.
+- lerchphi covers |z| < 1 and the region where |ln z| < 2 pi.
+- jacobi_am is for real u and real m < 1. erfinv is for real x.
+- nsum raises an error when it can't confirm an answer. That includes some
+  sums that do converge: ones that oscillate very slowly, and ones whose
+  terms grow for hundreds of steps before they shrink.
+- jtheta with derivative= slows down when |q| is very close to 1.
+- Being pure Python, it is slower than compiled libraries, especially
+  above 100 digits.
+
+
+13. PLANNED PACKAGE LAYOUT
+==========================
+
+ashmath_project/
+    pyproject.toml
+    README.md
+    ashmath_summary.txt
+    tests/
+    ashmath/
+        __init__.py
+
+        core/
+            __init__.py
+            integers.py         whole-number helpers (gcd, binomial, ...)
+            arithmetic.py       real and complex arithmetic
+            constants.py        pi, e and the elementary function code
+            text.py             reading and printing numbers
+            num.py              the Num class and I
+            functions.py        sqrt, exp, sin, ...
+            precision.py        extra-digit and rounding helpers
+            dual.py             automatic differentiation
+            expressions.py      printable formulas
+            vector.py           Vector, VectorFunction, dot, cross
+            matrix.py           Matrix, det, solve, inverse
+            polynomial.py       Polynomial and exact fractions
+
+        linear_algebra/
+            __init__.py
+            row_reduction.py    rref, rank, the four subspaces
+            subspaces.py        Subspace, span, basis, coordinates
+            linear_maps.py      LinearMap
+            eigen.py            eigenvalues, diagonalize, jordan_form
+            orthogonality.py    inner, norm, project, gram_schmidt
+            decompositions.py   lu, qr, cholesky, svd, pinv, expm
+
+        calculus/
+            __init__.py
+            derivatives.py      derivative, partial, formula, jacobian
+            integrals.py        integral
+            roots.py            find_root, polyroots
+            contours.py         contour_integral, circle, arc, Path
+            vector_calculus.py  VectorField, gradient, curl, line_integral
+            series.py           inf, nsum, nprod, shanks, richardson, levin
+            limits.py           limit
+            quadrature.py       gauss_rule, gauss_quadrature
+
+        differential_equations/
+            __init__.py
+            ode.py              solve_ode, ODESolution
+            ode_engines.py      Taylor, GBS and stiff solvers
+            ode_exact.py        exact constant-coefficient solutions
+            chebyshev.py        Chebyshev grid tools
+            bvp.py              solve_bvp
+            pde.py              solve_pde, boundary conditions
+            pde_series.py       Fourier series solutions
+
+        number_theory/
+            __init__.py
+            primes.py           sieve, isprime, factorint, primepi
+            arithmetic_functions.py   totient, mobius, divisor_sigma
+            sequences.py        Bernoulli, Euler and Stirling numbers
+
+        special/
+            __init__.py
+            gamma_family.py     gamma, beta, polygamma, barnes_g
+            hypergeometric.py   hyper, meijerg, foxh
+            bessel.py           Bessel, Hankel and Airy functions
+            lambert_agm.py      lambertw, agm
+            zeta_family.py      zeta, xi, hurwitz_zeta, stieltjes, polylog
+            error_functions.py  erf family, dawson, Fresnel integrals
+            exponential_integrals.py   ei, e1, li, si, ci
+            elliptic.py         elliptic integrals, Jacobi functions
+            theta_modular.py    jtheta, dedekind_eta, eisenstein
+            orthogonal.py       legendre, hermite, spherharm
+
+
+14. IDEAS NOT DONE YET
+======================
+
+- Zeros of zeta, Riemann's R(x), continued fractions
+- Statistics and probability distributions
+- Interpolation, splines, Pade approximants
+- Optimization (minimum and maximum of a function)
+- Laplace and Fourier transforms, FFT
+- Quaternions
