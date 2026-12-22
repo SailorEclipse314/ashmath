@@ -79,9 +79,23 @@ that uses it.
 
 ## Tests
 
+Quick checks, then one file for each folder:
+
     python tests/test_ashmath.py
+    python tests/test_core.py
+    python tests/test_number_theory.py
+    python tests/test_linear_algebra.py
+    python tests/test_calculus.py
+    python tests/test_special_functions.py
     python tests/test_statistics.py
-    python tests/test_bigint.py             # this one and the rest need the C++ core
+    python tests/test_differential_equations.py
+
+Add `--python` to test the Python version of `Num` instead of the C++ core
+(all but the first and `test_statistics.py`), or names of tests to run only those.
+
+These need the C++ core. Most check that it agrees with the Python version:
+
+    python tests/test_bigint.py
     python tests/test_number.py
     python tests/test_formula.py
     python tests/test_matrix.py

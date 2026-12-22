@@ -30,6 +30,19 @@ jobs:
       - run: python tests/test_matrix.py
       - run: python tests/test_primes.py
       - run: python tests/test_special.py
+      # One file for each folder of ashmath, with the C++ core and then without it.
+      - run: python tests/test_core.py
+      - run: python tests/test_number_theory.py
+      - run: python tests/test_linear_algebra.py
+      - run: python tests/test_calculus.py
+      - run: python tests/test_special_functions.py
+      - run: python tests/test_differential_equations.py
+      - run: python tests/test_core.py --python
+      - run: python tests/test_number_theory.py --python
+      - run: python tests/test_linear_algebra.py --python
+      - run: python tests/test_calculus.py --python
+      - run: python tests/test_special_functions.py --python
+      - run: python tests/test_differential_equations.py --python
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist
         if: matrix.python == '3.14'

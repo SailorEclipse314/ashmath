@@ -209,7 +209,7 @@ Each feature was compared with mpmath, sympy or exact known answers. The
 special functions were checked at random real and complex points, usually
 at 15 and 40 digits and sometimes at up to 100.
 
-tests/test_ashmath.py has quick checks with known answers, and needs nothing
+tests/ has checks with known answers, one file for each folder, and needs nothing
 installed. The larger comparisons with mpmath and sympy are separate scripts
 that are not part of the package.
 
@@ -239,8 +239,7 @@ ashmath_project/
     README.md
     ashmath_summary.txt
     tests/
-        test_ashmath.py
-        test_statistics.py
+        test_*.py               known answers, one file for each folder; C++ checks
     examples/
         demo.py
     ashmath/
