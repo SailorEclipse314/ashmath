@@ -20,8 +20,11 @@ Exponent Exponent::half() const {
 
 namespace {
 
-Real rounded(BigInt&& m, Exponent&& k, long long p, bool more = false) {
-    std::size_t dropped = p == EXACT ? m.strip() : m.round_digits((std::size_t)p, more);
+Real rounded(BigInt&& m, Exponent&& k, long long p, Round to, bool more = false) {
+    Cut how = to == Round::nearest                        ? Cut::nearest
+              : (to == Round::up) != m.is_negative() ? Cut::outwards
+                                                     : Cut::inwards;
+    std::size_t dropped = p == EXACT ? m.strip() : m.round_digits((std::size_t)p, more, how);
     if (m.is_zero()) return Real();
     return Real::raw(std::move(m), dropped ? k + (long long)dropped : std::move(k));
 }
@@ -40,7 +43,7 @@ long long top_gap(const Real& x, const Real& y) {
 }
 
 Real::Real(BigInt mantissa, Exponent exponent) {
-    *this = rounded(std::move(mantissa), std::move(exponent), EXACT);
+    *this = rounded(std::move(mantissa), std::move(exponent), EXACT, Round::nearest);
 }
 
 Real Real::from_decimal(const BigInt& m, const BigInt& e) {
@@ -64,16 +67,16 @@ long long Real::bottom() const {
     return is_zero() ? 0 : k.clamp() * LIMB_DIGITS + trailing_zeros(m[0]);
 }
 
-Real round(Real x, long long p) {
+Real round(Real x, long long p, Round to) {
     if (p == EXACT || (long long)x.m.digits() <= p) return x;
-    return rounded(std::move(x.m), std::move(x.k), p);
+    return rounded(std::move(x.m), std::move(x.k), p, to);
 }
 
-Real add(const Real& x, const Real& y, long long p) {
-    if (x.is_zero()) return round(y, p);
-    if (y.is_zero()) return round(x, p);
+Real add(const Real& x, const Real& y, long long p, Round to) {
+    if (x.is_zero()) return round(y, p, to);
+    if (y.is_zero()) return round(x, p, to);
     if (p != EXACT) {
-        if (top_gap(x, y) < 0) return add(y, x, p);
+        if (top_gap(x, y) < 0) return add(y, x, p, to);
         // If y is far too small to matter, a tiny stand-in rounds the same way
         // and avoids building a gigantic number. floor counts limbs from x.k.
         long long last = (long long)x.m.digits() - p - 4;    // well below the last digit kept
@@ -81,20 +84,20 @@ Real add(const Real& x, const Real& y, long long p) {
         long long y_top = (y.k - x.k).clamp() * LIMB_DIGITS + (long long)y.m.digits() - 1;
         if (y_top < floor * LIMB_DIGITS)
             return rounded(x.m.raise_limbs((std::size_t)-floor) + BigInt(y.sign()),
-                           x.k + floor, p);
+                           x.k + floor, p, to);
     }
     long long gap = (x.k - y.k).clamp();
-    if (gap == 0) return rounded(x.m + y.m, Exponent(x.k), p);
-    if (gap > 0) return rounded(x.m.raise_limbs((std::size_t)gap) + y.m, Exponent(y.k), p);
-    return rounded(x.m + y.m.raise_limbs((std::size_t)-gap), Exponent(x.k), p);
+    if (gap == 0) return rounded(x.m + y.m, Exponent(x.k), p, to);
+    if (gap > 0) return rounded(x.m.raise_limbs((std::size_t)gap) + y.m, Exponent(y.k), p, to);
+    return rounded(x.m + y.m.raise_limbs((std::size_t)-gap), Exponent(x.k), p, to);
 }
 
-Real multiply(const Real& x, const Real& y, long long p) {
+Real multiply(const Real& x, const Real& y, long long p, Round to) {
     if (x.is_zero() || y.is_zero()) return Real();
-    return rounded(x.m * y.m, x.k + y.k, p);
+    return rounded(x.m * y.m, x.k + y.k, p, to);
 }
 
-Real divide(const Real& x, const Real& y, long long p) {
+Real divide(const Real& x, const Real& y, long long p, Round to) {
     if (y.is_zero()) throw DivideByZero();
     if (x.is_zero()) return Real();
     if (x.is_whole() && y.is_whole() && x.top() <= MAX_EXACT && top_gap(x, y) >= 0) {
@@ -104,16 +107,16 @@ Real divide(const Real& x, const Real& y, long long p) {
     std::size_t shift = limbs_for(p + 3 + (long long)y.m.digits() - (long long)x.m.digits());
     auto [q, r] = BigInt::divmod(x.m.abs().raise_limbs(shift), y.m.abs());
     if (x.is_negative() != y.is_negative()) q = -std::move(q);
-    return rounded(std::move(q), x.k - y.k - (long long)shift, p, !r.is_zero());
+    return rounded(std::move(q), x.k - y.k - (long long)shift, p, to, !r.is_zero());
 }
 
-Real sqrt(const Real& x, long long p) {
+Real sqrt(const Real& x, long long p, Round to) {
     if (x.is_zero()) return Real();
     std::size_t shift = limbs_for(2 * (p + 3) - (long long)x.m.digits());
     if ((x.k - (long long)shift).is_odd()) shift++;
     BigInt m = x.m.raise_limbs(shift), r = m.isqrt();
     bool more = BigInt::compare(r * r, m) != 0;
-    return rounded(std::move(r), (x.k - (long long)shift).half(), p, more);
+    return rounded(std::move(r), (x.k - (long long)shift).half(), p, to, more);
 }
 
 int compare(const Real& x, const Real& y) {

@@ -49,8 +49,6 @@ long long precision() {   // Num.precision
     return overflow || p > MOST ? MOST : p;
 }
 
-namespace {
-
 // ---------------------------------------------------------------------------
 // Converting to and from pairs (m, e) of ints, meaning m * 10**e
 // ---------------------------------------------------------------------------
@@ -70,6 +68,8 @@ PyObject* to_pair(const Real& x) {
     Ref first(to_int(m)), second(to_int(e));
     return check(PyTuple_Pack(2, first.get(), second.get()));
 }
+
+namespace {
 
 PyObject* make(PyObject*, PyObject* parts) {   // Num._make(((m, e), (m, e)))
     return guard([&] {

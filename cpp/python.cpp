@@ -36,9 +36,10 @@ PyMODINIT_FUNC PyInit__native() {
     };
     PyObject* module = PyModule_Create(&definition);
     if (module && !(ash::add_bigint(module) && ash::add_number(module) &&
-                    ash::add_formula(module) && ash::add_matrix(module) &&
-                    ash::add_floats(module) && ash::add_primes(module) &&
-                    ash::add_special(module) && ash::add_zeros(module))) {
+                    ash::add_interval(module) && ash::add_formula(module) &&
+                    ash::add_matrix(module) && ash::add_floats(module) &&
+                    ash::add_primes(module) && ash::add_special(module) &&
+                    ash::add_zeros(module))) {
         Py_DECREF(module);
         return nullptr;
     }

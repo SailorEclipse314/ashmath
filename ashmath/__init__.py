@@ -54,6 +54,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('0.2')
     >>> laplace_transform(sin)                            # and their formulas
     lambda s: 1/(s**2 + 1)
+    >>> Interval(1, 2) * Interval(-3, 5)                  # sure to hold the true answer
+    Interval('-6', '10')
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -93,6 +95,7 @@ for _module in (
     core.number,
     core.num,
     core.functions,
+    core.interval,
     core.dual,
     core.expressions,
     core.slopes,

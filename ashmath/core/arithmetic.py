@@ -12,6 +12,7 @@ ONE = (1, 0)
 
 # ---------------------------------------------------------------------------
 # Real arithmetic on (m, e) pairs. p = digits to round to, None = exact.
+# to = 0 rounds to nearest, ties to even; -1 rounds down and 1 rounds up.
 # ---------------------------------------------------------------------------
 
 def _norm(m, e):
@@ -31,8 +32,8 @@ def _norm(m, e):
     return (m, e)
 
 
-def _round(x, p):
-    """Round to p significant digits, ties to even."""
+def _round(x, p, to=0):
+    """Round to p significant digits."""
     m, e = x
     if p is None:
         return _norm(m, e)
@@ -40,7 +41,10 @@ def _round(x, p):
     if cut > 0:
         unit = 10 ** cut
         q, r = divmod(abs(m), unit)
-        if 2 * r > unit or (2 * r == unit and q % 2):
+        if to:
+            if r and (m > 0) == (to > 0):
+                q += 1
+        elif 2 * r > unit or (2 * r == unit and q % 2):
             q += 1
         m, e = (-q if m < 0 else q), e + cut
     return _norm(m, e)
@@ -59,11 +63,11 @@ def _abs(x):
     return (abs(x[0]), x[1])
 
 
-def _add(x, y, p=None):
+def _add(x, y, p=None, to=0):
     if not x[0]:
-        return _round(y, p)
+        return _round(y, p, to)
     if not y[0]:
-        return _round(x, p)
+        return _round(x, p, to)
     if p is not None:
         if _top(x) < _top(y):
             x, y = y, x
@@ -73,14 +77,14 @@ def _add(x, y, p=None):
         if _top(y) < floor:
             y = (1 if y[0] > 0 else -1, floor)
     e = min(x[1], y[1])
-    return _round((x[0] * 10 ** (x[1] - e) + y[0] * 10 ** (y[1] - e), e), p)
+    return _round((x[0] * 10 ** (x[1] - e) + y[0] * 10 ** (y[1] - e), e), p, to)
 
 
-def _mul(x, y, p=None):
-    return _round((x[0] * y[0], x[1] + y[1]), p)
+def _mul(x, y, p=None, to=0):
+    return _round((x[0] * y[0], x[1] + y[1]), p, to)
 
 
-def _div(x, y, p):
+def _div(x, y, p, to=0):
     if not y[0]:
         raise ZeroDivisionError("division by zero")
     if not x[0]:
@@ -94,10 +98,10 @@ def _div(x, y, p):
     q = q * 10 + (1 if r else 0)      # remember that something was left over
     if (x[0] < 0) != (y[0] < 0):
         q = -q
-    return _round((q, x[1] - y[1] - shift - 1), p)
+    return _round((q, x[1] - y[1] - shift - 1), p, to)
 
 
-def _sqrt(x, p):
+def _sqrt(x, p, to=0):
     """Square root of a real x >= 0."""
     m, e = x
     if m == 0:
@@ -107,7 +111,7 @@ def _sqrt(x, p):
         shift += 1
     m *= 10 ** shift
     r = _isqrt(m)
-    return _round((r * 10 + (1 if r * r != m else 0), (e - shift) // 2 - 1), p)
+    return _round((r * 10 + (1 if r * r != m else 0), (e - shift) // 2 - 1), p, to)
 
 
 def _cmp(x, y):
