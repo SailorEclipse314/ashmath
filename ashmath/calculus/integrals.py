@@ -175,7 +175,7 @@ class _NoConvergence(Exception):
     pass
 
 
-def integral(lower, upper, f, n=1, precision=15):
+def integral(lower, upper=None, f=None, n=1, precision=15):
     """A definite integral, worked out to `precision` correct digits.
 
     Single integral, the integral of f(x) from lower to upper:
@@ -196,7 +196,15 @@ def integral(lower, upper, f, n=1, precision=15):
     tiny next to the size of f are dropped, so an integral that comes out to
     0 shows as 0 rather than as rounding noise. Each extra digit and each
     extra integral makes it take longer.
+
+    With only a function it gives the indefinite integral as a formula, the
+    same as antiderivative(f):
+
+        integral(lambda x: x * cos(x))                  # lambda x: x*sin(x) + cos(x)
     """
+    if upper is None and f is None and callable(lower) and not isinstance(lower, Num):
+        from .antiderivatives import antiderivative
+        return antiderivative(lower)
     if not callable(f):
         raise TypeError("f must be a function, like integral(0, 1, sin)")
     if not isinstance(n, int) or n < 1:

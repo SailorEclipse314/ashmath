@@ -2,8 +2,10 @@
 
 from ..core.integers import _digits
 from ..core.arithmetic import _to_int
+from ..core.state import _naming, _tracing
 from ..core.num import Num
 from ..core.functions import cos, exp, ln, sin
+from ..core.expressions import Expr, _as_expr, _call
 from ..core.precision import _is_pole, _special, _whole_number
 from ..number_theory.sequences import _bernoulli_fraction
 
@@ -175,11 +177,15 @@ def polygamma(m, z):
 
 def digamma(z):
     """The digamma function psi(z) = Gamma'(z) / Gamma(z)."""
+    if _naming[0] and _tracing[0] and _as_expr(z) is not None:
+        return _call("digamma", _as_expr(z))
     return polygamma(0, z)
 
 
 def euler_gamma():
     """Euler's constant gamma = 0.5772156649..."""
+    if _naming[0] and _tracing[0]:
+        return Expr("euler_gamma")
     return -polygamma(0, 1)
 
 

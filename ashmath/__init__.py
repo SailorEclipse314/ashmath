@@ -22,6 +22,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     lambda x, y: 2*x*y
     >>> integral(0, pi(), sin)                   # definite integral
     Num('2')
+    >>> antiderivative(lambda x: x * exp(x))     # indefinite integral
+    lambda x: exp(x)*(x - 1)
     >>> contour_integral(lambda z: 1/z, circle(0, 1))
     Num('6.28318530717959i')
     >>> find_root(lambda x: x**2 - 2, 1)          # where f(x) = 0
@@ -50,6 +52,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('1.3862943611198906188344642429163531361510002687205')
     >>> laplace_transform(sin, 2)                         # transforms
     Num('0.2')
+    >>> laplace_transform(sin)                            # and their formulas
+    lambda s: 1/(s**2 + 1)
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -111,6 +115,9 @@ for _module in (
     calculus.derivatives,
     calculus.integrals,
     calculus.roots,
+    calculus.fractions,
+    calculus.waves,
+    calculus.antiderivatives,
     calculus.contours,
     calculus.vector_calculus,
     calculus.series,
@@ -137,6 +144,7 @@ for _module in (
     statistics.descriptive,
     statistics.distributions,
     transforms.half_line,
+    transforms.formulas,
     transforms.integral_transforms,
     transforms.fourier_series,
     transforms.fft,

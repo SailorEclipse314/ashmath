@@ -176,5 +176,77 @@ def test_hilbert():
     close(inverse_hilbert_transform(lambda t: t / (1 + t**2), 2), Num(1) / 5, 14)
 
 
+# formulas.py
+
+def agree(transform, f, text, points, *extra):
+    """The formula must read like text and agree with the integral."""
+    F = transform(f, *extra)
+    assert F.text == text, F.text
+    printed = eval(repr(F))                       # the printed formula works as Python
+    for x in points:
+        close(F(x), F.slow(x), 13)
+        close(printed(Num(x)), F(x))
+
+
+def test_laplace_formulas():
+    for f, text in [(sin, "1/(s**2 + 1)"), (lambda t: t**3, "6/s**4"), (lambda t: 1 / sqrt(t), "sqrt(pi())/sqrt(s)"),
+                    (lambda t: t * exp(-t) * sin(2 * t), "4*(s + 1)/((s + 1)**2 + 4)**2"),
+                    (lambda t: sin(t) / t, "atan(1/s)"), (ln, "-(euler_gamma() + ln(s))/s"),
+                    (lambda t: exp(-t**2), "sqrt(pi())*exp(s**2/4)*erfc(s/2)/2"),
+                    (lambda t: erf(sqrt(t)), "1/(s*sqrt(s + 1))"), (lambda t: 1 / (t + 2), "exp(2*s)*e1(2*s)")]:
+        agree(laplace_transform, f, text, [Num(1, 2)])
+    F = laplace_transform(exp)
+    close(F(3), HALF)                                                 # all 50 digits
+    raises(ArithmeticError, F, HALF)                                  # 1/(s - 1) isn't right there
+    shape = laplace_transform(lambda t: 1 if t > 2 else 0, breaks=[2])
+    assert "no formula" in repr(shape)
+    close(shape(1), exp(-2), 14)
+
+
+def test_inverse_laplace_formulas():
+    for F, text in [(lambda s: 1 / (s**2 + 1)**2, "(sin(t) - t*cos(t))/2"), (lambda s: 1 / (s * (s + 1)), "1 - exp(-t)"),
+                    (lambda s: 1 / (s**2 + 2 * s + 5), "exp(-t)*sin(2*t)/2"), (lambda s: ln(s) / s, "-(euler_gamma() + ln(t))"),
+                    (lambda s: 1 / sqrt(s), "1/(sqrt(pi())*sqrt(t))"), (lambda s: atan(1 / s), "sin(t)/t"),
+                    (lambda s: exp(-sqrt(s)) / s, "erfc(1/(2*sqrt(t)))"), (lambda s: 1 / (s - I), "exp(I*t)")]:
+        agree(inverse_laplace_transform, F, text, [HALF, 2])
+    assert inverse_laplace_transform(laplace_transform(lambda t: t * cos(t))).text == "t*cos(t)"
+    assert "no formula" in repr(inverse_laplace_transform(lambda s: exp(-s) / s))
+    f = inverse_laplace_transform(lambda s: 1 / (s**4 + 1))
+    close(f(2), f.slow(2), 13)
+
+
+def test_fourier_formulas():
+    for f, text in [(lambda t: exp(-t**2), "sqrt(pi())*exp(-w**2/4)"), (lambda t: exp(-abs(t)), "2/(w**2 + 1)"),
+                    (lambda t: 1 / (1 + t**2)**2, "pi()*exp(-abs(w))*(abs(w) + 1)/2"),
+                    (lambda t: cos(t) / (1 + t**2), "pi()*(exp(-abs(w - 1)) + exp(-abs(w + 1)))/2"),
+                    (lambda t: 1 / cosh(t), "pi()/cosh(pi()*w/2)"),
+                    (lambda t: t * exp(-abs(t)), "-4*I*w/(w**2 + 1)**2")]:
+        agree(fourier_transform, f, text, [-2])
+    agree(inverse_fourier_transform, lambda w: 2 / (1 + w**2), "exp(-abs(t))", [1, -2])
+    F = fourier_transform(lambda t: t / (1 + t**2))                   # w/abs(w) in it
+    close(F(0), 0, 14)
+    raises(ValueError, F, I)
+    agree(sine_transform, lambda t: exp(-t), "w/(w**2 + 1)", [2, -1])
+    agree(cosine_transform, lambda t: exp(-pi() * t), "pi()/(w**2 + pi()**2)", [2, -1])
+    agree(inverse_cosine_transform, lambda w: 1 / (1 + w**2), "exp(-abs(t))", [1])
+
+
+def test_other_transform_formulas():
+    for f, text, s in [(lambda t: exp(-t), "gamma(s)", 2), (lambda t: 1 / (1 + t), "pi()/sin(pi()*s)", HALF),
+                       (lambda t: 1 / (exp(t) - 1), "gamma(s)*zeta(s)", 3),
+                       (lambda t: 1 / (2 + 3 * t**2), "pi()*1.5**(-s/2)/(4*sin(pi()*s/2))", HALF),
+                       (lambda t: ln(1 + t), "pi()/(s*sin(pi()*s))", -HALF)]:
+        agree(mellin_transform, f, text, [s])
+    raises(ArithmeticError, mellin_transform(lambda t: 1 / (1 + t)), 2)            # outside the strip
+    agree(inverse_mellin_transform, gamma, "exp(-x)", [2], 1)
+    agree(inverse_mellin_transform, gamma, "exp(-x) - 1", [2], -HALF)
+    agree(hankel_transform, lambda r: exp(-r), "1/((k**2 + 1)*sqrt(k**2 + 1))", [2])
+    assert hankel_transform(lambda r: r * exp(-r**2), nu=1).text == "k*exp(-k**2/4)/4"
+    assert inverse_hankel_transform(lambda k: 1 / k).text == "1/r"
+    agree(hilbert_transform, lambda x: 1 / (1 + x**2), "t/(t**2 + 1)", [HALF, 2])
+    agree(hilbert_transform, lambda x: exp(-x**2), "2*dawson(t)/sqrt(pi())", [HALF])
+    assert inverse_hilbert_transform(sin).text == "cos(x)"
+
+
 if __name__ == "__main__":
     run(globals())

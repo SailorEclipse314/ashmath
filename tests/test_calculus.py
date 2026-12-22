@@ -273,5 +273,71 @@ def test_gauss_quadrature():
     close(gauss_quadrature(cos, 25, "hermite"), sqrt(pi()) * exp(Num("-0.25")), 30)
 
 
+# antiderivatives.py
+
+def shows(F, text):
+    assert F.text == text, F.text
+
+
+def right(f, a=Num("0.3"), b=Num("0.9")):
+    """F(b) - F(a) must be the integral, and the printed formula must give F."""
+    F = antiderivative(f)
+    close(F(b) - F(a), integral(a, b, f), 13)
+    close(eval(repr(F))(a), F(a))
+
+
+def test_antiderivative():
+    shows(antiderivative(lambda x: x**2), "x**3/3")
+    shows(antiderivative(lambda x: 1 / x), "ln(x)")
+    shows(antiderivative(sin), "-cos(x)")
+    shows(antiderivative(lambda x: x**2 * exp(x)), "exp(x)*(x**2 - 2*x + 2)")
+    shows(antiderivative(lambda x: x * cos(x)), "x*sin(x) + cos(x)")
+    shows(antiderivative(lambda x: 1 / (x**2 + 1)), "atan(x)")
+    shows(antiderivative(lambda x: 1 / (x**2 + 2 * x + 5)), "atan((x + 1)/2)/2")
+    shows(antiderivative(lambda x: 1 / sqrt(1 - x**2)), "asin(x)")
+    shows(antiderivative(ln), "x*ln(x) - x")
+    shows(antiderivative(tan), "-ln(cos(x))")
+    shows(antiderivative(lambda x: x * (x**2 + 1)**7), "(x**2 + 1)**8/16")
+    shows(antiderivative(lambda x: 2**x), "2**x/ln(2)")
+    shows(antiderivative(lambda x: Num(1) / 3 * x), "x**2/6")
+    shows(antiderivative(lambda x: exp(I * x)), "-I*exp(I*x)")
+    assert repr(integral(lambda t: t * exp(t**2))) == "lambda t: exp(t**2)/2"      # without limits
+    assert repr(derivative(antiderivative(lambda x: x * ln(x)))) == "lambda x: x*ln(x)"
+    assert repr(antiderivative(Vector(cos, lambda t: t))) == "lambda t: Vector(sin(t), t**2/2)"
+
+
+def test_antiderivative_special():
+    shows(antiderivative(lambda x: exp(-x**2)), "sqrt(pi())*erf(x)/2")
+    shows(antiderivative(lambda x: exp(-x**2 / 2) / sqrt(2 * pi())), "erf(x*sqrt(2)/2)/2")
+    shows(antiderivative(lambda x: exp(x) / x), "ei(x)")
+    shows(antiderivative(lambda x: sin(x) / x), "si(x)")
+    shows(antiderivative(lambda x: 1 / ln(x)), "li(x)")
+    shows(antiderivative(digamma), "loggamma(x)")
+    shows(antiderivative(erf), "x*erf(x) + exp(-x**2)/sqrt(pi())")
+    shows(derivative(erf), "2*exp(-x**2)/sqrt(pi())")
+    for f in (lambda x: sin(x**2), lambda x: x**2 * cos(x**2 + x), lambda x: x * erf(x), lambda x: exp(x) / (x + 1),
+              lambda x: x**2 * si(x), lambda x: exp(-x) / sqrt(x), lambda x: cos(2 * x + 1) / x**3):
+        right(f)
+
+
+def test_antiderivative_values():
+    for f in (lambda x: (x**3 + 2) / (x**2 + 3 * x + 2), lambda x: 1 / (x**4 + 1), lambda x: 1 / (x**5 + 1),
+              lambda x: x**5 / (x**2 + x + 1)**3, lambda x: 1 / (x**2 - 2)**2, lambda x: 1 / (x**2 + pi()**2),
+              lambda x: 1 / (2 + cos(x)), lambda x: sec(x)**3, lambda x: tan(x / 2)**2, lambda x: sin(x)**4 * cos(x)**3,
+              lambda x: 1 / (exp(x) + 1), lambda x: tanh(x)**3, lambda x: exp(-x) * sin(3 * x) * x**2,
+              lambda x: sqrt(x**2 + 4), lambda x: x**2 * sqrt(1 - x**2), lambda x: 1 / (x**2 * sqrt(x**2 + x + 1)),
+              lambda x: x * sqrt(x + 1), lambda x: exp(sqrt(x)), lambda x: root(x, 3) / (1 + x),
+              lambda x: x**2 * ln(x)**3, lambda x: sin(ln(x)), lambda x: x * atan(x), lambda x: x**2 * acos(x),
+              lambda x: abs(x - 1), lambda x: cos(x) * exp(sin(x)), lambda x: x * sec(x)**2):
+        right(f)
+
+
+def test_antiderivative_not_found():
+    for f in (lambda x: x**x, lambda x: exp(x**3), lambda x: 1 if x > 0 else 0):
+        raises(ValueError, antiderivative, f)
+    raises(TypeError, antiderivative, 3)
+    raises(TypeError, antiderivative, lambda x, y: x * y)
+
+
 if __name__ == "__main__":
     run(globals())

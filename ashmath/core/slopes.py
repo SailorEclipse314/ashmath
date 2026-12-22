@@ -1,8 +1,10 @@
 """Derivatives of functions that have no simple derivative rule."""
 
 from .arithmetic import _top
+from .state import _naming, _tracing
 from .num import Num
 from .dual import _Dual, _dual, _plus, _times
+from .expressions import Expr, _as_expr, _call, _SPECIAL_SLOPES
 
 __all__ = []
 
@@ -132,11 +134,29 @@ def _by_differences(call, leaves, orders):
     return slope + 0
 
 
+def _in_formula(f, args, kwargs):
+    """f(*args, **kwargs) while a formula is being written out, or None."""
+    if len(args) == 1 and not kwargs and f.__name__ in _SPECIAL_SLOPES:
+        x = _as_expr(args[0])
+        return None if x is None else _call(f.__name__, x)
+    if any(isinstance(x, Expr) for x in _leaves([list(args), list(kwargs.values())])):
+        return None
+    saved, _tracing[0] = _tracing[0], 0          # only numbers: work it out
+    try:
+        return f(*args, **kwargs)
+    finally:
+        _tracing[0] = saved
+
+
 def _slopes_too(f):
     """Let f, which works on plain numbers, take numbers that carry slopes."""
     def inner(*args, **kwargs):
         if _has_slope(args, kwargs):
             return _carry_slopes(f, args, kwargs)
+        if _naming[0] and _tracing[0]:
+            written = _in_formula(f, args, kwargs)
+            if written is not None:
+                return written
         return f(*args, **kwargs)
     inner.__name__, inner.__doc__ = f.__name__, f.__doc__
     return inner

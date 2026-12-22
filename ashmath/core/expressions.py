@@ -1,7 +1,7 @@
 """Formulas: tracing a function, simplifying it and printing it."""
 
 from .integers import _digits, _gcd, _int_to_str, _product
-from .state import LIBRARY, _tracing
+from .state import LIBRARY, _naming, _tracing
 from .num import Num
 from .functions import imag, real, root, _SLOPES
 from .dual import _Dual
@@ -145,6 +145,35 @@ def _power_parts(a):
     return a, Num(1)
 
 
+# The special functions a formula can hold, with their derivative rules (x is
+# the input and y the output). None: no rule that is itself such a formula.
+_SPECIAL_SLOPES = {
+    "erf": lambda x, y: 2 * _call("exp", -x**2) / _call("sqrt", Expr("pi")),
+    "erfc": lambda x, y: -2 * _call("exp", -x**2) / _call("sqrt", Expr("pi")),
+    "erfi": lambda x, y: 2 * _call("exp", x**2) / _call("sqrt", Expr("pi")),
+    "dawson": lambda x, y: 1 - 2 * x * y,
+    "fresnels": lambda x, y: _call("sin", Expr("pi") * x**2 / 2),
+    "fresnelc": lambda x, y: _call("cos", Expr("pi") * x**2 / 2),
+    "ei": lambda x, y: _call("exp", x) / x,
+    "e1": lambda x, y: -_call("exp", -x) / x,
+    "li": lambda x, y: 1 / _call("ln", x),
+    "si": lambda x, y: _call("sin", x) / x,
+    "ci": lambda x, y: _call("cos", x) / x,
+    "shi": lambda x, y: _call("sinh", x) / x,
+    "chi": lambda x, y: _call("cosh", x) / x,
+    "gamma": lambda x, y: y * _call("digamma", x),
+    "loggamma": lambda x, y: _call("digamma", x),
+    "digamma": None,
+    "zeta": None,
+    "dirichlet_eta": None,
+}
+
+
+def _named(name):
+    """The function of that name: sin, or a special function like erf."""
+    return LIBRARY[name] if name in _SPECIAL_SLOPES else getattr(_functions, name)
+
+
 # Building blocks that tidy up as they go.
 def _s_neg(a):
     if _is_c(a):
@@ -273,7 +302,7 @@ def _call(name, a):
     if _is_c(a):                    # sin(0) is 0, but sin(2) stays sin(2)
         saved, _tracing[0] = _tracing[0], 0
         try:
-            v = abs(_cv(a)) if name == "abs" else getattr(_functions, name)(_cv(a))
+            v = abs(_cv(a)) if name == "abs" else _named(name)(_cv(a))
             if v.is_integer() and _digits(v._re[0]) <= 30:
                 return Expr("c", v)
         except (ValueError, ZeroDivisionError, OverflowError):
@@ -297,7 +326,7 @@ def _diff(t, memo, k=0):
     op, args = t.op, t.args
     if op == "x":
         d = _K(1 if args[0] == k else 0)
-    elif op in ("c", "pi", "e"):
+    elif op in ("c", "pi", "e", "euler_gamma"):
         d = _K(0)
     elif op == "neg":
         d = _s_neg(_diff(args[0], memo, k))
@@ -318,7 +347,14 @@ def _diff(t, memo, k=0):
         d = _K(0)
     elif op == "f":
         name, a = args
-        d = _s_mul(_as_expr(_SLOPES[name](a, t)), _diff(a, memo, k))
+        da = _diff(a, memo, k)
+        rule = _SLOPES.get(name) or _SPECIAL_SLOPES[name]
+        if _is_c(da, 0):
+            d = da
+        elif rule is None:
+            raise _CantWrite(f"there is no formula for the derivative of {name}")
+        else:
+            d = _s_mul(_as_expr(rule(a, t)), da)
     elif op == "root":
         a, n = args
         d = _s_mul(_s_div(t, _s_mul(_K(n), a)), _diff(a, memo, k))
@@ -382,6 +418,14 @@ def _single(coef, factors):
     """A sum holding just one term."""
     if not coef[0]:
         return {}
+    for k, (b, p) in factors.items():            # sqrt(2)**2 is 2
+        if b.op == "f" and b.args[0] == "sqrt" and _is_c(b.args[1]) and p.is_integer() \
+                and abs(p) >= 2 and _cv(b.args[1]).is_real():
+            n = int(p / 2) if p > 0 else -int(-p / 2)
+            inside, rest = _cv(b.args[1]) ** abs(n), {j: v for j, v in factors.items() if j != k}
+            if p - 2 * n:
+                rest[k] = (b, p - 2 * n)
+            return _single(_f_mul(coef, (inside, Num(1)) if n > 0 else (Num(1), inside)), rest)
     return {_term_key(factors): (coef, factors)}
 
 
@@ -443,7 +487,7 @@ def _terms(t, memo):
     if id(t) in memo:
         return memo[id(t)][1]
     op, args = t.op, t.args
-    if op in ("x", "pi", "e"):
+    if op in ("x", "pi", "e", "euler_gamma"):
         s = _atom(t)
     elif op == "c":
         s = _single(_fraction(args[0]), {})
@@ -730,7 +774,7 @@ def _build_term(coef, factors):
         op = bp[0].op
         if op == "x":
             return 1, bp[0].args[0]      # x before y before z
-        return (0 if op in ("pi", "e") else 3 if op in "+-" else 2), 0
+        return (0 if op in ("pi", "e", "euler_gamma") else 3 if op in "+-" else 2), 0
     order = sorted(factors.values(), key=place)
     top, bottom = [], []
     def show(b, p):                     # b**p, with y**0.5 written sqrt(y)
@@ -784,11 +828,13 @@ def _evaluate(t, x, memo):
         v = Num.pi()
     elif op == "e":
         v = Num.e()
+    elif op == "euler_gamma":
+        v = LIBRARY[op]()
     elif op == "neg":
         v = -_evaluate(args[0], x, memo)
     elif op == "f":
         a = _evaluate(args[1], x, memo)
-        v = abs(a) if args[0] == "abs" else getattr(_functions, args[0])(a)
+        v = abs(a) if args[0] == "abs" else _named(args[0])(a)
     elif op == "root":
         v = root(_evaluate(args[0], x, memo), args[1])
     else:
@@ -835,7 +881,7 @@ def _text(t, var):
         return var[args[0]], 5
     if op == "c":
         return _number_text(args[0])
-    if op in ("pi", "e"):
+    if op in ("pi", "e", "euler_gamma"):
         return op + "()", 5
     if op == "f":
         return f"{args[0]}({_text(args[1], var)[0]})", 5
@@ -847,7 +893,8 @@ def _text(t, var):
         return s if level >= need else f"({s})"
 
     if op == "neg":
-        return "-" + wrap(args[0], 2), 3
+        s, level = _text(args[0], var)      # -x/2 needs brackets in 2**(-x/2)
+        return ("-" + s, min(level, 3)) if level >= 2 else (f"-({s})", 3)
     a, b = args
     if op == "+":
         return f"{wrap(a, 1)} + {wrap(b, 1)}", 1
@@ -857,6 +904,8 @@ def _text(t, var):
         return f"{wrap(a, 2)}*{wrap(b, 2)}", 2
     if op == "/":
         return f"{wrap(a, 2)}/{wrap(b, 3)}", 2
+    if a.op == "c" and b.op == "c" and not _cv(b).is_integer() and _cv(a).is_integer():
+        return f"Num({wrap(a, 0)})**{wrap(b, 3)}", 4    # 2**0.3 would be a float
     return f"{wrap(a, 5)}**{wrap(b, 3)}", 4
 
 
@@ -865,7 +914,7 @@ _NAMES = {"pi", "e", "I", "Num", "derivative", "formula", "root", "log", "abs",
           "arc", "line", "curve", "Vector", "dot", "cross", "gradient",
           "divergence", "curl", "line_integral", "laplacian",
           "directional_derivative", "Matrix", "det", "solve", "inverse",
-          "jacobian", "polyroots", "solve_ode", "solve_bvp", "solve_pde"}
+          "antiderivative", "euler_gamma", "jacobian", "polyroots", "solve_ode", "solve_bvp", "solve_pde"}
 
 
 _NAMES_IN_ORDER = ["x", "y", "z", "w", "u", "v", "s", "t"] + \
@@ -885,7 +934,8 @@ def _var_names(f):
     if not names:
         raise TypeError("the function needs at least one variable")
     spare = (n for n in _NAMES_IN_ORDER if n not in names)
-    return [next(spare) if n in _NAMES or n in _SLOPES else n for n in names]
+    taken = _NAMES | _SLOPES.keys() | _SPECIAL_SLOPES.keys()
+    return [next(spare) if n in taken else n for n in names]
 
 
 def _trace(f):
@@ -894,6 +944,7 @@ def _trace(f):
         return f.tree, f.vars
     var = _var_names(f)
     _tracing[0] += 1
+    _naming[0] += 1
     try:
         tree = _as_expr(f(*[Expr("x", k) for k in range(len(var))]))
         if tree is None:
@@ -905,6 +956,7 @@ def _trace(f):
         _trace.why = f"writing it out gave {type(problem).__name__}: {problem}"
     finally:
         _tracing[0] -= 1
+        _naming[0] -= 1
     return None, var
 
 
