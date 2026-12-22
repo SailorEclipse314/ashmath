@@ -79,6 +79,7 @@ that uses it.
 ## Tests
 
     python tests/test_ashmath.py
+    python tests/test_slopes.py             # derivatives and roots of special functions
     python tests/test_bigint.py             # this one and the rest need the C++ core
     python tests/test_number.py
     python tests/test_formula.py

@@ -3,6 +3,7 @@
 from .arithmetic import ZERO, _round, _to_int, _top
 from .num import Num
 from .expressions import Expr, _as_expr, _K, _s_div, _s_neg
+from .slopes import _slopes_too
 
 __all__ = []
 
@@ -84,7 +85,7 @@ def _special(fn):
             Num.precision = old
         return result + 0 if isinstance(result, Num) else result
     inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
-    return inner
+    return _slopes_too(inner)
 
 
 def _is_pole(z):
@@ -102,7 +103,7 @@ def _special_guard(fn):
             Num.precision = old
         return result + 0 if isinstance(result, Num) else result
     inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
-    return inner
+    return _slopes_too(inner)
 
 
 def _whole_order(nu):
@@ -115,16 +116,18 @@ def _limit_in_order(nu, f, target=None):
     number of digits needed (the working precision may include more, for
     cancellation)."""
     if not _whole_order(nu):
-        return f(nu)
+        # close to a whole order, the formula loses as many digits as the gap is small
+        return _with_digits(-_log10_size(nu - round(nu.real)), f, nu)
     old = Num.precision
     target = old if target is None else target
     try:
-        Num.precision = old + target + 40
-        values = [f(nu + Num(10) ** -(target + 20) * s) for s in (1, -1)]
-        a, b = values
-        if abs(a - b) > (abs(b) + Num(10) ** -(target + 10)) * Num(10) ** -(target + 2):
-            raise ArithmeticError("couldn't settle the value at a whole order")
-        return (a + b) / 2
+        for more in (0, target, 3 * target):     # more digits if the value is nearly 0
+            Num.precision = old + target + 40 + 2 * more
+            nudge = Num(10) ** -(target + 20 + more)
+            a, b = f(nu + nudge), f(nu - nudge)
+            if abs(a - b) <= (abs(b) + Num(10) ** -(target + 10 + more)) * Num(10) ** -(target + 2):
+                return (a + b) / 2
+        raise ArithmeticError("couldn't settle the value at a whole order")
     finally:
         Num.precision = old
 

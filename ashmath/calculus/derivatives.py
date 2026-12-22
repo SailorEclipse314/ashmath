@@ -2,7 +2,7 @@
 
 from ..core.state import _tracing
 from ..core.num import Num
-from ..core.dual import _Dual
+from ..core.dual import _Dual, _split
 from ..core.expressions import Expr, _arity, _diff, _Formula, _simplify, _trace, _var_names
 from ..core.vector import Vector, _is_function, _vector_function_of
 from ..core.matrix import Matrix
@@ -72,6 +72,14 @@ def _derivative_once(f):
     name = getattr(f, "__name__", "f")
     df.__name__ = df.__qualname__ = name + "'"
     return df
+
+
+def _value_and_slope(f, x):
+    """f(x) and f'(x) together, for a number x: quicker than one at a time."""
+    _Dual.count += 1
+    tag = _Dual.count
+    y = f(_Dual(tag, x, Num(1)))
+    return Num(_split(y, tag)[0]), _slope_of(y, tag)
 
 
 def partial(f, *wrt):

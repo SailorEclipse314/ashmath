@@ -84,6 +84,7 @@ for _module in (
     core.functions,
     core.dual,
     core.expressions,
+    core.slopes,
     core.precision,
     core.compiled,
     core.floats,

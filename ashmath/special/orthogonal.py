@@ -5,6 +5,7 @@ from ..core.num import I, Num
 from ..core.functions import cos, exp, ln, sin, sqrt
 from ..core.precision import (
     _asym_series, _big_cutoff, _is_pole, _limit_in_order, _special_guard, _with_digits)
+from ..core.slopes import _slopes_too
 from ..core.polynomial import Polynomial, _Q
 from .gamma_family import gamma, _rgamma, _sinpi
 from .hypergeometric import hyp1f1, hyp2f1
@@ -108,6 +109,7 @@ def _legendre_value(n, x):
     return hyp2f1(-n, n + 1, 1, (1 - x) / 2)
 
 
+@_slopes_too
 def legendre(n, x=None):
     """The Legendre polynomial P_n(x).
 
@@ -140,6 +142,7 @@ def _cheby_value(n, x, kind):
     return (n + 1) * hyp2f1(-n, n + 2, Num(3) / 2, (1 - x) / 2)
 
 
+@_slopes_too
 def chebyt(n, x=None):
     """The Chebyshev polynomial of the first kind T_n(x) (T_n(cos t) = cos(nt)).
     chebyt(n) without x gives the polynomial: chebyt(3) is 4*x**3 - 3*x."""
@@ -150,6 +153,7 @@ def chebyt(n, x=None):
     return _cheby_value(Num(n), Num(x), 1)
 
 
+@_slopes_too
 def chebyu(n, x=None):
     """The Chebyshev polynomial of the second kind U_n(x)
     (U_n(cos t) = sin((n+1)t)/sin t). chebyu(n) gives the polynomial."""
@@ -187,6 +191,7 @@ def _hermite_value(n, z):
     return _with_digits(extra, work, n, z)
 
 
+@_slopes_too
 def hermite(n, x=None):
     """The (physicists') Hermite polynomial H_n(x), orthogonal with weight
     e**(-x**2). hermite(n) gives the polynomial: hermite(3) is 8*x**3 - 12*x.
@@ -211,6 +216,7 @@ def _laguerre_value(n, a, x):
     return front * hyp1f1(-n, a + 1, x)
 
 
+@_slopes_too
 def laguerre(n, a=0, x=None):
     """The (generalized) Laguerre polynomial L_n^(a)(x), orthogonal with
     weight x**a e**(-x) on 0..infinity. laguerre(n, a, x) is a number
@@ -281,6 +287,7 @@ def _jacobi_value(n, a, b, x):
     return front * hyp2f1(-n, 1 + a + b + n, a + 1, (1 - x) / 2)
 
 
+@_slopes_too
 def jacobi(n, a, b, x=None):
     """The Jacobi polynomial P_n^(a,b)(x), orthogonal with weight
     (1-x)**a (1+x)**b on -1..1. jacobi(n, a, b) gives the polynomial."""
@@ -314,6 +321,7 @@ def _gegenbauer_value(n, a, x):
     return front * _hyp2f1_reg(-n, n + 2 * a, a + Num(1) / 2, (1 - x) / 2)
 
 
+@_slopes_too
 def gegenbauer(n, a, x=None):
     """The Gegenbauer (ultraspherical) polynomial C_n^(a)(x), orthogonal
     with weight (1-x**2)**(a-1/2) on -1..1. gegenbauer(n, a) gives the
