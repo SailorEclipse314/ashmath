@@ -23,7 +23,7 @@ Without installing, `import ashmath` works from any script in this folder.
 
 Installing also builds `ashmath._native`, a C++ core written from scratch in
 `cpp/`. `Num` uses it for arithmetic and for functions like `exp`, `ln` and `sin`.
-`integral`, `nsum`, `nprod`, `find_root` and `solve_ode` also run the function you
+`integral`, `nsum`, `nprod`, `find_root`, `minimize`, `maximize` and `solve_ode` also run the function you
 give them in C++ (`ashmath/core/compiled.py`). To do that they call it once with
 symbols to read its formula. A function with an `if` that depends on its input,
 or one that uses special functions, is called as usual instead.
@@ -58,7 +58,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 |---|---|
 | `core` | Num, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
-| `calculus` | derivatives, integrals, roots, vector calculus, sums, limits |
+| `calculus` | derivatives, integrals, roots, minimum and maximum, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
