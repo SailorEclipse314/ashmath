@@ -34,6 +34,7 @@ jobs:
       # One file for each folder of ashmath, with the C++ core and then without it.
       - run: python tests/test_core.py
       - run: python tests/test_interval.py
+      - run: python tests/test_proofs.py
       - run: python tests/test_number_theory.py
       - run: python tests/test_linear_algebra.py
       - run: python tests/test_calculus.py
@@ -42,6 +43,7 @@ jobs:
       - run: python tests/test_transforms.py
       - run: python tests/test_core.py --python
       - run: python tests/test_interval.py --python
+      - run: python tests/test_proofs.py --python
       - run: python tests/test_number_theory.py --python
       - run: python tests/test_linear_algebra.py --python
       - run: python tests/test_calculus.py --python

@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 12). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 284 public names in about 21,200 lines of Python and 8,200 of C++.
-It began as one file, num.py, and is now a package of 74 Python files in
+It has 288 public names in about 22,000 lines of Python and 8,200 of C++.
+It began as one file, num.py, and is now a package of 76 Python files in
 8 folders (section 16).
 
     from ashmath import *
@@ -121,6 +121,15 @@ contour_integral(f, path)
                        with circle, arc, line, curve and Path
 line_integral(field, path, ...)
                        scalar and vector fields
+proven_roots(f, lower, upper)
+                       every root in the interval, with proof. proven: each
+                       holds exactly one root. possible: any others are here
+proven_integral(lower, upper, f)
+                       an Interval that is sure to hold the integral
+proven_minimum(f, lower, upper)
+proven_maximum(f, lower, upper)
+                       the lowest or highest of all: x is a list of intervals
+                       where it can be, value holds the value
 vector calculus        gradient  divergence  curl  laplacian
                        directional_derivative  jacobian
 sums and limits        nsum  nprod  limit  inf
@@ -296,6 +305,8 @@ installs as Python only. To see which one you have:
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
+- In the proven_ functions pi(), e() and sqrt(2) are exact inside f, but
+  Num(1)/3 is a rounded number. Write x/3 or Interval(1)/3 instead.
 - Interval(pi()) holds only the rounded pi. Interval.pi() holds the true one.
 - x < y raises a ValueError for intervals that overlap, as the answer depends
   on which numbers you take. x == y asks if both ends are the same.
@@ -332,9 +343,10 @@ special functions were checked at random real and complex points, usually
 at 15 and 40 digits and sometimes at up to 100.
 
 tests/ has a file of checks with known answers for each folder, plus
-test_ashmath.py (quick checks), test_interval.py (random checks of Interval)
-and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them, and most
-also run without the C++ core. test_bigint, test_number, test_formula,
+test_ashmath.py (quick checks), test_interval.py (random checks of Interval),
+test_proofs.py (the proven_ functions) and test_slopes.py (derivatives and
+roots of the special functions). Nothing else has to be installed for them,
+and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes and test_special check the C++ core, mostly against
 the Python version. README.md lists the commands.
 
@@ -349,6 +361,9 @@ separate scripts that are not part of the package.
 - Intervals can come out wider than they need to be, because they don't
   remember where they came from: for x = [1, 2], x - x is [-1, 1].
 - The special functions, integral, find_root and so on don't take intervals.
+- The proven_ functions are for one real variable, and for functions made of
+  + - * / ** abs and the functions of section 2, not the special functions or
+  what derivative returns. A double root is only ever "possible".
 - integral doesn't take infinite limits, by choice. (The transforms do go to
   infinity.)
 - An inverse transform of a function that is itself a transform can take
@@ -408,6 +423,7 @@ ashmath_project/
             number.py            arithmetic and functions behind Num, in C++ or Python
             num.py              the Num class and I
             interval.py         Interval, in C++ or Python
+            taylor.py           Taylor series of intervals, for proofs
             functions.py        sqrt, exp, sin, ...
             precision.py        extra-digit and rounding helpers
             dual.py             automatic differentiation
@@ -442,6 +458,7 @@ ashmath_project/
             series.py           inf, nsum, nprod, shanks, richardson, levin
             limits.py           limit
             quadrature.py       gauss_rule, gauss_quadrature
+            proofs.py           proven_roots, proven_integral, proven_minimum
 
         differential_equations/
             __init__.py

@@ -1,6 +1,6 @@
 """Plain functions: sqrt(x), exp(x), sin(x), ... and pi() and e()."""
 
-from .state import _tracing
+from .state import _proving, _tracing
 from .num import Num
 
 __all__ = ["sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc", "cot",
@@ -17,6 +17,13 @@ __all__ = ["sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc"
 _SLOPES = {}       # each function's derivative rule, by name
 
 
+def _number(z):
+    """What a function works on when z isn't part of a formula or a derivative."""
+    if isinstance(z, (Interval, _Taylor)):
+        return z
+    return Interval(z) if _proving[0] else Num(z)
+
+
 def _function(name, slope):
     """Make a function like sin from the Num method of that name.
 
@@ -30,7 +37,7 @@ def _function(name, slope):
         if isinstance(z, _Dual):
             value = f(z.val)
             return _dual(z.tag, value, _times(slope(z.val, value), z.eps))
-        return getattr(z if isinstance(z, Interval) else Num(z), name)()
+        return getattr(_number(z), name)()
     f.__name__ = f.__qualname__ = name
     return f
 
@@ -65,7 +72,7 @@ def root(z, n):
     if isinstance(z, _Dual):
         value = root(z.val, n)
         return _dual(z.tag, value, _times(value / (n * z.val), z.eps))
-    return (z if isinstance(z, Interval) else Num(z)).root(n)
+    return _number(z).root(n)
 
 
 def log(z, base=10):
@@ -75,9 +82,11 @@ def log(z, base=10):
         return ln(_as_expr(z)) / _call("ln", _as_expr(base))
     if isinstance(z, _Dual) or isinstance(base, _Dual):
         return ln(z) / ln(base)
-    if isinstance(base, Interval):
+    if isinstance(base, _Taylor):
+        return ln(z) / ln(base)
+    if isinstance(base, Interval) and not isinstance(z, _Taylor):
         z = Interval(z)
-    return (z if isinstance(z, Interval) else Num(z)).log(base)
+    return _number(z).log(base)
 
 
 def real(z):
@@ -123,15 +132,20 @@ def is_integer(z):
 
 
 def pi():
+    if _proving[0]:
+        return Interval.pi()
     return Expr("pi") if _tracing[0] else Num.pi()
 
 
 def e():
+    if _proving[0]:
+        return Interval.e()
     return Expr("e") if _tracing[0] else Num.e()
 
 
 # These files need this one, and it needs them, so they are imported last,
 # once everything above exists.
 from .interval import Interval   # noqa: E402
+from .taylor import _Taylor   # noqa: E402
 from .dual import _Dual, _dual, _primal, _times   # noqa: E402
 from .expressions import Expr, _as_expr, _call   # noqa: E402

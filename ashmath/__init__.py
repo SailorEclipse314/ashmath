@@ -56,6 +56,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     lambda s: 1/(s**2 + 1)
     >>> Interval(1, 2) * Interval(-3, 5)                  # sure to hold the true answer
     Interval('-6', '10')
+    >>> proven_roots(lambda x: x**2 - 4, -5, 5)            # all of them, with proof
+    ProvenRoots(proven=[Interval('-2'), Interval('2')], possible=[])
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -96,6 +98,7 @@ for _module in (
     core.num,
     core.functions,
     core.interval,
+    core.taylor,
     core.dual,
     core.expressions,
     core.slopes,
@@ -127,6 +130,7 @@ for _module in (
     calculus.limits,
     calculus.optimization,
     calculus.quadrature,
+    calculus.proofs,
     special.gamma_family,
     special.hypergeometric,
     special.bessel,

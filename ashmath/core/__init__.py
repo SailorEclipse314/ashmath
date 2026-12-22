@@ -12,6 +12,7 @@ from .functions import (
     acos, acosh, arg, asin, asinh, atan, atanh, conjugate, cos, cosh, cot, csc, e, exp, imag,
     is_integer, is_real, ln, log, pi, real, root, sec, sin, sinh, sqrt, tan, tanh)
 from .interval import Interval
+from . import taylor
 from . import dual
 from . import expressions
 from . import slopes
