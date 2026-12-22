@@ -12,6 +12,9 @@ from .limits import limit
 from .optimization import maximize, minimize
 from .quadrature import gauss_quadrature, gauss_rule
 from .proofs import proven_integral, proven_maximum, proven_minimum, proven_roots
+from .complex_analysis import (
+    count_poles, count_zeros, proven_contour_integral, proven_laurent, proven_poles,
+    proven_residue, proven_taylor, proven_zeros)
 
 __all__ = ["derivative", "formula", "partial", "jacobian", "integral",
            "antiderivative", "find_root",
@@ -19,4 +22,6 @@ __all__ = ["derivative", "formula", "partial", "jacobian", "integral",
            "VectorField", "gradient", "divergence", "curl", "line_integral", "laplacian",
            "directional_derivative", "inf", "nsum", "nprod", "shanks", "richardson", "levin",
            "limit", "minimize", "maximize", "gauss_rule", "gauss_quadrature",
-           "proven_roots", "proven_integral", "proven_minimum", "proven_maximum"]
+           "proven_roots", "proven_integral", "proven_minimum", "proven_maximum",
+           "proven_zeros", "proven_poles", "count_zeros", "count_poles", "proven_residue",
+           "proven_taylor", "proven_laurent", "proven_contour_integral"]

@@ -104,6 +104,7 @@ bool add_bigint(PyObject* module);
 bool add_number(PyObject* module);
 bool add_interval(PyObject* module);
 bool add_formula(PyObject* module);
+bool add_analytic(PyObject* module);
 bool add_matrix(PyObject* module);
 bool add_floats(PyObject* module);
 bool add_primes(PyObject* module);

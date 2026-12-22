@@ -139,6 +139,22 @@ proven_minimum(f, lower, upper)
 proven_maximum(f, lower, upper)
                        the lowest or highest of all: x is a list of intervals
                        where it can be, value holds the value
+proven_zeros(f, region)
+proven_poles(f, region)
+                       every zero or pole of a complex function in a region,
+                       which is a ComplexInterval or a circle. proven: each has
+                       where (a ComplexInterval) and order. possible: any others
+                       are here
+count_zeros(f, region), count_poles(f, region)
+                       how many, counted with their order
+proven_residue(f, at)  the residue at a pole
+proven_taylor(f, at, last)
+                       the coefficients up to (z - at)**last
+proven_laurent(f, at, last)
+                       a Laurent series s: s[-1] is the coefficient of 1/(z - at).
+                       radius=r gives the one that is right at that distance
+proven_contour_integral(f, path)
+                       a ComplexInterval that is sure to hold the integral
 vector calculus        gradient  divergence  curl  laplacian
                        directional_derivative  jacobian
 sums and limits        nsum  nprod  limit  inf
@@ -149,6 +165,8 @@ acceleration           shanks  richardson  levin
     antiderivative(lambda x: 1/(x**2 + 1))        atan(x)
     antiderivative(lambda x: exp(-x**2))          sqrt(pi)*erf(x)/2
     find_root(siegelz, 14)                        14.1347..., a zero of zeta
+    count_zeros(lambda z: z**5 - z + 1, circle(0, 2))         5
+    proven_residue(lambda z: 1/(z**2 + 1), I)                 -i/2
     minimize(lambda x: x**2 - 4*x, 1)             x = 2, value = -4
     maximize(lambda x, y: x*y*(3-x-y), [1, 2])    x = Vector(1, 1), value = 1
     integral(0, pi(), sin)                        2
@@ -297,6 +315,8 @@ same answers as the Python version and is used for:
                    or with special functions in it, is called as usual
     matrices       products, det, solve, inverse and row reduction
     primes         sieve, isprime, factorint and primepi
+    complex        proven_zeros, proven_poles, proven_contour_integral and the
+    analysis       others for complex functions. These need the C++ core
     special        the slowest parts: gamma, hypergeometric series, zeta and
                    the incomplete gamma and beta functions
     zeros of zeta  siegelz_rs, theta_prime, gram_point, find_zeta_zeros and
@@ -356,7 +376,8 @@ at 15 and 40 digits and sometimes at up to 100.
 tests/ has a file of checks with known answers for each folder, plus
 test_ashmath.py (quick checks), test_interval.py and
 test_complex_interval.py (random checks), test_proofs.py (the proven_
-functions) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
+functions), test_complex_analysis.py (those for complex functions, which need
+the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes and test_special check the C++ core, mostly against
 the Python version. README.md lists the commands.
@@ -374,9 +395,15 @@ separate scripts that are not part of the package.
 - A ComplexInterval is always a rectangle, so it is wider than answers that
   are round or turned. Small rectangles lose much less.
 - The special functions, integral, find_root and so on don't take intervals.
-- The proven_ functions are for one real variable, and for functions made of
+- The proven_ functions are for one variable, and for functions made of
   + - * / ** abs and the functions of section 2, not the special functions or
-  what derivative returns. A double root is only ever "possible".
+  what derivative returns. For proven_roots, a double root is only ever
+  "possible". Those for complex functions don't take abs, real, imag, conjugate.
+- proven_zeros and the like can't look across branch cuts, such as the negative
+  numbers for ln and sqrt: everything there is in "possible". Two zeros closer
+  together than about 10^-15 of the region can come out as one of order 2.
+  A region with very many zeros, or where they pile up, as those of sin(1/z) do
+  at 0, can take 10 seconds or more, and then the rest is in "possible".
 - integral doesn't take infinite limits, by choice. (The transforms do go to
   infinity.)
 - An inverse transform of a function that is itself a transform can take
@@ -473,6 +500,7 @@ ashmath_project/
             limits.py           limit
             quadrature.py       gauss_rule, gauss_quadrature
             proofs.py           proven_roots, proven_integral, proven_minimum
+            complex_analysis.py proven_zeros, proven_residue, proven_contour_integral
 
         differential_equations/
             __init__.py
