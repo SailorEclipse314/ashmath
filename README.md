@@ -11,6 +11,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
     nsum(lambda n: 1/n**2, 1, inf)               # pi**2/6
     sin(Interval(1, 2))                          # [0.84147..., 1], sure to hold the answer
+    proven_roots(lambda x: x**2 - 2, -5, 5)      # both roots, and proof there are no others
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -95,6 +96,7 @@ Quick checks, then one file for each folder:
     python tests/test_ashmath.py
     python tests/test_core.py
     python tests/test_interval.py
+    python tests/test_proofs.py             # proven roots, integrals and minimums
     python tests/test_number_theory.py
     python tests/test_linear_algebra.py
     python tests/test_calculus.py

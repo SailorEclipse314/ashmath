@@ -9,6 +9,10 @@ _tracing = [0]      # above 0 while f is being turned into a formula
 _naming = [0]       # above 0 if that formula may also hold erf, gamma, ... by name
 
 
+_proving = [0]      # above 0 while a proof calls f: then sqrt(2), pi() and so on must
+#                     be intervals, because a rounded number would spoil the proof
+
+
 _wanted = [None]     # digits that find_root, integral, ... need from what they call
 
 LIBRARY = {}         # every name in the library, filled in by ashmath/__init__.py;

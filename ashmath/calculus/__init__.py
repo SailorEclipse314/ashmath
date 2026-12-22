@@ -11,10 +11,12 @@ from .series import inf, levin, nprod, nsum, richardson, shanks
 from .limits import limit
 from .optimization import maximize, minimize
 from .quadrature import gauss_quadrature, gauss_rule
+from .proofs import proven_integral, proven_maximum, proven_minimum, proven_roots
 
 __all__ = ["derivative", "formula", "partial", "jacobian", "integral",
            "antiderivative", "find_root",
            "polyroots", "contour_integral", "circle", "arc", "line", "curve", "Path",
            "VectorField", "gradient", "divergence", "curl", "line_integral", "laplacian",
            "directional_derivative", "inf", "nsum", "nprod", "shanks", "richardson", "levin",
-           "limit", "minimize", "maximize", "gauss_rule", "gauss_quadrature"]
+           "limit", "minimize", "maximize", "gauss_rule", "gauss_quadrature",
+           "proven_roots", "proven_integral", "proven_minimum", "proven_maximum"]
