@@ -3,6 +3,7 @@
 from .num import Num
 from .dual import _Dual
 from .expressions import Expr
+from .precision import _log10_size
 from .vector import Vector, _is_function
 from .floats import Floats
 
@@ -426,15 +427,79 @@ def _square(A, what):
     return n
 
 
-def _extra_digits(f):
-    """Run f() with 10 more working digits, then round back."""
+_PRIME = 2 ** 521 - 1
+
+
+def _is_singular(rows):
+    """Is the determinant exactly 0? Works with whole numbers modulo _PRIME, so
+    nothing is rounded. (It could only be wrong for a determinant that _PRIME
+    divides, which won't happen by chance.) Since _PRIME % 4 is 3, i works too."""
+    def convert(x):                               # x is (m, e), meaning m * 10**e
+        return int(x[0]) * pow(10, x[1], _PRIME) % _PRIME
+    a = [[(convert(c._re), convert(c._im)) for c in r] for r in rows]
+    n = len(a)
+    for k in range(n):
+        p = next((i for i in range(k, n) if a[i][k] != (0, 0)), None)
+        if p is None:
+            return True
+        a[k], a[p] = a[p], a[k]
+        x, y = a[k][k]
+        size = pow(x * x + y * y, -1, _PRIME)
+        x, y = x * size % _PRIME, -y * size % _PRIME               # 1 / pivot
+        top = a[k]
+        for row in a[k + 1:]:
+            u, v = row[k]
+            if u or v:
+                u, v = (u * x - v * y) % _PRIME, (u * y + v * x) % _PRIME
+                for j in range(k + 1, n):
+                    s, t = top[j]
+                    row[j] = ((row[j][0] - u * s + v * t) % _PRIME,
+                              (row[j][1] - u * t - v * s) % _PRIME)
+    return False
+
+
+def _with_lu(A, f):
+    """f(*_lu(A)), with enough extra digits to make up for the ones that
+    cancel. When most of them cancel, the matrix is checked exactly, so a
+    singular one always raises ZeroDivisionError."""
+    rows = [list(r) for r in A.entries]
     old = Num.precision
-    Num.precision = old + 10
+    more, checked = 10, False
+    numbers = _all_nums(rows)                     # with formulas, there's nothing to measure
     try:
-        result = f()
+        while True:
+            Num.precision = old + more
+            try:
+                factors = _lu(rows)
+                lost = _digits_lost(rows, factors[0]) if numbers else 0
+            except ZeroDivisionError:
+                if not numbers:
+                    raise
+                lost = Num.precision
+            if lost > Num.precision // 2 and not checked:
+                if _is_singular(rows):
+                    raise ZeroDivisionError("the matrix is singular (it has no inverse)")
+                checked = True
+            if lost <= more - 5:
+                return _rounded_to(old, f(*factors))
+            more = max(lost + 10, 2 * more)
     finally:
         Num.precision = old
-    return result
+
+
+def _digits_lost(rows, lu):
+    """Roughly how many digits cancel: how much smaller the pivots are than
+    their columns were, and the columns than each other. Large losses add
+    up; a few digits each time is normal."""
+    sizes = [max(_log10_size(r[k]) for r in rows if r[k]) for k in range(len(lu))]
+    lost = [size - _log10_size(lu[k][k]) for k, size in enumerate(sizes)]
+    lost.append(max(sizes, default=0) - min(sizes, default=0))
+    return 3 + sum(x - 3 for x in lost if x > 3)
+
+
+def _rounded_to(digits, x):
+    Num.precision = digits
+    return _rounded(x)
 
 
 def _rounded(x):
@@ -461,16 +526,15 @@ def det(A):
         finally:
             Num.precision = old
 
-    def work():
-        try:
-            lu, order, sign = _lu([list(r) for r in A.entries])
-        except ZeroDivisionError:
-            return Num(0)
+    def work(lu, order, sign):
         total = Num(sign)
         for i in range(len(lu)):
             total = total * lu[i][i]
         return total
-    return _rounded(_extra_digits(work))
+    try:
+        return _with_lu(A, work)
+    except ZeroDivisionError:
+        return Num(0)
 
 
 def solve(A, b):
@@ -485,18 +549,13 @@ def solve(A, b):
             raise ValueError(f"b has {len(b)} parts but A is {n}x{n}")
         if A.is_fast and _all_nums([b.parts]):
             return solve(A, Matrix([[c] for c in b])).column(0)
-        return _rounded(_extra_digits(
-            lambda: Vector(_lu_solve(*_lu([list(r) for r in A.entries])[:2], list(b)))))
+        return _with_lu(A, lambda lu, order, _: Vector(_lu_solve(lu, order, list(b))))
     if isinstance(b, Matrix):
         if b.shape[0] != n:
             raise ValueError(f"b has {b.shape[0]} rows but A is {n}x{n}")
         if A.is_fast or b.is_fast:
             return Matrix._of_floats(A._as_floats().solve(b._as_floats()))
-
-        def work():
-            lu, order, _ = _lu([list(r) for r in A.entries])
-            return Matrix(_lu_solve_rows(lu, order, b.entries))
-        return _rounded(_extra_digits(work))
+        return _with_lu(A, lambda lu, order, _: Matrix(_lu_solve_rows(lu, order, b.entries)))
     raise TypeError("b must be a Vector or a Matrix")
 
 
