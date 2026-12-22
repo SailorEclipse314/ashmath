@@ -5,6 +5,12 @@ from ..core.arithmetic import _to_int
 from ..core.num import Num
 from ..core.precision import _whole_number
 
+try:
+    from .. import _native
+    _native.count_primes
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = ["sieve", "isprime", "factorint", "primepi", "nextprime", "prevprime"]
 
 
@@ -16,6 +22,8 @@ def sieve(limit):
     limit = int(Num(limit).real) if not isinstance(limit, int) else limit
     if limit < 2:
         return []
+    if _native and limit < 2 ** 64:
+        return _native.sieve(limit)
     is_prime = bytearray([1]) * (limit + 1)
     is_prime[0] = is_prime[1] = 0
     p = 2
@@ -118,6 +126,8 @@ def isprime(n):
         raise TypeError("isprime needs a number")
     if n < 2:
         return False
+    if _native and n < 3317044064679887385961981:
+        return _native.is_prime(n)
     for p in _SMALL_PRIMES:
         if n % p == 0:
             return n == p
@@ -132,6 +142,8 @@ def _pollard_brent(n):
     """A nontrivial factor of the composite n (Pollard's rho, Brent's version)."""
     if n % 2 == 0:
         return 2
+    if _native and n < 10 ** 77:
+        return _native.find_factor(n)
     for c in range(1, 200):
         y, m, g, r, q = 2, 128, 1, 1, 1
         x = ys = 2
@@ -198,6 +210,7 @@ def primepi(x):
 
         primepi(100)       # 25
         primepi(10**9)     # 50847534
+        primepi(10**12)    # 37607912018
     """
     x = Num(x) if not isinstance(x, int) else x
     if isinstance(x, Num):
@@ -207,6 +220,8 @@ def primepi(x):
     n = x
     if n < 2:
         return 0
+    if _native and n < 2 ** 62:
+        return _native.count_primes(n)
     if n <= 100000:
         return len(sieve(n))
     # Lucy_Hedgehog's method: S(v) = number of primes <= v, for every v of

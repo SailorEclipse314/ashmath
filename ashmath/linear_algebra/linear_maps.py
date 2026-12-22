@@ -119,7 +119,7 @@ class LinearMap:
         return solve(C, self.matrix @ B)
 
 
-def _matrix_of(A):
-    if isinstance(A, LinearMap):
-        return A.matrix
-    return _as_matrix(A)
+def _matrix_of(A, fast=False):
+    """The Matrix behind A. A fast one is turned into an ordinary one unless
+    fast is None, because most methods need every step to be accurate."""
+    return Matrix(A.matrix if isinstance(A, LinearMap) else _as_matrix(A), fast=fast)

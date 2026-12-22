@@ -15,16 +15,6 @@ PyTypeObject* formula_type = nullptr;
 
 Formula& formula_of(PyObject* o) { return *reinterpret_cast<Object*>(o)->formula; }
 
-[[noreturn]] void wrong_type(const char* text) {
-    PyErr_SetString(PyExc_TypeError, text);
-    throw PythonError();
-}
-
-const Complex& number(PyObject* o) {
-    if (!o || !is_number(o)) wrong_type("needs a Num");
-    return number_value(o);
-}
-
 std::size_t index(PyObject* o) {
     if (!PyLong_Check(o)) wrong_type("needs a whole number");
     std::size_t n = PyLong_AsSize_t(o);
@@ -45,14 +35,6 @@ std::vector<Complex> numbers(PyObject* list, std::size_t room = 0) {
     for (Py_ssize_t i = 0; i < PyTuple_Size(tuple.get()); i++)
         r.push_back(number(PyTuple_GetItem(tuple.get(), i)));
     return r;
-}
-
-template <class T, class F>
-PyObject* list_of(std::vector<T>& items, F make) {
-    Ref list(PyList_New((Py_ssize_t)items.size()));
-    for (std::size_t i = 0; i < items.size(); i++)
-        PyList_SetItem(list.get(), (Py_ssize_t)i, check(make(items[i])));
-    return list.release();
 }
 
 // A step is (kind, a, b, extra), where unused parts are None.
@@ -210,9 +192,6 @@ PyType_Spec spec = {"ashmath._native.Formula", sizeof(Object), 0, Py_TPFLAGS_DEF
 }  // namespace
 
 bool add_formula(PyObject* module) {
-    check_interrupt = [] {
-        if (PyErr_CheckSignals()) throw PythonError();
-    };
     return add_type(module, "Formula", &spec, &formula_type);
 }
 

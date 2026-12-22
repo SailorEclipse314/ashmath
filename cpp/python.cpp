@@ -1,5 +1,6 @@
 // The module ashmath._native.
 
+#include "parallel.hpp"
 #include "python.hpp"
 
 namespace ash {
@@ -14,6 +15,10 @@ bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObjec
     return false;
 }
 
+bool add_functions(PyObject* module, PyMethodDef* methods) {
+    return PyModule_AddFunctions(module, methods) == 0;
+}
+
 }  // namespace ash
 
 static PyModuleDef definition = {PyModuleDef_HEAD_INIT, "ashmath._native",
@@ -21,9 +26,13 @@ static PyModuleDef definition = {PyModuleDef_HEAD_INIT, "ashmath._native",
                                  nullptr, nullptr, nullptr, nullptr};
 
 PyMODINIT_FUNC PyInit__native() {
+    ash::check_interrupt = [] {
+        if (PyErr_CheckSignals()) throw ash::PythonError();
+    };
     PyObject* module = PyModule_Create(&definition);
     if (module && !(ash::add_bigint(module) && ash::add_number(module) &&
-                    ash::add_formula(module))) {
+                    ash::add_formula(module) && ash::add_matrix(module) &&
+                    ash::add_floats(module) && ash::add_primes(module))) {
         Py_DECREF(module);
         return nullptr;
     }

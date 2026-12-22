@@ -3,7 +3,7 @@
 from ..core.num import Num
 from ..core.expressions import Expr, _Formula, _K, _s_add, _s_mul, _s_pow, _simplify
 from ..core.precision import _nice, _round_to
-from ..core.matrix import Matrix, _mat_mul, _square
+from ..core.matrix import Matrix, _from_float, _mat_mul, _square
 from .row_reduction import _null_basis, _round_all
 from .subspaces import linear_combination
 from .linear_maps import _matrix_of
@@ -68,8 +68,13 @@ def _eigen_raw(A):
 
 def eigenvalues(A):
     """The eigenvalues, listed as often as their (algebraic) multiplicity."""
-    A = _matrix_of(A)
+    A = _matrix_of(A, fast=None)
     _square(A, "eigenvalues")
+    if A.is_fast and hasattr(A._floats, "eigenvalues"):      # only in C++
+        values = [_from_float(v) for v in A._floats.eigenvalues()]
+        return (sorted(v for v in values if v.is_real()) +
+                sorted((v for v in values if not v.is_real()), key=lambda v: (v.real, v.imag)))
+    A = Matrix(A, fast=False)
     old = Num.precision
     Num.precision = 2 * old + 20 + 2 * A.shape[0]
     try:

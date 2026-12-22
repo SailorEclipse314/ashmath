@@ -3,7 +3,7 @@
 from ..core.num import Num
 from ..core.precision import _round_to
 from ..core.vector import Vector
-from ..core.matrix import Matrix
+from ..core.matrix import Matrix, _all_nums, _native
 
 __all__ = ["rref", "rank", "nullity", "null_space", "column_space", "row_space",
            "left_null_space"]
@@ -68,6 +68,13 @@ def _tolerance(scale):
     return (scale or Num(1)) * Num(10) ** -(Num.precision - 30)
 
 
+def _tolerance_for(A):
+    """The tolerance for _rref_raw: larger than usual if A has only 15 digits."""
+    if not A.is_fast:
+        return None
+    return max([abs(v) for r in A.entries for v in r] + [Num(0)]) * Num(10) ** -12
+
+
 def _as_matrix(A):
     if isinstance(A, Matrix):
         return A
@@ -96,6 +103,9 @@ def _rref_raw(rows, tol=None):
     n = len(rows[0]) if rows else 0
     scale = max([abs(v) for r in rows for v in r] + [Num(0)])
     tol = _tolerance(scale) if tol is None else tol
+    if _native and _all_nums(rows):
+        rows[:], pivots = _native.matrix_reduce(rows, Num(tol))
+        return pivots
     pivots = []
     r = 0
     for c in range(n):
@@ -128,7 +138,7 @@ def rref(A):
     """
     A = _as_matrix(A)
     rows = [list(r) for r in A.entries]
-    pivots = _rref_raw(rows)
+    pivots = _rref_raw(rows, _tolerance_for(A))
     return Matrix(rows), pivots
 
 
@@ -144,7 +154,7 @@ def nullity(A):
 
 def _null_basis(A, tol=None):
     rows = [list(r) for r in A.entries]
-    pivots = _rref_raw(rows, tol)
+    pivots = _rref_raw(rows, _tolerance_for(A) if tol is None else tol)
     n = A.shape[1]
     free = [j for j in range(n) if j not in pivots]
     out = []
@@ -171,7 +181,7 @@ def column_space(A):
     from .subspaces import Subspace
     A = _as_matrix(A)
     rows = [list(r) for r in A.entries]
-    pivots = _rref_raw(rows)
+    pivots = _rref_raw(rows, _tolerance_for(A))
     return Subspace([A.column(j) for j in pivots], A.shape[0], _ready=True)
 
 
@@ -181,7 +191,7 @@ def row_space(A):
     from .subspaces import Subspace
     A = _as_matrix(A)
     rows = [list(r) for r in A.entries]
-    pivots = _rref_raw(rows)
+    pivots = _rref_raw(rows, _tolerance_for(A))
     return Subspace([Vector(rows[i]) for i in range(len(pivots))], A.shape[1], _ready=True)
 
 

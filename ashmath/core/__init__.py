@@ -15,6 +15,7 @@ from . import dual
 from . import expressions
 from . import precision
 from . import compiled
+from . import floats
 from .vector import cross, dot, Vector, VectorFunction
 from .matrix import det, inverse, Matrix, solve
 from .polynomial import Polynomial

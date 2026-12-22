@@ -5,6 +5,7 @@ The core is optional: without a C++ compiler, ashmath installs as pure Python.
 
 import sys
 import sysconfig
+from glob import glob
 
 from setuptools import Extension, setup
 
@@ -15,15 +16,11 @@ setup(
     ext_modules=[
         Extension(
             "ashmath._native",
-            sources=["cpp/python.cpp", "cpp/python_bigint.cpp", "cpp/python_number.cpp",
-                     "cpp/python_formula.cpp", "cpp/formula.cpp", "cpp/quadrature.cpp",
-                     "cpp/functions.cpp", "cpp/fixed.cpp", "cpp/small.cpp", "cpp/number.cpp", "cpp/bigint.cpp",
-                     "cpp/multiply.cpp", "cpp/ntt.cpp"],
-            depends=["cpp/python.hpp", "cpp/formula.hpp", "cpp/functions.hpp", "cpp/fixed.hpp", "cpp/number.hpp",
-                     "cpp/bigint.hpp", "cpp/multiply.hpp",
-                     "cpp/limb.hpp"],
+            sources=sorted(glob("cpp/*.cpp")),
+            depends=sorted(glob("cpp/*.hpp")),
             extra_compile_args=["/std:c++17", "/O2", "/W3"] if windows
-            else ["-std=c++17", "-O3", "-Wall", "-Wextra", "-fvisibility=hidden"],
+            else ["-std=c++17", "-O3", "-Wall", "-Wextra", "-fvisibility=hidden", "-pthread"],
+            extra_link_args=[] if windows else ["-pthread"],
             py_limited_api=one_build_for_all,
             optional=True,
         )
