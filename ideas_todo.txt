@@ -2,7 +2,7 @@ IDEAS TODO
 ======================
 
 - Zeros of zeta, Riemann's R(x), continued fractions
-- Statistics and probability distributions
+- More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization (minimum and maximum of a function)
 - Laplace and Fourier transforms, FFT

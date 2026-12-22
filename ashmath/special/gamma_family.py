@@ -286,6 +286,15 @@ def upper_gamma(s, x, regularized=False):
 
 # ---- incomplete beta ----
 def _beta_fraction(a, b, x):
+    if (a + b) * x <= (a + 1) * Num(10) ** -10:
+        # For a tiny x the fraction can hover around its value without settling.
+        # It equals 2F1(a + b, 1; a + 1; x), whose series is then very quick.
+        total, term, k = Num(1), Num(1), 0
+        while term > Num(10) ** -(Num.precision + 2):
+            term = term * (a + b + k) * x / (a + 1 + k)
+            total += term
+            k += 1
+        return total
     if _native:
         return _native.beta_fraction(a, b, x)
     tiny = Num(10) ** -(2 * Num.precision)
