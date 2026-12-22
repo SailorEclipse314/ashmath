@@ -12,7 +12,7 @@
 
 #include <new>
 
-#include "bigint.hpp"
+#include "number.hpp"
 
 namespace ash {
 
@@ -70,9 +70,17 @@ void* slot(F* f) { return reinterpret_cast<void*>(f); }
 BigInt from_int(PyObject* o);         // o is an int
 PyObject* to_int(const BigInt& x);    // a new reference
 
+// For Num. wrap makes a new one.
+bool is_number(PyObject* o);
+const Complex& number_value(PyObject* o);
+PyObject* wrap(Complex&& z);
+PyObject* wrap(Real&& x);
+long long precision();                // Num.precision
+
 // Make the types and add them to the module. False if that failed.
 bool add_bigint(PyObject* module);
 bool add_number(PyObject* module);
+bool add_formula(PyObject* module);
 
 bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObject** type);
 

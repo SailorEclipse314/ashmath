@@ -177,7 +177,6 @@ Real atanh(const Real& x, long long p) {   // |x| < 1
 
 Complex times_i(const Complex& z) { return {-z.im, z.re}; }
 Complex over_i(const Complex& z) { return {z.im, -z.re}; }
-Complex negative(const Complex& z) { return {-z.re, -z.im}; }
 
 Complex add(const Complex& z, const Complex& w, long long p) {
     return {ash::add(z.re, w.re, p), ash::add(z.im, w.im, p)};

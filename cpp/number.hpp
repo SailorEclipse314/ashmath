@@ -112,6 +112,23 @@ struct Complex {
     bool is_zero() const { return re.is_zero() && im.is_zero(); }
 };
 
+// Num's + and * keep whole-number results exact instead of rounding them.
+inline bool adds_exactly(const Real& x, const Real& y) {
+    return x.is_whole() && y.is_whole() && std::max(x.top(), y.top()) <= MAX_EXACT;
+}
+inline bool multiplies_exactly(const Complex& z, const Complex& w) {
+    return z.re.is_whole() && z.im.is_whole() && w.re.is_whole() && w.im.is_whole() &&
+           std::max(z.re.top(), z.im.top()) + std::max(w.re.top(), w.im.top()) <= MAX_EXACT;
+}
+inline Real plus(const Real& x, const Real& y, long long p) {
+    return add(x, y, adds_exactly(x, y) ? EXACT : p);
+}
+
+Complex plus(const Complex& z, const Complex& w, long long p);
+Complex minus(const Complex& z, const Complex& w, long long p);
+Complex times(const Complex& z, const Complex& w, long long p);
+Complex negative(const Complex& z);
+
 Complex multiply(const Complex& z, const Complex& w, long long p);
 Complex divide(const Complex& z, const Complex& w, long long p);
 Real abs(const Complex& z, long long p);

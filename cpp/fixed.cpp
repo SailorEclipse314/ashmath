@@ -79,6 +79,14 @@ BigInt power_of(const BigInt& x, std::size_t k, std::size_t n) {
 }  // namespace
 
 BigInt fixed_exp(const BigInt& x, std::size_t n) {
+    return n <= SMALL ? small_exp(x, n) : series_exp(x, n);
+}
+
+SinCos fixed_sin_cos(const BigInt& x, std::size_t n) {
+    return n <= SMALL ? small_sin_cos(x, n) : series_sin_cos(x, n);
+}
+
+BigInt series_exp(const BigInt& x, std::size_t n) {
     if (x.is_zero()) return one(n);
     Plan plan(n, 0.45);
     std::size_t g = n + plan.extra;
@@ -90,7 +98,7 @@ BigInt fixed_exp(const BigInt& x, std::size_t n) {
     return total.drop_limbs(plan.extra);
 }
 
-SinCos fixed_sin_cos(const BigInt& x, std::size_t n) {
+SinCos series_sin_cos(const BigInt& x, std::size_t n) {
     if (x.is_zero()) return {BigInt(), one(n)};
     Plan plan(n, 0.18);
     plan.extra = 1 + (std::size_t)plan.halvings / 15;
@@ -115,13 +123,23 @@ SinCos fixed_sin_cos(const BigInt& x, std::size_t n) {
 }
 
 // Both inverses start from an answer y with a fifth of the digits. What is left,
-// ln(x / e**y) or the angle between x and tan(y), is so small that two terms of
-// its series are enough. Up to 4 limbs, an ordinary float is a good enough start.
+// ln(x / e**y) or the angle between x and tan(y), is so small that three terms of
+// its series are enough. Up to 5 limbs, an ordinary float is a good enough start.
+
+namespace {
+
+BigInt three_terms(const BigInt& w, bool alternate, std::size_t n) {   // w + w**3/3 + w**5/5
+    BigInt square = times(w, w, n), cube = times(square, w, n);
+    BigInt third = cube.over(3), fifth = times(cube, square, n).over(5);
+    return w + (alternate ? -third : third) + fifth;
+}
+
+}  // namespace
 
 BigInt fixed_ln(const BigInt& x, std::size_t n) {
     if (n < 2) return fixed_ln(x.raise_limbs(2 - n), 2).drop_limbs(2 - n);
     BigInt y;
-    if (n <= 4) {
+    if (n <= 5) {
         y = from_double(std::log(to_double(x, n)), n);
     } else {
         std::size_t low = n - (n / 5 + 1);
@@ -133,15 +151,14 @@ BigInt fixed_ln(const BigInt& x, std::size_t n) {
     else
         b = fixed_exp(y, n);
     BigInt w = quotient(a - b, a + b, n);       // ln(a / b) = 2 * atanh(w)
-    BigInt cube = times(times(w, w, n), w, n);
-    w = w + cube.over(3);
+    w = three_terms(w, false, n);
     return y + w + w;
 }
 
 BigInt fixed_atan(const BigInt& x, std::size_t n) {
     if (n < 2) return fixed_atan(x.raise_limbs(2 - n), 2).drop_limbs(2 - n);
     BigInt y;
-    if (n <= 4) {
+    if (n <= 5) {
         y = from_double(std::atan(to_double(x, n)), n);
     } else {
         std::size_t low = n - (n / 5 + 1);
@@ -150,8 +167,7 @@ BigInt fixed_atan(const BigInt& x, std::size_t n) {
     if (y.is_negative()) y = BigInt();          // rounding noise near 0
     SinCos at = fixed_sin_cos(y, n);
     BigInt w = quotient(times(x, at.cos, n) - at.sin, at.cos + times(x, at.sin, n), n);
-    BigInt cube = times(times(w, w, n), w, n);
-    return y + w - cube.over(3);
+    return y + three_terms(w, true, n);
 }
 
 // ---------------------------------------------------------------------------

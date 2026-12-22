@@ -9,7 +9,7 @@ ashmath is a pure-Python math library with its own arbitrary-precision
 number class. It imports nothing at all, not even Python's own math module.
 
 It has 231 public names in about 14,000 lines. It began as one file, num.py,
-and is now a package of 48 code files in 6 folders (section 13).
+and is now a package of 49 code files in 6 folders (section 13).
 
     from ashmath import *
 
@@ -233,6 +233,7 @@ ashmath_project/
             precision.py        extra-digit and rounding helpers
             dual.py             automatic differentiation
             expressions.py      printable formulas
+            compiled.py         runs your functions in C++ where possible
             vector.py           Vector, VectorFunction, dot, cross
             matrix.py           Matrix, det, solve, inverse
             polynomial.py       Polynomial and exact fractions

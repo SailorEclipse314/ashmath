@@ -47,6 +47,14 @@ BigInt BigInt::from_limb(limb x) {
     return r;
 }
 
+BigInt BigInt::from_limbs(const limb* x, std::size_t n) {
+    BigInt r;
+    r.mag_.resize_for_overwrite(n);
+    std::copy(x, x + n, r.mag_.data());
+    r.trim();
+    return r;
+}
+
 // ---------------------------------------------------------------------------
 // Reading and writing
 // ---------------------------------------------------------------------------

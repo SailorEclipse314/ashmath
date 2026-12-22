@@ -8,6 +8,7 @@ from ..core.functions import cos, exp, imag, ln, sin, _SLOPES
 from ..core.dual import _primal
 from ..core.expressions import _as_expr
 from ..core.precision import _round_to
+from ..core.compiled import Formula
 from ..core.vector import Vector
 from ..core.matrix import inverse, Matrix, solve
 from ..calculus.roots import polyroots
@@ -43,6 +44,7 @@ class _Program:
         for k in range(nvars):
             self._slot(("var", k), ("var", k, None, None))
         self.outputs = [self._add(t) for t in outputs]
+        self.fast = None if Formula is None else Formula(self.ops, self.outputs, nvars)
 
     def _slot(self, key, op):
         if key in self.index:
@@ -133,6 +135,7 @@ class _Program:
 
     def coefficients(self, start, order):
         """Taylor coefficients of every slot, given the variables' series.
+        Formula::next_coefficient in cpp/formula.cpp has the same rules.
         start(k, c) fills in the variables' coefficient k (c is the table)."""
         n = len(self.ops)
         c = [[] for _ in range(n)]
@@ -252,6 +255,8 @@ class _TaylorEngine:
         """Taylor coefficients of the state around t."""
         s, m = self.p.size, self.p.m
         program = self.p.program
+        if program.fast is not None:
+            return program.fast.taylor(t, y, self.order)
 
         def start(k, c):
             if k == 0:

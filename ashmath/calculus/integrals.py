@@ -7,6 +7,7 @@ from ..core.constants import _constant, _fix, _sin_cos
 from ..core.num import Num
 from ..core.functions import exp
 from ..core.precision import _round_to
+from ..core.compiled import _Compiled, _compiled, Formula
 from ..core.vector import _vector_function_of
 
 __all__ = ["integral"]
@@ -35,6 +36,9 @@ def _gauss_nodes(m, digits):
     """
     key = (m, digits)
     if key in _gauss_cache:
+        return _gauss_cache[key]
+    if Formula is not None:
+        _gauss_cache[key] = Formula.gauss_nodes(m, digits)
         return _gauss_cache[key]
     w = digits + 10 + _digits(m)
     one = 10 ** w
@@ -71,8 +75,20 @@ def _gauss_nodes(m, digits):
     return result
 
 
+class _Inner:
+    """A _Compiled function of its last variable, with the outer ones fixed."""
+
+    def __init__(self, f, outside):
+        self.f, self.outside = f, outside
+
+    def __call__(self, x):
+        return self.f(*self.outside, x)
+
+
 def _gauss(g, a, b, m, digits):
     """Gauss-Legendre with m points: (estimate, estimate of the integral of |g|)."""
+    if isinstance(g, _Inner):
+        return g.f.current().gauss(g.outside, a, b, _gauss_nodes(m, digits))
     half, mid = (b - a) / 2, (a + b) / 2
     total, size = Num(0), Num(0)
     for t, w in _gauss_nodes(m, digits):
@@ -85,7 +101,11 @@ def _gauss(g, a, b, m, digits):
 
 
 def _tanh_sinh(g, a, b, digits, tolerance):
-    """Tanh-sinh quadrature, for functions that are steep near the ends."""
+    """Tanh-sinh quadrature, for functions that are steep near the ends.
+
+    tolerance(size) is size * 10**-(digits - 5)."""
+    if isinstance(g, _Inner):
+        return g.f.current().tanh_sinh(g.outside, a, b, digits)
     half, mid = (b - a) / 2, (a + b) / 2
     quarter_turn = Num.pi() / 2
     tiny = Num(10) ** -(digits + 5)
@@ -215,8 +235,12 @@ def integral(lower, upper, f, n=1, precision=15):
             return f(*outside)
         digits = precision + 3 * (level + 1)      # inner ones need more digits
         a, b = limit(lows[level], outside), limit(highs[level], outside)
-        value, size = _integrate_1d(lambda x: inside(level + 1, outside + [x]),
-                                    a, b, digits)
+        if level == n - 1 and isinstance(fast, _Compiled):
+            g = _Inner(fast, outside)
+        else:
+            def g(x):
+                return inside(level + 1, outside + [x])
+        value, size = _integrate_1d(g, a, b, digits)
         return value if level else (value, size)
 
     wanted_before = _wanted[0]
@@ -224,6 +248,7 @@ def integral(lower, upper, f, n=1, precision=15):
     old = Num.precision
     Num.precision = precision + 3 * n + 10            # extra digits while working
     try:
+        fast = _compiled(f, n)
         value, size = inside(0, [])
     except (_NoConvergence, ZeroDivisionError):
         raise ArithmeticError(
