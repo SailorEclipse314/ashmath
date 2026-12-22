@@ -60,8 +60,9 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
 | `calculus` | derivatives, integrals, roots, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
-| `number_theory` | primes, number theory functions, number sequences |
+| `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
+| `statistics` | mean, variance, correlation; normal, gamma, beta and t distributions |
 
 `ashmath_summary.txt` lists every function.
 
@@ -80,6 +81,7 @@ that uses it.
 
     python tests/test_ashmath.py
     python tests/test_slopes.py             # derivatives and roots of special functions
+    python tests/test_statistics.py
     python tests/test_bigint.py             # this one and the rest need the C++ core
     python tests/test_number.py
     python tests/test_formula.py

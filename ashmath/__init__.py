@@ -2,7 +2,8 @@
 ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
-calculus, differential equations, number theory and special functions.
+calculus, differential equations, number theory, special functions and
+statistics.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -61,17 +62,18 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, differential_equations
+from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
 from .calculus import *
 from .special import *
 from .differential_equations import *
+from .statistics import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__
 
 for _module in (
     core.integers,
@@ -94,6 +96,7 @@ for _module in (
     number_theory.primes,
     number_theory.arithmetic_functions,
     number_theory.sequences,
+    number_theory.combinatorics,
     linear_algebra.row_reduction,
     linear_algebra.subspaces,
     linear_algebra.linear_maps,
@@ -125,6 +128,8 @@ for _module in (
     differential_equations.bvp,
     differential_equations.pde_series,
     differential_equations.pde,
+    statistics.descriptive,
+    statistics.distributions,
 ):
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):

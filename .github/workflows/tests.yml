@@ -24,6 +24,7 @@ jobs:
       - run: pip install -v -e .
       - run: python tests/test_ashmath.py
       - run: python tests/test_slopes.py
+      - run: python tests/test_statistics.py
       - run: python tests/test_bigint.py
       - run: python tests/test_number.py
       - run: python tests/test_formula.py
