@@ -35,7 +35,9 @@ So do the slowest parts of the special functions: gamma, hypergeometric series,
 zeta and the continued fractions for incomplete gamma and beta. The zeros of
 zeta (`find_zeta_zeros`, `gram_point`, `siegelz_rs`, `theta_prime` and
 `Riemann_von_Mangoldt`) are worked out in C++ too: `find_zeta_zeros(10**5)`
-lists all 138,069 zeros below 100,000 in under a second.
+lists all 138,069 zeros below 100,000 in under a second, and
+`Riemann_von_Mangoldt(10**10, exact=True)` counts the 32,130,158,315 zeros
+below 10<sup>10</sup> by Turing's method in a fraction of a second.
 Everything else is Python code built on `Num`.
 
 For large matrices where 15 digits are enough, `Matrix(rows, fast=True)` uses
