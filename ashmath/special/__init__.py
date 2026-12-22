@@ -9,6 +9,7 @@ from .lambert_agm import agm, lambertw
 from .zeta_family import (
     dirichlet_beta, dirichlet_eta, dirichlet_l, hurwitz_zeta, lerchphi, polylog, siegeltheta,
     siegelz, stieltjes, xi, zeta)
+from .zeta_zeros import Riemann_von_Mangoldt, find_zeta_zeros, gram_point, siegelz_rs, theta_prime
 from .error_functions import dawson, erf, erfc, erfi, erfinv, fresnelc, fresnels
 from .exponential_integrals import chi, ci, e1, ei, expint, li, shi, si
 from .theta_modular import (
@@ -24,7 +25,8 @@ __all__ = ["gamma", "loggamma", "beta", "polygamma", "digamma", "euler_gamma", "
            "hyp1f1", "hyp2f1", "meijerg", "foxh", "besselj", "bessely", "besseli", "besselk",
            "hankel1", "hankel2", "airyai", "airybi", "lambertw", "agm", "zeta", "xi",
            "siegeltheta", "siegelz", "hurwitz_zeta", "dirichlet_eta", "dirichlet_beta",
-           "dirichlet_l", "polylog", "lerchphi", "stieltjes", "erf", "erfc", "erfi", "erfinv",
+           "dirichlet_l", "polylog", "lerchphi", "stieltjes", "siegelz_rs", "theta_prime",
+           "gram_point", "find_zeta_zeros", "Riemann_von_Mangoldt", "erf", "erfc", "erfi", "erfinv",
            "dawson", "fresnels", "fresnelc", "ei", "e1", "expint", "li", "si", "ci", "shi",
            "chi", "jtheta", "dedekind_eta", "kleinj", "jinvariant", "eisenstein",
            "modular_lambda", "modular_discriminant", "elliprf", "elliprc", "elliprj",

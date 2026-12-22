@@ -32,7 +32,10 @@ or one that uses special functions, is called as usual instead.
 Matrix arithmetic, `det`, `solve`, `inverse`, row reduction, `sieve`, `isprime`,
 `factorint` and `primepi` run in C++ too, on all CPU cores when the job is large.
 So do the slowest parts of the special functions: gamma, hypergeometric series,
-zeta and the continued fractions for incomplete gamma and beta.
+zeta and the continued fractions for incomplete gamma and beta. The zeros of
+zeta (`find_zeta_zeros`, `gram_point`, `siegelz_rs`, `theta_prime` and
+`Riemann_von_Mangoldt`) are worked out in C++ too: `find_zeta_zeros(10**5)`
+lists all 138,069 zeros below 100,000 in under a second.
 Everything else is Python code built on `Num`.
 
 For large matrices where 15 digits are enough, `Matrix(rows, fast=True)` uses

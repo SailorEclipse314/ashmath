@@ -103,6 +103,7 @@ bool add_matrix(PyObject* module);
 bool add_floats(PyObject* module);
 bool add_primes(PyObject* module);
 bool add_special(PyObject* module);
+bool add_zeros(PyObject* module);
 
 bool add_functions(PyObject* module, PyMethodDef* methods);
 bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObject** type);
