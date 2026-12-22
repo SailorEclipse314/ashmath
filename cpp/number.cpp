@@ -148,6 +148,20 @@ std::pair<Real, Real> divmod(const Real& x, const Real& y) {
 // version, so that both give the same digits.
 // ---------------------------------------------------------------------------
 
+Complex plus(const Complex& z, const Complex& w, long long p) {
+    return {plus(z.re, w.re, p), plus(z.im, w.im, p)};
+}
+
+Complex minus(const Complex& z, const Complex& w, long long p) {
+    return {plus(z.re, -w.re, p), plus(z.im, -w.im, p)};
+}
+
+Complex times(const Complex& z, const Complex& w, long long p) {
+    return multiply(z, w, multiplies_exactly(z, w) ? EXACT : p);
+}
+
+Complex negative(const Complex& z) { return {-z.re, -z.im}; }
+
 Complex multiply(const Complex& z, const Complex& w, long long p) {
     if (z.is_real() && w.is_real()) return {multiply(z.re, w.re, p), Real()};
     return {add(multiply(z.re, w.re, EXACT), -multiply(z.im, w.im, EXACT), p),

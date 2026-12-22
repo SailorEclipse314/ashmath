@@ -23,6 +23,10 @@ Without installing, `import ashmath` works from any script in this folder.
 
 Installing also builds `ashmath._native`, a C++ core written from scratch in
 `cpp/`. `Num` uses it for arithmetic and for functions like `exp`, `ln` and `sin`.
+`integral`, `nsum`, `nprod`, `find_root` and `solve_ode` also run the function you
+give them in C++ (`ashmath/core/compiled.py`). To do that they call it once with
+symbols to read its formula. A function with an `if` that depends on its input,
+or one that uses special functions, is called as usual instead.
 Everything else is Python code built on `Num`.
 
 `ashmath/core/number.py` has the same things in Python. It's used when the
@@ -32,8 +36,8 @@ you have:
     from ashmath.core.number import Number
     print(Number)     # ashmath._native.Number is the C++ one
 
-If you change one version, change the other too. `tests/test_number.py` checks
-that they agree.
+If you change one version, change the other too. `tests/test_number.py` and
+`tests/test_formula.py` check that they agree.
 
 On Windows, building needs the free
 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
@@ -68,5 +72,6 @@ that uses it.
 ## Tests
 
     python tests/test_ashmath.py
-    python tests/test_bigint.py             # these two need the C++ core
+    python tests/test_bigint.py             # these three need the C++ core
     python tests/test_number.py
+    python tests/test_formula.py

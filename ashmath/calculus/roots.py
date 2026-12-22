@@ -4,6 +4,7 @@ from ..core.state import _wanted
 from ..core.num import I, Num
 from ..core.functions import exp
 from ..core.precision import _round_to
+from ..core.compiled import _compiled_slopes
 from .derivatives import _derivative_once
 
 __all__ = ["find_root", "polyroots"]
@@ -68,7 +69,7 @@ def _polish(f, d1, d2, x, wp, scale=None):
     raise _NoRoot("it didn't settle on a root from this starting point")
 
 
-def _bracket(f, a, b, wp):
+def _bracket(f, slope, a, b, wp):
     """Narrow a sign change in a..b down until Newton's method can finish."""
     Num.precision = wp
     fa, fb = Num(f(a)), Num(f(b))
@@ -81,7 +82,6 @@ def _bracket(f, a, b, wp):
     if (fa > 0) == (fb > 0):
         raise ValueError(f"f has the same sign at both ends ({fa} and {fb}), "
                          f"so the interval isn't sure to contain a root")
-    slope = _derivative_once(f)
     x = (a + b) / 2
     width = abs(b - a)
     biggest = max(abs(fa), abs(fb))
@@ -138,6 +138,7 @@ def find_root(f, start, precision=None, _scale=None):
     wp = p + 15
     try:
         Num.precision = wp
+        f, d1, d2 = _compiled_slopes(f) or (f, d1, d2)
         try:
             start_size = abs(Num(f(Num(start if not isinstance(start, (list, tuple))
                                        else start[0]))))
@@ -149,7 +150,7 @@ def find_root(f, start, precision=None, _scale=None):
             a, b = Num(start[0]), Num(start[1])
             if not (a.is_real() and b.is_real()):
                 raise ValueError("the ends of an interval must be real")
-            x, exact = _bracket(f, a, b, wp)
+            x, exact = _bracket(f, d1, a, b, wp)
             if exact:
                 return _round_to(x, abs(x), p)
             lo, hi = (a, b) if a < b else (b, a)

@@ -22,7 +22,8 @@ static PyModuleDef definition = {PyModuleDef_HEAD_INIT, "ashmath._native",
 
 PyMODINIT_FUNC PyInit__native() {
     PyObject* module = PyModule_Create(&definition);
-    if (module && !(ash::add_bigint(module) && ash::add_number(module))) {
+    if (module && !(ash::add_bigint(module) && ash::add_number(module) &&
+                    ash::add_formula(module))) {
         Py_DECREF(module);
         return nullptr;
     }

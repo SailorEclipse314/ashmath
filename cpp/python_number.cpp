@@ -18,11 +18,13 @@ PyTypeObject* number_type = nullptr;
 PyObject* num_class = nullptr;        // Num, which is what every result is
 PyObject* precision_name = nullptr;   // "precision"
 
+}  // namespace
+
 bool is_number(PyObject* o) {
     return reinterpret_cast<PyObject*>(Py_TYPE(o)) == num_class ||
            PyType_IsSubtype(Py_TYPE(o), number_type);
 }
-const Complex& value_of(PyObject* o) { return reinterpret_cast<Object*>(o)->value; }
+const Complex& number_value(PyObject* o) { return reinterpret_cast<Object*>(o)->value; }
 
 PyObject* wrap(Complex&& z) {
     PyObject* o = check(PyType_GenericAlloc(reinterpret_cast<PyTypeObject*>(num_class), 0));
@@ -41,6 +43,8 @@ long long precision() {   // Num.precision
     constexpr long long MOST = 1ll << 50;
     return overflow || p > MOST ? MOST : p;
 }
+
+namespace {
 
 // ---------------------------------------------------------------------------
 // Converting to and from pairs (m, e) of ints, meaning m * 10**e
@@ -74,14 +78,14 @@ PyObject* make(PyObject*, PyObject* parts) {   // Num._make(((m, e), (m, e)))
 }
 
 PyObject* get_re(PyObject* self, void*) {
-    return guard([&] { return to_pair(value_of(self).re); });
+    return guard([&] { return to_pair(number_value(self).re); });
 }
 PyObject* get_im(PyObject* self, void*) {
-    return guard([&] { return to_pair(value_of(self).im); });
+    return guard([&] { return to_pair(number_value(self).im); });
 }
 PyObject* get_z(PyObject* self, void*) {
     return guard([&] {
-        Ref re(to_pair(value_of(self).re)), im(to_pair(value_of(self).im));
+        Ref re(to_pair(number_value(self).re)), im(to_pair(number_value(self).im));
         return PyTuple_Pack(2, re.get(), im.get());
     });
 }
@@ -96,7 +100,7 @@ PyObject* digit_parts(PyObject* self, PyObject*) {
             return Ref(Py_BuildValue("(Os#O)", x.is_negative() ? Py_True : Py_False, s.data(),
                                      (Py_ssize_t)s.size(), power.get()));
         };
-        Ref re = part(value_of(self).re), im = part(value_of(self).im);
+        Ref re = part(number_value(self).re), im = part(number_value(self).im);
         return PyTuple_Pack(2, re.get(), im.get());
     });
 }
@@ -110,14 +114,14 @@ class Operand {
 public:
     explicit Operand(PyObject* o) {
         if (is_number(o)) {
-            value_ = &value_of(o);
+            value_ = &number_value(o);
         } else if (PyLong_Check(o)) {
             own_.re = Real(from_int(o), 0);
             value_ = &own_;
         } else if (PyFloat_Check(o) || PyComplex_Check(o)) {
             Ref num(PyObject_CallMethod(num_class, "_other", "O", o));
             if (num.get() == Py_None) return;   // inf or nan
-            own_ = value_of(num.get());
+            own_ = number_value(num.get());
             value_ = &own_;
         }
     }
@@ -141,9 +145,9 @@ PyObject* binary(PyObject* a, PyObject* b, F f) {
     });
 }
 
+// The precision is only looked up when it matters.
 Real sum(const Real& x, const Real& y) {
-    bool exact = x.is_whole() && y.is_whole() && std::max(x.top(), y.top()) <= MAX_EXACT;
-    return add(x, y, exact ? EXACT : precision());
+    return add(x, y, adds_exactly(x, y) ? EXACT : precision());
 }
 
 PyObject* add_numbers(PyObject* a, PyObject* b) {
@@ -160,10 +164,7 @@ PyObject* subtract(PyObject* a, PyObject* b) {
 
 PyObject* multiply_numbers(PyObject* a, PyObject* b) {
     return binary(a, b, [](const Complex& z, const Complex& w) {
-        bool exact = z.re.is_whole() && z.im.is_whole() && w.re.is_whole() && w.im.is_whole() &&
-                     std::max(z.re.top(), z.im.top()) + std::max(w.re.top(), w.im.top()) <=
-                         MAX_EXACT;
-        return wrap(multiply(z, w, exact ? EXACT : precision()));
+        return wrap(multiply(z, w, multiplies_exactly(z, w) ? EXACT : precision()));
     });
 }
 
@@ -207,7 +208,7 @@ PyObject* power_numbers(PyObject* a, PyObject* b, PyObject* modulus) {
 }
 
 PyObject* negative(PyObject* self) {
-    return guard([&] { return wrap(Complex{-value_of(self).re, -value_of(self).im}); });
+    return guard([&] { return wrap(Complex{-number_value(self).re, -number_value(self).im}); });
 }
 PyObject* positive(PyObject* self) {
     Py_INCREF(self);
@@ -215,11 +216,11 @@ PyObject* positive(PyObject* self) {
 }
 PyObject* absolute(PyObject* self) {
     return guard([&] {
-        const Complex& z = value_of(self);
+        const Complex& z = number_value(self);
         return wrap(z.is_real() ? z.re.abs() : abs(z, precision()));
     });
 }
-int nonzero(PyObject* self) { return !value_of(self).is_zero(); }
+int nonzero(PyObject* self) { return !number_value(self).is_zero(); }
 
 PyObject* compare_numbers(PyObject* a, PyObject* b, int op) {
     return binary(a, b, [op](const Complex& z, const Complex& w) {
@@ -240,7 +241,7 @@ PyObject* compare_numbers(PyObject* a, PyObject* b, int op) {
 
 Py_hash_t hash(PyObject* self) {   // equal to the hash of the same int, float or complex
     return guard([&]() -> Py_hash_t {
-        const Complex& z = value_of(self);
+        const Complex& z = number_value(self);
         if (z.is_real() && z.re.is_whole() && z.re.top() <= MAX_EXACT) {
             Py_hash_t h = (Py_hash_t)z.re.whole().hash_magnitude();
             if (z.re.is_negative()) h = -h;
@@ -256,30 +257,30 @@ Py_hash_t hash(PyObject* self) {   // equal to the hash of the same int, float o
 // ---------------------------------------------------------------------------
 
 PyObject* get_real(PyObject* self, void*) {
-    return guard([&] { return wrap(Real(value_of(self).re)); });
+    return guard([&] { return wrap(Real(number_value(self).re)); });
 }
 PyObject* get_imag(PyObject* self, void*) {
-    return guard([&] { return wrap(Real(value_of(self).im)); });
+    return guard([&] { return wrap(Real(number_value(self).im)); });
 }
 PyObject* is_real(PyObject* self, PyObject*) {
-    return PyBool_FromLong(value_of(self).is_real());
+    return PyBool_FromLong(number_value(self).is_real());
 }
 PyObject* is_integer(PyObject* self, PyObject*) {
-    return PyBool_FromLong(value_of(self).is_real() && value_of(self).re.is_whole());
+    return PyBool_FromLong(number_value(self).is_real() && number_value(self).re.is_whole());
 }
 PyObject* conjugate(PyObject* self, PyObject*) {
-    return guard([&] { return wrap(Complex{value_of(self).re, -value_of(self).im}); });
+    return guard([&] { return wrap(Complex{number_value(self).re, -number_value(self).im}); });
 }
 PyObject* times_i(PyObject* self, PyObject*) {
-    return guard([&] { return wrap(Complex{-value_of(self).im, value_of(self).re}); });
+    return guard([&] { return wrap(Complex{-number_value(self).im, number_value(self).re}); });
 }
 PyObject* over_i(PyObject* self, PyObject*) {
-    return guard([&] { return wrap(Complex{value_of(self).im, -value_of(self).re}); });
+    return guard([&] { return wrap(Complex{number_value(self).im, -number_value(self).re}); });
 }
 // A method without arguments, from a function of a number and a precision.
 template <Complex (*F)(const Complex&, long long)>
 PyObject* method(PyObject* self, PyObject*) {
-    return guard([&] { return wrap(F(value_of(self), precision())); });
+    return guard([&] { return wrap(F(number_value(self), precision())); });
 }
 
 PyObject* logarithm(PyObject* self, PyObject* args, PyObject* keywords) {
@@ -288,9 +289,9 @@ PyObject* logarithm(PyObject* self, PyObject* args, PyObject* keywords) {
         PyObject* o = nullptr;
         if (!PyArg_ParseTupleAndKeywords(args, keywords, "|O:log", const_cast<char**>(names), &o))
             return nullptr;
-        if (!o) return wrap(log(value_of(self), {10, Real()}, precision()));
+        if (!o) return wrap(log(number_value(self), {10, Real()}, precision()));
         Operand base(o);
-        if (base) return wrap(log(value_of(self), *base, precision()));
+        if (base) return wrap(log(number_value(self), *base, precision()));
         PyErr_SetString(PyExc_TypeError, "base must be a number");
         return nullptr;
     });
@@ -301,7 +302,7 @@ PyObject* nth_root(PyObject* self, PyObject* o) {
         BigInt n = PyLong_Check(o) ? from_int(o) : BigInt();
         if (n.is_zero() || n.is_negative())
             throw std::invalid_argument("n must be a whole number, 1 or more");
-        return wrap(root(value_of(self), n, precision()));
+        return wrap(root(number_value(self), n, precision()));
     });
 }
 

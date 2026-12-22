@@ -3,6 +3,7 @@
 from ..core.num import Num
 from ..core.functions import exp, ln
 from ..core.precision import _log10_size, _special_guard, _whole_number
+from ..core.compiled import _compiled
 
 __all__ = ["inf", "nsum", "nprod", "shanks", "richardson", "levin"]
 
@@ -215,7 +216,7 @@ def _condensed(cache, digits):
     also copes with logarithms in the terms."""
     skip = 8                                       # add the first few directly
     n = digits * 131 // 100 + 14
-    tiny = Num(10) ** -(digits + 6)
+    tiny, slow = Num(10) ** -(digits + 6), Num("0.985")
     b, work = [], 0
     for k in range(1, n + 1):
         total, j, last = Num(0), 0, None
@@ -225,7 +226,7 @@ def _condensed(cache, digits):
             work += 1
             size = abs(t)
             if last is not None and j > 12:
-                if size >= last * Num("0.985"):
+                if size >= last * slow:
                     return None                    # not shrinking: diverges or too slow
                 if size * last <= tiny * abs(total) * (last - size):
                     break
@@ -289,7 +290,7 @@ def _infinite_sum_at(f, start, digits, precision):
     old = Num.precision
     Num.precision = precision
     try:
-        cache = _TermCache(f, start)
+        cache = _TermCache(_compiled(f, 1), start)
         value = _direct_sum(cache, digits, 1500)
         if value is not None:
             return value
@@ -378,6 +379,8 @@ def _sum_any(f, a, b, digits):
     if a == -inf:
         return _infinite_sum(lambda n: f(-n), -b, digits)
     total = Num(0)
+    if b - a > 20:
+        f = _compiled(f, 1)
     for n in range(a, b + 1):
         total += f(Num(n))
     return total
