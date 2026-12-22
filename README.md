@@ -60,7 +60,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
 | `calculus` | derivatives, integrals, roots, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
-| `number_theory` | primes, number theory functions, number sequences |
+| `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
 
 `ashmath_summary.txt` lists every function.

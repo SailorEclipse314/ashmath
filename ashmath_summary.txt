@@ -124,7 +124,8 @@ functions      totient  carmichael  mobius  liouville  mangoldt
                primeomega  primenu  partition
 Chebyshev      chebyshev_theta  chebyshev_psi
 number lists   bernoulli  bernfrac  eulernum  stirling1  stirling2
-               ramanujan_tau
+               ramanujan_tau  fibonacci  catalan
+counting       factorial  binomial  permutations
 polynomials    bernpoly  eulerpoly
 
 
@@ -275,6 +276,7 @@ ashmath_project/
             primes.py           sieve, isprime, factorint, primepi
             arithmetic_functions.py   totient, mobius, divisor_sigma
             sequences.py        Bernoulli, Euler, Stirling, ramanujan_tau
+            combinatorics.py    factorial, binomial, fibonacci
 
         special/
             __init__.py

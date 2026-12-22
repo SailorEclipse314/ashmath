@@ -93,6 +93,7 @@ for _module in (
     number_theory.primes,
     number_theory.arithmetic_functions,
     number_theory.sequences,
+    number_theory.combinatorics,
     linear_algebra.row_reduction,
     linear_algebra.subspaces,
     linear_algebra.linear_maps,
