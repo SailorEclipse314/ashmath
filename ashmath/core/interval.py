@@ -573,7 +573,7 @@ class Interval(IntervalNumber):
             return value._ends
         re, im = Num._read(value)
         if im[0]:
-            raise TypeError("intervals only hold real numbers")
+            raise TypeError("an Interval only holds real numbers; use ComplexInterval")
         return re, re
 
     @staticmethod

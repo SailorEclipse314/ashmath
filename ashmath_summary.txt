@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 12). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 288 public names in about 22,000 lines of Python and 8,200 of C++.
-It began as one file, num.py, and is now a package of 76 Python files in
+It has 289 public names in about 22,700 lines of Python and 8,200 of C++.
+It began as one file, num.py, and is now a package of 77 Python files in
 8 folders (section 16).
 
     from ashmath import *
@@ -59,6 +59,15 @@ Interval(lower, upper)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
+
+ComplexInterval(real, imag)
+                     a rectangle of complex numbers, where real and imag are
+                     Intervals or numbers. ComplexInterval("3+4i") is one
+                     number. It works with all of the above, and also with
+                     real  imag  arg  conjugate.
+
+    sqrt(ComplexInterval(Interval(-1, 1)))       [0, 1] + [0, 1]i
+    exp(ComplexInterval(0, Interval.pi()))       a tiny rectangle around -1
 
 
 3. VECTORS AND MATRICES
@@ -308,6 +317,8 @@ installs as Python only. To see which one you have:
 - In the proven_ functions pi(), e() and sqrt(2) are exact inside f, but
   Num(1)/3 is a rounded number. Write x/3 or Interval(1)/3 instead.
 - Interval(pi()) holds only the rounded pi. Interval.pi() holds the true one.
+- A ComplexInterval across a branch cut, such as ln of a rectangle around -1,
+  gives a rectangle that holds the values on both sides of the cut.
 - x < y raises a ValueError for intervals that overlap, as the answer depends
   on which numbers you take. x == y asks if both ends are the same.
 - integral, contour_integral, line_integral, solve_ode and solve_bvp give
@@ -343,9 +354,9 @@ special functions were checked at random real and complex points, usually
 at 15 and 40 digits and sometimes at up to 100.
 
 tests/ has a file of checks with known answers for each folder, plus
-test_ashmath.py (quick checks), test_interval.py (random checks of Interval),
-test_proofs.py (the proven_ functions) and test_slopes.py (derivatives and
-roots of the special functions). Nothing else has to be installed for them,
+test_ashmath.py (quick checks), test_interval.py and
+test_complex_interval.py (random checks), test_proofs.py (the proven_
+functions) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes and test_special check the C++ core, mostly against
 the Python version. README.md lists the commands.
@@ -360,6 +371,8 @@ separate scripts that are not part of the package.
 
 - Intervals can come out wider than they need to be, because they don't
   remember where they came from: for x = [1, 2], x - x is [-1, 1].
+- A ComplexInterval is always a rectangle, so it is wider than answers that
+  are round or turned. Small rectangles lose much less.
 - The special functions, integral, find_root and so on don't take intervals.
 - The proven_ functions are for one real variable, and for functions made of
   + - * / ** abs and the functions of section 2, not the special functions or
@@ -423,6 +436,7 @@ ashmath_project/
             number.py            arithmetic and functions behind Num, in C++ or Python
             num.py              the Num class and I
             interval.py         Interval, in C++ or Python
+            complex_interval.py ComplexInterval
             taylor.py           Taylor series of intervals, for proofs
             functions.py        sqrt, exp, sin, ...
             precision.py        extra-digit and rounding helpers

@@ -19,7 +19,7 @@ _SLOPES = {}       # each function's derivative rule, by name
 
 def _number(z):
     """What a function works on when z isn't part of a formula or a derivative."""
-    if isinstance(z, (Interval, _Taylor)):
+    if isinstance(z, (Interval, _Taylor, ComplexInterval)):
         return z
     return Interval(z) if _proving[0] else Num(z)
 
@@ -84,6 +84,8 @@ def log(z, base=10):
         return ln(z) / ln(base)
     if isinstance(base, _Taylor):
         return ln(z) / ln(base)
+    if isinstance(z, ComplexInterval) or isinstance(base, ComplexInterval):
+        return ComplexInterval(z).log(base)
     if isinstance(base, Interval) and not isinstance(z, _Taylor):
         z = Interval(z)
     return _number(z).log(base)
@@ -94,6 +96,8 @@ def real(z):
         return _call("real", z)
     if isinstance(z, _Dual):
         return _dual(z.tag, real(z.val), real(z.eps))
+    if isinstance(z, ComplexInterval):
+        return z.real
     return Num(z).real
 
 
@@ -102,6 +106,8 @@ def imag(z):
         return _call("imag", z)
     if isinstance(z, _Dual):
         return _dual(z.tag, imag(z.val), imag(z.eps))
+    if isinstance(z, ComplexInterval):
+        return z.imag
     return Num(z).imag
 
 
@@ -110,6 +116,8 @@ def conjugate(z):
         return _call("conjugate", z)
     if isinstance(z, _Dual):
         return _dual(z.tag, conjugate(z.val), conjugate(z.eps))
+    if isinstance(z, ComplexInterval):
+        return z.conjugate()
     return Num(z).conjugate()
 
 
@@ -120,6 +128,8 @@ def arg(z):
         v = z.val
         return _dual(z.tag, arg(v),
                      _times(imag(conjugate(v) * z.eps), 1 / (abs(v) ** 2)))
+    if isinstance(z, ComplexInterval):
+        return z.arg()
     return Num(z).arg()
 
 
@@ -146,6 +156,7 @@ def e():
 # These files need this one, and it needs them, so they are imported last,
 # once everything above exists.
 from .interval import Interval   # noqa: E402
+from .complex_interval import ComplexInterval   # noqa: E402
 from .taylor import _Taylor   # noqa: E402
 from .dual import _Dual, _dual, _primal, _times   # noqa: E402
 from .expressions import Expr, _as_expr, _call   # noqa: E402
