@@ -59,6 +59,49 @@ def test_number_theory():
     assert ramanujan_tau(12) == -370944
 
 
+def raises(error, f, *args):
+    try:
+        f(*args)
+    except error:
+        return True
+    return False
+
+
+def test_combinatorics():
+    assert [factorial(n) for n in range(7)] == [1, 1, 2, 6, 24, 120, 720]
+    assert factorial(30) == 265252859812191058636308480000000
+    close(factorial(20), gamma(21))
+
+    assert [binomial(5, k) for k in range(7)] == [1, 5, 10, 10, 5, 1, 0]
+    assert binomial(0, 0) == 1 and binomial(52, 5) == 2598960
+    assert binomial(10**20, 10**20 - 2) == 10**20 * (10**20 - 1) // 2
+    assert sum(binomial(100, k) for k in range(101)) == 2**100
+
+    assert [permutations(5, k) for k in range(7)] == [1, 5, 20, 60, 120, 120, 0]
+    assert permutations(0) == 1 and permutations(6) == factorial(6)
+    for n in range(12):
+        for k in range(n + 1):
+            assert permutations(n, k) == binomial(n, k) * factorial(k)
+
+    assert [fibonacci(n) for n in range(11)] == [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55]
+    assert fibonacci(100) == 354224848179261915075
+    for n in range(200):
+        assert fibonacci(n + 2) == fibonacci(n + 1) + fibonacci(n)
+
+    assert [catalan(n) for n in range(8)] == [1, 1, 2, 5, 14, 42, 132, 429]
+    assert catalan(30) == 3814986502092304
+    for n in range(20):
+        assert catalan(n + 1) == sum(catalan(i) * catalan(n - i) for i in range(n + 1))
+
+    # Nums work when they are whole; anything else is a clear error
+    assert factorial(Num(5)) == 120 and binomial(Num(5), Num(2)) == 10
+    for f in (factorial, permutations, fibonacci, catalan):
+        assert raises(ValueError, f, -1) and raises(ValueError, f, Num("2.5"))
+        assert raises(TypeError, f, True)
+    for f in (binomial, permutations):
+        assert raises(ValueError, f, -1, 2) and raises(ValueError, f, 5, -1)
+
+
 def test_special():
     close(gamma(Num("0.5")), sqrt(pi()))
     close(zeta(2), pi()**2 / 6)
