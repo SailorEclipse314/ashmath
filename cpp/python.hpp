@@ -54,6 +54,8 @@ R guard(F f, R failed = nullptr) {
         PyErr_SetString(PyExc_ZeroDivisionError, e.what());
     } catch (const std::length_error& e) {
         PyErr_SetString(PyExc_OverflowError, e.what());
+    } catch (const std::range_error& e) {
+        PyErr_SetString(PyExc_ArithmeticError, e.what());
     } catch (const std::exception& e) {
         PyErr_SetString(PyExc_ValueError, e.what());
     }
@@ -100,6 +102,7 @@ bool add_formula(PyObject* module);
 bool add_matrix(PyObject* module);
 bool add_floats(PyObject* module);
 bool add_primes(PyObject* module);
+bool add_special(PyObject* module);
 
 bool add_functions(PyObject* module, PyMethodDef* methods);
 bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObject** type);

@@ -92,6 +92,7 @@ public:
     BigInt() = default;
     BigInt(long long x);
     static BigInt from_limb(limb x);
+    static BigInt combine(const BigInt& x, limb a, const BigInt& y, limb b);   // |x| a + |y| b
     static BigInt from_limbs(const limb* x, std::size_t n);   // each below BASE
 
     // Digits with an optional sign and single underscores between digits.

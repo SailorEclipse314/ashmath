@@ -8,11 +8,19 @@ from ..core.precision import _is_pole, _special_guard
 from ..core.vector import Vector
 from .gamma_family import gamma, _rgamma
 
+try:
+    from .. import _native
+    _native.hypergeometric
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = ["hyper", "hyp0f1", "hyp1f1", "hyp2f1", "meijerg", "foxh"]
 
 
 def _hyper_series(a, b, z, limit=10 ** 6):
     """The power series of pFq; returns (sum, size of the biggest term)."""
+    if _native:
+        return _native.hypergeometric(a, b, z, limit)
     total, term, biggest = Num(0), Num(1), Num(1)
     tiny = Num(10) ** -(Num.precision + 2)
     k = 0
@@ -104,6 +112,9 @@ def _hyper_at_one(a, b):
     N = 16
     rows = []
     while True:
+        if _native:
+            total, term = _native.add_hypergeometric(a, b, Num(1), k, N, total, term)
+            k = N
         while k < N:
             total += term
             ratio = Num(1) / (k + 1)
@@ -125,6 +136,19 @@ def _hyper_at_one(a, b):
         if N > 2 ** 18:
             raise ArithmeticError("the series at z = 1 converges too slowly")
         N *= 2
+
+
+def _hyper_near_one(a, b, c, z):
+    """2F1(a, b; c; z) for |1 - z| < 1, as two series in 1 - z."""
+    def compute(params):
+        (c, ab), (a,) = params
+        b, w = ab - a, 1 - z
+        gap = c - ab
+        first = gamma(gap) * _rgamma(c - a) * _rgamma(c - b)
+        second = gamma(-gap) * _rgamma(a) * _rgamma(b) * exp(gap * ln(w))
+        return gamma(c) * (first * _series_with_guard([a, b], [1 - gap], w) +
+                           second * _series_with_guard([c - a, c - b], [1 + gap], w))
+    return _with_perturbation([[c, a + b], [a]], lambda params: _integer_gap(c, a + b), compute)
 
 
 def _hyper_by_ode(a, b, z):
@@ -253,6 +277,8 @@ def hyper(a, b, z):
         return _hyper_at_one(a, b)
     if size > Num("1.05") or (z.is_real() and z > 1):
         return _hyper_inverse(a, b, z)
+    if p == 2 and abs(1 - z) < Num("0.8"):
+        return _hyper_near_one(a[0], a[1], b[0], z)
     return _hyper_by_ode(a, b, z)
 
 
