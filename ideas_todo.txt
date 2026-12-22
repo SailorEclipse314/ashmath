@@ -1,0 +1,39 @@
+IDEAS TODO
+======================
+
+- Zeros of zeta, Riemann's R(x), continued fractions
+- Statistics and probability distributions
+- Interpolation, splines, Pade approximants
+- Optimization (minimum and maximum of a function)
+- Laplace and Fourier transforms, FFT
+- Quaternions
+- Symbolic mathematics
+- Complete calculus
+- scientific computing
+- tensors
+- transforms and series
+- Statistics and probability
+- Geometry
+- Functional analysis
+- topology
+- Stochastic processes
+- large numbers 
+- Abstract algebra
+- Differential geometry
+- logic and set theory
+- combinatorics
+- optimization
+- plotting
+- backends
+- Mathematical output
+- physics
+- mathematical constants
+- arithmetic geometry
+- Category theory
+- Point-set topology
+- Algebraic topology
+- Euclidean and analytic geometry
+- Discrete mathematics
+- Numerical analysis
+- Measure theory
+- Symbolic calculus

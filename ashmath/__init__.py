@@ -1,0 +1,128 @@
+"""
+ashmath - arbitrary-precision math in pure Python.
+
+Real and complex numbers with any number of digits, linear algebra,
+calculus, differential equations, number theory and special functions.
+Written from scratch on top of Python's built-in int. No outside packages.
+
+    >>> from ashmath import Num, I
+    >>> Num(1) / 3
+    Num('0.33333333333333333333333333333333333333333333333333')
+    >>> print(Num("3+4i") * Num("3-4i"))     # imaginary part is zero, so it's hidden
+    25
+    >>> from ashmath import *
+    >>> sqrt(Num(-4))                        # same as Num(-4).sqrt()
+    Num('2i')
+    >>> derivative(lambda x: x**2 * sin(x))
+    lambda x: x**2*cos(x) + 2*x*sin(x)
+    >>> derivative(lambda x: x**2 * sin(x))(2)   # its value at 2
+    Num('1.9726023611141572335938065456439306117450168014894')
+    >>> partial(lambda x, y: x**2 * y, "x")      # partial derivative
+    lambda x, y: 2*x*y
+    >>> integral(0, pi(), sin)                   # definite integral
+    Num('2')
+    >>> contour_integral(lambda z: 1/z, circle(0, 1))
+    Num('6.28318530717959i')
+    >>> find_root(lambda x: x**2 - 2, 1)          # where f(x) = 0
+    Num('1.4142135623730950488016887242096980785696718753769')
+    >>> cross(Vector(1, 2, 3), Vector(4, 5, 6))
+    Vector(-3, 6, -3)
+    >>> derivative(Vector(cos, sin, lambda t: t))  # vector functions
+    lambda t: Vector(-sin(t), cos(t), 1)
+    >>> F = VectorField(lambda x, y: -y, lambda x, y: x)
+    >>> line_integral(F, Vector(cos, sin), 0, 2*pi())   # work around a circle
+    Num('6.28318530717959')
+    >>> solve_ode(lambda t, y, dy: -y, 0, [1, 0])   # y'' = -y, y(0)=1, y'(0)=0
+    <solution of an equation of order 2: y = lambda t: cos(t)>
+    >>> solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), boundary={"all": 0},
+    ...           initial=lambda x: sin(pi()*x))          # heat equation
+    <solution of the heat equation ...: u = lambda t, x: exp(-pi()**2*t)*sin(pi()*x)>
+    >>> eigenvectors(Matrix([[2, 1], [1, 2]]))         # linear algebra
+    [(Num('1'), 1, [Vector(-1, 1)]), (Num('3'), 1, [Vector(1, 1)])]
+    >>> factorint(360), isprime(2**61 - 1), primepi(10**9)   # primes
+    ({2: 3, 3: 2, 5: 1}, True, 50847534)
+    >>> gamma(Num("0.5"))                                   # special functions
+    Num('1.7724538509055160272981674833411451827975494561224')
+    >>> hyper([1, 1], [2], Num("0.5"))                    # 2F1 = 2 ln 2
+    Num('1.3862943611198906188344642429163531361510002687205')
+    >>> Num.precision = 100                  # significant digits, default 50
+
+How it works
+    A real number is a pair (m, e) of ints meaning m * 10**e.
+    A Num holds two of those pairs: the real part and the imaginary part.
+
+Good to know
+    * Results are rounded to Num.precision significant digits, except that
+      +, -, * and ** on whole numbers stay exact, as they do for int
+      (up to MAX_EXACT digits).
+    * Floats are read the way they print, so Num(0.1) is exactly 0.1.
+      For more digits than a float holds, pass a string: Num("0.1234...").
+"""
+
+# The order matters: each folder may use the ones before it. (Where a file
+# needs something from a later one, it imports it inside the function.)
+from . import core, number_theory, linear_algebra, calculus, special, differential_equations
+from .core import *
+from .number_theory import *
+from .linear_algebra import *
+from .calculus import *
+from .special import *
+from .differential_equations import *
+
+__version__ = "0.1.0"
+
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__
+
+for _module in (
+    core.integers,
+    core.state,
+    core.arithmetic,
+    core.constants,
+    core.text,
+    core.num,
+    core.functions,
+    core.dual,
+    core.expressions,
+    core.precision,
+    core.vector,
+    core.matrix,
+    core.polynomial,
+    number_theory.primes,
+    number_theory.arithmetic_functions,
+    number_theory.sequences,
+    linear_algebra.row_reduction,
+    linear_algebra.subspaces,
+    linear_algebra.linear_maps,
+    linear_algebra.eigen,
+    linear_algebra.orthogonality,
+    linear_algebra.decompositions,
+    calculus.derivatives,
+    calculus.integrals,
+    calculus.roots,
+    calculus.contours,
+    calculus.vector_calculus,
+    calculus.series,
+    calculus.limits,
+    calculus.quadrature,
+    special.gamma_family,
+    special.hypergeometric,
+    special.bessel,
+    special.lambert_agm,
+    special.zeta_family,
+    special.error_functions,
+    special.exponential_integrals,
+    special.theta_modular,
+    special.elliptic,
+    special.orthogonal,
+    differential_equations.chebyshev,
+    differential_equations.ode_engines,
+    differential_equations.ode_exact,
+    differential_equations.ode,
+    differential_equations.bvp,
+    differential_equations.pde_series,
+    differential_equations.pde,
+):
+    for _name, _value in vars(_module).items():
+        if not _name.startswith("__"):
+            core.state.LIBRARY[_name] = _value
+del _module, _name, _value

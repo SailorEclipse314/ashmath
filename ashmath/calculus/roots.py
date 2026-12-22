@@ -1,0 +1,290 @@
+"""Roots of functions and polynomials."""
+
+from ..core.state import _wanted
+from ..core.num import I, Num
+from ..core.functions import exp
+from ..core.precision import _round_to
+from .derivatives import _derivative_once
+
+__all__ = ["find_root", "polyroots"]
+
+
+# ---------------------------------------------------------------------------
+# Root finding
+#
+# find_root(f, start) finds x with f(x) = 0. It uses Newton's method with
+# the exact derivative (from derivative() above), in the form
+#     x  ->  x - f*f' / (f'**2 - f*f'')
+# which is just as fast on repeated roots like (x - 1)**2, where ordinary
+# Newton slows to a crawl. To make sure every digit is right, the root is
+# found again with more working digits, until two answers agree.
+# ---------------------------------------------------------------------------
+
+class _NoRoot(Exception):
+    pass
+
+
+def _polish(f, d1, d2, x, wp, scale=None):
+    """Run the iteration from x with wp working digits until it settles."""
+    Num.precision = wp
+    small = Num(10) ** -(wp - 5)
+    x = Num(x)
+    fx = Num(f(x))
+    noise = max(abs(fx), scale or 0) * Num(10) ** -(wp // 2)   # f this small is just rounding
+    previous_step = None
+    for _ in range(200):
+        if not fx:
+            return x
+        a, b = Num(d1(x)), Num(d2(x))
+        if not a:
+            if abs(fx) <= noise:
+                return x
+            raise _NoRoot("the slope is 0 there, so it can't tell which way to go")
+        bottom = a * a - fx * b
+        step = fx * a / bottom if bottom else fx / a
+        # take smaller steps if a full one makes things worse
+        for _ in range(40):
+            new = x - step
+            try:
+                f_new = Num(f(new))
+            except (ZeroDivisionError, ValueError, OverflowError):
+                step /= 2                # f can't be worked out there
+                continue
+            if abs(f_new) <= abs(fx) or abs(step) <= small * abs(x):
+                break
+            step /= 2
+        else:
+            if abs(fx) <= noise:
+                return x                 # already at the rounding-noise level
+            raise _NoRoot("it didn't settle on a root from this starting point")
+        x, fx = new, f_new
+        size = abs(step)
+        if size <= small * abs(x):
+            return x
+        if previous_step is not None and size >= previous_step and \
+                size <= Num(10) ** -(wp // 3) * abs(x):
+            return x                     # stuck at the rounding-noise level
+        previous_step = size
+    raise _NoRoot("it didn't settle on a root from this starting point")
+
+
+def _bracket(f, a, b, wp):
+    """Narrow a sign change in a..b down until Newton's method can finish."""
+    Num.precision = wp
+    fa, fb = Num(f(a)), Num(f(b))
+    if not (fa.is_real() and fb.is_real()):
+        raise ValueError("with an interval, f must give real values at its ends")
+    if not fa:
+        return a, True
+    if not fb:
+        return b, True
+    if (fa > 0) == (fb > 0):
+        raise ValueError(f"f has the same sign at both ends ({fa} and {fb}), "
+                         f"so the interval isn't sure to contain a root")
+    slope = _derivative_once(f)
+    x = (a + b) / 2
+    width = abs(b - a)
+    biggest = max(abs(fa), abs(fb))
+    for _ in range(300):
+        fx = Num(f(x))
+        if not fx:
+            return x, True
+        if (fx > 0) == (fa > 0):
+            a, fa = x, fx
+        else:
+            b, fb = x, fx
+        if abs(b - a) <= width * Num(10) ** -12:
+            mid = (a + b) / 2
+            if abs(Num(f(mid))) > biggest:
+                raise ValueError("f changes sign inside the interval by blowing "
+                                 "up (like tan at pi/2), not by crossing 0")
+            return mid, False
+        s = Num(slope(x))
+        guess = x - fx / s if s else None
+        lo, hi = (a, b) if a < b else (b, a)
+        # use Newton's step if it lands inside the interval, else halve it
+        x = guess if guess is not None and guess.is_real() and lo < guess < hi \
+            else (a + b) / 2
+    return (a + b) / 2, False
+
+
+def find_root(f, start, precision=None, _scale=None):
+    """Find x where f(x) = 0, to `precision` correct digits.
+
+        find_root(lambda x: x**2 - 2, 1)            # sqrt(2)
+        find_root(cos, 1)                           # pi/2
+        find_root(lambda x: x**2 + 1, 1 + I)        # i (complex guess)
+        find_root(lambda x: x**3 - x - 1, (1, 2))   # a root between 1 and 2
+
+    start is either a starting guess, or an interval (a, b) where f changes
+    sign. With an interval, a root inside it is guaranteed. With a guess, it
+    finds the root that the guess leads to, usually the nearest one. To find
+    a complex root, give a complex guess.
+
+    precision is the number of significant digits (Num.precision if left
+    out). Every digit returned has been checked by finding the root again
+    with more working digits.
+    """
+    if not callable(f):
+        raise TypeError("f must be a function, like find_root(cos, 1)")
+    p = Num.precision if precision is None else precision
+    if not isinstance(p, int) or p < 1:
+        raise ValueError("precision must be a whole number, 1 or more")
+    d1 = _derivative_once(f)
+    d2 = _derivative_once(d1)
+    wanted_before = _wanted[0]
+    _wanted[0] = max(_wanted[0] or 0, p + 5)   # digits asked of solutions inside
+    old = Num.precision
+    wp = p + 15
+    try:
+        Num.precision = wp
+        try:
+            start_size = abs(Num(f(Num(start if not isinstance(start, (list, tuple))
+                                       else start[0]))))
+        except (ZeroDivisionError, ValueError, OverflowError):
+            start_size = Num(1)
+        if isinstance(start, (list, tuple)):
+            if len(start) != 2:
+                raise ValueError("an interval needs two ends, like (1, 2)")
+            a, b = Num(start[0]), Num(start[1])
+            if not (a.is_real() and b.is_real()):
+                raise ValueError("the ends of an interval must be real")
+            x, exact = _bracket(f, a, b, wp)
+            if exact:
+                return _round_to(x, abs(x), p)
+            lo, hi = (a, b) if a < b else (b, a)
+        else:
+            x, lo = Num(start), None
+        try:
+            x = _polish(f, d1, d2, x, wp, _scale)
+            while True:
+                wp = 2 * wp
+                if wp > 40 * p + 400:
+                    raise _NoRoot("its digits won't settle: the root may be "
+                                  "very sensitive to rounding")
+                better = _polish(f, d1, d2, x, wp, _scale)
+                gap = abs(better - x)
+                size = abs(better)
+                x = better
+                if gap <= size * Num(10) ** -(p + 2) or (not size and not gap):
+                    break
+        except (_NoRoot, ZeroDivisionError) as problem:
+            if isinstance(problem, ZeroDivisionError):
+                problem = "f couldn't be worked out along the way"
+            raise ArithmeticError(f"couldn't find a root: {problem}. Try a "
+                                  f"different starting point (a complex one "
+                                  f"if the roots aren't real).") from None
+        if lo is not None and not (lo <= x.real <= hi):
+            raise ArithmeticError("the root it found is outside the interval")
+        # last check: f really is (nearly) 0 there
+        if abs(Num(f(x))) > max(start_size, Num(1), _scale or 0) * Num(10) ** -p:
+            raise ArithmeticError("couldn't find a root: it settled where f "
+                                  "isn't 0. Try a different starting point "
+                                  "(a complex one if the roots aren't real).")
+        if x and abs(x) <= Num(10) ** -(wp // 2):
+            try:
+                if not f(Num(0)):
+                    x = Num(0)           # the root is 0 itself
+            except (ValueError, ZeroDivisionError):
+                pass
+    finally:
+        Num.precision = old
+        _wanted[0] = wanted_before
+    return _round_to(x, abs(x), p)
+
+
+# ---------------------------------------------------------------------------
+# All the roots of a polynomial
+# ---------------------------------------------------------------------------
+
+def polyroots(coefficients, precision=None):
+    """All roots of a polynomial, repeated roots listed as often as they occur.
+
+        polyroots([1, 0, -2])        # x**2 - 2: [-1.41421..., 1.41421...]
+        polyroots([1, -3, 3, -1])    # (x - 1)**3: [1, 1, 1]
+        polyroots([1, 0, 1])         # x**2 + 1: [-i, i]
+
+    Coefficients go from the highest power down. Real roots come first,
+    smallest to largest, then complex ones. Every digit is checked.
+    """
+    p = Num.precision if precision is None else precision
+    if not isinstance(p, int) or p < 1:
+        raise ValueError("precision must be a whole number, 1 or more")
+    c = [Num(a) for a in coefficients]
+    while c and not c[0]:
+        c.pop(0)
+    if not c:
+        raise ValueError("the zero polynomial has every number as a root")
+    zeros = 0
+    while len(c) > 1 and not c[-1]:     # roots at 0
+        c.pop()
+        zeros += 1
+    n = len(c) - 1
+    roots = [Num(0)] * zeros
+    if n == 0:
+        return roots
+
+    def poly(x):
+        total = c[0]
+        for a in c[1:]:
+            total = total * x + a
+        return total
+
+    old = Num.precision
+    Num.precision = p + 15
+    try:
+        if n == 1:
+            approximate = [-c[1] / c[0]]
+        else:
+            approximate = _aberth(c, p + 15)
+    finally:
+        Num.precision = old
+    for z in approximate:
+        if not z:
+            roots.append(Num(0))
+            continue
+        scale = Num(0)                   # size of the polynomial's terms near z
+        for a in c:
+            scale = scale * abs(z) + abs(a)
+        roots.append(find_root(poly, z, precision=p, _scale=scale))
+    real = sorted((r for r in roots if r.is_real()), key=lambda r: r)
+    other = sorted((r for r in roots if not r.is_real()),
+                   key=lambda r: (r.real, r.imag))
+    return real + other
+
+
+def _aberth(c, wp):
+    """Approximate all roots with the Aberth-Ehrlich method."""
+    n = len(c) - 1
+    lead = c[0]
+    radius = 1 + max(abs(a / lead) for a in c[1:])          # all roots lie inside
+    size = Num(0)
+    for k in range(1, n + 1):                               # a better starting size
+        size = max(size, abs(c[k] / lead) ** (Num(1) / k))
+    radius = min(radius, 2 * size) if size else radius
+    z = [radius * exp(I * (2 * Num.pi() * k / n + Num("0.4"))) for k in range(n)]
+    d = [a * (n - i) for i, a in enumerate(c[:-1])]           # derivative
+    tiny = Num(10) ** -(wp // 2)
+    for _ in range(2000):
+        biggest = Num(0)
+        for i in range(n):
+            pz, dz = c[0], d[0]
+            for a in c[1:]:
+                pz = pz * z[i] + a
+            for a in d[1:]:
+                dz = dz * z[i] + a
+            if not pz:
+                continue
+            w = pz / dz if dz else Num(1)
+            s = Num(0)
+            for j in range(n):
+                if j != i:
+                    gap = z[i] - z[j]
+                    if gap:
+                        s = s + 1 / gap
+            step = w / (1 - w * s) if (1 - w * s) else w
+            z[i] = z[i] - step
+            biggest = max(biggest, abs(step) / max(abs(z[i]), Num(1)))
+        if biggest < tiny:
+            break
+    return z

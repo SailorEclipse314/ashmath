@@ -1,4 +1,4 @@
-aASHMATH - PROJECT SUMMARY
+ASHMATH - PROJECT SUMMARY
 As of December 21, 2026
 
 
@@ -8,9 +8,10 @@ As of December 21, 2026
 ashmath is a pure-Python math library with its own arbitrary-precision
 number class. It imports nothing at all, not even Python's own math module.
 
-Right now everything is in one file, num.py: about 13,700 lines and 231
-public names. The plan is to split it into a package called ashmath
-(section 13).
+It has 231 public names in about 14,000 lines. It began as one file, num.py,
+and is now a package of 47 code files in 6 folders (section 13).
+
+    from ashmath import *
 
 mpmath and sympy were used only to TEST the answers. The library itself
 doesn't need them.
@@ -185,8 +186,9 @@ Each feature was compared with mpmath, sympy or exact known answers. The
 special functions were checked at random real and complex points, usually
 at 15 and 40 digits and sometimes at up to 100.
 
-The test scripts so far are loose files (check.py, t3.py to t38.py), and
-they are not part of the delivered num.py.
+tests/test_ashmath.py has quick checks with known answers, and needs nothing
+installed. The larger comparisons with mpmath and sympy are separate scripts
+that are not part of the package.
 
 
 12. KNOWN LIMITS
@@ -204,8 +206,87 @@ they are not part of the delivered num.py.
   above 100 digits.
 
 
+13. PACKAGE LAYOUT
+==================
 
-13. IDEAS NOT DONE YET
+ashmath_project/
+    pyproject.toml
+    README.md
+    ashmath_summary.txt
+    tests/
+        test_ashmath.py
+    examples/
+        demo.py
+    ashmath/
+        __init__.py
+
+        core/
+            __init__.py
+            integers.py         whole-number helpers (gcd, binomial, ...)
+            state.py            switches shared by several files
+            arithmetic.py       real and complex arithmetic
+            constants.py        pi, e and the elementary function code
+            text.py             reading and printing numbers
+            num.py              the Num class and I
+            functions.py        sqrt, exp, sin, ...
+            precision.py        extra-digit and rounding helpers
+            dual.py             automatic differentiation
+            expressions.py      printable formulas
+            vector.py           Vector, VectorFunction, dot, cross
+            matrix.py           Matrix, det, solve, inverse
+            polynomial.py       Polynomial and exact fractions
+
+        linear_algebra/
+            __init__.py
+            row_reduction.py    rref, rank, the four subspaces
+            subspaces.py        Subspace, span, basis, coordinates
+            linear_maps.py      LinearMap
+            eigen.py            eigenvalues, diagonalize, jordan_form
+            orthogonality.py    inner, norm, project, gram_schmidt
+            decompositions.py   lu, qr, cholesky, svd, pinv, expm
+
+        calculus/
+            __init__.py
+            derivatives.py      derivative, partial, formula, jacobian
+            integrals.py        integral
+            roots.py            find_root, polyroots
+            contours.py         contour_integral, circle, arc, Path
+            vector_calculus.py  VectorField, gradient, curl, line_integral
+            series.py           inf, nsum, nprod, shanks, richardson, levin
+            limits.py           limit
+            quadrature.py       gauss_rule, gauss_quadrature
+
+        differential_equations/
+            __init__.py
+            ode.py              solve_ode, ODESolution
+            ode_engines.py      Taylor, GBS and stiff solvers
+            ode_exact.py        exact constant-coefficient solutions
+            chebyshev.py        Chebyshev grid tools
+            bvp.py              solve_bvp
+            pde.py              solve_pde, boundary conditions
+            pde_series.py       Fourier series solutions
+
+        number_theory/
+            __init__.py
+            primes.py           sieve, isprime, factorint, primepi
+            arithmetic_functions.py   totient, mobius, divisor_sigma
+            sequences.py        Bernoulli, Euler, Stirling, ramanujan_tau
+
+        special/
+            __init__.py
+            gamma_family.py     gamma, beta, polygamma, barnes_g
+            hypergeometric.py   hyper, meijerg, foxh
+            bessel.py           Bessel, Hankel and Airy functions
+            lambert_agm.py      lambertw, agm
+            zeta_family.py      zeta, xi, hurwitz_zeta, stieltjes, polylog
+            error_functions.py  erf family, dawson, Fresnel integrals
+            exponential_integrals.py   ei, e1, li, si, ci
+            elliptic.py         elliptic integrals, Jacobi functions
+            theta_modular.py    jtheta, dedekind_eta, eisenstein
+            orthogonal.py       legendre, hermite, spherharm
+
+
+14. IDEAS NOT DONE YET
 ======================
 
 - Zeros of zeta, Riemann's R(x), continued fractions
@@ -214,34 +295,3 @@ they are not part of the delivered num.py.
 - Optimization (minimum and maximum of a function)
 - Laplace and Fourier transforms, FFT
 - Quaternions
-- Symbolic mathematics
-- Complete calculus
-- scientific computing
-- tensors
-- transforms and series
-- Statistics and probability
-- Geometry
-- Functional analysis
-- topology
-- Stochastic processes
-- large numbers 
-- Abstract algebra
-- Differential geometry
-- logic and set theory
-- combinatorics
-- optimization
-- plotting
-- backends
-- Mathematical output
-- physics
-- mathematical constants
-- arithmetic geometry
-- Category theory
-- Point-set topology
-- Algebraic topology
-- Euclidean and analytic geometry
-- Discrete mathematics
-- Numerical analysis
-- Measure theory
-- Symbolic calculus
--

@@ -1,0 +1,193 @@
+"""Row reduction, rank and the four subspaces of a matrix."""
+
+from ..core.num import Num
+from ..core.precision import _round_to
+from ..core.vector import Vector
+from ..core.matrix import Matrix
+
+__all__ = ["rref", "rank", "nullity", "null_space", "column_space", "row_space",
+           "left_null_space"]
+
+
+# ---------------------------------------------------------------------------
+# Linear algebra
+#
+# Rank, spans and bases need to decide when a number "is zero". With exact
+# inputs (whole numbers, short decimals) the arithmetic is exact and there's
+# no doubt; with inputs like 1/3 that were rounded, anything below
+# 10**-(precision - 10) times the size of the matrix counts as zero. Work is
+# done with extra digits and rounded back at the end.
+# ---------------------------------------------------------------------------
+
+def _guarded(extra=20):
+    """Decorator: run with extra working digits, round results back."""
+    def wrap(fn):
+        def inner(*args, **kwargs):
+            old = Num.precision
+            Num.precision = old + extra
+            try:
+                result = fn(*args, **kwargs)
+            finally:
+                Num.precision = old
+            return _round_all(result)
+        inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
+        return inner
+    return wrap
+
+
+def _round_all(x):
+    """Round numbers inside results to the current precision; tiny parts
+    next to the whole become 0."""
+    from .subspaces import Subspace
+    if isinstance(x, Num):
+        return x + 0
+    if isinstance(x, Vector):
+        size = max([abs(c) for c in x] + [Num(0)])
+        return Vector([_clean(c, size) for c in x])
+    if isinstance(x, Matrix):
+        size = max([abs(c) for r in x.entries for c in r] + [Num(0)])
+        return Matrix([[_clean(c, size) for c in r] for r in x.entries])
+    if isinstance(x, tuple):
+        return tuple(_round_all(v) for v in x)
+    if isinstance(x, list):
+        return [_round_all(v) for v in x]
+    if isinstance(x, Subspace):
+        return Subspace(_round_all(x.basis), x.n, _ready=True)
+    return x
+
+
+def _clean(c, size):
+    if not isinstance(c, Num):
+        return c
+    if size and abs(c) <= size * Num(10) ** -(Num.precision - 3):
+        return Num(0)
+    return _round_to(c, size or abs(c), Num.precision)
+
+
+def _tolerance(scale):
+    return (scale or Num(1)) * Num(10) ** -(Num.precision - 30)
+
+
+def _as_matrix(A):
+    if isinstance(A, Matrix):
+        return A
+    if isinstance(A, (list, tuple)) and A and isinstance(A[0], Vector):
+        return Matrix.from_columns(*A)
+    return Matrix(A)
+
+
+def _vectors(vectors):
+    """A list of Vectors from vectors, a list of them, or a Matrix's columns."""
+    if len(vectors) == 1 and isinstance(vectors[0], Matrix):
+        A = vectors[0]
+        return [A.column(j) for j in range(A.shape[1])]
+    if len(vectors) == 1 and isinstance(vectors[0], (list, tuple)) and vectors[0] \
+            and isinstance(vectors[0][0], (Vector, list, tuple)):
+        vectors = vectors[0]
+    out = [v if isinstance(v, Vector) else Vector(v) for v in vectors]
+    if out and any(len(v) != len(out[0]) for v in out):
+        raise ValueError("all the vectors need the same number of parts")
+    return out
+
+
+def _rref_raw(rows, tol=None):
+    """Row reduce a list of lists in place; returns pivot columns."""
+    m = len(rows)
+    n = len(rows[0]) if rows else 0
+    scale = max([abs(v) for r in rows for v in r] + [Num(0)])
+    tol = _tolerance(scale) if tol is None else tol
+    pivots = []
+    r = 0
+    for c in range(n):
+        if r == m:
+            break
+        p = max(range(r, m), key=lambda i: abs(rows[i][c]))
+        if abs(rows[p][c]) <= tol:
+            for i in range(r, m):
+                rows[i][c] = Num(0)
+            continue
+        rows[r], rows[p] = rows[p], rows[r]
+        pivot = rows[r][c]
+        rows[r] = [v / pivot for v in rows[r]]
+        for i in range(m):
+            if i != r and rows[i][c]:
+                f = rows[i][c]
+                rows[i] = [a - f * b for a, b in zip(rows[i], rows[r])]
+        pivots.append(c)
+        r += 1
+    for i in range(m):
+        rows[i] = [Num(0) if abs(v) <= tol else v for v in rows[i]]
+    return pivots
+
+
+@_guarded()
+def rref(A):
+    """Reduced row echelon form: (R, pivot columns).
+
+        R, pivots = rref(Matrix([[1, 2, 3], [2, 4, 7]]))
+    """
+    A = _as_matrix(A)
+    rows = [list(r) for r in A.entries]
+    pivots = _rref_raw(rows)
+    return Matrix(rows), pivots
+
+
+def rank(A):
+    """The rank: the number of independent rows (or columns)."""
+    return len(rref(A)[1])
+
+
+def nullity(A):
+    """The dimension of the null space: columns minus rank."""
+    return _as_matrix(A).shape[1] - rank(A)
+
+
+def _null_basis(A, tol=None):
+    rows = [list(r) for r in A.entries]
+    pivots = _rref_raw(rows, tol)
+    n = A.shape[1]
+    free = [j for j in range(n) if j not in pivots]
+    out = []
+    for f in free:
+        v = [Num(0)] * n
+        v[f] = Num(1)
+        for i, p in enumerate(pivots):
+            v[p] = -rows[i][f]
+        out.append(Vector(v))
+    return out
+
+
+@_guarded()
+def null_space(A):
+    """The null space (kernel) of A: all x with A x = 0, as a Subspace."""
+    from .subspaces import Subspace
+    A = _as_matrix(A)
+    return Subspace(_null_basis(A), A.shape[1], _ready=True)
+
+
+@_guarded()
+def column_space(A):
+    """The column space (image) of A, as a Subspace."""
+    from .subspaces import Subspace
+    A = _as_matrix(A)
+    rows = [list(r) for r in A.entries]
+    pivots = _rref_raw(rows)
+    return Subspace([A.column(j) for j in pivots], A.shape[0], _ready=True)
+
+
+@_guarded()
+def row_space(A):
+    """The row space of A, as a Subspace."""
+    from .subspaces import Subspace
+    A = _as_matrix(A)
+    rows = [list(r) for r in A.entries]
+    pivots = _rref_raw(rows)
+    return Subspace([Vector(rows[i]) for i in range(len(pivots))], A.shape[1], _ready=True)
+
+
+@_guarded()
+def left_null_space(A):
+    """All y with y A = 0 (the null space of the transpose), as a Subspace."""
+    from .subspaces import Subspace
+    A = _as_matrix(A)
+    return Subspace(_null_basis(A.T), A.shape[0], _ready=True)

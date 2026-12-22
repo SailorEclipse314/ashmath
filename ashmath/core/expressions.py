@@ -1,0 +1,957 @@
+"""Formulas: tracing a function, simplifying it and printing it."""
+
+from .integers import _digits, _gcd, _int_to_str, _product
+from .state import LIBRARY, _tracing
+from .num import Num
+from .functions import imag, real, root, _SLOPES
+from .dual import _Dual
+from . import functions as _functions
+
+__all__ = []
+
+
+# ---------------------------------------------------------------------------
+# Formulas
+#
+# To find a formula, f is called once with a stand-in for x (an Expr).
+# Instead of computing, every operation records itself, so what comes back
+# is f written out as a tree: x**2 * sin(x) becomes * ( ** (x, 2), sin(x) ).
+# The derivative is then worked out on that tree with the usual rules,
+# tidying up as it goes (0 + a is a, 1 * a is a, x * x is x**2, ...).
+# ---------------------------------------------------------------------------
+
+class _CantWrite(Exception):
+    """f did something (like an if statement) that a formula can't record."""
+
+
+class Expr:
+    """A piece of a formula. derivative() and formula() make these."""
+
+    __slots__ = ("op", "args", "key")
+
+    def __init__(self, op, *args):
+        self.op, self.args = op, args
+        self.key = (op,) + tuple(
+            a.key if isinstance(a, Expr) else
+            ("num", str(a)) if isinstance(a, Num) else a for a in args)
+
+    def __repr__(self):
+        return _text(self, _NAMES_IN_ORDER)[0]
+
+    def _stop(self, *args):
+        raise _CantWrite
+
+    __bool__ = __float__ = __int__ = __complex__ = __index__ = _stop
+    __lt__ = __le__ = __gt__ = __ge__ = __eq__ = __ne__ = _stop
+    __floordiv__ = __rfloordiv__ = __mod__ = __rmod__ = __round__ = _stop
+    is_real = is_integer = _stop
+    __hash__ = None
+
+    def __add__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_add(self, other)
+
+    def __radd__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_add(other, self)
+
+    def __sub__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_sub(self, other)
+
+    def __rsub__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_sub(other, self)
+
+    def __mul__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_mul(self, other)
+
+    def __rmul__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_mul(other, self)
+
+    def __truediv__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_div(self, other)
+
+    def __rtruediv__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_div(other, self)
+
+    def __pow__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_pow(self, other)
+
+    def __rpow__(self, other):
+        other = _as_expr(other)
+        return NotImplemented if other is None else _s_pow(other, self)
+
+    def __neg__(self):
+        return _s_neg(self)
+
+    def __pos__(self):
+        return self
+
+    def __abs__(self):
+        return _call("abs", self)
+
+    @property
+    def real(self):
+        return real(self)
+
+    @property
+    def imag(self):
+        return imag(self)
+
+
+def _as_expr(v):
+    """A number or Expr as an Expr (None if it isn't one)."""
+    if isinstance(v, Expr):
+        return v
+    if isinstance(v, (int, float, complex)):
+        v = Num(v)
+    if not isinstance(v, Num):
+        return None
+    if v.is_real() and not v.is_integer():
+        if v == Num.pi():
+            return Expr("pi")
+        if v == Num.e():
+            return Expr("e")
+    return Expr("c", v)
+
+
+def _K(v):
+    return Expr("c", Num(v))
+
+
+def _is_c(a, v=None):
+    """Is a a plain number (and equal to v, if v is given)?"""
+    return a.op == "c" and (v is None or a.args[0] == v)
+
+
+def _cv(a):
+    return a.args[0]
+
+
+def _is_negative(a):
+    return a.op == "c" and _cv(a).is_real() and _cv(a) < 0
+
+
+def _power_parts(a):
+    """a as (base, exponent): x**3 is (x, 3), x is (x, 1)."""
+    if a.op == "**" and _is_c(a.args[1]):
+        return a.args[0], _cv(a.args[1])
+    return a, Num(1)
+
+
+# Building blocks that tidy up as they go.
+def _s_neg(a):
+    if _is_c(a):
+        return _K(-_cv(a))
+    if a.op == "neg":
+        return a.args[0]
+    if a.op == "-":
+        return Expr("-", a.args[1], a.args[0])
+    return Expr("neg", a)
+
+
+def _s_add(a, b):
+    if _is_c(a, 0):
+        return b
+    if _is_c(b, 0):
+        return a
+    if _is_c(a) and _is_c(b):
+        return _K(_cv(a) + _cv(b))
+    if b.op == "neg":
+        return _s_sub(a, b.args[0])
+    if _is_negative(b):
+        return _s_sub(a, _K(-_cv(b)))
+    if a.op == "neg":
+        return _s_sub(b, a.args[0])
+    if a.key == b.key:
+        return _s_mul(_K(2), a)
+    return Expr("+", a, b)
+
+
+def _s_sub(a, b):
+    if _is_c(b, 0):
+        return a
+    if _is_c(a, 0):
+        return _s_neg(b)
+    if _is_c(a) and _is_c(b):
+        return _K(_cv(a) - _cv(b))
+    if a.key == b.key:
+        return _K(0)
+    if b.op == "neg":
+        return _s_add(a, b.args[0])
+    if _is_negative(b):
+        return _s_add(a, _K(-_cv(b)))
+    return Expr("-", a, b)
+
+
+def _s_mul(a, b):
+    if _is_c(a, 0) or _is_c(b, 0):
+        return _K(0)
+    if _is_c(a, 1):
+        return b
+    if _is_c(b, 1):
+        return a
+    if _is_c(a) and _is_c(b):
+        return _K(_cv(a) * _cv(b))
+    if _is_c(b):                                   # numbers go first
+        return _s_mul(b, a)
+    if a.op == "neg":
+        return _s_neg(_s_mul(a.args[0], b))
+    if b.op == "neg":
+        return _s_neg(_s_mul(a, b.args[0]))
+    if _is_negative(a):
+        return _s_neg(_s_mul(_K(-_cv(a)), b))
+    if b.op == "*" and _is_c(b.args[0]):           # 2*(3*x) is 6*x
+        return _s_mul(_s_mul(a, b.args[0]), b.args[1])
+    if a.op == "*" and _is_c(a.args[0]) and not _is_c(a.args[1]):
+        return _s_mul(a.args[0], _s_mul(a.args[1], b))
+    if b.op == "/":                                # a*(b/c) is a*b/c
+        return _s_div(_s_mul(a, b.args[0]), b.args[1])
+    if a.op == "/" and not _is_c(a):
+        return _s_div(_s_mul(a.args[0], b), a.args[1])
+    (x, m), (y, n) = _power_parts(a), _power_parts(b)
+    if x.key == y.key and not _is_c(x):            # x**m * x**n is x**(m+n)
+        return _s_pow(x, _K(m + n))
+    return Expr("*", a, b)
+
+
+def _s_div(a, b):
+    if _is_c(b, 0):
+        raise ZeroDivisionError("division by zero")
+    if _is_c(a, 0):
+        return _K(0)
+    if _is_c(b, 1):
+        return a
+    if _is_c(b, -1):
+        return _s_neg(a)
+    if a.key == b.key:
+        return _K(1)
+    if _is_c(a) and _is_c(b):
+        q = _cv(a) / _cv(b)
+        short = all(not part[0] or _digits(part[0]) < Num.precision - 5 for part in q._z)
+        if short and q * _cv(b) == _cv(a):         # only if exact: keep 1/3
+            return _K(q)
+    if a.op == "neg":
+        return _s_neg(_s_div(a.args[0], b))
+    if b.op == "neg":
+        return _s_neg(_s_div(a, b.args[0]))
+    if _is_negative(b):
+        return _s_neg(_s_div(a, _K(-_cv(b))))
+    if a.op == "/":                                # (a/b)/c is a/(b*c)
+        return _s_div(a.args[0], _s_mul(a.args[1], b))
+    if b.op == "/":                                # a/(b/c) is a*c/b
+        return _s_div(_s_mul(a, b.args[1]), b.args[0])
+    (x, m), (y, n) = _power_parts(a), _power_parts(b)
+    if x.key == y.key and not _is_c(x):            # x**m / x**n is x**(m-n)
+        return _s_pow(x, _K(m - n))
+    return Expr("/", a, b)
+
+
+def _s_pow(a, b):
+    if _is_c(b, 0) or _is_c(a, 1):
+        return _K(1)
+    if _is_c(b, 1):
+        return a
+    if _is_c(b, -1):
+        return _s_div(_K(1), a)
+    if _is_c(a) and _is_c(b) and _cv(b).is_integer() and 0 <= _cv(b) <= 64:
+        return _K(_cv(a) ** _cv(b))
+    if (a.op == "**" and _is_c(a.args[1]) and _is_c(b)
+            and _cv(b).is_integer()):             # (x**m)**n is x**(m*n)
+        return _s_pow(a.args[0], _K(_cv(a.args[1]) * _cv(b)))
+    return Expr("**", a, b)
+
+
+def _call(name, a):
+    """name(a) as a formula, e.g. sin(x)."""
+    if _is_c(a):                    # sin(0) is 0, but sin(2) stays sin(2)
+        saved, _tracing[0] = _tracing[0], 0
+        try:
+            v = abs(_cv(a)) if name == "abs" else getattr(_functions, name)(_cv(a))
+            if v.is_integer() and _digits(v._re[0]) <= 30:
+                return Expr("c", v)
+        except (ValueError, ZeroDivisionError, OverflowError):
+            pass
+        finally:
+            _tracing[0] = saved
+    if name == "ln" and a.op == "e":
+        return _K(1)
+    if name == "exp" and a.op == "f" and a.args[0] == "ln":
+        return a.args[1]                           # exp(ln(x)) is x
+    if name == "real" and a.op == "f" and a.args[0] == "conjugate":
+        return _call("real", a.args[1])
+    return Expr("f", name, a)
+
+
+# ---- the derivative of a formula ----
+def _diff(t, memo, k=0):
+    """The derivative of formula t, with respect to variable number k."""
+    if id(t) in memo:
+        return memo[id(t)][1]
+    op, args = t.op, t.args
+    if op == "x":
+        d = _K(1 if args[0] == k else 0)
+    elif op in ("c", "pi", "e"):
+        d = _K(0)
+    elif op == "neg":
+        d = _s_neg(_diff(args[0], memo, k))
+    elif op == "f" and args[0] in ("real", "imag", "conjugate", "abs", "arg"):
+        name, a = args
+        da = _diff(a, memo, k)
+        if name in ("real", "imag", "conjugate"):
+            d = _call(name, da)
+        elif name == "abs":            # slope along the real axis
+            if _is_c(da) and _cv(da).is_real():
+                d = _s_mul(da, _s_div(_call("real", a), t))
+            else:
+                d = _s_div(_call("real", _s_mul(_call("conjugate", a), da)), t)
+        else:
+            d = _s_div(_call("imag", _s_mul(_call("conjugate", a), da)),
+                       _s_pow(_call("abs", a), _K(2)))
+    elif op == "f" and args[0] == "Num":
+        d = _K(0)
+    elif op == "f":
+        name, a = args
+        d = _s_mul(_as_expr(_SLOPES[name](a, t)), _diff(a, memo, k))
+    elif op == "root":
+        a, n = args
+        d = _s_mul(_s_div(t, _s_mul(_K(n), a)), _diff(a, memo, k))
+    else:
+        a, b = args
+        da, db = _diff(a, memo, k), _diff(b, memo, k)
+        if op == "+":
+            d = _s_add(da, db)
+        elif op == "-":
+            d = _s_sub(da, db)
+        elif op == "*":                            # product rule
+            d = _s_add(_s_mul(da, b), _s_mul(a, db))
+        elif op == "/":                            # quotient rule
+            if _is_c(db, 0):
+                d = _s_div(da, b)
+            else:
+                d = _s_div(_s_sub(_s_mul(da, b), _s_mul(a, db)),
+                           _s_pow(b, _K(2)))
+        elif _is_c(db, 0):                         # x**n
+            d = _s_mul(_s_mul(b, _s_pow(a, _s_sub(b, _K(1)))), da)
+        elif _is_c(da, 0):                         # n**x
+            d = _s_mul(_s_mul(t, _call("ln", a)), db)
+        else:                                      # f**g
+            d = _s_mul(t, _s_add(_s_mul(db, _call("ln", a)),
+                                 _s_div(_s_mul(b, da), a)))
+    memo[id(t)] = (t, d)          # keep t alive so its id isn't reused
+    return d
+
+
+def _fraction(n, d=1):
+    """A coefficient n/d, kept exact and in lowest terms."""
+    n, d = Num(n), Num(d)
+    if not d:
+        raise ZeroDivisionError("division by zero")
+    if d < 0:
+        n, d = -n, -d
+    if n.is_real():
+        shift = max(0, -n._re[1], -d._re[1])     # make both whole numbers
+        if shift <= 50:
+            n, d = n * 10 ** shift, d * 10 ** shift
+            if n.is_integer() and d.is_integer():
+                g = _gcd(int(n), int(d))
+                if g > 1:
+                    n, d = Num(int(n) // g), Num(int(d) // g)
+    return n, d
+
+
+def _f_mul(a, b):
+    return _fraction(a[0] * b[0], a[1] * b[1])
+
+
+def _f_add(a, b):
+    return _fraction(a[0] * b[1] + b[0] * a[1], a[1] * b[1])
+
+
+def _term_key(factors):
+    return tuple(sorted((k, str(p)) for k, (b, p) in factors.items()))
+
+
+def _single(coef, factors):
+    """A sum holding just one term."""
+    if not coef[0]:
+        return {}
+    return {_term_key(factors): (coef, factors)}
+
+
+def _atom(base, power=1):
+    return _single((Num(1), Num(1)), {repr(base.key): (base, Num(power))})
+
+
+def _sum_add(s, t):
+    out = dict(s)
+    for k, (c, f) in t.items():
+        if k in out:
+            c = _f_add(out[k][0], c)
+            if not c[0]:
+                del out[k]
+                continue
+        out[k] = (c, f)
+    return out
+
+
+def _sum_scale(s, coef):
+    return {k: (_f_mul(c, coef), f) for k, (c, f) in s.items()}
+
+
+def _sum_mul(s, t, expand=False):
+    if not expand and len(s) > 1 and len(t) > 1:  # keep (a+b)*(c+d) as is
+        s, t = _atomize(s), _atomize(t)
+    for big, small in ((s, t), (t, s)):          # (a+b) * (a+b)**2 is (a+b)**3
+        if not expand and len(big) > 1 and len(small) == 1:
+            key = repr(_build(big).key)
+            if key in next(iter(small.values()))[1]:
+                s, t = small, _atomize(big)
+    out = {}
+    for c1, f1 in s.values():
+        for c2, f2 in t.values():
+            f = dict(f1)
+            for k, (b, p) in f2.items():
+                p = f[k][1] + p if k in f else p
+                if p:
+                    f[k] = (b, p)
+                else:
+                    del f[k]
+            out = _sum_add(out, _single(_f_mul(c1, c2), f))
+    return out
+
+
+def _constant_of(s):
+    """The value of s if it's a plain number, else None."""
+    if not s:
+        return Num(0)
+    if len(s) == 1:
+        (c, f), = s.values()
+        if not f:
+            return c[0] / c[1]
+    return None
+
+
+def _terms(t, memo):
+    """Formula t as a sum of terms (see above)."""
+    if id(t) in memo:
+        return memo[id(t)][1]
+    op, args = t.op, t.args
+    if op in ("x", "pi", "e"):
+        s = _atom(t)
+    elif op == "c":
+        s = _single(_fraction(args[0]), {})
+    elif op == "f" and args[0] == "sqrt":       # sqrt(y) is y**0.5
+        inner = _terms(args[1], memo)
+        n = _constant_of(inner)
+        if n is not None:
+            r = _call("sqrt", _K(n))
+            s = _single(_fraction(r.args[0]), {}) if r.op == "c" else _atom(r)
+        else:
+            s = _power(inner, Num("0.5"))
+    elif op == "f":
+        inner = _simplify(args[1])
+        r = _call(args[0], inner)
+        s = _single(_fraction(r.args[0]), {}) if r.op == "c" else _atom(r)
+    elif op == "root":
+        s = _atom(Expr("root", _simplify(args[0]), args[1]))
+    elif op == "neg":
+        s = _sum_scale(_terms(args[0], memo), (Num(-1), Num(1)))
+    else:
+        a, b = _terms(args[0], memo), _terms(args[1], memo)
+        if op == "+":
+            s = _sum_add(a, b)
+        elif op == "-":
+            s = _sum_add(a, _sum_scale(b, (Num(-1), Num(1))))
+        elif op == "*":
+            s = _sum_mul(a, b)
+        elif op == "/":
+            s = _sum_mul(a, _power(b, Num(-1)))
+        else:
+            n = _constant_of(b)
+            s = _power(a, n) if n is not None and n.is_real() else \
+                _atom(Expr("**", _build(a), _build(b)))
+    memo[id(t)] = (t, s)
+    return s
+
+
+def _power(s, n):
+    """s ** n for a real number n."""
+    if len(s) > 1:
+        s = _pythagoras(dict(s))
+    if not n:
+        return _single((Num(1), Num(1)), {})
+    if n == 1:
+        return s
+    if not s:
+        if n < 0:
+            raise ZeroDivisionError("division by zero")
+        return {}
+    if len(s) == 1 and n.is_integer():           # (2*x**3)**2 is 4*x**6
+        (c, f), = s.values()
+        if c[0].is_real() or n > 0:
+            k = int(n)
+            coef = _fraction(c[0] ** abs(k), c[1] ** abs(k))
+            if k < 0:
+                coef = _fraction(coef[1], coef[0])
+            return _single(coef, {key: (b, p * n) for key, (b, p) in f.items()})
+    if len(s) == 1:
+        (c, f), = s.values()
+        if c == (Num(1), Num(1)) and len(f) == 1:  # x**a ** b
+            (key, (b, p)), = f.items()
+            if p == 1:
+                return _single(c, {key: (b, n)})
+    whole = _atomize(s)
+    (c, f), = whole.values()
+    if n.is_integer() and (c[0].is_real() or n > 0):
+        return _power(whole, n)
+    return _atom(_build_plain(s), n)
+
+
+def _simplify(t):
+    return _build(_terms(t, {}))
+
+
+def _sorted_terms(s):
+    def x_power(term):
+        for b, p in term[1].values():
+            if b.op == "x" and p.is_real():
+                return p
+        return Num(0)
+    return sorted(s.values(), key=lambda term: -x_power(term))  # x**2 before x
+
+
+def _pythagoras(s):
+    """Use sin(u)**2 + cos(u)**2 = 1: a*sin(u)**2*R + a*cos(u)**2*R is a*R."""
+    changed = True
+    while changed:
+        changed = False
+        for key, (c, f) in list(s.items()):
+            for k, (b, p) in f.items():
+                if not (b.op == "f" and b.args[0] == "sin" and p == 2):
+                    continue
+                partner = Expr("f", "cos", b.args[1])
+                pk = repr(partner.key)
+                rest = {kk: v for kk, v in f.items() if kk != k}
+                other = dict(rest)
+                other[pk] = (partner, Num(2))
+                ok = _term_key(other)
+                if ok in s and s[ok][0] == c:
+                    del s[key], s[ok]
+                    s = _sum_add(s, _single(c, rest))
+                    changed = True
+                    break
+            if changed:
+                break
+    return s
+
+
+def _build(s):
+    """Write a sum of terms back out as a formula."""
+    s = _pythagoras(dict(s))
+    if len(s) == 1:
+        return _build_term(*next(iter(s.values())))
+    pulled = _factor_out(s)
+    return _build_term(*pulled) if pulled else _build_plain(s)
+
+
+def _build_plain(s):
+    """Write a sum out term by term, without pulling anything out."""
+    s = _pythagoras(dict(s))
+    if not s:
+        return _K(0)
+    return _build_sum([_build_term(c, f) for c, f in _sorted_terms(s)])
+
+
+def _atomize(s):
+    """s as a single term: 2*x + 2 becomes 2 * (x + 1)."""
+    if len(s) <= 1:
+        return s
+    s = _pythagoras(dict(s))
+    if len(s) <= 1:
+        return s
+    pulled = _factor_out(s, numbers_alone=True)
+    return _single(*pulled) if pulled else _atom(_build_plain(s))
+
+
+def _merge(factors, key, base, power):
+    p = factors[key][1] + power if key in factors else power
+    if p:
+        factors[key] = (base, p)
+    else:
+        factors.pop(key, None)
+
+
+def _factor_out(s, numbers_alone=False):
+    """(coefficient, factors) for s with what every term shares pulled out,
+    the rest left as one factor in brackets. None if nothing is shared."""
+    terms = _sorted_terms(s)
+    if len(terms) < 2:
+        return None
+    common = {}
+    for k, (b, p) in terms[0][1].items():
+        powers = [f[k][1] for c, f in terms if k in f]
+        if len(powers) == len(terms) and all(q.is_real() for q in powers):
+            if all(q > 0 for q in powers) and b.op != "x":
+                common[k] = (b, min(powers))
+            elif all(q < 0 for q in powers):     # common denominator
+                common[k] = (b, min(powers))
+    coefs = [c for c, f in terms]
+    g, d = Num(1), Num(1)
+    if all(n.is_integer() and n.is_real() and dd.is_integer() for n, dd in coefs):
+        g = Num(0)
+        for n, dd in coefs:
+            g = Num(_gcd(int(g), int(n)))
+        if all(dd == coefs[0][1] for n, dd in coefs):
+            d = coefs[0][1]
+    if not common and not numbers_alone:   # a number only along with something else
+        g = Num(1)
+    if all(n.is_real() and n < 0 for n, dd in coefs):
+        g = -g                           # -a - b is -(a + b)
+    if not common and d == 1 and g == 1:
+        return None
+    inner = {}
+    for c, f in terms:
+        f = dict(f)
+        spread = []
+        for k, (b, p) in common.items():
+            q = f[k][1] - p
+            if b.op in "+-" and q.is_integer() and 0 < q <= 3:
+                spread.append((b, int(q)))       # multiply this one out
+                del f[k]
+            elif q:
+                f[k] = (b, q)
+            else:
+                del f[k]
+        for k, (b, p) in list(f.items()):  # multiply out brackets left inside
+            if b.op in "+-" and p.is_integer() and 0 < p <= 3:
+                spread.append((b, int(p)))
+                del f[k]
+        term = _single(_f_mul(c, (d, g)), f)
+        for b, q in spread:
+            for _ in range(q):
+                term = _sum_mul(term, _terms(b, {}), expand=True)
+        inner = _sum_add(inner, term)
+    factors = dict(common)
+    for k, (b, p) in common.items():   # cancel: (x**2 - 1)/(x - 1)**3 is 1/(x - 1)**2
+        while p < 0:
+            smaller = _poly_divide(inner, _terms(b, {}))
+            if smaller is None:
+                break
+            inner, p = smaller, p + 1
+        if p:
+            factors[k] = (b, p)
+        else:
+            del factors[k]
+    coef = _fraction(g, d)
+    leading = _sorted_terms(inner)[0][0][0] if inner else Num(1)
+    if coef[0].is_real() and coef[0] < 0 and leading.is_real() and leading < 0:
+        coef = (-coef[0], coef[1])     # -2*(3*x - x**3) is 2*(x**3 - 3*x)
+        inner = _sum_scale(inner, (Num(-1), Num(1)))
+    if len(inner) > 1:                 # what's left may share something too
+        inner = _atomize(inner)
+    for c, f in inner.values():
+        coef = _f_mul(coef, c)
+        for k, (b, p) in f.items():
+            _merge(factors, k, b, p)
+    return coef, factors
+
+
+def _poly(s):
+    """A sum as (variable, {power: coefficient}), or None if it isn't a
+    polynomial in one variable."""
+    out, var = {}, None
+    for c, f in s.values():
+        if not c[0].is_real() or len(f) > 1:
+            return None
+        power = 0
+        if f:
+            (b, p), = f.values()
+            if b.op != "x" or not p.is_integer() or p < 0:
+                return None
+            if var is not None and b.args[0] != var:
+                return None
+            var, power = b.args[0], int(p)
+        out[power] = c
+    return var, out
+
+
+def _poly_divide(top, bottom):
+    """top / bottom if it divides exactly (both polynomials in x), else None."""
+    a, b = _poly(top), _poly(bottom)
+    if not a or not b or a[0] is None or (b[0] is not None and a[0] != b[0]):
+        return None
+    var, a, b = a[0], a[1], b[1]
+    if not a or not b or max(b) == 0 or max(a) < max(b):
+        return None
+    lead = max(b)
+    quotient = {}
+    while a and max(a) >= lead:
+        k = max(a) - lead
+        q = _f_mul(a[max(a)], (b[lead][1], b[lead][0]))
+        quotient[k] = q
+        for j, c in b.items():
+            v = _f_add(a.get(j + k, (Num(0), Num(1))), _f_mul((-q[0], q[1]), c))
+            if v[0]:
+                a[j + k] = v
+            else:
+                a.pop(j + k, None)
+    if a:
+        return None
+    out = {}
+    x = Expr("x", var)
+    for k, c in quotient.items():
+        out = _sum_add(out, _single(c, {repr(x.key): (x, Num(k))} if k else {}))
+    return out
+
+
+def _build_sum(parts):
+    # start with a term that isn't negative, if there is one
+    for i, p in enumerate(parts):
+        if p.op != "neg":
+            parts.insert(0, parts.pop(i))
+            break
+    out = parts[0]
+    for p in parts[1:]:
+        out = Expr("-", out, p.args[0]) if p.op == "neg" else Expr("+", out, p)
+    return out
+
+
+def _build_term(coef, factors):
+    n, d = coef
+    # x first, then other factors, then sums in brackets
+    def place(bp):
+        op = bp[0].op
+        if op == "x":
+            return 1, bp[0].args[0]      # x before y before z
+        return (0 if op in ("pi", "e") else 3 if op in "+-" else 2), 0
+    order = sorted(factors.values(), key=place)
+    top, bottom = [], []
+    def show(b, p):                     # b**p, with y**0.5 written sqrt(y)
+        whole, half = p, False
+        if p.is_real() and not p.is_integer() and (p * 2).is_integer():
+            whole, half = p - Num("0.5"), True
+        parts = [] if not whole else [b if whole == 1 else Expr("**", b, Expr("c", whole))]
+        return parts + ([Expr("f", "sqrt", b)] if half else [])
+
+    for b, p in order:
+        if p.is_real() and p < 0:
+            bottom.extend(show(b, -p))
+        else:
+            top.extend(show(b, p))
+    # 21/2 shows as 10.5, but 1/2 * x shows as x/2
+    if d != 1 and (abs(n) != 1 or d == 10 ** (_digits(int(d)) - 1)):
+        dd = int(d) if d.is_integer() else 0
+        while dd and dd % 2 == 0:
+            dd //= 2
+        while dd and dd % 5 == 0:
+            dd //= 5
+        if dd == 1:                       # it's a terminating decimal
+            n, d = n / d, Num(1)
+    negative = n.real < 0 or (not n.real and n.imag < 0)
+    if negative:
+        n = -n
+    if not top and not bottom and d != 1:
+        # a bare fraction: written Num(2)/49 so Python reads it back exactly
+        top.insert(0, Expr("f", "Num", Expr("c", n)))
+    elif n != 1 or not top:
+        top.insert(0, Expr("c", n))
+    if d != 1:
+        bottom.insert(0, Expr("c", d))
+    out = _product(top)
+    if bottom:
+        out = Expr("/", out, _product(bottom))
+    return Expr("neg", out) if negative else out
+
+
+# ---- turning formulas back into numbers, and into text ----
+def _evaluate(t, x, memo):
+    """The value of formula t, where x is the list of variable values."""
+    if id(t) in memo:
+        return memo[id(t)][1]
+    op, args = t.op, t.args
+    if op == "x":
+        v = x[args[0]]
+    elif op == "c":
+        v = args[0]
+    elif op == "pi":
+        v = Num.pi()
+    elif op == "e":
+        v = Num.e()
+    elif op == "neg":
+        v = -_evaluate(args[0], x, memo)
+    elif op == "f":
+        a = _evaluate(args[1], x, memo)
+        v = abs(a) if args[0] == "abs" else getattr(_functions, args[0])(a)
+    elif op == "root":
+        v = root(_evaluate(args[0], x, memo), args[1])
+    else:
+        a, b = _evaluate(args[0], x, memo), _evaluate(args[1], x, memo)
+        if op == "+":
+            v = a + b
+        elif op == "-":
+            v = a - b
+        elif op == "*":
+            v = a * b
+        elif op == "/":
+            v = a / b
+        else:
+            v = a ** b
+    memo[id(t)] = (t, v)
+    return v
+
+
+def _number_text(v):
+    """(text, precedence) for a number, written so Python can read it back."""
+    if not v.is_real():
+        if v.real:
+            return f"Num('{v}')", 5
+        im = v.imag
+        if im == 1:
+            return "I", 5
+        if im == -1:
+            return "-I", 3
+        return _number_text(im)[0] + "*I", 2
+    if v.is_integer() and _digits(v._re[0]) + v._re[1] <= 40:
+        text = _int_to_str(int(v))
+    elif _digits(v._re[0]) <= 15:      # Python reads it back exactly
+        text = str(v)
+    else:
+        text = f"Num('{v}')"
+    return text, 3 if text.startswith("-") else 5
+
+
+def _text(t, var):
+    """(text, precedence): 1 for + -, 2 for * /, 3 for unary -, 4 for **.
+    var is the list of variable names."""
+    op, args = t.op, t.args
+    if op == "x":
+        return var[args[0]], 5
+    if op == "c":
+        return _number_text(args[0])
+    if op in ("pi", "e"):
+        return op + "()", 5
+    if op == "f":
+        return f"{args[0]}({_text(args[1], var)[0]})", 5
+    if op == "root":
+        return f"root({_text(args[0], var)[0]}, {args[1]})", 5
+
+    def wrap(part, need):
+        s, level = _text(part, var)
+        return s if level >= need else f"({s})"
+
+    if op == "neg":
+        return "-" + wrap(args[0], 2), 3
+    a, b = args
+    if op == "+":
+        return f"{wrap(a, 1)} + {wrap(b, 1)}", 1
+    if op == "-":
+        return f"{wrap(a, 1)} - {wrap(b, 2)}", 1
+    if op == "*":
+        return f"{wrap(a, 2)}*{wrap(b, 2)}", 2
+    if op == "/":
+        return f"{wrap(a, 2)}/{wrap(b, 3)}", 2
+    return f"{wrap(a, 5)}**{wrap(b, 3)}", 4
+
+
+_NAMES = {"pi", "e", "I", "Num", "derivative", "formula", "root", "log", "abs",
+          "partial", "integral", "find_root", "contour_integral", "circle",
+          "arc", "line", "curve", "Vector", "dot", "cross", "gradient",
+          "divergence", "curl", "line_integral", "laplacian",
+          "directional_derivative", "Matrix", "det", "solve", "inverse",
+          "jacobian", "polyroots", "solve_ode", "solve_bvp", "solve_pde"}
+
+
+_NAMES_IN_ORDER = ["x", "y", "z", "w", "u", "v", "s", "t"] + \
+    [f"x{i}" for i in range(1, 100)]
+
+
+def _var_names(f):
+    """The names of f's variables, for printing: ['x', 'y'] for lambda x, y: ..."""
+    code = getattr(f, "__code__", None)
+    if getattr(f, "_names", None) is not None:
+        return list(f._names)            # parts of vector fields
+    if isinstance(f, _Formula):
+        return list(f.vars)
+    if code is None or LIBRARY.get(getattr(f, "__name__", None)) is f:
+        return ["x"]                     # sin, cos, ... from this file
+    names = list(code.co_varnames[:code.co_argcount])
+    if not names:
+        raise TypeError("the function needs at least one variable")
+    spare = (n for n in _NAMES_IN_ORDER if n not in names)
+    return [next(spare) if n in _NAMES or n in _SLOPES else n for n in names]
+
+
+def _trace(f):
+    """f written out as a formula tree, or None if that can't be done."""
+    if isinstance(f, _Formula):
+        return f.tree, f.vars
+    var = _var_names(f)
+    _tracing[0] += 1
+    try:
+        tree = _as_expr(f(*[Expr("x", k) for k in range(len(var))]))
+        if tree is None:
+            raise TypeError("the function must return a number")
+        return tree, var
+    except _CantWrite:
+        _trace.why = "it uses an if statement or a comparison on its variables"
+    except Exception as problem:
+        _trace.why = f"writing it out gave {type(problem).__name__}: {problem}"
+    finally:
+        _tracing[0] -= 1
+    return None, var
+
+
+class _Formula:
+    """A function that is also a formula: call it, or print it."""
+
+    def __init__(self, tree, var=("x",)):
+        self.tree, self.vars = tree, list(var)
+
+    def __call__(self, *x):
+        if len(x) != len(self.vars):
+            raise TypeError(f"this function takes {len(self.vars)} "
+                            f"number{'s' if len(self.vars) > 1 else ''}, "
+                            f"not {len(x)}")
+        x = [v if isinstance(v, (_Dual, Expr)) else Num(v) for v in x]
+        v = _evaluate(self.tree, x, {})
+        return v if isinstance(v, (Num, _Dual, Expr)) else Num(v)
+
+    @property
+    def text(self):
+        """Just the formula, without 'lambda x:'."""
+        return _text(self.tree, self.vars)[0]
+
+    def __repr__(self):
+        return f"lambda {', '.join(self.vars)}: {self.text}"
+
+    __str__ = __repr__
+
+
+def _arity(f):
+    """How many variables f takes (1 for sin, cos, ... from this file)."""
+    from ..calculus.derivatives import _Unprintable
+    names = getattr(f, "_names", None)
+    if names is not None:
+        return len(names)
+    if isinstance(f, _Formula):
+        return len(f.vars)
+    if isinstance(f, _Unprintable):
+        return len(f._names)
+    code = getattr(f, "__code__", None)
+    if code is None or LIBRARY.get(getattr(f, "__name__", None)) is f:
+        return 1
+    return code.co_argcount
+
+
+# x.sin() and so on also work on the stand-in for x
+for _name in ("sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec",
+              "csc", "cot", "asin", "acos", "atan", "sinh", "cosh", "tanh",
+              "asinh", "acosh", "atanh", "arg", "conjugate"):
+    setattr(Expr, _name, getattr(_Dual, _name))
