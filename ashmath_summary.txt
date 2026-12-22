@@ -1,15 +1,18 @@
 ASHMATH - PROJECT SUMMARY
-As of December 21, 2026
+As of December 22, 2026
 
 
 1. WHAT IT IS
 =============
 
-ashmath is a pure-Python math library with its own arbitrary-precision
-number class. It imports nothing at all, not even Python's own math module.
+ashmath is a math library with its own arbitrary-precision number class.
+It uses no outside packages, not even Python's own math module. The slowest
+parts also come in C++, written from scratch (section 11). Without a C++
+compiler everything still works in Python alone, only slower.
 
-It has 251 public names in about 15,000 lines. It began as one file, num.py,
-and is now a package of 52 code files in 7 folders (section 14).
+It has 256 public names in about 15,500 lines of Python and 6,200 of C++.
+It began as one file, num.py, and is now a package of 54 Python files in
+7 folders (section 15).
 
     from ashmath import *
 
@@ -53,6 +56,10 @@ Matrix           arithmetic, .T, .H, .shape, .trace, .diagonal, and checks
 
 Also: dot  cross  det  solve  inverse
 
+det is exactly 0 for a singular matrix, and solve and inverse raise
+ZeroDivisionError. When digits cancel, they work with more digits by
+themselves. (With fast=True, "singular" means to about 15 digits.)
+
 
 4. LINEAR ALGEBRA
 =================
@@ -75,13 +82,16 @@ other            pinv  least_squares  cond  expm  adjugate  minor
 5. CALCULUS
 ===========
 
-derivative(f, n)       a new function that prints as its own formula
+derivative(f, n)       a new function that prints as its own formula. Works
+                       on the special functions too, but then it only
+                       gives numbers, not a formula
 partial(f, "x", "y")   partial derivatives, also printable
 formula(f)             print any function as a formula
 integral(lower, upper, f, n)
                        definite integrals, single or multiple; complex
                        functions and end points work
-find_root(f, start)    a root from a guess or an interval
+find_root(f, start)    a root from a guess or an interval, also of the
+                       special functions
 polyroots(coeffs)      all the roots of a polynomial, highest power first
 contour_integral(f, path)
                        with circle, arc, line, curve and Path
@@ -183,7 +193,30 @@ every digit right even when it is tiny.
     2 * t_cdf(2.5, 10, upper=True)                a two-sided p-value
 
 
-11. CONVENTIONS TO REMEMBER
+11. THE C++ CORE
+================
+
+pip install -e . builds ashmath._native from the files in cpp/. It gives the
+same answers as the Python version and is used for:
+
+    numbers        arithmetic, and functions such as exp, ln and sin
+    your functions integral, nsum, nprod, find_root and solve_ode turn the
+                   function you give them into a formula and run that. One
+                   with an if that depends on its input, or with special
+                   functions in it, is called as usual
+    matrices       products, det, solve, inverse and row reduction
+    primes         sieve, isprime, factorint and primepi
+    special        the slowest parts: gamma, hypergeometric series, zeta and
+                   the incomplete gamma and beta functions
+
+Large matrix and prime jobs use all CPU cores. Without a compiler, ashmath
+installs as Python only. To see which one you have:
+
+    from ashmath.core.number import Number
+    print(Number)                 ashmath._native.Number is the C++ one
+
+
+12. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -203,22 +236,26 @@ every digit right even when it is tiny.
 - limit(f, inf) only looks at whole numbers.
 
 
-12. TESTING
+13. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy or exact known answers. The
 special functions were checked at random real and complex points, usually
 at 15 and 40 digits and sometimes at up to 100.
 
-tests/ has checks with known answers, one file for each folder, and needs nothing
-installed. The larger comparisons with mpmath and sympy are separate scripts
-tests/test_ashmath.py has quick checks with known answers, and
-tests/test_slopes.py checks derivatives and roots of the special functions.
-They need nothing installed. The larger comparisons with mpmath and sympy are separate scripts
-that are not part of the package.
+tests/ has a file of checks with known answers for each folder, plus
+test_ashmath.py (quick checks) and test_slopes.py (derivatives and roots of
+the special functions). Nothing else has to be installed for them, and most
+also run without the C++ core. test_bigint, test_number, test_formula,
+test_matrix, test_primes and test_special check the C++ core, mostly against
+the Python version. README.md lists the commands.
+
+GitHub runs all of them on Windows and Linux for every pull request and
+every push to main. The larger comparisons with mpmath and sympy are
+separate scripts that are not part of the package.
 
 
-13. KNOWN LIMITS
+14. KNOWN LIMITS
 ================
 
 - Improper integrals (infinite limits) are not supported, by choice.
@@ -231,22 +268,25 @@ that are not part of the package.
 - Gamma distributions with a shape above about 900,000 raise an error for
   many x, because lower_gamma's series is too slow there.
 - jtheta with derivative= slows down when |q| is very close to 1.
-- Being pure Python, it is slower than compiled libraries, especially
-  above 100 digits.
+- Without the C++ core it is much slower, especially above 100 digits. PDEs
+  and other parts that are still in Python are slow either way.
+- legenp raises an error at z = 1 or -1 where the function is infinite.
 
 
-14. PACKAGE LAYOUT
+15. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
     pyproject.toml
     README.md
     ashmath_summary.txt
+    setup.py                    builds the C++ core
+    ideas_todo.txt
+    .github/workflows/tests.yml runs the tests on GitHub
+    cpp/                        the C++ core
     tests/
-        test_*.py               known answers, one file for each folder; C++ checks
-        test_ashmath.py
-        test_slopes.py
-        test_statistics.py
+        checks.py               what the tests by folder share
+        test_*.py
     examples/
         demo.py
     ashmath/
@@ -328,7 +368,7 @@ ashmath_project/
             distributions.py    normal, gamma, beta and t distributions
 
 
-15. IDEAS NOT DONE YET
+16. IDEAS NOT DONE YET
 ======================
 
 - Zeros of zeta, Riemann's R(x), continued fractions

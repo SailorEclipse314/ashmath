@@ -212,8 +212,13 @@ def _laguerre_value(n, a, x):
         step = lambda k: (Num(-1) / (k + 1), (2 * k + 1 + a) / (k + 1), (k + a) / (k + 1))
         return _recurrence_value(x, Num(1), 1 + a - x, step, n)
     # binomial(n + a, n) 1F1(-n; a + 1; x)
-    front = gamma(n + a + 1) * _rgamma(n + 1) * _rgamma(a + 1)
-    return front * hyp1f1(-n, a + 1, x)
+    front = gamma(n + a + 1) * _rgamma(n + 1)
+    if _is_pole(a + 1):                          # the series starts at x**k
+        k = -int(a)
+        for j in range(k):
+            front *= (j - n) * x / (j + 1)
+        return front * hyp1f1(k - n, k + 1, x)
+    return front * _rgamma(a + 1) * hyp1f1(-n, a + 1, x)
 
 
 @_slopes_too
@@ -338,6 +343,19 @@ def gegenbauer(n, a, x=None):
 
 
 # ---- associated Legendre functions and spherical harmonics ----
+def _legenp_at_end(n, m, z):
+    """P_n^m(z) at z = 1 or -1, where it's 0 or infinite (for m != 0)."""
+    if z == 1:                                   # like (1 - z)**(-m/2) / Gamma(1 - m)
+        zero = m.real < 0 or _is_pole(1 - m)
+    elif m.real > 0:                             # like (1 + z)**(-m/2) / (Gamma(-n) Gamma(n + 1))
+        zero = _whole_n(n)
+    else:                                        # like (1 + z)**(m/2) / (Gamma(n - m + 1) Gamma(-m - n))
+        zero = m.real < 0 and (_is_pole(n - m + 1) or _is_pole(-m - n))
+    if zero:
+        return Num(0)
+    raise ValueError(f"P has no finite value at z = {z} for this n and m")
+
+
 @_special_guard
 def legenp(n, m, z, type=2):
     """The associated Legendre function of the first kind P_n^m(z) (with
@@ -347,6 +365,8 @@ def legenp(n, m, z, type=2):
     n, m, z = Num(n), Num(m), Num(z)
     if not m:
         return _legendre_value(n, z)
+    if type in (2, 3) and z in (1, -1):
+        return _legenp_at_end(n, m, z)
     g = m / 2
     w = (1 - z) / 2
     if type == 2:

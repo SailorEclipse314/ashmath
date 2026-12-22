@@ -153,6 +153,29 @@ def test_matrices():
     assert fast.is_fast and (fast @ fast)[1, 1] == 22 and det(fast) == -2
 
 
+def test_singular_matrices():
+    """Rounding must not hide that a matrix is singular, or invent it."""
+    magic = Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+    shared = Matrix([[1, 0, -2, 2], [-2, -2, -1, 1], [-2, -2, 0, 0], [-1, -2, 0, 0]])
+    decimals = Matrix([[1, "0.1", "0.3"], ["0.2", "0.02", "0.06"], [5, 7, "1.1"]])
+    unreal = Matrix([[1, I, 2], [I, -1, 3], [3, 3 * I, 7]])
+    for A in (magic, shared, decimals, unreal):
+        n = A.shape[0]
+        assert det(A) == 0 and not A.is_invertible()
+        raises(ZeroDivisionError, inverse, A)
+        raises(ZeroDivisionError, lambda: A**-1)
+        raises(ZeroDivisionError, solve, A, Vector([1] * n))
+        raises(ZeroDivisionError, solve, A, Matrix.identity(n))
+    # almost singular, but not quite
+    big = 10**70
+    A = Matrix([[big, big + 1], [big - 1, big]])
+    assert det(A) == 1 and inverse(A) == Matrix([[big, -big - 1], [1 - big, big]])
+    A = Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 9 + Num("1e-45")]])
+    close(det(A) * 10**45, -3)
+    close(solve(A, A @ Vector(3, -1, 2)), Vector(3, -1, 2))
+    assert det(Matrix([[1, 0], [0, "1e-80"]])) == Num("1e-80")
+
+
 def test_kinds_of_matrix():
     rotation = Matrix([["0.6", "-0.8"], ["0.8", "0.6"]])
     hermitian = Matrix([[2, I], [-I, 2]])

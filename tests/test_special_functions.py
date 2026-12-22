@@ -434,6 +434,11 @@ def test_lambertw_and_agm():
         for z in (Num(3), Num("-0.3"), Num("-2.5"), Num("0.1", "-4")):
             w = lambertw(z, k)
             close(w * exp(w), z)
+    for z in ("-0.37", "-0.48", "-0.7", "-0.95", "-1", "-1.1"):    # just left of -1/e
+        w = lambertw(z)
+        close(w * exp(w), z)
+        assert 0 < w.imag < pi()                                  # branch 0
+        close(lambertw(Num(z, "-1e-60")), conjugate(w))
     assert lambertw(0) == 0 and lambertw(e()) == 1
     raises(ValueError, lambertw, 0, 1)
     close(pi() / (2 * agm(1, sqrt(HALF))), ellipk(HALF))
@@ -557,6 +562,15 @@ def test_polynomial_families():
             close(exact(x), value)
 
 
+def test_laguerre_with_negative_a():
+    n, x = Num("1.5"), HALF
+    for a in (-1, -2, -5):
+        # L_n^(a)(x) = L_n^(a+1)(x) - L_(n-1)^(a+1)(x)
+        close(laguerre(n, a, x), laguerre(n, a + 1, x) - laguerre(n - 1, a + 1, x))
+        nudged = laguerre(n, a + Num("1e-30"), x)
+        close(laguerre(n, a, x), nudged, 27)
+
+
 def test_orthogonality():
     for m in range(5):
         for n in range(5):
@@ -569,6 +583,10 @@ def test_associated_functions():
     close([legenp(2, 0, x), legenp(2, 1, x)], [legendre(2, x), -3 * x * sqrt(1 - x * x)])
     close(legenq(0, 0, x), atanh(x))
     close(legenp(2, 0, 3, type=3), 13)
+    for m in (1, 2, -1):
+        assert legenp(2, m, 1) == legenp(2, m, -1) == legenp(2, m, 1, type=3) == 0
+    raises(ValueError, legenp, 2, HALF, 1)                        # infinite
+    raises(ValueError, legenp, HALF, 1, -1)
     # they add up to (2l + 1)/(4 pi)
     total = sum((abs(spherharm(3, m, t, p)) ** 2 for m in range(-3, 4)), Num(0))
     close(total, 7 / (4 * pi()))

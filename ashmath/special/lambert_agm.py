@@ -32,7 +32,9 @@ def lambertw(z, k=0):
     # near the branch point -1/e: W_0 meets W_-1 (from above the real
     # axis) and W_1 (from below)
     near = abs(branch_gap) < Num("0.3")
-    if near and (k == 0 or real_minus_one or (k == -1 and z.imag > 0) or (k == 1 and z.imag < 0)):
+    # W_0 is complex left of -1/e, and a real guess there would stay real
+    left = k == 0 and z.real < Num("-0.3") and abs(z) < Num("1.2")
+    if left or near and (k == 0 or real_minus_one or (k == -1 and z.imag > 0) or (k == 1 and z.imag < 0)):
         p = sqrt(2 * branch_gap)                 # series around the branch point
         if k != 0:
             p = -p
