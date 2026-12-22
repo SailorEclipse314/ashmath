@@ -1,7 +1,7 @@
 IDEAS TODO
 ======================
 
-- Zeros of zeta, Riemann's R(x), continued fractions
+- continued fractions
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization with constraints
@@ -10,8 +10,6 @@ IDEAS TODO
 - Complete calculus
 - scientific computing
 - tensors
-- transforms and series
-- Statistics and probability
 - Geometry
 - Functional analysis
 - topology
