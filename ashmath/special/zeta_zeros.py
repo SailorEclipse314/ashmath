@@ -135,7 +135,10 @@ def find_zeta_zeros(T, precision=10):
     Up to about 12 digits this all runs in ordinary floats, on all cores.
     More digits are added by the secant method with siegelz_rs. The
     zeros found are all the zeros up to T, since every zero there is known
-    to lie on the critical line.
+    to lie on the critical line, and their number is checked against N(T)
+    (Riemann_von_Mangoldt with exact=True). A list of more than 30 million
+    zeros (T above about 1.4e7) would take too much memory, so it raises
+    ValueError.
     """
     T = _real(T, "find_zeta_zeros")
     precision = _whole_number(precision, "find_zeta_zeros")
@@ -144,8 +147,16 @@ def find_zeta_zeros(T, precision=10):
     if T <= 0:
         return []
     if _native:
+        count = _native.count_zeta_zeros(float(T))
+        if count > _MOST_ZEROS:
+            raise ValueError(
+                f"find_zeta_zeros({T}) would list {count:,} zeros, which takes about "
+                f"{count * 232 / 1e9:.0f} GB; Riemann_von_Mangoldt(T, exact=True) counts them")
         return _native.zeta_zeros(float(T), precision)
     return _zeros(T, precision)
+
+
+_MOST_ZEROS = 30_000_000   # about 7 GB as a list
 
 
 def Riemann_von_Mangoldt(T, precision=10, exact=False):
@@ -156,12 +167,15 @@ def Riemann_von_Mangoldt(T, precision=10, exact=False):
 
     to `precision` significant digits. The true count differs from this by
     S(T) + O(1/T), where S(T) is small (|S(T)| < 1 for T below 280, and
-    O(log T) in general). With exact=True it counts the zeros instead, as
-    find_zeta_zeros finds them, and returns a whole number.
+    O(log T) in general). With exact=True it counts the zeros instead and
+    returns a whole number. With the C++ core this uses Turing's method,
+    which only needs the zeros near T, so it takes well under a second even
+    for T = 10**10.
 
         Riemann_von_Mangoldt(100)               # 29.00234359
         Riemann_von_Mangoldt(100, exact=True)   # 29
         Riemann_von_Mangoldt(10**6, exact=True) # 1747146
+        Riemann_von_Mangoldt(10**8, exact=True) # 248008025
     """
     T = _real(T, "Riemann_von_Mangoldt")
     precision = _whole_number(precision, "Riemann_von_Mangoldt")

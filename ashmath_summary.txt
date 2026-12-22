@@ -264,7 +264,8 @@ same answers as the Python version and is used for:
     special        the slowest parts: gamma, hypergeometric series, zeta and
                    the incomplete gamma and beta functions
     zeros of zeta  siegelz_rs, theta_prime, gram_point, find_zeta_zeros and
-                   Riemann_von_Mangoldt(exact=True), all in C++
+                   Riemann_von_Mangoldt(exact=True), all in C++; the exact count
+                   uses Turing's method, so it needs only the zeros near T
 
 Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
 installs as Python only. To see which one you have:

@@ -939,20 +939,39 @@ void scan(double T, F take) {
                                      points.begin() + (std::ptrdiff_t)goods[b + 1] + 1);
             ok[b] = search_block(std::move(block), (int)(goods[b + 1] - goods[b]), found[b]);
         });
+        // Join a failed block to its neighbours, before and after, until the
+        // sign changes add up. Rosser's rule fails now and then, and a block
+        // may hide two extra zeros in one sign change that its neighbour lacks.
         std::vector<Bracket> all;
+        std::vector<std::size_t> first(doing + SPARE + 2);   // block b's brackets start at all[first[b]]
+        std::vector<std::size_t> group(doing + SPARE + 2);   // the first block of b's joined group
         for (std::size_t b = 0; b < doing; b++) {
+            first[b] = all.size();
+            group[b] = b;
             if (ok[b]) {
                 all.insert(all.end(), found[b].begin(), found[b].end());
                 continue;
             }
-            // Rosser's rule failed here, or two zeros are very close: join blocks
             bool fixed = false;
-            for (std::size_t end = b + 2; end < goods.size() && end <= b + 1 + SPARE && !fixed; end++) {
-                std::vector<Point> block(points.begin() + (std::ptrdiff_t)goods[b],
-                                         points.begin() + (std::ptrdiff_t)goods[end] + 1);
-                std::vector<Bracket> more;
-                if (search_block(std::move(block), (int)(goods[end] - goods[b]), more)) {
+            for (std::size_t span = 2; span <= 2 * SPARE + 1 && !fixed; span++) {
+                for (std::size_t back = 0; back < span && !fixed; back++) {
+                    if (back > b) break;
+                    std::size_t from = group[b - back], end = b - back + span;
+                    if (end >= goods.size() || end <= b) continue;
+                    std::vector<Point> block(points.begin() + (std::ptrdiff_t)goods[from],
+                                             points.begin() + (std::ptrdiff_t)goods[end] + 1);
+                    std::vector<Bracket> more;
+                    if (!search_block(std::move(block), (int)(goods[end] - goods[from]), more)) continue;
+                    all.resize(first[from]);
                     all.insert(all.end(), more.begin(), more.end());
+                    if (end + 1 > first.size()) {
+                        first.resize(end + 1);
+                        group.resize(end + 1);
+                    }
+                    for (std::size_t c = from; c < end; c++) {
+                        first[c] = first[from];
+                        group[c] = from;
+                    }
                     doing = std::max(doing, end);
                     b = end - 1;
                     fixed = true;
@@ -966,9 +985,17 @@ void scan(double T, F take) {
                 throw std::range_error(text);
             }
         }
+        if (last_round) {
+            take(all);
+            return;
+        }
+        // Keep the last few blocks for the next round, which may join them to a
+        // failed one.
+        std::size_t keep = doing > SPARE ? group[doing - SPARE] : 0;
+        if (keep == 0) keep = doing;
+        all.resize(keep < doing ? first[keep] : all.size());
         take(all);
-        if (last_round) return;
-        points.erase(points.begin(), points.begin() + (std::ptrdiff_t)goods[doing]);
+        points.erase(points.begin(), points.begin() + (std::ptrdiff_t)goods[keep]);
         add_points(CHUNK);
     }
 }
@@ -1060,6 +1087,8 @@ std::vector<Real> zeta_zeros(double T, long long digits) {
         if ((b.low + b.high) / 2 <= T) break;
         brackets.pop_back();
     }
+    if (T >= 5000 && (long long)brackets.size() != count_zeta_zeros(T))
+        throw std::range_error("the zeros found don't add up to N(T), the number there are");
     std::vector<Real> zeros(brackets.size());
     std::vector<std::size_t> slow;
     for (std::size_t i = 0; i < brackets.size(); i++) {
@@ -1078,7 +1107,98 @@ std::vector<Real> zeta_zeros(double T, long long digits) {
     return zeros;
 }
 
+namespace {
+
+// The sign of Z(t), from floats unless they're too close to tell.
+bool z_positive(double t) {
+    double z = z_fast(t);
+    if (std::fabs(z) > 3 * absolute_error_fast(t) + 1e-12) return z > 0;
+    return siegel_z(real_of(t), 30).sign() > 0;
+}
+
+// N(T) by Turing's method, as improved by Lehman and Brent: when K Gram blocks
+// in a row satisfy Rosser's rule, K >= 0.0061 log(t)**2 + 0.08 log(t), then
+// N(g_n) <= n + 1 at the first Gram point g_n of them, and N(g_p) >= p + 1 at
+// the last one g_p. So N(g_n) = n + 1 exactly where K good blocks come before
+// g_n and K after. This only looks at the Gram points near T, so it's fast at
+// any height. Returns -1 if it can't settle the count.
+long long turing_count(double T) {
+    prepare_fast(T + 1000);
+    double L = std::log(T + 1000);
+    std::size_t K = (std::size_t)std::ceil(0.0061 * L * L + 0.08 * L) + 1;
+    long long middle = (long long)std::floor(theta_fast(T) / PI);
+    for (long long width = 50 + 20 * (long long)K; width <= 20000; width *= 2) {
+        check_interrupt();
+        long long low = middle - width;
+        if (low < 100) return -1;
+        std::size_t count = (std::size_t)(2 * width + 1);
+        std::vector<Point> points(count);
+        in_parallel(count, (3e3 + 40 * std::sqrt(T / (2 * PI))) * (double)count, [&](std::size_t i) {
+            double g = gram_fast((double)(low + (long long)i));
+            points[i] = {g, z_fast(g)};
+        });
+        std::vector<std::size_t> goods;
+        for (std::size_t i = 0; i < count; i++) {
+            long long n = low + (long long)i;
+            if (n % 2 == 0 ? points[i].z > 0 : points[i].z < 0) goods.push_back(i);
+        }
+        if (goods.size() < 2 * K + 4) continue;
+        std::size_t blocks = goods.size() - 1;
+        std::vector<char> ok(blocks);
+        std::vector<std::vector<Bracket>> found(blocks);
+        in_parallel(blocks, 1e9, [&](std::size_t b) {
+            std::vector<Point> block(points.begin() + (std::ptrdiff_t)goods[b],
+                                     points.begin() + (std::ptrdiff_t)goods[b + 1] + 1);
+            ok[b] = search_block(std::move(block), (int)(goods[b + 1] - goods[b]), found[b]);
+        });
+        auto settled = [&](std::size_t j) {   // N(g) is known at the jth good Gram point
+            if (j < K || j + K > blocks) return false;
+            for (std::size_t b = j - K; b < j + K; b++)
+                if (!ok[b]) return false;
+            return true;
+        };
+        long long a = -1, b = -1;   // settled good Gram points at or below T, and above it
+        for (std::size_t j = 0; j < goods.size(); j++) {
+            if (!settled(j)) continue;
+            if (points[goods[j]].t <= T) a = (long long)j;
+            else {
+                b = (long long)j;
+                break;
+            }
+        }
+        if (a < 0 || b < 0) continue;
+        // between them are exactly as many zeros as Gram intervals, so each
+        // sign change has one zero
+        std::size_t ia = goods[(std::size_t)a], ib = goods[(std::size_t)b];
+        std::vector<Bracket> between;
+        bool all_ok = true;
+        for (long long j = a; j < b; j++) {
+            all_ok = all_ok && ok[(std::size_t)j];
+            between.insert(between.end(), found[(std::size_t)j].begin(), found[(std::size_t)j].end());
+        }
+        if (!all_ok) {
+            between.clear();
+            std::vector<Point> block(points.begin() + (std::ptrdiff_t)ia, points.begin() + (std::ptrdiff_t)ib + 1);
+            if (!search_block(std::move(block), (int)(ib - ia), between)) continue;
+        }
+        long long total = low + (long long)ia + 1;   // N(g_a)
+        for (const Bracket& z : between) {
+            if (z.high <= T) total++;
+            else if (z.low < T && z_positive(T) != (z.z_low > 0)) total++;
+        }
+        return total;
+    }
+    return -1;
+}
+
+}  // namespace
+
 long long count_zeta_zeros(double T) {
+    if (!(T < 1e13)) throw std::length_error("T is too large");
+    if (T >= 5000) {
+        long long count = turing_count(T);
+        if (count >= 0) return count;
+    }
     long long count = 0;
     scan(T, [&](std::vector<Bracket>& found) {
         for (const Bracket& b : found) {

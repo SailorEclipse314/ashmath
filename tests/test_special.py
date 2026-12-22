@@ -6,6 +6,7 @@ Run: python tests/test_special.py [number of random cases] [names of tests]
 import random
 import sys
 
+from checks import raises
 from test_number import BUILT, compiled, in_python, python, set_precision
 
 CASES = 25
@@ -138,6 +139,10 @@ def test_zeta_zeros():
     assert c.siegelz_rs(t) and c._native.siegelz_used_rs()
     # N(T) for T = 10**4 and 10**5 is known: 10142 and 138069
     assert [c.Riemann_von_Mangoldt(10**k, exact=True) for k in (4, 5)] == [10142, 138069]
+    # by Turing's method, from the zeros near T only; Rosser's rule fails near 14253737
+    assert [c.Riemann_von_Mangoldt(T, exact=True) for T in (10**8, 10**10, 14253737)] == \
+        [248008025, 32130158315, 30930930]
+    raises(ValueError, c.find_zeta_zeros, 10**8)
     zeros = c.find_zeta_zeros(10**4)
     assert len(zeros) == 10142 and zeros[-1] == c.Num("9998.850397") and zeros[9999] == c.Num("9877.782654")
     assert all(a < b for a, b in zip(zeros, zeros[1:]))
