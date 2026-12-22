@@ -52,7 +52,8 @@ you have:
     from ashmath.core.number import Number
     print(Number)     # ashmath._native.Number is the C++ one
 
-`ashmath/core/interval.py` does the same for `Interval`.
+`ashmath/core/interval.py` does the same for `Interval`. (`ComplexInterval` is only in
+Python, built on `Interval`.)
 
 If you change one version, change the other too. The tests that need the C++
 core (below) check that they agree.
@@ -67,7 +68,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 
 | Folder | Contents |
 |---|---|
-| `core` | Num, Interval, elementary functions, formulas, Vector, Matrix, Polynomial |
+| `core` | Num, Interval, ComplexInterval, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
 | `calculus` | derivatives, definite and indefinite integrals, roots, minimum and maximum, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
@@ -96,6 +97,7 @@ Quick checks, then one file for each folder:
     python tests/test_ashmath.py
     python tests/test_core.py
     python tests/test_interval.py
+    python tests/test_complex_interval.py
     python tests/test_proofs.py             # proven roots, integrals and minimums
     python tests/test_number_theory.py
     python tests/test_linear_algebra.py

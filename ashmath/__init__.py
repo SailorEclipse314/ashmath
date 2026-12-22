@@ -98,6 +98,7 @@ for _module in (
     core.num,
     core.functions,
     core.interval,
+    core.complex_interval,
     core.taylor,
     core.dual,
     core.expressions,

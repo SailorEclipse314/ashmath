@@ -12,6 +12,7 @@ from .functions import (
     acos, acosh, arg, asin, asinh, atan, atanh, conjugate, cos, cosh, cot, csc, e, exp, imag,
     is_integer, is_real, ln, log, pi, real, root, sec, sin, sinh, sqrt, tan, tanh)
 from .interval import Interval
+from .complex_interval import ComplexInterval
 from . import taylor
 from . import dual
 from . import expressions
@@ -23,7 +24,7 @@ from .vector import cross, dot, Vector, VectorFunction
 from .matrix import det, inverse, Matrix, solve
 from .polynomial import Polynomial
 
-__all__ = ["Num", "I", "Interval", "sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc",
+__all__ = ["Num", "I", "Interval", "ComplexInterval", "sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc",
            "cot", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
            "arg", "conjugate", "real", "imag", "is_real", "is_integer", "pi", "e", "Vector",
            "VectorFunction", "dot", "cross", "Matrix", "det", "solve", "inverse", "Polynomial"]
