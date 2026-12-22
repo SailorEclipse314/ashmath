@@ -88,6 +88,10 @@ public:
     Exponent k;
 };
 
+inline std::size_t limbs_for(long long digits) {   // rounded up; 0 for a negative count
+    return digits > 0 ? (std::size_t)((digits + LIMB_DIGITS - 1) / LIMB_DIGITS) : 0;
+}
+
 constexpr long long EXACT = 0;   // in place of a precision: don't round
 
 // Every result is the exact answer rounded once to p digits, ties to even.
@@ -97,6 +101,7 @@ Real multiply(const Real& x, const Real& y, long long p);
 Real divide(const Real& x, const Real& y, long long p);   // whole results stay exact
 Real sqrt(const Real& x, long long p);                    // x >= 0
 int compare(const Real& x, const Real& y);
+long long top_gap(const Real& x, const Real& y);          // x.top() - y.top(), for any size
 bool equal(const Real& x, const Real& y);
 std::pair<Real, Real> divmod(const Real& x, const Real& y);
 
@@ -111,6 +116,6 @@ Complex multiply(const Complex& z, const Complex& w, long long p);
 Complex divide(const Complex& z, const Complex& w, long long p);
 Real abs(const Complex& z, long long p);
 Complex sqrt(const Complex& z, long long p);
-Complex power(Complex z, unsigned long long n, long long p);
+Complex power(Complex z, BigInt n, long long p);           // n >= 0
 
 }  // namespace ash

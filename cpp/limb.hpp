@@ -72,9 +72,15 @@ inline limb div_wide(Wide u, limb d, limb inverse, limb& r) {
 
 inline limb div_base(Wide u, limb& r) { return div_wide(u, BASE, BASE_INVERSE, r); }
 
-// (2**128 - 1) // d - 2**64 for d >= 2**63, one bit at a time.
+// (2**128 - 1) // d - 2**64 for d >= 2**63.
 inline limb make_inverse(limb d) {
-    limb rem = ~d, q = 0;
+#if defined(__SIZEOF_INT128__)
+    return (limb)(((unsigned __int128)~d << 64 | ~limb(0)) / d);
+#elif defined(_M_X64)
+    limb r;
+    return _udiv128(~d, ~limb(0), d, &r);
+#else
+    limb rem = ~d, q = 0;      // one bit at a time
     for (int i = 0; i < 64; i++) {
         bool carry = rem >> 63;
         rem = (rem << 1) | 1;
@@ -85,6 +91,7 @@ inline limb make_inverse(limb d) {
         }
     }
     return q;
+#endif
 }
 
 // Division by any nonzero word.

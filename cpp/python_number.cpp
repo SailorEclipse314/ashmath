@@ -1,9 +1,9 @@
-// The Python type Number: the arithmetic behind ashmath's Num.
+// The Python type Number: the arithmetic and functions behind ashmath's Num.
 //
 // ashmath/core/number.py holds the same class in Python, which is used when
 // this one isn't built. The two must behave the same.
 
-#include "number.hpp"
+#include "functions.hpp"
 #include "python.hpp"
 
 namespace ash {
@@ -199,25 +199,10 @@ PyObject* divmod_numbers(PyObject* a, PyObject* b) {
     });
 }
 
-// Whole powers happen here. Num._general_power does the rest.
 PyObject* power_numbers(PyObject* a, PyObject* b, PyObject* modulus) {
     if (modulus != Py_None) return not_implemented();
-    return binary(a, b, [&](const Complex& z, const Complex& w) {
-        const Real& n = w.re;
-        if (w.is_real() && n.is_whole() && n.top() < LIMB_DIGITS) {
-            unsigned long long size = n.is_zero() ? 0 : n.m[0];
-            long long p = precision();
-            if (!n.is_negative()) return wrap(power(z, size, p));
-            if (z.is_zero()) {
-                PyErr_SetString(PyExc_ZeroDivisionError,
-                                "zero can't be raised to a negative power");
-                throw PythonError();
-            }
-            return wrap(divide(Complex{1, Real()}, power(z, size, p + 10), p));
-        }
-        Ref x(is_number(a) ? (Py_INCREF(a), a) : wrap(Complex(z)));
-        Ref y(is_number(b) ? (Py_INCREF(b), b) : wrap(Complex(w)));
-        return PyObject_CallMethod(x.get(), "_general_power", "O", y.get());
+    return binary(a, b, [](const Complex& z, const Complex& w) {
+        return wrap(power(z, w, precision()));
     });
 }
 
@@ -291,8 +276,37 @@ PyObject* times_i(PyObject* self, PyObject*) {
 PyObject* over_i(PyObject* self, PyObject*) {
     return guard([&] { return wrap(Complex{value_of(self).im, -value_of(self).re}); });
 }
-PyObject* square_root(PyObject* self, PyObject*) {
-    return guard([&] { return wrap(sqrt(value_of(self), precision())); });
+// A method without arguments, from a function of a number and a precision.
+template <Complex (*F)(const Complex&, long long)>
+PyObject* method(PyObject* self, PyObject*) {
+    return guard([&] { return wrap(F(value_of(self), precision())); });
+}
+
+PyObject* logarithm(PyObject* self, PyObject* args, PyObject* keywords) {
+    return guard([&]() -> PyObject* {
+        static const char* names[] = {"base", nullptr};
+        PyObject* o = nullptr;
+        if (!PyArg_ParseTupleAndKeywords(args, keywords, "|O:log", const_cast<char**>(names), &o))
+            return nullptr;
+        if (!o) return wrap(log(value_of(self), {10, Real()}, precision()));
+        Operand base(o);
+        if (base) return wrap(log(value_of(self), *base, precision()));
+        PyErr_SetString(PyExc_TypeError, "base must be a number");
+        return nullptr;
+    });
+}
+
+PyObject* nth_root(PyObject* self, PyObject* o) {
+    return guard([&] {
+        BigInt n = PyLong_Check(o) ? from_int(o) : BigInt();
+        if (n.is_zero() || n.is_negative())
+            throw std::invalid_argument("n must be a whole number, 1 or more");
+        return wrap(root(value_of(self), n, precision()));
+    });
+}
+
+PyObject* get_pi(PyObject*, PyObject*) {
+    return guard([&] { return wrap(pi(precision())); });
 }
 
 // Num(x) for a Num or an int. Num._create does the rest.
@@ -337,7 +351,26 @@ PyMethodDef methods[] = {
     {"is_real", is_real, METH_NOARGS, "Is the imaginary part 0?"},
     {"is_integer", is_integer, METH_NOARGS, "Is this a real whole number?"},
     {"conjugate", conjugate, METH_NOARGS, "The number with its imaginary part negated."},
-    {"sqrt", square_root, METH_NOARGS, "The principal square root."},
+    {"sqrt", method<sqrt>, METH_NOARGS, "The principal square root."},
+    {"exp", method<exp>, METH_NOARGS, "e to this power."},
+    {"ln", method<ln>, METH_NOARGS, "The natural log."},
+    {"sin", method<sin>, METH_NOARGS, "The sine, in radians."},
+    {"cos", method<cos>, METH_NOARGS, "The cosine, in radians."},
+    {"tan", method<tan>, METH_NOARGS, "The tangent, in radians."},
+    {"sinh", method<sinh>, METH_NOARGS, "The hyperbolic sine."},
+    {"cosh", method<cosh>, METH_NOARGS, "The hyperbolic cosine."},
+    {"tanh", method<tanh>, METH_NOARGS, "The hyperbolic tangent."},
+    {"asin", method<asin>, METH_NOARGS, "The inverse sine."},
+    {"acos", method<acos>, METH_NOARGS, "The inverse cosine."},
+    {"atan", method<atan>, METH_NOARGS, "The inverse tangent."},
+    {"asinh", method<asinh>, METH_NOARGS, "The inverse hyperbolic sine."},
+    {"acosh", method<acosh>, METH_NOARGS, "The inverse hyperbolic cosine."},
+    {"atanh", method<atanh>, METH_NOARGS, "The inverse hyperbolic tangent."},
+    {"arg", method<arg>, METH_NOARGS, "Angle in radians, from -pi to pi."},
+    {"log", reinterpret_cast<PyCFunction>(reinterpret_cast<void (*)()>(logarithm)),
+     METH_VARARGS | METH_KEYWORDS, "The log in any base, 10 if left out."},
+    {"root", nth_root, METH_O, "The principal n-th root, e.g. Num(8).root(3) is 2."},
+    {"pi", get_pi, METH_NOARGS | METH_STATIC, "Pi to the current precision."},
     {nullptr, nullptr, 0, nullptr},
 };
 

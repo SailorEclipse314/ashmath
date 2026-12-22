@@ -227,7 +227,7 @@ ashmath_project/
             arithmetic.py       real and complex arithmetic
             constants.py        pi, e and the elementary function code
             text.py             reading and printing numbers
-            number.py            the arithmetic behind Num, in C++ or Python
+            number.py            arithmetic and functions behind Num, in C++ or Python
             num.py              the Num class and I
             functions.py        sqrt, exp, sin, ...
             precision.py        extra-digit and rounding helpers

@@ -190,6 +190,21 @@ BigInt BigInt::multiply(const BigInt& a, const BigInt& b, Method method) {
     return r;
 }
 
+BigInt BigInt::multiply_drop(const BigInt& a, const BigInt& b, std::size_t n) {
+    constexpr std::size_t SHORT = 32;
+    std::size_t size = a.size() + b.size();
+    if (size <= n) return BigInt();
+    if (size > SHORT || a.is_zero() || b.is_zero()) return (a * b).drop_limbs(n);
+    limb product[SHORT];
+    ash::multiply(product, a.mag_.data(), a.size(), b.mag_.data(), b.size());
+    BigInt r;
+    r.mag_.resize_for_overwrite(size - n);
+    std::copy(product + n, product + size, r.mag_.data());
+    r.negative_ = a.negative_ != b.negative_;
+    r.trim();
+    return r;
+}
+
 BigInt BigInt::slice(std::size_t from, std::size_t to) const {
     to = std::min(to, size());
     BigInt r;
@@ -323,6 +338,11 @@ std::pair<BigInt, BigInt> BigInt::divide_small(const BigInt& a, limb b) {
         q.mag_[i] = divisor.divide(add_wide(mul_wide(r, BASE), a.mag_[i]), r);
     q.trim();
     return {std::move(q), from_limb(r)};
+}
+
+BigInt BigInt::over(limb b) const {
+    BigInt q = divide_small(*this, b).first;
+    return negative_ ? -std::move(q) : q;
 }
 
 // Knuth, The Art of Computer Programming, volume 2, algorithm D.
