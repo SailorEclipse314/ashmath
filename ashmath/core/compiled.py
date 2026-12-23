@@ -23,15 +23,20 @@ _OPERATIONS = {"+": "add", "-": "sub", "*": "mul", "/": "div", "**": "power"}
 _PARTS = ("real", "imag", "conjugate", "abs")
 
 
-def _steps(tree, n):
-    """An Expr with n variables as (steps, position of the answer)."""
+def _steps(trees, special=None):
+    """These Exprs as (steps, positions of the answers).
+
+    special(t) may give a step for a part t of its own, or None."""
     steps, places = [], {}
 
     def place(t):
         if t.key in places:
             return places[t.key]
         op, args = t.op, t.args
-        if op == "x":
+        step = special(t) if special else None
+        if step is not None:
+            pass
+        elif op == "x":
             step = ("var", args[0], None, None)
         elif op == "c":
             step = ("c", args[0], None, None)
@@ -50,8 +55,8 @@ def _steps(tree, n):
         steps.append(step)
         places[t.key] = len(steps) - 1
         return places[t.key]
-    end = place(tree)
-    return steps, end
+    ends = [place(t) for t in trees]
+    return steps, ends
 
 
 class _Compiled:
@@ -75,10 +80,10 @@ class _Compiled:
                 tree = _diff(tree, {})
         finally:
             _tracing[0] -= 1
-        steps, end = _steps(tree, self.n)
+        steps, ends = _steps([tree])
         if self.slopes and any(kind in _PARTS or kind == "call" and name == "arg" for kind, _, _, name in steps):
             raise ValueError("abs and the like have special cases")
-        self.formula, self.precision = Formula(steps, [end], self.n), Num.precision
+        self.formula, self.precision = Formula(steps, ends, self.n), Num.precision
 
     def current(self):
         """The formula, good for Num.precision as it is now."""

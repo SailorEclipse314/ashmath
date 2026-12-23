@@ -2,6 +2,7 @@
 
 from .number import Number
 from .arithmetic import ZERO, _norm, _round, _to_int
+from .state import _Live
 from .text import _join, _parse, _show, _show_digits, _show_places, _to_places
 
 __all__ = ["Num", "I"]
@@ -20,6 +21,10 @@ class Num(Number):
     @classmethod
     def _create(cls, value=0, imag=0):
         """What Num(value, imag) returns."""
+        if isinstance(value, _Live):
+            value = value._now()
+        if isinstance(imag, _Live):
+            imag = imag._now()
         if isinstance(value, (_Dual, Expr)) or isinstance(imag, (_Dual, Expr)):
             if isinstance(imag, int) and imag == 0:
                 return value                  # inside derivative()

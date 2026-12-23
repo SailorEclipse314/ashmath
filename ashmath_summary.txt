@@ -7,12 +7,12 @@ As of December 23, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 18). Without a C++
+parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 667 public names in about 49,300 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 149 Python files in
-15 folders (section 22).
+It has 668 public names in about 50,400 lines of Python and 14,300 of C++.
+It began as one file, num.py, and is now a package of 155 Python files in
+16 folders (section 23).
 
     from ashmath import *
 
@@ -68,7 +68,7 @@ Interval(lower, upper)
                    ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
                    li  si  ci  shi  chi  and the polynomials: legendre  chebyt
                    chebyu  hermite  laguerre  jacobi  gegenbauer
-                   (section 21 has the limits)
+                   (section 22 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -694,7 +694,40 @@ real numbers    RealSet("[0, 1)", "(2, inf)", 5)
     RealSet("[0, 1]", 5).is_compact()             True
 
 
-17. CONSTANTS
+17. PLOTS
+=========
+
+Plot(dimensions=2, x=None, y=None, z=None, **settings)
+                     a picture in 2D or 3D. show() opens it in your browser,
+                     where you can drag, turn, zoom, move sliders, change the
+                     settings and save a PNG. Needs the C++ core.
+
+    p = Plot(title="Waves")
+    a = p.slider("a", 1, low=0, high=5)
+    p.function(lambda x: sin(a*x), color="red")
+    p.show()
+
+    slider(name, value, low, high, step)
+                     a number for your functions that you can change in the page
+    function(f, x=(0, 5))         y = f(x), or z = f(x, y) in 3D
+    parametric(f, t=(0, 1))       the points f(t), or the surface f(u, v) in 3D.
+                                  Curve and Surface work too
+    points(xs, ys)                data points, or points([(x, y), ...])
+    settings(grid=False, x_axis=False, theme="dark")
+    view(x=(-5, 5), angle=(30, 20))
+    show(wait=False), close()     go on with your program while it is shown
+
+function, parametric and points return a layer. layer.style(color="red", width=4)
+changes how it looks, and p.remove(layer) takes it out. help(Plot.settings) and
+help(Plot.function) list everything that can be set.
+
+A line is broken at jumps and poles, and stops where the function has no real
+value. Your functions run in C++ with ordinary 16-digit floats. Those with an if,
+or with special functions such as gamma, are called in Python for every point,
+which gives the same picture but slower.
+
+
+18. CONSTANTS
 =============
 
 Mathematical constants, to as many digits as Num.precision asks for (pi, e and
@@ -779,7 +812,7 @@ and Higgs bosons from the Particle Data Group (2026):
     physical_constants("magnetic")    those with this in their name or description
 
 
-18. THE C++ CORE
+19. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -807,6 +840,7 @@ same answers as the Python version and is used for:
     algebra        factoring polynomials modulo a prime, Groebner bases, finding
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
+    plots          the points and triangles, with ordinary floats
 
 Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
 installs as Python only. To see which one you have:
@@ -815,7 +849,7 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-19. CONVENTIONS TO REMEMBER
+20. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -902,7 +936,7 @@ installs as Python only. To see which one you have:
 - In homology C2 is the group with 2 elements, and [ZZ, ZZ x C2, 0] are the
   groups in dimensions 0, 1 and 2.
 
-20. TESTING
+21. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy, scipy or exact known answers. The
@@ -924,7 +958,7 @@ every push to main. The larger comparisons with those packages are
 separate scripts that are not part of the package.
 
 
-21. KNOWN LIMITS
+22. KNOWN LIMITS
 ================
 
 - partition(n) is quick up to about 10**7, and with conditions up to some thousands.
@@ -1036,8 +1070,13 @@ separate scripts that are not part of the package.
 - FiniteSpace is for finitely many points, and open_sets can have 2**n sets.
   RealSet is for finitely many intervals, so not for all the fractions 1/n, and
   its end points are rounded numbers.
+- Plots: implicit equations, contours, heatmaps, vector fields, ODEs, other
+  coordinates and scaled axes aren't there yet. 2D zooming stops at about 11
+  digits. A very narrow spike can be missed. See-through surfaces show only
+  their nearest side.
 
-22. PACKAGE LAYOUT
+
+23. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -1053,6 +1092,7 @@ ashmath_project/
         test_*.py
     examples/
         demo.py
+        plots.py
     ashmath/
         __init__.py
 
@@ -1234,8 +1274,17 @@ ashmath_project/
             finite_spaces.py    FiniteSpace, is_topology
             real_sets.py        RealSet
 
+        plotting/
+            __init__.py
+            plot.py             Plot
+            layers.py           curves, surfaces and points, and their styles
+            sliders.py          the sliders
+            drawing.py          turns your functions into something C++ can draw
+            server.py           the link to the page, only for your own computer
+            page/               the page itself: HTML, CSS and JavaScript
 
-23. IDEAS NOT DONE YET
+
+24. IDEAS NOT DONE YET
 ======================
 
 - Riemann's R(x)

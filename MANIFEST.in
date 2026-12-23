@@ -1,1 +1,3 @@
 recursive-include cpp *.hpp
+
+recursive-include ashmath/plotting/page *

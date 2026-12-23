@@ -12,3 +12,6 @@ dependencies = []
 
 [tool.setuptools.packages.find]
 include = ["ashmath*"]
+
+[tool.setuptools.package-data]
+ashmath = ["plotting/page/*"]
