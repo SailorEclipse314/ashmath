@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 669 public names in about 51,400 lines of Python and 15,100 of C++.
-It began as one file, num.py, and is now a package of 158 Python files in
+It has 669 public names in about 51,800 lines of Python and 15,300 of C++.
+It began as one file, num.py, and is now a package of 159 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -718,6 +718,14 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   colors between them. In 3D also surfaces for f(x, y, z)
     heatmap(f), heatmap(rows)     colors for the values of a function or of data. In 3D on
                                   cuts, at=(0, None, 1), or show="cloud"
+    field(F)                      arrows for a VectorField or lambda x, y: [-y, x], with
+                                  density, length, head, normalize, colors by magnitude
+    slopes(f)                     the slope field of y' = f(x, y)
+    solution(f, (0, 1, 0))        y(t) for y'' = f(t, y, y'), y(0) = 1, y'(0) = 0, written
+                                  as for solve_ode. A system gives a list of lines
+    trajectory(f, (1, 1, 1))      the path of a system such as Lorenz's, for t=(0, 50)
+                                  .add(x, y) on these four starts another solution, and so
+                                  does a double click in a 2D plot
     points(xs, ys)                data points, or points([(x, y), ...])
     scale(x=log, y=2)             show log(x) and 2*y along the axes. The numbers on them
                                   change too: 100 is where it says 2
@@ -1086,8 +1094,10 @@ separate scripts that are not part of the package.
 - FiniteSpace is for finitely many points, and open_sets can have 2**n sets.
   RealSet is for finitely many intervals, so not for all the fractions 1/n, and
   its end points are rounded numbers.
-- Plots: vector fields, ODEs and other coordinates aren't there yet. 2D zooming
-  stops at about 11 digits. The picture comes from many points, not from a
+- Plots: other coordinates and PDEs aren't there yet. The solutions of ODEs have
+  about 9 digits, and less in chaotic systems, where only the shape is right after
+  a while. Stiff equations can take too many steps, and then the page says so.
+  2D zooming stops at about 11 digits. The picture comes from many points, not from a
   proof: a very narrow spike or a jump that is tiny can be missed, and so can a
   part of an equation that is smaller than a few pixels, such as a single point.
   See-through surfaces show only their nearest side, except those of contours.
@@ -1299,6 +1309,7 @@ ashmath_project/
             plot.py             Plot
             layers.py           curves, surfaces and points, and their styles
             levels.py           equations, contours and heat maps
+            flows.py            vector fields and solutions of ODEs
             axes.py             axes that show a function of the numbers
             sliders.py          the sliders
             drawing.py          turns your functions into something C++ can draw

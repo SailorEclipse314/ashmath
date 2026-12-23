@@ -149,6 +149,14 @@ class _Axes:
             return shown
         return self.axes[d].function.drawer.inverse(self.axes[d].data(), shown)
 
+    def numbers(self, d, a, b):
+        """The numbers from place a to place b on axis d, as far as the axis goes."""
+        if not self.axes[d]:
+            return a, b
+        _, _, low, high = self.axes[d].data()
+        return (low if a <= self.shown(d, low) else self.number(d, a),
+                high if b >= self.shown(d, high) else self.number(d, b))
+
     def places(self, d, numbers):
         """Where these numbers are on axis d, NaN if the axis doesn't have them."""
         if not self.axes[d]:

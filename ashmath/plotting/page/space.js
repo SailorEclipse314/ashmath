@@ -3,7 +3,7 @@
 
 import { colorOf, rgb, themes } from "./colors.js";
 import { drawWords, FONT, outlined } from "./flat.js";
-import { levelColor, lookOf, pictureBytes, toneOf } from "./heat.js";
+import { lengthsOf, levelColor, lookOf, pictureBytes, toneOf } from "./heat.js";
 import { ticks, write } from "./ticks.js";
 
 const SURFACE = [`#version 300 es
@@ -141,6 +141,58 @@ const PICTURE = [`#version 300 es
     result = c * opacity;
   }`];
 
+// Arrows of a field: a round shaft and a cone, bent into place for each arrow.
+const ARROW = [`#version 300 es
+  layout(location = 0) in vec4 shape;     // around, how far out, along the shaft or the head, slant
+  layout(location = 1) in vec3 start;
+  layout(location = 2) in vec4 way;       // its direction and length
+  layout(location = 3) in float level;
+  uniform mat4 camera;
+  uniform vec3 stretch, shift, sides;
+  uniform float thick, head, sizes;
+  out vec3 across, spot;
+  out float tone;
+  void main() {
+    vec3 inside = start * stretch + shift, to = normalize(way.xyz * stretch * sides);
+    float size = way.w * sizes, top = min(head, size * 0.6), wide = shape.y > 1.5 ? top * 0.38 : min(thick, top > 0.0 ? top * 0.3 : thick);
+    float along = shape.z < 0.5 ? 0.0 : shape.z < 1.5 ? size - top : size;
+    float out_ = shape.z > 1.5 ? 0.0 : wide * min(shape.y, 1.0);
+    if (head == 0.0) along -= size * 0.5;
+    vec3 a = normalize(abs(to.z) < 0.9 ? cross(to, vec3(0, 0, 1)) : cross(to, vec3(1, 0, 0))), b = cross(to, a);
+    vec3 round = a * cos(shape.x) + b * sin(shape.x);
+    spot = inside * sides + to * along + round * out_;
+    across = round + to * shape.w;
+    tone = level;
+    gl_Position = camera * vec4(spot, 1.0);
+    if (any(greaterThan(abs(inside), vec3(1.0001)))) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
+  }`, `#version 300 es
+  precision highp float;
+  in vec3 across, spot;
+  in float tone;
+  uniform vec3 color, eye;
+  uniform bool useMap;
+  uniform float opacity;
+  uniform sampler2D map;
+  out vec4 result;
+  void main() {
+    vec3 c = useMap ? texture(map, vec2(clamp(tone, 0.0, 1.0) * 0.996 + 0.002, 0.5)).rgb : color;
+    vec3 n = normalize(across), look = normalize(eye - spot);
+    result = vec4(c * (0.6 + 0.45 * max(dot(n, normalize(look + vec3(0.25, -0.15, 0.9))), 0.0)), 1.0) * opacity;
+  }`];
+
+// The triangles of one arrow, with 10 sides.
+function arrowShape() {
+  const all = [], sides = 10;
+  for (let i = 0; i < sides; i++) {
+    const [p, q] = [i, i + 1].map(k => k * 2 * Math.PI / sides);
+    // out: 1 on the shaft, 2 on the rim of the head. along: 0 start, 1 where the head starts, 2 tip
+    all.push(p, 1, 0, 0, q, 1, 0, 0, q, 1, 1, 0, p, 1, 0, 0, q, 1, 1, 0, p, 1, 1, 0);
+    all.push(p, 2, 1, 0.4, q, 2, 1, 0.4, (p + q) / 2, 2, 2, 0.4);
+    all.push(p, 2, 1, -9, q, 2, 1, -9, p, 0, 1, -9);
+  }
+  return new Float32Array(all);
+}
+
 // A see-through cloud. Each pixel looks along its line of sight through the box.
 const CLOUD = [`#version 300 es
   uniform mat4 camera;
@@ -191,9 +243,14 @@ export class Space {
     this.canvas = canvas;
     const gl = this.gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
     if (!gl) throw new Error("this browser can't draw 3D plots, because WebGL2 is switched off or missing");
-    this.programs = Object.fromEntries(Object.entries({ surface: SURFACE, line: LINE, dot: DOT, picture: PICTURE, cloud: CLOUD })
+    this.programs = Object.fromEntries(Object.entries({ surface: SURFACE, line: LINE, dot: DOT, picture: PICTURE, cloud: CLOUD, arrow: ARROW })
       .map(([name, sources]) => [name, this.program(sources)]));
     this.scratch = this.lineShape();
+    this.arrowShape = gl.createBuffer();
+    const arrow = arrowShape();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.arrowShape);
+    gl.bufferData(gl.ARRAY_BUFFER, arrow, gl.STATIC_DRAW);
+    this.arrowSize = arrow.length / 4;
     this.nothing = gl.createVertexArray();
     this.shapes = [];
     this.maps = {};
@@ -247,7 +304,21 @@ export class Space {
       gl.bufferData(target, data, gl.STATIC_DRAW);
       return made;
     };
-    if (part.curves) {
+    if (part.arrows) {
+      const array = gl.createVertexArray(), numbers = gl.createBuffer();
+      gl.bindVertexArray(array);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.arrowShape);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, numbers);
+      [[1, 3, 0], [2, 4, 12], [3, 1, 28]].forEach(([place, count, start]) => {
+        gl.enableVertexAttribArray(place);
+        gl.vertexAttribPointer(place, count, gl.FLOAT, false, 32, start);
+        gl.vertexAttribDivisor(place, 1);
+      });
+      gl.bindVertexArray(null);
+      this.shapes[k] = { array, buffers: [numbers] };
+    } else if (part.curves) {
       this.shapes[k] = { curves: part.curves, lines3: part.curves.map(() => this.lineShape()) };
     } else if (part.pictures || part.cloud) {
       this.shapes[k] = { textures: [part.cloud || part.pictures].flat().map(() => gl.createTexture()) };
@@ -364,6 +435,7 @@ export class Space {
       const shift = [0, 1, 2].map(d => (part.center[d] - (view.ranges[d][0] + view.ranges[d][1]) / 2) * 2 / (view.ranges[d][1] - view.ranges[d][0]));
       const moved = { ...scene.uniforms, stretch, shift };
       if (shape.textures) { this.heat(scene, view, layers[k], shape, part); continue; }
+      if (part.arrows) { this.arrows(scene, layers[k], shape, part, moved, color); continue; }
       if (shape.curves) {
         const key = [...stretch, ...shift].join();
         shape.curves.forEach((curve, n) => this.strokes(shape.lines3[n], shape.key === key ? null : cut(curve, stretch, shift), scene,
@@ -427,6 +499,33 @@ export class Space {
     gl.bindVertexArray(null);
     drawWords(text, width, height, plot, data, paper);
     return scene;
+  }
+
+  arrows(scene, layer, shape, part, moved, color) {
+    const gl = this.gl, { style } = layer, look = `${lookOf(layer)} ${style.length} ${style.normalize}`;
+    const count = part.arrows.length / 7;
+    // The distance between arrows is in the box from -1 to 1, and its sides differ.
+    const small = Math.min(...scene.sides.map((v, d) => v * moved.stretch[d]));
+    if (shape.look !== look) {
+      const lengths = lengthsOf(layer, part), tone = style.colors ? toneOf(layer, part) : () => 0;
+      const all = new Float32Array(count * 8), p = part.arrows;
+      for (let k = 0; k < count; k++) {
+        all.set(p.subarray(7 * k, 7 * k + 6), 8 * k);
+        all[8 * k + 6] = lengths(k);
+        all[8 * k + 7] = tone(p[7 * k + 6]);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffers[0]);
+      gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
+      shape.look = look;
+    }
+    if (style.colors) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.mapTexture(style.colors, layer.ramp));
+    }
+    this.use("arrow", { ...moved, map: 0, useMap: !!style.colors, color: rgb(color).map(v => v / 255), eye: scene.eye, opacity: style.opacity,
+      sizes: small, thick: style.width / 2 / scene.zoom, head: style.head * 1.3 / scene.zoom });
+    gl.bindVertexArray(shape.array);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, this.arrowSize, count);
   }
 
   // A heat map: pictures across the box, or a cloud.

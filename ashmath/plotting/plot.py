@@ -1,8 +1,10 @@
 """Plot: functions, curves, surfaces, equations, heat maps and points in one picture."""
 
 from ..core.num import Num
+from ..core.vector import Vector
 from .axes import _Axes, _Axis
 from .drawing import _names_of, _need_core
+from .flows import _ArrowLayer, _PathLayer
 from .layers import _CurveLayer, _ends, _pair, _PointsLayer, _spread, _SurfaceLayer
 from .levels import _ContourLayer, _EquationLayer, _HeatLayer
 from .sliders import _real, Slider
@@ -40,6 +42,10 @@ class Plot:
         p.implicit(f, 1)           where f(x, y) = 1, or f(x, y, z) = 1 in 3D
         p.contours(f)              lines or surfaces where f has the same value
         p.heatmap(f)               colors for the values of f, or for rows of data
+        p.field(F)                 arrows for a vector field
+        p.slopes(f)                short lines for the slopes y' = f(x, y)
+        p.solution(f, (0, 1))      a solution of a differential equation, against t
+        p.trajectory(f, (1, 1, 1)) the path of a system, such as the Lorenz attractor
         p.points(xs, ys)           data points
 
     x, y and z are the ranges of the axes, like x=(-10, 10). Without them the plot
@@ -205,10 +211,112 @@ class Plot:
         return self._add(_HeatLayer(f, self._intervals(x, y, z), at, self.dimensions, self.sliders,
                                     self._changed, style))
 
+    def field(self, f, x=None, y=None, z=None, **style):
+        """Arrows for a vector field: a VectorField, or a function that returns a list.
+
+            p.field(lambda x, y: [-y, x])
+            p.field(VectorField(lambda x, y, z: y, lambda x, y, z: -x, lambda x, y, z: 1/5))
+            p.field(gradient(f), colors="plasma", density=30)
+
+        An arrow starts at the place that it belongs to. In 2D, double-click in the page to
+        draw the path of something that moves along the arrows, or use .add(x, y) on what this
+        returns. x, y and z are the intervals to fill, if not everywhere.
+
+        Styles: density (how many arrows across), length (1 fills the space between them),
+        normalize (make them all equally long), width, head (its size), colors (by magnitude),
+        color (one for all), limits (the magnitudes for the first and last color), opacity,
+        label, visible. The longest 2% are drawn equally long, so that one place where the field
+        is huge doesn't make the others too small to see."""
+        self._function_check(f)
+        return self._add(_ArrowLayer(f, self._intervals(x, y, z), False, self.dimensions, self.sliders,
+                                     self._changed, self._follow, style))
+
+    def slopes(self, f, x=None, y=None, z=None, **style):
+        """The slope field of y' = f(x, y): short lines that the solutions follow.
+
+            p.slopes(lambda x, y: x - y)
+
+        Double-click in the page to draw the solution through a place, or use .add(x, y) on
+        what this returns. In 3D, f(t, y, z) returns both slopes: y' and z'. The styles are
+        those of field()."""
+        self._function_check(f)
+        return self._add(_ArrowLayer(f, self._intervals(x, y, z), True, self.dimensions, self.sliders,
+                                     self._changed, self._follow, style))
+
+    def solution(self, f, start, t=None, **style):
+        """Solutions of a differential equation, against t. f is written as for solve_ode: it
+        gets t, the unknowns, and then their derivatives, and returns the highest derivatives.
+
+            p.solution(lambda t, y: y*(1 - y), (0, 0.1))              # y' = y(1 - y), y(0) = 0.1
+            p.solution(lambda t, y, dy: -y, (0, 1, 0))                # y'' = -y, y(0) = 1, y'(0) = 0
+            p.solution(lambda t, y: t - y, [(0, 0), (0, 1), (0, 2)])  # three solutions
+            p.solution(lambda t, x, y: [x - x*y, x*y - y], (0, 1, 2), t=(0, 30))   # a system
+
+        start has the time and then the values there. Sliders work in it. The times t are what
+        to show, if not everything in sight. A system gives a list with a line for each unknown,
+        and in 3D one line (t, x, y) for a system of two. .add(0, 3) on a line adds a start.
+
+        The solver keeps about 9 digits, with ordinary floats. The styles are those of
+        function(). solve_ode gives a solution with as many digits as you like."""
+        self._function_check(f)
+        times = None if t is None else _pair(t, "t")
+        if times is None and self.dimensions == 3:
+            raise ValueError("in 3D this needs the times to show, like t=(0, 20)")
+        first = _PathLayer(f, self._starts(start), True, 0, times, None, self.dimensions, self.sliders,
+                           self._changed, style)
+        if self.dimensions == 3 or first.unknowns == 1:
+            return self._add(first)
+        if style.get("label") is not None:
+            raise ValueError("a system has a line for each unknown, so give them labels one by one, "
+                             "like p.solution(...)[0].style(label=\"rabbits\")")
+        for part in range(1, first.unknowns):
+            first.others.append(_PathLayer(f, first.starts, True, part, times, None, self.dimensions,
+                                           self.sliders, self._changed, style, first.others))
+        return [self._add(layer) for layer in first.others]
+
+    def trajectory(self, f, start, t=(0, 50), t0=None, **style):
+        """The path of a system of differential equations, in the plane or in space.
+
+            p.trajectory(lambda x, y: [x - x*y, x*y - y], (1, 2))          # predator and prey
+            s = p.slider("s", 10, 0, 30)                                   # Lorenz, in 3D
+            p.trajectory(lambda x, y, z: [s*(y - x), x*(28 - z) - y, x*y - 8*z/3], (1, 1, 1))
+            p.trajectory(lambda t, x, y, dx, dy: [-x, -2*y], (1, 1, 0, 0))   # x'' = -x, y'' = -2y
+
+        f can have t as its first variable or leave it out. A VectorField works too. start has
+        the values at time t0, or a list of several starts. Without t0 that is time 0, or the
+        first of the times t. .add(3, 1) on the result adds a start. In a chaotic system such as
+        Lorenz's, the path is only right for t up to about 25, but its shape stays right."""
+        self._function_check(f)
+        times = _pair(t, "t")
+        if t0 is not None and not _ends(times)[0] <= _real(t0, "t0") <= _ends(times)[1]:
+            raise ValueError("t0 must be one of the times t")
+        return self._add(_PathLayer(f, self._starts(start), False, 0, times, t0, self.dimensions,
+                                    self.sliders, self._changed, style))
+
+    @staticmethod
+    def _starts(start):
+        """One start, or a list of them, as a list."""
+        many = isinstance(start, (list, tuple)) and start and isinstance(start[0], (list, tuple, Vector))
+        if not many and not isinstance(start, (list, tuple, Vector)) or not len(start):
+            raise ValueError("start must have the starting values, like (0, 1)")
+        return list(start) if many else [start]
+
+    def _follow(self, arrows, place):
+        """Start a path at this place of a field or slope field."""
+        if arrows.paths is None or arrows.paths not in self.layers:
+            style = {"color": arrows._style["color"], "label": "paths" if not arrows.slopes else "solutions"}
+            if arrows.slopes:
+                arrows.paths = self.solution(arrows.f, place, **style)
+            else:
+                arrows.paths = self.trajectory(arrows.f, place, t=(-20, 20), **style)
+        else:
+            arrows.paths.add(*place)
+
     def _intervals(self, x, y, z):
         if z is not None and self.dimensions == 2:
             raise ValueError("a 2D plot has no z")
-        return [None if r is None else _pair(r, name) for r, name in zip((x, y, z), "xyz")]
+        return [None if r is None else _pair(r, name)
+                for r, name in zip((x, y, z)[:self.dimensions], "xyz")]
 
     def points(self, *coordinates, **style):
         """Data points: a list for each coordinate, or one list of points.
@@ -345,6 +453,9 @@ class Plot:
         if equal is None:
             equal = not any(l.kind == "points" for l in shown) and (self.dimensions == 2 or not graphs)
             equal = equal and self._ranges.count(None) > 0
+            equal = equal and not any(l.kind == "solution" and not l.graph for l in shown)
+            equal = equal and not any(l.kind in ("field", "slopes") and l.ranges.count(None) == 0
+                                      for l in shown)
             equal = equal and not any(r is not None for l in filled for r in l.ranges)
         if None not in ranges:
             return ranges, equal
@@ -359,7 +470,8 @@ class Plot:
                     ranges[d] = (min(values), max(values)) if exact else _spread(values, False)
                 else:
                     ranges[d] = usual[d] if usual else axes.usual(d, -size, size)
-        if ranges[inputs] is None and (found or self.dimensions == 3):
+        if ranges[inputs] is None and (any(points[inputs] for points in found) or usual
+                                       or self.dimensions == 3):
             values = [v for points in found for v in points[inputs]]
             around = [v for l in graphs for v in l.some_points(ranges, axes)[inputs]]
             if not values and not around:

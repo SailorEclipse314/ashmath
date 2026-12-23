@@ -1039,6 +1039,137 @@ Triangles level_surfaces(const Points& f, const std::array<double, 6>& range, st
     return r;
 }
 
+// ---------------------------------------------------------------------------
+// Differential equations
+// ---------------------------------------------------------------------------
+
+void Solution::at(double time, double* out) const {
+    std::size_t size = width(), low = 0, high = steps.size() / size;
+    if (!high || !(time >= from && time <= to)) {
+        std::fill(out, out + values, NONE);
+        return;
+    }
+    while (high - low > 1) {
+        std::size_t m = (low + high) / 2;
+        const double* s = &steps[m * size];
+        (std::min(s[0], s[0] + s[1]) <= time ? low : high) = m;
+    }
+    const double* s = &steps[low * size];
+    double part = (time - s[0]) / s[1], rest = 1 - part;
+    for (std::size_t i = 0; i < values; i++) {
+        const double* c = s + 2 + 5 * i;
+        out[i] = c[0] + part * (c[1] + rest * (c[2] + part * (c[3] + rest * c[4])));
+    }
+}
+
+// Dormand and Prince's method of order 5, which also gives the values between its steps.
+Solution solve(const Points& f, bool timed, std::size_t unknowns, const std::vector<double>& start,
+               double time, double from, double to, double accuracy, std::size_t most) {
+    static const double WHEN[7] = {0, 1. / 5, 3. / 10, 4. / 5, 8. / 9, 1, 1};
+    static const double PARTS[7][6] = {
+        {},
+        {1. / 5},
+        {3. / 40, 9. / 40},
+        {44. / 45, -56. / 15, 32. / 9},
+        {19372. / 6561, -25360. / 2187, 64448. / 6561, -212. / 729},
+        {9017. / 3168, -355. / 33, 46732. / 5247, 49. / 176, -5103. / 18656},
+        {35. / 384, 0, 500. / 1113, 125. / 192, -2187. / 6784, 11. / 84}};
+    static const double WRONG[7] = {71. / 57600, 0, -71. / 16695, 71. / 1920, -17253. / 339200,
+                                    22. / 525, -1. / 40};
+    static const double BETWEEN[7] = {
+        -12715105075. / 11282082432., 0, 87487479700. / 32700410799., -10690763975. / 1880347072.,
+        701980252875. / 199316789632., -1453857185. / 822651844., 69997945. / 29380423.};
+
+    std::size_t n = start.size(), size = 2 + 5 * n;
+    if (!unknowns || !n || n % unknowns) throw std::invalid_argument("wrong number of starting values");
+    Solution r;
+    r.values = n;
+    r.from = r.to = time;
+    std::vector<double> given(n + timed), change(unknowns);
+    auto slope = [&](double t, const std::vector<double>& y, std::vector<double>& out) {
+        if (timed) given[0] = t;
+        std::copy(y.begin(), y.end(), given.begin() + timed);
+        f(1, given.data(), change.data());
+        std::copy(y.begin() + (std::ptrdiff_t)unknowns, y.end(), out.begin());
+        std::copy(change.begin(), change.end(), out.end() - (std::ptrdiff_t)unknowns);
+        return std::all_of(out.begin(), out.end(), [](double v) { return std::isfinite(v); });
+    };
+
+    std::vector<double> back;             // steps to lower times, turned around at the end
+    for (double end : {from, to}) {
+        double t = time, way = end < time ? -1 : 1, left = std::fabs(end - time);
+        if (!(left > 0)) continue;
+        std::vector<double> y = start, next(n), most_seen(n);
+        std::vector<std::vector<double>> k(7, std::vector<double>(n));
+        for (std::size_t i = 0; i < n; i++) most_seen[i] = std::fabs(y[i]);
+        if (!slope(t, y, k[0])) continue;
+        double speed = 0, scale = 0;
+        for (std::size_t i = 0; i < n; i++)
+            speed = std::max(speed, std::fabs(k[0][i])), scale = std::max(scale, std::fabs(y[i]));
+        double h = std::min(left, speed > 0 ? 0.01 * std::max(scale, 0.01) / speed : left / 100);
+        bool failed = false;
+        for (std::size_t tries = 0;; tries++) {
+            if (tries % 1000 == 999) check_interrupt();
+            if (tries >= most) {
+                r.tired = true;
+                break;
+            }
+            left = std::fabs(end - t);
+            bool last = h >= left;
+            if (last) h = left;
+            bool exists = true;
+            for (int stage = 1; stage < 7 && exists; stage++) {
+                for (std::size_t i = 0; i < n; i++) {
+                    double sum = 0;
+                    for (int j = 0; j < stage; j++) sum += PARTS[stage][j] * k[j][i];
+                    next[i] = y[i] + way * h * sum;
+                }
+                exists = slope(t + way * h * WHEN[stage], next, k[stage]);
+            }
+            double error = 0;
+            for (std::size_t i = 0; i < n && exists; i++) {
+                double sum = 0;
+                for (int j = 0; j < 7; j++) sum += WRONG[j] * k[j][i];
+                double size_here = std::max({most_seen[i], std::fabs(next[i]), 1e-6 * scale, 1e-100});
+                error = std::max(error, std::fabs(h * sum) / (accuracy * size_here));
+            }
+            if (exists && error <= 1) {
+                std::vector<double>& all = way < 0 ? back : r.steps;
+                std::size_t place = all.size();
+                all.resize(place + size);
+                double* s = &all[place];
+                s[0] = t, s[1] = way * h;
+                for (std::size_t i = 0; i < n; i++) {
+                    double sum = 0, rise = next[i] - y[i], first = way * h * k[0][i] - rise;
+                    for (int j = 0; j < 7; j++) sum += BETWEEN[j] * k[j][i];
+                    double* c = s + 2 + 5 * i;
+                    c[0] = y[i], c[1] = rise, c[2] = first;
+                    c[3] = rise - way * h * k[6][i] - first, c[4] = way * h * sum;
+                    most_seen[i] = std::max(most_seen[i], std::fabs(next[i]));
+                    scale = std::max(scale, std::fabs(next[i]));
+                }
+                t = last ? end : t + way * h;
+                s[1] = t - s[0];
+                (way < 0 ? r.from : r.to) = t;
+                y = next;
+                k[0].swap(k[6]);
+                if (last || scale > 1e100) break;
+            }
+            // After a step that didn't work the next one mustn't be longer.
+            double factor = !exists ? 0.25 : std::min(failed ? 1.0 : 5.0, std::max(0.2, 0.9 * std::pow(std::max(error, 1e-10), -0.2)));
+            failed = !exists || error > 1;
+            h *= factor;
+            if (h < 1e-14 * std::max(std::fabs(t), 1e-300) || t + way * h == t) break;
+        }
+    }
+    std::vector<double> all;
+    for (std::size_t s = back.size(); s; s -= size)
+        all.insert(all.end(), back.begin() + (std::ptrdiff_t)(s - size), back.begin() + (std::ptrdiff_t)s);
+    all.insert(all.end(), r.steps.begin(), r.steps.end());
+    r.steps.swap(all);
+    return r;
+}
+
 std::vector<float> grid_values(const Points& f, const std::vector<double>& range,
                                const std::vector<std::size_t>& counts) {
     std::size_t inputs = counts.size(), count = 1;
