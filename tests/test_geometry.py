@@ -164,6 +164,147 @@ def test_hodge_star():
     assert hodge_star(hodge_star(A.d(), space), space) == -A.d()
 
 
+def test_codifferential():
+    g, flat = Metric(lambda x, y, z: [1 + x**2, exp(y), z**2]), flat_space(3)
+    w = DifferentialForm(lambda x, y, z: [x*y, z**2, exp(x)*z])
+    assert str(codifferential(w, flat)) == "lambda x, y, z: -(y + exp(x))"
+    for G in (g, flat, Metric(lambda x, y, z: [[2, x, 0], [x, 3 + x**2, 0], [0, 0, 1]])):
+        close(codifferential(w, G)(1, 2, 3), -hodge_star(hodge_star(w, G).d(), G)(1, 2, 3))
+        assert codifferential(w.d(), G) == hodge_star(hodge_star(w.d(), G).d(), G)
+        assert w.d().codifferential(G).is_coclosed(G)
+        V = G.raise_index(w.tensor())
+        close(codifferential(w, G)(1, 2, 3), -G.divergence(V)(1, 2, 3))
+    assert codifferential(lambda x, y, z: x, flat).text == "0"
+    # the field of a charge
+    space = Metric(lambda t, r, theta, phi: [-1, 1, r**2, r**2 * sin(theta)**2])
+    F = DifferentialForm(lambda t, r, theta, phi, q: [-q/r, 0, 0, 0]).d()
+    assert F.is_coclosed(space) and codifferential(F, space).constants == ("q",)
+    raises(TypeError, codifferential, w, 3)
+    raises(ValueError, codifferential, w, flat_space(2))
+
+
+def test_hodge_laplacian():
+    g, flat, ball = Metric(lambda x, y, z: [1 + x**2, exp(y), z**2]), flat_space(3), sphere(2, "R")
+    f = lambda x, y, z: x**2 * y * sin(z)
+    close(hodge_laplacian(f, g)(1, 2, 3), -g.laplacian(f)(1, 2, 3))
+    w = DifferentialForm(lambda x, y, z: [x**2, y*z, x*z**3])
+    assert hodge_laplacian(w, flat) == DifferentialForm(lambda x, y, z: [-2, 0, -6*x*z])
+    assert hodge_laplacian(w, g).d() == hodge_laplacian(w.d(), g)
+    assert hodge_star(hodge_laplacian(w, g), g) == hodge_laplacian(hodge_star(w, g), g)
+    assert str(hodge_laplacian(lambda theta, phi: cos(theta), ball)) == "lambda theta, phi, R: 2*cos(theta)/R**2"
+    assert volume_form(ball).is_harmonic(ball) and not w.is_harmonic(flat)
+    a = UnknownFunction("a")
+    space = Metric(lambda t, x, y, z: [-1, a(t)**2, a(t)**2, a(t)**2])
+    p = lambda t, x, y, z: t**2 * x
+    close(hodge_laplacian(p, space).replace(a=exp)(1, 2, 3, 4), -space.replace(a=exp).laplacian(p)(1, 2, 3, 4))
+
+
+def test_potentials():
+    assert str(potential(DifferentialForm(lambda x, y: [2*x*y, x**2]))) == "lambda x, y: x**2*y"
+    assert str(potential(VectorField(lambda x, y: x, lambda x, y: y))) == "lambda x, y: (x**2 + y**2)/2"
+    angle = DifferentialForm(lambda x, y: [-y/(x**2 + y**2), x/(x**2 + y**2)])
+    assert str(angle.potential()) == "lambda x, y: atan(y/x)"
+    r = lambda x, y, z: sqrt(x**2 + y**2 + z**2)
+    pull = DifferentialForm(lambda x, y, z, k: [k*x/r(x, y, z)**3, k*y/r(x, y, z)**3, k*z/r(x, y, z)**3])
+    assert str(pull.potential()) == "lambda x, y, z, k: -k/sqrt(x**2 + y**2 + z**2)"
+    for f in (lambda x, y, z: x * sin(x*y + z), lambda x, y, z: exp(x*y)*z + ln(x + y*z),
+              lambda x, y, z: x/(y + z) + sqrt(x*y), lambda x, y, z: atan(x*y) * exp(-z**2),
+              lambda x, y, z: atan(z / sqrt(x**2 + y**2)), lambda x, y, z: ln(x) * ln(y) + z):
+        w = exterior_derivative(f)
+        F = potential(w)
+        assert exterior_derivative(F) == w
+    for f in (lambda x, y, z: [x*y*sin(z), z*exp(x*y), x], lambda x, y, z: [y/(x**2 + z**2), x*z, ln(x*y)],
+              lambda x, y, z: [sqrt(x**2 + y**2), z**2/x, x*y*z]):
+        w = DifferentialForm(f).d()
+        assert potential(w).degree == 1 and potential(w).d() == w
+    around = hodge_star(exterior_derivative(lambda x, y, z: -1/r(x, y, z)), flat_space(3))
+    assert potential(around).d() == around                       # the field of a magnetic pole
+    assert potential(volume_form(sphere(3))).d() == volume_form(sphere(3))
+    raises(ValueError, potential, DifferentialForm(lambda x, y: [-y, x]))
+    raises(ValueError, potential, DifferentialForm(lambda x, y: [x**x, y]))
+    raises(TypeError, potential, sin)
+
+
+# meshes.py
+
+def ring_mesh():
+    """A hexagon with a hole in the middle, made of equal triangles."""
+    places = [(i, j) for i in range(-2, 3) for j in range(-2, 3) if 1 <= max(abs(i), abs(j), abs(i + j)) <= 2]
+    number = {p: k for k, p in enumerate(places)}
+    pieces = [[number[c] for c in s] for i in range(-3, 3) for j in range(-3, 3)
+              for s in (((i, j), (i+1, j), (i, j+1)), ((i+1, j), (i, j+1), (i+1, j+1))) if all(c in number for c in s)]
+    loop = [number[p] for p in ((1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1), (1, 0))]
+    return Mesh([[i + Num(j)/2, j * sqrt(3)/2] for i, j in places], pieces), list(zip(loop, loop[1:]))
+
+
+def test_meshes():
+    m = Mesh.rectangle(2, 1, 4, 3)
+    close([sum(m.volumes(2)), sum(m.dual_volumes(0))], [2, 2])
+    close(sum(a * b for a, b in zip(m.volumes(1), m.dual_volumes(1))) / 2, 2)
+    assert m.dimension == 2 and m.complex.describe() == "disk"
+    fine = m.refine()
+    close(sum(fine.volumes(2)), 2)
+    assert len(fine.simplices(2)) == 4 * len(m.simplices(2))
+    ends = Mesh([[1, 0], [0, 1], [-1, 0], [0, -1]], [[0, 1], [1, 2], [2, 3], [3, 0]])
+    circle = ends.refine(onto=lambda x, y: Vector(x, y) / norm(Vector(x, y)))
+    close(sum(circle.volumes(1)), 16 * sin(pi() / 8))
+    solid = Mesh([[0, 0, 0], [1, 1, 0], [1, 0, 1], [0, 1, 1]], [[0, 1, 2, 3]])
+    close(solid.volumes(3) + [sum(solid.dual_volumes(0))], [Num(1)/3, Num(1)/3])
+    close(sum(a * b for a, b in zip(solid.volumes(1), solid.dual_volumes(1))) / 3, Num(1)/3)
+    raises(ValueError, Mesh, [[0, 0], [1, 1], [2, 2]], [[0, 1, 2]])
+    raises(ValueError, Mesh, [[0, 0], [1, 1], [2, 2]], [[0, 1]])
+    raises(ValueError, Mesh, [[0, 0], [1, 0], [0, 1]], [[0, 1, 3]])
+
+
+def test_discrete_forms():
+    m = Mesh.rectangle(2, 1, 3, 2)
+    w = DifferentialForm(lambda x, y, a: [-y**2, a*x*y])
+    a, b = m.sample(w, 3), m.sample(w.d(), constants={"a": 3})
+    close(a.d().values, b.values, 14)                              # the theorem of Stokes
+    assert a.d().degree == 2 and a[1, 0] == -a[0, 1]
+    f, g = m.sample(lambda x, y: x**2 + y), m.sample(lambda x, y: x*y - 1)
+    close(f.d().d().values, [0] * len(m.simplices(2)))
+    assert f.integral([0, 1]) == f[0] + f[1]
+    close((f * g).d().values, (f.d() * g + f * g.d()).values)       # the product rule
+    close((f * a).d().values, (f.d() * a + f * a.d()).values)
+    close((f.d() * a).values, (-(a * f.d())).values)
+    close(f.d().inner(a), f.inner(a.codifferential()))
+    close(m.laplacian_matrix(0) * Vector(f.values), Vector(f.laplacian().values))
+    close(m.laplacian_matrix(1) * Vector(a.values), Vector(a.laplacian().values))
+    # on evenly spaced points it is right for x**2 + y**2, but for the points at the edge
+    m = Mesh.rectangle(2, 1, 4, 3)
+    inside = [i for i, p in enumerate(m.points) if 0 < p[0] < 2 and 0 < p[1] < 1]
+    values = m.sample(lambda x, y: x**2 + y**2).laplacian().values
+    middle = [i for i in inside if abs(m.points[i][0] - 1) < Num("0.5")]
+    close([values[i] for i in middle], [-4] * len(middle))
+    line = Mesh([[0], [1], [3]], [[0, 1], [1, 2]])
+    close(line.laplacian_matrix(0), Matrix([[2, -2, 0], [-Num(2)/3, 1, -Num(1)/3], [0, "-0.5", "0.5"]]))
+    raises(ValueError, m.form, 1, [1, 2])
+    raises(ValueError, lambda: f + a)
+    raises(ValueError, m.sample, w)
+    square = Mesh([[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]])
+    # each corner has area 1/4 and the sides have cot(45 degrees)/2, so 1/2 / (1/4)
+    close(square.laplacian_matrix(0), Matrix([[4, -2, 0, -2], [-2, 4, -2, 0], [0, -2, 4, -2], [-2, 0, -2, 4]]))
+    raises(ValueError, square.harmonic_forms, 1)
+
+
+def test_hodge_decomposition():
+    m, loop = ring_mesh()
+    assert m.complex.betti_numbers() == [1, 1, 0] == [len(m.harmonic_forms(k)) for k in range(3)]
+    h, = m.harmonic_forms(1)
+    assert h.is_closed() and h.is_coclosed()
+    close(h.norm(), 1)
+    close(h.laplacian().values, [0] * len(h.values))
+    w = m.sample(DifferentialForm(lambda x, y: [-y/(x**2 + y**2), x/(x**2 + y**2) + x*y]))
+    exact, coexact, harmonic = w.decompose()
+    close((exact + coexact + harmonic).values, w.values)
+    close([exact.inner(coexact), exact.inner(harmonic), coexact.inner(harmonic)], [0] * 3)
+    assert exact.is_closed() and coexact.is_coclosed() and not w.is_closed()
+    close(exact.integral(loop), 0)
+    angle = m.sample(DifferentialForm(lambda x, y: [-y/(x**2 + y**2), x/(x**2 + y**2)]))
+    close([angle.integral(loop), angle.decompose().harmonic.integral(loop)], [2 * pi()] * 2, 12)
+
+
 # spaces.py
 
 def test_spaces():

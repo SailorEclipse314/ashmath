@@ -3,8 +3,8 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
-statistics, curve fitting, integral transforms, tensor calculus, abstract algebra,
-topology, and mathematical and physical constants.
+statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
+abstract algebra, topology, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -90,6 +90,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> sphere = Metric(lambda theta, phi, r: [r**2, r**2 * sin(theta)**2])   # tensor calculus
     >>> sphere.scalar_curvature()
     lambda theta, phi, r: 2/r**2
+    >>> tensor_rank(Tensor([[[0, 1], [1, 0]], [[1, 0], [0, 0]]]))    # multilinear algebra
+    3
+    >>> potential(DifferentialForm(lambda x, y: [2*x*y, x**2]))      # exterior calculus
+    lambda x, y: x**2*y
     >>> galois_group(lambda x: x**4 - 2).describe()       # abstract algebra
     'D4'
     >>> factor(lambda x: x**4 + 1, GF(5))
@@ -222,6 +226,8 @@ for _module in (
     tensors.polynomials,
     tensors.quotients,
     tensors.tensor,
+    tensors.multilinear,
+    tensors.ranks,
     tensors.fields,
     tensors.metric,
     tensors.killing,
@@ -231,6 +237,7 @@ for _module in (
     geometry.curves,
     geometry.surfaces,
     geometry.forms,
+    geometry.meshes,
     geometry.spaces,
     abstract_algebra.modular,
     abstract_algebra.rings,

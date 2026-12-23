@@ -91,6 +91,27 @@ def _orders(places):
             for rest, sign in _orders(places[:k] + places[k + 1:])]
 
 
+def _sorted_sign(index):
+    """(the index in order, 1 or -1 for how), or (None, 0) if one appears twice."""
+    if len(set(index)) < len(index):
+        return None, 0
+    swaps = sum(a > b for k, a in enumerate(index) for b in index[k + 1:])
+    return tuple(sorted(index)), -1 if swaps % 2 else 1
+
+
+def _wedged(a, b):
+    """The wedge product of two antisymmetric tensors, given as {index: entry} for
+    the indices that go up, like [0, 2]. The others follow from these."""
+    out = {}
+    for i, p in a.items():
+        for j, q in b.items():
+            key, sign = _sorted_sign(i + j)
+            if key is not None and p and q:
+                term = p * q if sign == 1 else -(p * q)
+                out[key] = out[key] + term if key in out else term
+    return out
+
+
 def _averaged(tensor, places, signed):
     """tensor averaged over every order of the indices at these places, which
     makes it symmetric in them, or antisymmetric if signed."""
@@ -215,6 +236,10 @@ class Tensor:
         einsum("ijk,k->ij", T, v)         # any other sum of products
         T.transpose(2, 0, 1)              # index 2 comes first, then 0, then 1
         T.symmetric(), T.antisymmetric()  # averaged over every order of the indices
+        T(u, v, w)                        # a number: T as a map of 3 vectors
+        T(None, v, w)                     # the same without u: a Vector
+        T.unfold(0)                       # a Matrix, with index 0 for its rows
+        Tensor.from_map(cross, 3, 3)      # the tensor of a map that is linear in each vector
         Tensor.zeros(2, 3, 4)
 
     Vectors and matrices can be used in its place. Vector(*T) and Matrix(T)
@@ -246,6 +271,38 @@ class Tensor:
         if any(isinstance(n, bool) or not isinstance(n, int) or n < 1 for n in shape):
             raise ValueError("the sizes must be whole numbers, 1 or more")
         return Tensor._from_parts(shape, {})
+
+    @staticmethod
+    def from_map(f, *sizes):
+        """The tensor of a map that is linear in each of its vectors. Say how many
+        numbers each vector has:
+
+            T = Tensor.from_map(cross, 3, 3)
+            T(None, v, w)                                  # cross(v, w)
+            Tensor.from_map(lambda u, v: dot(u, v), 3, 3)  # the unit matrix
+
+        If f gives a Vector, Matrix or Tensor, its indices come first.
+        """
+        if not sizes or any(isinstance(n, bool) or not isinstance(n, int) or n < 1 for n in sizes):
+            raise ValueError("give the size of each vector, like Tensor.from_map(cross, 3, 3)")
+        units = [[Vector([1 if i == k else 0 for i in range(n)]) for k in range(n)] for n in sizes]
+        parts, shape = {}, None
+        for index in _indices(sizes):
+            value = _as_tensor(f(*[unit[k] for unit, k in zip(units, index)]))
+            if shape not in (None, value.shape):
+                raise ValueError("the map must always give the same shape")
+            shape = value.shape
+            parts.update({i + index: c for i, c in value._parts().items()})
+        T = Tensor._from_parts(shape + tuple(sizes), parts)
+        for shift in (2, 5):                               # is it really linear in each?
+            test = [Vector([(shift * (k + 1) + 3 * i * i + i) % 7 + 2 for i in range(n)])
+                    for k, n in enumerate(sizes)]
+            ours, right = _as_tensor(T(*[None] * len(shape), *test)), _as_tensor(f(*test))
+            size = max([abs(c) for c in right._entries] + [Num(1)])
+            if any(abs(a - b) > size * Num(10) ** (8 - Num.precision)
+                   for a, b in zip(ours._entries, right._entries)):
+                raise ValueError("this map isn't linear in each of its vectors")
+        return T
 
     def _parts(self):
         return {i: c for i, c in zip(_indices(self.shape), self._entries) if not _is_zero(c)}
@@ -330,7 +387,34 @@ class Tensor:
         k = _entry(k)
         return Tensor._make(self.shape, [c / k for c in self._entries])
 
+    def __call__(self, *vectors):
+        """The tensor as a map that is linear in each vector: the sum of T[i, j, ...] *
+        u[i] * v[j] * ... None leaves an index open."""
+        if len(vectors) != self.rank:
+            raise TypeError(f"this takes {self.rank} vectors (or None), not {len(vectors)}")
+        letters = [chr(97 + k) for k in range(self.rank)]
+        given = [(c, v if isinstance(v, Vector) else Vector(v))
+                 for c, v in zip(letters, vectors) if v is not None]
+        right = "".join(c for c, v in zip(letters, vectors) if v is None)
+        out = einsum(",".join(["".join(letters)] + [c for c, _ in given]) + "->" + right,
+                     self, *[v for _, v in given])
+        return Vector(*out) if len(right) == 1 else out
+
     # ---- its indices ----
+
+    def unfold(self, *places):
+        """A Matrix with the entries of the tensor. The indices at these places give
+        the row, and the others the column: T.unfold(0), T.unfold(0, 2)."""
+        places = [_place(i, self.rank) for i in places]
+        if len(set(places)) != len(places):
+            raise ValueError("name each index once")
+        rest = [i for i in range(self.rank) if i not in places]
+        turned = self.transpose(*places, *rest) if self.rank > 1 else self
+        columns = 1
+        for i in rest:
+            columns *= self.shape[i]
+        entries = turned._entries
+        return Matrix([entries[k:k + columns] for k in range(0, len(entries), columns)])
 
     def transpose(self, *order):
         """The indices in another order: transpose(2, 0, 1) puts index 2 first.
