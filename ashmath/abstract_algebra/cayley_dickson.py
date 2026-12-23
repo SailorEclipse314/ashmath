@@ -1,12 +1,13 @@
 """Quaternions, octonions, sedenions and so on, by the Cayley-Dickson construction."""
 
 from ..core.functions import acos, atan, cos, cosh, exp, ln, pi, sin, sinh, sqrt
-from ..core.matrix import Matrix
+from ..core.matrix import Matrix, det
 from ..core.num import Num
 from ..core.precision import _whole_number
 from ..core.vector import Vector
 
-__all__ = ["CayleyDickson", "quaternion", "octonion", "sedenion", "rotation_quaternion", "slerp"]
+__all__ = ["CayleyDickson", "quaternion", "octonion", "sedenion", "rotation_quaternion",
+           "quaternion_from_matrix", "slerp"]
 
 
 # ---------------------------------------------------------------------------
@@ -451,6 +452,25 @@ def rotation_quaternion(axis, angle):
     half = Num(angle) / 2
     s = sin(half) / size
     return quaternion(cos(half), *[x * s for x in axis])
+
+
+def quaternion_from_matrix(R):
+    """The unit quaternion that turns vectors like this 3 x 3 rotation matrix, the
+    opposite of q.rotation_matrix(). -q turns the same way; the one with a real part
+    that isn't negative is returned."""
+    R = R if isinstance(R, Matrix) else Matrix(R)
+    if R.shape != (3, 3) or not R.is_orthogonal() or det(R) < 0:
+        raise ValueError("this is not a 3 x 3 rotation matrix")
+    (a, b, c), (d, e, f), (g, h, i) = R.entries
+    # 4 q_m times q = q_0 + q_1 i + ...: the row with the largest q_m loses no digits
+    _, row = max(enumerate((
+        (1 + a + e + i, h - f, c - g, d - b),
+        (h - f, 1 + a - e - i, b + d, c + g),
+        (c - g, b + d, 1 - a + e - i, f + h),
+        (d - b, c + g, f + h, 1 - a - e + i))), key=lambda found: found[1][found[0]])
+    size = sqrt(sum((x * x for x in row), Num(0)))
+    q = quaternion(*[x / size for x in row])
+    return -q if q.real < 0 else q
 
 
 def slerp(p, q, t):
