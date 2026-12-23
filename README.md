@@ -117,7 +117,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `tensors` | Tensor, multilinear algebra (exterior and symmetric powers, tensor rank, CP and Tucker decompositions), tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
-| `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions |
+| `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.
