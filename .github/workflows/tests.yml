@@ -43,6 +43,7 @@ jobs:
       - run: python tests/test_linear_algebra.py
       - run: python tests/test_calculus.py
       - run: python tests/test_special_functions.py
+      - run: python tests/test_fitting.py
       - run: python tests/test_differential_equations.py
       - run: python tests/test_transforms.py
       - run: python tests/test_tensors.py
@@ -55,6 +56,7 @@ jobs:
       - run: python tests/test_linear_algebra.py --python
       - run: python tests/test_calculus.py --python
       - run: python tests/test_special_functions.py --python
+      - run: python tests/test_fitting.py --python
       - run: python tests/test_differential_equations.py --python
       - run: python tests/test_transforms.py --python
       - run: python tests/test_tensors.py --python

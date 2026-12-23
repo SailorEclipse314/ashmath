@@ -163,6 +163,156 @@ def test_bad_arguments():
     fails(t_quantile, 1, 5)
 
 
+def test_shape():
+    data = [2, 4, 4, 4, 5, 5, 7, 9]
+    assert skewness(data, population=True) == Num("0.65625")
+    assert kurtosis(data, population=True) == Num("-0.21875")
+    close(skewness(data), Num("0.65625") * sqrt(Num(56)) / 6)
+    close(kurtosis(data), Num("0.940625"))
+    assert skewness([1, 2, 3]) == 0
+
+
+def test_chi_square_f_exponential_uniform():
+    close(chi_square_quantile("0.95", 1), normal_quantile("0.975") ** 2)
+    close(chi_square_cdf(5, 2, upper=True), exp(-Num("2.5")))
+    close(chi_square_pdf(5, 2), exp(-Num("2.5")) / 2)
+    close(f_cdf("2.5", 1, 10), 1 - 2 * t_cdf(sqrt(Num("2.5")), 10, upper=True))
+    close(f_quantile("0.95", 1, 10), t_quantile("0.975", 10) ** 2)
+    close(f_pdf(3, 2, 2), Num(1) / 16)                      # 1/(1 + x)**2
+    close(f_cdf(3, 2, 2, upper=True), "0.25")
+    assert f_pdf(0, 2, 5) == 1 and f_pdf(0, 3, 5) == 0 and f_cdf(-1, 2, 2) == 0
+    close(exponential_cdf(3, 2), 1 - exp(-Num("1.5")))
+    close(exponential_quantile("1e-60", upper=True), 60 * ln(10))
+    close(exponential_quantile("1e-40", 2), 2 * Num("1e-40") + Num("1e-80"))
+    assert uniform_cdf(3, 1, 5) == 0.5 and uniform_cdf(9, 1, 5) == 1 and uniform_pdf(3, 1, 5) == 0.25
+    assert uniform_quantile("0.25", 1, 5) == 2 and uniform_quantile("0.25", 1, 5, upper=True) == 4
+
+
+def test_binomial():
+    close(binomial_pmf(3, 10, "0.5"), Num(120) / 1024)
+    close(binomial_cdf(3, 10, "0.5"), Num(176) / 1024)
+    total = Num(0)
+    for k in range(31):                                     # compare with adding it all up
+        exact = binomial(30, k) * Num("0.3") ** k * Num("0.7") ** (30 - k)
+        total += exact
+        close(binomial_pmf(k, 30, "0.3"), exact, 47)
+        close(binomial_cdf(k, 30, "0.3"), total, 47)
+        if k < 30:
+            tail = binomial_cdf(k, 30, "0.3", upper=True)
+            assert binomial_quantile(tail, 30, "0.3", upper=True) == k
+    assert binomial_pmf(2.5, 10, 0.5) == 0 and binomial_cdf(2.5, 10, 0.5) == binomial_cdf(2, 10, 0.5)
+    assert binomial_cdf(-1, 5, 0.5) == 0 and binomial_cdf(5, 5, 0.5) == 1
+    assert [binomial_cdf(k, 5, 0) for k in (-1, 0)] == [0, 1]
+    assert [binomial_cdf(k, 5, 1) for k in (4, 5)] == [0, 1]
+    assert binomial_quantile(0.5, 1, 0.5) == 0 and binomial_quantile(0.975, 100, 0.5) == 60
+    assert binomial_quantile(0, 9, 0.5) == 0 and binomial_quantile(1, 9, 0.5) == 9
+    close(binomial_pmf(0, 10 ** 60, "1e-60"), exp(-1))      # close to a Poisson variable
+
+
+def test_poisson():
+    close(poisson_pmf(0, 2), exp(-2))
+    close(poisson_cdf(1, 2), 3 * exp(-2))
+    close(poisson_cdf(1, 2, upper=True), 1 - 3 * exp(-2))
+    assert poisson_cdf(-1, 2) == 0 and poisson_pmf(1.5, 2) == 0
+    for k in range(0, 60, 7):
+        assert poisson_quantile(poisson_cdf(k, 25), 25) == k
+        assert poisson_quantile(poisson_cdf(k, 25, upper=True), 25, upper=True) == k
+
+
+def test_samples():
+    set_seed(7)
+    first = normal_sample(3) + poisson_sample(3, 100) + random_sample(range(9), 9)
+    set_seed(7)
+    assert first == normal_sample(3) + poisson_sample(3, 100) + random_sample(range(9), 9)
+    assert sorted(first[6:]) == list(range(9))
+    # With this seed fixed, the averages always come out the same. They should be
+    # within 4 standard errors of the true ones.
+    n = 1500
+    for xs, average, var in (
+            (normal_sample(n, 5, 2), 5, 4), (gamma_sample(n, 3, 2), 6, 12),
+            (gamma_sample(n, "0.4"), "0.4", "0.4"), (beta_sample(n, 2, 3), "0.4", "0.04"),
+            (t_sample(n, 10), 0, "1.25"), (chi_square_sample(n, 4), 4, 8),
+            (f_sample(n, 4, 20), Num(20) / 18, "0.85"), (exponential_sample(n, 3), 3, 9),
+            (uniform_sample(n, 2, 5), "3.5", "0.75"), (binomial_sample(n, 10, 0.3), 3, "2.1"),
+            (binomial_sample(n, 200, 0.7), 140, 42), (poisson_sample(n, 2), 2, 2),
+            (poisson_sample(n, 60), 60, 60)):
+        assert len(xs) == n and abs(mean(xs) - Num(average)) < 4 * sqrt(Num(var) / n)
+    assert all(isinstance(k, int) for k in binomial_sample(5, 99, 0.5) + poisson_sample(5, 99))
+    assert binomial_sample(2, 50, 0) == [0, 0] and binomial_sample(2, 50, 1) == [50, 50]
+    assert set(random_sample("ab", 100, repeat=True)) == {"a", "b"} and random_sample([], 0) == []
+
+
+def test_t_test():
+    r = t_test([5, 6, 7, 9], mean=4)                        # mean 6.75, variance 35/12
+    close(r.statistic, Num("2.75") / sqrt(Num(35) / 48))
+    assert r.df == 3
+    close(r.p_value, 2 * t_cdf(r.statistic, 3, upper=True))
+    xs, ys = [1, 2, 3, 4], [2, 4, 6, 8, 10]                 # variances 5/3 and 10
+    r = t_test(xs, ys)
+    square = Num(5) / 12 + 2
+    close(r.statistic, Num("-3.5") / sqrt(square))
+    close(r.df, square ** 2 / ((Num(5) / 12) ** 2 / 3 + 1))
+    r = t_test(xs, ys, equal_variances=True)
+    assert r.df == 7
+    close(r.statistic, Num("-3.5") / sqrt(Num(45) / 7 * Num("0.45")))
+    up, down = t_test(xs, ys, tail="upper").p_value, t_test(xs, ys, tail="lower").p_value
+    close(up + down, 1)
+    close(t_test(xs, ys).p_value, 2 * down)
+    assert t_test(xs, ys[:4], paired=True) == t_test([-1, -2, -3, -4])
+
+
+def test_chi_square_test():
+    r = chi_square_test([18, 22, 16, 25, 12, 27])
+    assert r.statistic == Num("8.1") and r.df == 5
+    close(r.p_value, chi_square_cdf("8.1", 5, upper=True))
+    assert chi_square_test([90, 10], [75, 25]).statistic == 12
+    r = chi_square_test([[20, 30], [35, 15]])
+    close(r.statistic, Num(100) / 11)
+    assert r.df == 1 and r == chi_square_test(Matrix([[20, 30], [35, 15]]))
+    assert chi_square_test([5, 9, 6, 8], fitted=1).df == 2
+
+
+def test_linear_regression():
+    fit = linear_regression([1, 2, 3, 4], [2, 4, 5, 9])
+    assert fit.coefficients == [Num("-0.5"), Num("2.2")] and fit(5) == Num("10.5")
+    assert fit.slope == Num("2.2") and fit.intercept == Num("-0.5") and fit.df == 2
+    assert fit.residuals == [Num("0.3"), Num("0.1"), Num("-1.1"), Num("0.7")]
+    close(fit.r_squared, correlation([1, 2, 3, 4], [2, 4, 5, 9]) ** 2)
+    close(fit.standard_errors[1], sqrt(Num("0.18")))        # sqrt((1.8/2) / 5)
+    close(fit.p_values[1], 2 * t_cdf(Num("2.2") / sqrt(Num("0.18")), 2, upper=True))
+    # y = 1 + 2a - 3b, with columns that are nearly alike
+    rows = [[1, 1], [2, Num("2.0000000000000000000000000000000001")], [3, 3], [4, 5]]
+    fit = linear_regression(rows, [1 + 2 * Num(a) - 3 * Num(b) for a, b in rows])
+    assert fit.coefficients == [1, 2, -3] and fit.r_squared == 1 and fit(1, 1) == 0
+    assert fit.p_values == [0, 0, 0] and fit.standard_errors == [0, 0, 0]
+    assert linear_regression([0, 1], [1, 3]).slope == 2
+
+
+def test_bad_arguments_for_tests_and_samples():
+    fails(skewness, [1, 1, 1])
+    fails(kurtosis, [1, 2, 3])
+    fails(f_pdf, 0, 1, 1)
+    fails(uniform_pdf, 0, 2, 2)
+    fails(binomial_cdf, 1, 2.5, 0.5)
+    fails(binomial_pmf, 1, 2, 1.5)
+    fails(poisson_quantile, 1, 3)
+    fails(poisson_pmf, 1, 0)
+    fails(random_sample, [1, 2], 3)
+    fails(random_sample, [], 1, repeat=True)
+    fails(normal_sample, -1)
+    fails(set_seed, -1)
+    fails(t_test, [1])
+    fails(t_test, [2, 2, 2])
+    fails(t_test, [1, 2], [1, 2, 3], paired=True)
+    fails(t_test, [1, 2], tail="left")
+    fails(chi_square_test, [5])
+    fails(chi_square_test, [5, 6], [5, 7])
+    fails(chi_square_test, [[1, 2], [0, 0]])
+    fails(linear_regression, [1, 1, 1], [1, 2, 3])
+    fails(linear_regression, [1, 2], [1])
+    fails(linear_regression, [1], [1])
+
+
 if __name__ == "__main__":
     for name, test in list(globals().items()):
         if name.startswith("test_"):

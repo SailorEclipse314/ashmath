@@ -3,7 +3,7 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, number theory, special functions,
-statistics, integral transforms, tensor calculus and abstract algebra.
+statistics, curve fitting, integral transforms, tensor calculus and abstract algebra.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -50,6 +50,12 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('1.7724538509055160272981674833411451827975494561224')
     >>> hyper([1, 1], [2], Num("0.5"))                    # 2F1 = 2 ln 2
     Num('1.3862943611198906188344642429163531361510002687205')
+    >>> t_test([5, 6, 7, 9], mean=4).p_value               # statistics
+    Num('0.048566856559801038684899754819433772876404414901101')
+    >>> interpolate([0, 1, 2], [1, 3, 7])                 # the curve through points
+    x**2 + x + 1
+    >>> pade(exp, 2, 2)                                   # Pade approximants
+    lambda x: (x**2 + 6*x + 12)/(x**2 - 6*x + 12)
     >>> laplace_transform(sin, 2)                         # transforms
     Num('0.2')
     >>> laplace_transform(sin)                            # and their formulas
@@ -81,7 +87,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, transforms, tensors, abstract_algebra
+from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, fitting, transforms, tensors, abstract_algebra
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -89,13 +95,14 @@ from .calculus import *
 from .special import *
 from .differential_equations import *
 from .statistics import *
+from .fitting import *
 from .transforms import *
 from .tensors import *
 from .abstract_algebra import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + transforms.__all__ + tensors.__all__ + abstract_algebra.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + abstract_algebra.__all__
 
 for _module in (
     core.integers,
@@ -163,6 +170,12 @@ for _module in (
     differential_equations.pde,
     statistics.descriptive,
     statistics.distributions,
+    statistics.samples,
+    statistics.hypothesis,
+    statistics.regression,
+    fitting.interpolation,
+    fitting.curves,
+    fitting.pade,
     transforms.half_line,
     transforms.formulas,
     transforms.integral_transforms,
