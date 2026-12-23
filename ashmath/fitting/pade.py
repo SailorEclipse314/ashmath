@@ -1,76 +1,26 @@
 """Pade approximants: fractions of polynomials that copy a function near a point."""
 
-from ..core.integers import _digits, _gcd, _product
+from ..core.integers import _gcd
 from ..core.num import Num
-from ..core.functions import cos, sin
 from ..core.polynomial import _Q, Polynomial
-from ..core.precision import _fraction_near, _whole_number
+from ..core.precision import _whole_number
 from ..core.vector import _is_function
+from ..calculus.taylor_series import _coefficients, _exact, _fraction
 
 __all__ = ["pade", "Pade"]
 
 
-# ---------------------------------------------------------------------------
-# The Taylor coefficients of a function
-#
-# The average of f(z) / (z - at)**k over evenly spaced points on a circle around
-# `at` is the coefficient of (z - at)**k, apart from an error that shrinks with
-# the circle. So a tiny circle and enough extra digits give each one to full
-# precision, for anything that works with complex numbers.
-# ---------------------------------------------------------------------------
-
-def _taylor(f, at, last):
-    """The coefficients of (z - at)**0 to (z - at)**last."""
-    digits, n = Num.precision, last + 1
-    old = digits
-    shift = digits // n + 10                   # the circle's radius is 10**-shift
-    Num.precision = work = digits + n * shift + 2 * _digits(_product(range(1, n + 1))) + 10
-    try:
-        at, r = at + 0, Num(10) ** -shift
-        angles = [2 * Num.pi() * j / n for j in range(n)]
-        turns = [Num(1)] + [Num(cos(a), sin(a)) for a in angles[1:]]
-        values = [Num(f(at + r * t)) for t in turns]
-        largest = max(abs(v) for v in values)
-        middle = Num(f(at))
-        if abs(middle - sum(values, Num(0)) / n) > (largest + 1) * Num(10) ** -(digits // 2):
-            raise ValueError(f"f has no Taylor series at {at}")
-        out = [sum((v * turns[-j * k % n] for j, v in enumerate(values)), Num(0)) / n
-               * Num(10) ** (k * shift) for k in range(n)]
-        cut = max(abs(c) for c in out) * Num(10) ** (-(shift - 2) * n)
-        for k, c in enumerate(out):            # what is only rounding, or the circle's error
-            if abs(c) <= max(cut, largest * Num(10) ** (k * shift + 5 - work)):
-                out[k] = Num(0)
-    finally:
-        Num.precision = old
-    if at.is_real() and any(abs(c.imag) > abs(c.real) * Num(10) ** -(digits // 2) for c in out):
-        raise ValueError("pade needs a function with real values")
-    return [c.real + 0 for c in out]
-
-
-def _exact(c, digits):
-    """The coefficients as fractions. 0.1666...67 is taken to be 1/6. If c[k] * k!
-    are simple fractions, apart from a common factor, that's what they are."""
+def _exact_series(c, digits):
+    """The coefficients as fractions: simple ones if they are that, apart from a
+    common factor (see _exact)."""
     first = next((x for x in c if x), None)
     if first is None:
         return [_Q(0)] * len(c)
-    out, power = [], _fraction(first, digits)
-    if power is None:
-        power = _Q.of(first)
-    factorial = 1
-    for k, x in enumerate(c):
-        factorial *= max(k, 1)
-        q = _fraction(x / first * factorial, digits)
-        if q is None:
-            return [_Q.of(x) for x in c]       # not that kind of series
-        out.append(q / factorial * power)
-    return out
-
-
-def _fraction(x, digits):
-    found = _fraction_near(x, digits)
-    if found is None or found[1] ** 2 * 10 ** 6 > 10 ** digits:
-        return None                            # with a q that large it may be chance
-    return _Q(*found)
+    simple = _exact([x / first for x in c], digits)
+    if simple is None:
+        return [_Q.of(x) for x in c]
+    factor = _fraction(first, digits)
+    return [q * (_Q.of(first) if factor is None else factor) for q in simple]
 
 
 def _trim(c):
@@ -139,6 +89,8 @@ class Pade:
     def __repr__(self):
         top, bottom = self.numerator.text, self.denominator.text
         if len(top) + len(bottom) > 120:       # long decimals: show about what it is
+            if not self.denominator.degree:
+                return f"<Pade approximant, about {self._about(self.numerator)}>"
             return f"<Pade approximant, about ({self._about(self.numerator)})/" \
                    f"({self._about(self.denominator)})>"
         if bottom == "1":
@@ -159,8 +111,8 @@ def pade(f, m, n, at=0):
         pade(ln, 1, 1, at=1)                # (2*x - 2)/(x + 1)
         pade([1, 1, "0.5"], 1, 1)           # from Taylor coefficients instead
 
-    f is a function that also works with complex numbers, or a list of at least
-    m + n + 1 coefficients, lowest power first. at is the point to copy it near.
+    f is a function, or a list of at least m + n + 1 coefficients, lowest power
+    first. at is the point to copy it near.
     Some functions have no approximant of a certain size, like cos with m = n = 1.
     Then it raises a ValueError.
     """
@@ -173,7 +125,10 @@ def pade(f, m, n, at=0):
     if _is_function(f) and not isinstance(f, (list, tuple)):
         Num.precision = max(old, 30) + 15
         try:
-            c = _exact(_taylor(f, at, m + n), Num.precision - 5)
+            c = _coefficients(f, at, m + n)
+            if not all(x.is_real() for x in c):
+                raise ValueError("pade needs a function with real values")
+            c = _exact_series(c, Num.precision - 5)
         finally:
             Num.precision = old
     else:
@@ -182,7 +137,7 @@ def pade(f, m, n, at=0):
             raise ValueError(f"pade needs {m + n + 1} coefficients for this, not {len(c)}")
         if not all(x.is_real() for x in c):
             raise ValueError("pade needs real coefficients")
-        c = _exact(c[:m + n + 1], old)
+        c = _exact_series(c[:m + n + 1], old)
     found = _approximant(c, m, n)
     if found is None:
         raise ValueError(f"there is no Pade approximant with m = {m} and n = {n} here. "

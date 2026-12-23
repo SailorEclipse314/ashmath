@@ -88,7 +88,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 |---|---|
 | `core` | Num, Interval, ComplexInterval, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
-| `calculus` | derivatives, definite and indefinite integrals, roots, minimum and maximum, vector calculus, sums, limits |
+| `calculus` | derivatives, definite and indefinite integrals, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |

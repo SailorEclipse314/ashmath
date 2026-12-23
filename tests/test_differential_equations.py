@@ -58,6 +58,31 @@ def test_equations_without_a_formula():
     close(sol(3), integral(2, 3, gamma), 9)
 
 
+def test_stopping():
+    ball = solve_ode(lambda t, y, dy: -10, 0, [0, 20], stop=lambda t, y, dy: y)
+    raises(ValueError, ball, 5)                             # even before end is asked for
+    assert ball.end == 4 and ball(4) == 0 and ball(1) == 15 and ball(-1) == -25
+    assert "up to t = 4>" in str(ball)
+    wave = lambda t, y, dy: -y
+    for g, end in ((lambda t, y, dy: y, pi() / 2), (lambda t, y, dy: dy, pi()),
+                   (lambda t, y, dy: y + Num("0.99999"), acos(Num("-0.99999"))),       # a narrow dip
+                   (lambda t, y, dy: -1 if y > 0 else 1, pi() / 2)):
+        close(solve_ode(wave, 0, [1, 0], stop=g).end, end, 13)
+    close(solve_ode(wave, 0, [1, 0], precision=40, stop=lambda t, y, dy: y).end, pi() / 2, 38)
+    # it blows up at 1, but stops before that
+    sol = solve_ode(lambda t, y: y**2, 0, 1, stop=lambda t, y: y - 100)
+    raises(ValueError, sol, 2)
+    close(sol.end, "0.99", 14)
+    sol = solve_ode(lambda t, y: y if t < 100 else -y, 0, 1, precision=10, stop=lambda t, y: y - 3)
+    close(sol.end, ln(3), 9)
+    sol = solve_ode(lambda t, x, y: Vector(-y, x), 0, [1, 0], stop=lambda t, x, y: x - y)
+    close(sol.end, pi() / 4, 14)
+    close(integral(0, ball.end, ball), Num(160) / 3, 13)
+    raises(ArithmeticError, lambda: solve_ode(lambda t, y: 1, 0, 1, stop=lambda t, y: y).end)
+    raises(ValueError, lambda: solve_ode(wave, 0, [1, 0]).end)
+    raises(ValueError, solve_ode, wave, 0, [1, 0], stop=lambda t: t)
+
+
 def test_each_method():
     for method in ("taylor", "extrapolation", "stiff"):
         close(solve_ode(lambda t, y: y**2, 0, 1, precision=10, method=method)(HALF), 2, 9)

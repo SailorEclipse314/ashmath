@@ -7,7 +7,7 @@ from ..core.expressions import Expr, _arity, _CantWrite, _diff, _Formula, _simpl
 from ..core.vector import Vector, _is_function, _vector_function_of
 from ..core.matrix import Matrix
 
-__all__ = ["derivative", "formula", "partial", "jacobian"]
+__all__ = ["derivative", "formula", "partial", "jacobian", "hessian"]
 
 
 def derivative(f, n=1):
@@ -237,3 +237,25 @@ def jacobian(F):
     parts = [_n_part(c, field.names) for c in field]
     return _MatrixFormula([[partial(p, j) for j in range(len(field))] for p in parts],
                           field.names)
+
+
+def hessian(f):
+    """The Hessian matrix of a function of several variables: all its second
+    partial derivatives. Row i, column j has the one by variables i and j.
+
+        H = hessian(lambda x, y: x**2 * y + y**3)
+        H            # lambda x, y: Matrix([[2*y, 2*x], [2*x, 6*y]])
+        H(1, 2)      # the matrix at x=1, y=2
+
+    Where the gradient is 0, H says what kind of point it is: a lowest point if
+    H(...).is_positive_definite(), a highest point if that's true of -H(...).
+    """
+    if not _is_function(f):
+        raise TypeError("hessian needs a function, like hessian(lambda x, y: x*y)")
+    first = [partial(f, j) for j in range(_arity(f))]
+    if not first:
+        raise TypeError("hessian needs a function with named variables, not lambda *x")
+    rows = [[partial(g, k) for k in range(j + 1)] for j, g in enumerate(first)]
+    n = len(rows)
+    return _MatrixFormula([[rows[max(i, j)][min(i, j)] for j in range(n)] for i in range(n)],
+                          _var_names(f))
