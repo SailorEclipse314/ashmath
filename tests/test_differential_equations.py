@@ -121,6 +121,8 @@ def test_boundary_value_problems():
                     conditions=lambda ya, yb: [ya[1] + ya[0] - 1, yb[0]])
     close(sol(HALF), sin(HALF) / (sin(1) - cos(1)), 13)
     sol = solve_bvp(lambda t, y, dy: y, 0, 1, left=[0, None], right=[sinh(1), None])
+    for t in (0, HALF, 1):                 # also at grid points
+        close([derivative(sol)(t), derivative(sol, 2)(t)], [cosh(t), sinh(t)], 13)
     assert isinstance(sol, BVPSolution)
     close(sol.state(1), [sinh(1), cosh(1)], 13)
 

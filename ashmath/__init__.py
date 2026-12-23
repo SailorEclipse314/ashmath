@@ -2,7 +2,7 @@
 ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
-calculus, differential equations, number theory, special functions,
+calculus, differential equations, calculus of variations, number theory, special functions,
 statistics, curve fitting, integral transforms, tensor calculus, abstract algebra,
 topology, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
@@ -54,6 +54,9 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), boundary={"all": 0},
     ...           initial=lambda x: sin(pi()*x))          # heat equation
     <solution of the heat equation ...: u = lambda t, x: exp(-pi()**2*t)*sin(pi()*x)>
+    >>> y = UnknownFunction("y")                       # calculus of variations
+    >>> euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)     # what must be 0
+    lambda x: 2*(y(x) - derivative(y, 2)(x))
     >>> eigenvectors(Matrix([[2, 1], [1, 2]]))         # linear algebra
     [(Num('1'), 1, [Vector(-1, 1)]), (Num('3'), 1, [Vector(1, 1)])]
     >>> factorint(360), isprime(2**61 - 1), primepi(10**9)   # primes
@@ -107,7 +110,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, constants, differential_equations, statistics, fitting, transforms, tensors, geometry, abstract_algebra, topology
+from . import core, number_theory, linear_algebra, calculus, special, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -119,13 +122,14 @@ from .statistics import *
 from .fitting import *
 from .transforms import *
 from .tensors import *
+from .variations import *
 from .geometry import *
 from .abstract_algebra import *
 from .topology import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__
 
 for _module in (
     core.integers,
@@ -215,6 +219,9 @@ for _module in (
     tensors.fields,
     tensors.metric,
     tensors.killing,
+    variations.euler_lagrange,
+    variations.symmetries,
+    variations.extremals,
     geometry.curves,
     geometry.surfaces,
     geometry.forms,

@@ -3,7 +3,7 @@
 from ..core.integers import _digits
 from ..core.state import _wanted
 from ..core.num import Num
-from ..core.dual import _Dual, _primal
+from ..core.dual import _Dual, _dual, _primal, _times
 from ..core.expressions import Expr, _arity, _CantWrite
 from ..core.precision import _round_to
 from ..core.vector import Vector
@@ -37,6 +37,10 @@ class BVPSolution:
     def state(self, t):
         if isinstance(t, Expr):
             raise _CantWrite
+        if isinstance(t, _Dual) and getattr(self, "problem", None):
+            # for derivative(): the slopes come from the equation itself
+            y = self.state(t.val)
+            return [_dual(t.tag, v, _times(slope, t.eps)) for v, slope in zip(y, self.problem.G(t.val, y))]
         wanted = _wanted[0] or 0
         if wanted > self.precision and getattr(self, "_again", None):
             # another tool (integral, find_root) needs more digits: re-solve
@@ -176,7 +180,7 @@ def solve_bvp(f, a, b, left=None, right=None, conditions=None, precision=15,
             return _collocation(problem, a, b, bc, s, m, q, digits, guess)
         finally:
             _wanted[0] = saved
-    solution._again, solution._finer = again, {}
+    solution._again, solution._finer, solution.problem = again, {}, problem
     return solution
 
 
