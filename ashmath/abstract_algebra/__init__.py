@@ -24,7 +24,10 @@ from .galois import galois_group, is_solvable_by_radicals
 from .young import (
     partitions, robinson_schensted, specht_dimension, standard_tableaux, symmetric_character)
 from .cayley_dickson import (
-    CayleyDickson, octonion, quaternion, rotation_quaternion, sedenion, slerp)
+    CayleyDickson, octonion, quaternion, quaternion_from_matrix, rotation_quaternion, sedenion,
+    slerp)
+from .quaternion_matrices import QuaternionMatrix
+from .dual_quaternions import DualQuaternion, rigid_motion, sclerp, screw_motion
 from .root_systems import RootSystem
 from .lie_algebras import (
     commutator, gl, heisenberg_algebra, LieAlgebra, simple_lie_algebra, sl, so, sp, su,
@@ -45,6 +48,7 @@ __all__ = ["xgcd", "chinese_remainder", "multiplicative_order", "primitive_root"
            "presented_group", "coset_table", "Character", "CharacterTable", "galois_group",
            "is_solvable_by_radicals", "partitions", "standard_tableaux", "specht_dimension",
            "symmetric_character", "robinson_schensted", "CayleyDickson", "quaternion", "octonion",
-           "sedenion", "rotation_quaternion", "slerp", "RootSystem", "LieAlgebra", "commutator",
-           "gl", "sl", "so", "sp", "su", "heisenberg_algebra", "upper_triangular_algebra",
-           "simple_lie_algebra"]
+           "sedenion", "rotation_quaternion", "quaternion_from_matrix", "slerp", "QuaternionMatrix",
+           "DualQuaternion", "rigid_motion", "screw_motion", "sclerp", "RootSystem", "LieAlgebra",
+           "commutator", "gl", "sl", "so", "sp", "su", "heisenberg_algebra",
+           "upper_triangular_algebra", "simple_lie_algebra"]

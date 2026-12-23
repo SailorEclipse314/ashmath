@@ -244,6 +244,8 @@ for _module in (
     abstract_algebra.galois,
     abstract_algebra.young,
     abstract_algebra.cayley_dickson,
+    abstract_algebra.quaternion_matrices,
+    abstract_algebra.dual_quaternions,
     abstract_algebra.root_systems,
     abstract_algebra.lie_algebras,
     topology.homology,

@@ -276,7 +276,7 @@ class Matrix:
     def __mul__(self, other):
         if isinstance(other, (Matrix, Vector)):
             return self @ other
-        if _is_function(other):
+        if _is_function(other) or getattr(other, "_matrix_like", False):
             return NotImplemented
         if self.is_fast and _is_number(other):
             return Matrix._of_floats(self._floats.scale(_to_float(other)))
