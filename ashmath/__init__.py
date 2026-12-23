@@ -186,6 +186,7 @@ for _module in (
     calculus.limits,
     calculus.taylor_series,
     calculus.power_series,
+    calculus.piecewise,
     calculus.function_fractions,
     calculus.optimization,
     calculus.quadrature,
@@ -269,7 +270,9 @@ for _module in (
     topology.real_sets,
     plotting.sliders,
     plotting.drawing,
+    plotting.axes,
     plotting.layers,
+    plotting.levels,
     plotting.plot,
 ):
     for _name, _value in vars(_module).items():

@@ -1,7 +1,7 @@
 """Plain functions: sqrt(x), exp(x), sin(x), ... and pi() and e()."""
 
 from .arithmetic import _to_int, _top
-from .state import _proving, _proving_complex, _tracing
+from .state import _drawing, _proving, _proving_complex, _tracing
 from .num import Num
 
 __all__ = ["sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc", "cot",
@@ -166,6 +166,8 @@ def _angle_of_box(y, x):
 def _steps(name, rule, z):
     """rule(x) for a real x, where rule never falls. It's flat between its jumps."""
     if isinstance(z, Expr):
+        if _drawing[0]:
+            return Expr("f", name, z)
         raise _CantWrite(f"{name} can't be part of a formula")
     if isinstance(z, _Dual):
         return _steps(name, rule, _primal(z))

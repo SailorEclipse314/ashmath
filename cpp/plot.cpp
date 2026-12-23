@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <stdexcept>
+#include <unordered_map>
 
 #include "parallel.hpp"
 
@@ -51,6 +53,7 @@ FloatStep::Kind float_step_kind(const std::string& name) {
         {"sub", S::subtract}, {"mul", S::multiply}, {"div", S::divide}, {"power", S::power},
         {"root", S::root}, {"real", S::real}, {"imag", S::imaginary},
         {"conjugate", S::conjugate}, {"abs", S::absolute}, {"arg", S::argument},
+        {"floor", S::floor}, {"ceil", S::ceil}, {"sign", S::sign},
         {"sqrt", S::sqrt}, {"exp", S::exp}, {"ln", S::ln}, {"sin", S::sin}, {"cos", S::cos},
         {"tan", S::tan}, {"sec", S::sec}, {"csc", S::csc}, {"cot", S::cot}, {"asin", S::asin},
         {"acos", S::acos}, {"atan", S::atan}, {"sinh", S::sinh}, {"cosh", S::cosh},
@@ -151,6 +154,11 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
                 case FloatStep::argument:
                     each([](double x) { return x != x ? NONE : x < 0 ? std::acos(-1.0) : 0; });
                     break;
+                case FloatStep::floor: each([](double x) { return std::floor(x); }); break;
+                case FloatStep::ceil: each([](double x) { return std::ceil(x); }); break;
+                case FloatStep::sign:
+                    each([](double x) { return x != x ? NONE : (double)((x > 0) - (x < 0)); });
+                    break;
                 case FloatStep::sqrt: each([](double x) { return std::sqrt(x); }); break;
                 case FloatStep::exp: each([](double x) { return std::exp(x); }); break;
                 case FloatStep::ln: each([](double x) { return std::log(x); }); break;
@@ -215,6 +223,9 @@ C FloatFormula::with_complex(std::size_t output, const double* in,
             case FloatStep::conjugate: r = std::conj(a); break;
             case FloatStep::absolute: r = std::abs(a); break;
             case FloatStep::argument: r = std::arg(a); break;
+            case FloatStep::floor: r = a.imag() == 0 ? std::floor(a.real()) : NONE; break;
+            case FloatStep::ceil: r = a.imag() == 0 ? std::ceil(a.real()) : NONE; break;
+            case FloatStep::sign: r = a == 0.0 ? C(0) : a / std::abs(a); break;
             case FloatStep::sqrt: r = std::sqrt(a); break;
             case FloatStep::exp: r = std::exp(a); break;
             case FloatStep::ln: r = a == 0.0 ? C(NONE, NONE) : std::log(a); break;
@@ -238,6 +249,110 @@ C FloatFormula::with_complex(std::size_t output, const double* in,
         results[i] = tidy(r);
     }
     return results[last];
+}
+
+// ---------------------------------------------------------------------------
+// Tables and axes
+// ---------------------------------------------------------------------------
+
+void Table::operator()(std::size_t count, const double* in, double* out) const {
+    auto value = [&](std::size_t i, std::size_t j) { return values[j * columns + i]; };
+    for (std::size_t k = 0; k < count; k++) {
+        double x = (in[2 * k] - range[0]) / (range[1] - range[0]) * (double)columns;
+        double y = (in[2 * k + 1] - range[2]) / (range[3] - range[2]) * (double)rows;
+        if (!(x >= 0 && x <= (double)columns && y >= 0 && y <= (double)rows)) {
+            out[k] = NONE;
+            continue;
+        }
+        if (!smooth) {
+            out[k] = value(std::min((std::size_t)x, columns - 1), std::min((std::size_t)y, rows - 1));
+            continue;
+        }
+        // Each value belongs to the middle of its cell.
+        x = std::max(0.0, std::min(x - 0.5, (double)(columns - 1)));
+        y = std::max(0.0, std::min(y - 0.5, (double)(rows - 1)));
+        std::size_t i = (std::size_t)x, j = (std::size_t)y;
+        std::size_t i1 = std::min(i + 1, columns - 1), j1 = std::min(j + 1, rows - 1);
+        double s = x - (double)i, t = y - (double)j, sum = 0, weights = 0;
+        auto add = [&](double v, double weight) {
+            if (v == v) sum += v * weight, weights += weight;
+        };
+        add(value(i, j), (1 - s) * (1 - t));
+        add(value(i1, j), s * (1 - t));
+        add(value(i, j1), (1 - s) * t);
+        add(value(i1, j1), s * t);
+        double nearest = value(s < 0.5 ? i : i1, t < 0.5 ? j : j1);
+        out[k] = nearest == nearest ? sum / weights : NONE;     // nothing where data is missing
+    }
+}
+
+namespace {
+
+// Floats in order as whole numbers, so that a bisection takes at most 64 steps.
+std::int64_t to_order(double x) {
+    std::int64_t n;
+    std::memcpy(&n, &x, sizeof n);
+    return n < 0 ? std::numeric_limits<std::int64_t>::min() - n : n;
+}
+
+double from_order(std::int64_t n) {
+    if (n < 0) n = std::numeric_limits<std::int64_t>::min() - n;
+    double x;
+    std::memcpy(&x, &n, sizeof x);
+    return x;
+}
+
+}  // namespace
+
+double Axis::inverse(double shown) const {
+    if (!std::isfinite(shown)) return NONE;
+    auto at = [&](double x) {
+        double y;
+        f(1, &x, &y);
+        return y;
+    };
+    if (!(at(low) <= shown && shown <= at(high))) return NONE;
+    std::int64_t a = to_order(low), b = to_order(high);
+    while (a < b) {
+        // The distance can be too large for a signed number.
+        std::uint64_t apart = (std::uint64_t)b - (std::uint64_t)a;
+        if (apart == 1) break;
+        std::int64_t m = (std::int64_t)((std::uint64_t)a + apart / 2);
+        (at(from_order(m)) <= shown ? a : b) = m;
+    }
+    double x = from_order(a), y = from_order(b);
+    return std::fabs(at(y) - shown) < std::fabs(at(x) - shown) ? y : x;
+}
+
+Points on_axes(Points f, const std::vector<std::optional<Axis>>& axes, std::size_t given,
+               std::size_t inputs, std::size_t outputs, bool places) {
+    if (std::none_of(axes.begin(), axes.end(), [](const auto& a) { return a.has_value(); })) return f;
+    return [=](std::size_t count, const double* in, double* out) {
+        std::vector<double> own(in, in + count * given);
+        for (std::size_t d = 0; d < std::min(inputs, axes.size()); d++) {
+            if (!axes[d]) continue;
+            std::unordered_map<double, double> known;    // on a grid the same ones come back
+            for (std::size_t k = 0; k < count; k++) {
+                double shown = in[k * given + d];
+                auto found = known.find(shown);
+                if (found == known.end()) found = known.emplace(shown, axes[d]->inverse(shown)).first;
+                own[k * given + d] = found->second;
+            }
+        }
+        f(count, own.data(), out);
+        std::vector<double> column(count), changed(count);
+        for (std::size_t d = 0; places && d < std::min(outputs, axes.size()); d++) {
+            if (!axes[d]) continue;
+            for (std::size_t k = 0; k < count; k++) column[k] = out[k * outputs + d];
+            axes[d]->f(count, column.data(), changed.data());
+            for (std::size_t k = 0; k < count; k++) {
+                double x = column[k];
+                bool shown = x >= axes[d]->low && x <= axes[d]->high;
+                // Where the place was given, it stays exactly that.
+                out[k * outputs + d] = !shown ? NONE : d < inputs ? in[k * given + d] : changed[k];
+            }
+        }
+    };
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +400,7 @@ double distance(const Sample& p, const Sample& q, std::size_t dimensions) {
 }  // namespace
 
 std::vector<float> curve_points(const Points& f, double a, double b, std::size_t count,
-                                const View& view, std::size_t most) {
+                                const View& view, std::size_t most, std::vector<double>* jumps) {
     // Not in the middle: there a jump could be missed, because sign(0) is halfway.
     constexpr double PART = 0.47;
     constexpr int DEEPEST = 24;
@@ -331,8 +446,10 @@ std::vector<float> curve_points(const Points& f, double a, double b, std::size_t
             }
             // Out of points before it was clear? Then only a big gap counts as a jump.
             double gap = deep ? GAP : BIG_GAP;
-            if (p.exists && q.exists && distance(p, q, view.dimensions) > gap)
+            if (p.exists && q.exists && distance(p, q, view.dimensions) > gap) {
                 breaks.push_back(p.t);
+                if (jumps && deep) jumps->insert(jumps->end(), {p.t, q.t});
+            }
         }
         pieces.clear();
         std::size_t first = samples.size();
@@ -450,14 +567,73 @@ Triangles surface_triangles(const Points& f, const std::array<double, 4>& range,
             }
         }
         for (std::size_t e = 0; e < edges.size(); e++)
-            if (found[e]) at[edges[e].outside] = last[e], exists[edges[e].outside] = 1;
+            if (found[e]) {
+                std::size_t k = edges[e].outside;
+                at[k] = last[e], exists[k] = 1;
+                in[2 * k] = edges[e].u, in[2 * k + 1] = edges[e].v;
+            }
+    }
+
+    // Where z jumps: an edge of the grid that is much steeper than the ones beside it, and
+    // stays so however small it is made. The number is 1 for an edge in u and 2 for one in v.
+    std::vector<char> torn(count);
+    if (graph) {
+        struct Step {
+            std::size_t place;
+            char way;
+            double u, v, z, u1, v1, z1, first;
+        };
+        std::vector<Step> steps;
+        auto look = [&](std::size_t i, std::size_t j, std::size_t next, std::size_t place,
+                        std::size_t last, char way) {
+            std::size_t k = j * wide + i;
+            if (place >= last || !exists[k] || !exists[k + next]) return;
+            double rise = std::fabs(at[k + next][2] - at[k][2]), beside = 0;
+            if (place > 0 && exists[k - next]) beside = std::fabs(at[k][2] - at[k - next][2]);
+            if (place + 1 < last && exists[k + 2 * next])
+                beside = std::max(beside, std::fabs(at[k + 2 * next][2] - at[k + next][2]));
+            if (rise > 0.02 && rise > 2 * beside)
+                steps.push_back({k, way, in[2 * k], in[2 * k + 1], at[k][2], in[2 * (k + next)],
+                                 in[2 * (k + next) + 1], at[k + next][2], rise});
+        };
+        for (std::size_t j = 0; j <= rows; j++)
+            for (std::size_t i = 0; i <= columns; i++) {
+                look(i, j, 1, i, columns, 1);
+                look(i, j, wide, j, rows, 2);
+            }
+        std::vector<double> middle(2 * steps.size()), value(3 * steps.size());
+        for (int round = 0; round < 16 && !steps.empty(); round++) {
+            for (std::size_t e = 0; e < steps.size(); e++) {
+                middle[2 * e] = steps[e].u + (steps[e].u1 - steps[e].u) * 0.47;
+                middle[2 * e + 1] = steps[e].v + (steps[e].v1 - steps[e].v) * 0.47;
+            }
+            f(steps.size(), middle.data(), value.data());
+            for (std::size_t e = 0; e < steps.size(); e++) {
+                Place p{};
+                Step& s = steps[e];
+                if (!place(&value[3 * e], view, p)) continue;
+                if (std::fabs(p[2] - s.z) > std::fabs(s.z1 - p[2]))
+                    s.u1 = middle[2 * e], s.v1 = middle[2 * e + 1], s.z1 = p[2];
+                else
+                    s.u = middle[2 * e], s.v = middle[2 * e + 1], s.z = p[2];
+            }
+        }
+        for (const Step& s : steps)
+            if (std::fabs(s.z1 - s.z) > 0.3 * s.first) torn[s.place] |= s.way;
     }
 
     Triangles r;
     std::vector<Place> normals(count);
-    auto jumps = [&](std::size_t p, std::size_t q) {   // from above the view to below it
+    auto jumps = [&](std::size_t p, std::size_t q) {
+        if (!graph) return false;
+        // From above the view to below it, as beside a pole.
         double low = std::min(at[p][2], at[q][2]), high = std::max(at[p][2], at[q][2]);
-        return graph && low < -view.limit[2] && high > view.limit[2];
+        if (low < -view.limit[2] && high > view.limit[2]) return true;
+        std::size_t first = std::min(p, q), gap = std::max(p, q) - first;
+        return (gap == 1 && (torn[first] & 1)) || (gap == wide && (torn[first] & 2));
+    };
+    auto whole = [&](std::size_t k) {   // is no edge of this cell torn?
+        return !((torn[k] & 3) || (torn[k + 1] & 2) || (torn[k + wide] & 1));
     };
     auto triangle = [&](std::size_t p, std::size_t q, std::size_t s) {
         if (!exists[p] || !exists[q] || !exists[s] || jumps(p, q) || jumps(q, s) || jumps(p, s))
@@ -473,6 +649,7 @@ Triangles surface_triangles(const Points& f, const std::array<double, 4>& range,
     for (std::size_t j = 0; j < rows; j++)
         for (std::size_t i = 0; i < columns; i++) {
             std::size_t k = j * wide + i;
+            if (!whole(k)) continue;
             // Cut each cell along the diagonal whose two ends exist.
             if (exists[k] && exists[k + wide + 1]) {
                 triangle(k, k + 1, k + wide + 1);
@@ -541,7 +718,346 @@ Triangles surface_triangles(const Points& f, const std::array<double, 4>& range,
             for (std::size_t k = 0; k < rows; k++) line(k * wide + i, (k + 1) * wide + i);
             for (std::size_t k = 0; k < columns; k++) line(j * wide + k, j * wide + k + 1);
         }
+    r.inputs = std::move(in);
     return r;
+}
+
+// ---------------------------------------------------------------------------
+// Where a function has a given value
+// ---------------------------------------------------------------------------
+
+namespace {
+
+using Spot = std::array<double, 3>;
+
+// An edge of the grid with f on both sides of the level.
+struct Crossing {
+    Spot a, b;
+    double low, high;      // f - level at a and b
+    double level;
+    std::uint32_t point;   // its number
+    Spot found{};
+    bool fine = false;     // is it really there, and not a jump or a pole?
+};
+
+// Finds the places, for all edges at once. inputs is 2 or 3.
+void find_crossings(const Points& f, std::size_t inputs, std::vector<Crossing>& edges) {
+    std::vector<std::size_t> busy(edges.size()), left;
+    std::vector<double> size(edges.size()), in, out;
+    for (std::size_t e = 0; e < edges.size(); e++) {
+        busy[e] = e;
+        size[e] = std::max(std::fabs(edges[e].low), std::fabs(edges[e].high));
+    }
+    // First guesses with a straight line between the ends, then halves, for what is steep.
+    // 16 of those make an edge smaller than anyone can see.
+    for (int round = 0; round < 20 && !busy.empty(); round++) {
+        in.resize(busy.size() * inputs);
+        out.resize(busy.size());
+        for (std::size_t i = 0; i < busy.size(); i++) {
+            Crossing& c = edges[busy[i]];
+            double part = round < 4 ? c.low / (c.low - c.high) : 0.5;
+            if (!(part > 0 && part < 1)) part = 0.5;
+            for (std::size_t d = 0; d < inputs; d++)
+                in[i * inputs + d] = c.found[d] = c.a[d] + (c.b[d] - c.a[d]) * part;
+        }
+        f(busy.size(), in.data(), out.data());
+        left.clear();
+        for (std::size_t i = 0; i < busy.size(); i++) {
+            Crossing& c = edges[busy[i]];
+            double value = out[i] - c.level;
+            if (!std::isfinite(value)) continue;            // a pole, or a hole
+            if (std::fabs(value) <= 1e-4 * size[busy[i]]) {
+                c.fine = true;
+                continue;
+            }
+            if ((value > 0) == (c.low > 0)) c.a = c.found, c.low = value;
+            else c.b = c.found, c.high = value;
+            left.push_back(busy[i]);
+        }
+        busy.swap(left);
+    }
+    // f gets smaller there where it is continuous, but not at a jump or a pole.
+    for (std::size_t e : busy)
+        edges[e].fine = std::max(std::fabs(edges[e].low), std::fabs(edges[e].high)) < 0.2 * size[e];
+}
+
+// Lines of the grid that don't go through round numbers, because at those a function is
+// often exactly 0 or symmetric. The first and last stay where they are.
+std::vector<double> grid_lines(double a, double b, std::size_t cells) {
+    std::vector<double> lines(cells + 1);
+    for (std::size_t i = 0; i <= cells; i++) {
+        double s = (double)i / (double)cells;
+        lines[i] = i == cells ? b : a + (b - a) * (s + 0.0137 * s * (1 - s));
+    }
+    return lines;
+}
+
+constexpr std::uint32_t NO_POINT = 0xffffffff;
+
+}  // namespace
+
+std::vector<std::vector<float>> level_curves(const Points& f, const std::array<double, 4>& range,
+                                             std::size_t columns, std::size_t rows,
+                                             const std::vector<double>& levels, bool touching,
+                                             const View& view) {
+    if (columns < 1 || rows < 1) throw std::invalid_argument("a grid needs 1 cell or more");
+    std::size_t wide = columns + 1, count = wide * (rows + 1);
+    std::vector<double> xs = grid_lines(range[0], range[1], columns),
+                        ys = grid_lines(range[2], range[3], rows), in(2 * count), values(count);
+    for (std::size_t j = 0; j <= rows; j++)
+        for (std::size_t i = 0; i <= columns; i++)
+            in[2 * (j * wide + i)] = xs[i], in[2 * (j * wide + i) + 1] = ys[j];
+    f(count, in.data(), values.data());
+    auto spot = [&](std::size_t k) { return Spot{in[2 * k], in[2 * k + 1], 0}; };
+
+    std::vector<std::vector<float>> all;
+    for (double level : levels) {
+        // The points where the curve crosses the edges: 2k is from k to the right, 2k + 1 up.
+        std::vector<std::uint32_t> on(2 * count, NO_POINT);
+        std::vector<Crossing> edges;
+        auto above = [&](std::size_t k) { return values[k] > level; };
+        auto edge = [&](std::size_t k, std::size_t next, std::size_t name) {
+            if (!std::isfinite(values[k]) || !std::isfinite(values[k + next])) return;
+            if (above(k) == above(k + next)) return;
+            on[name] = (std::uint32_t)edges.size();
+            edges.push_back({spot(k), spot(k + next), values[k] - level, values[k + next] - level,
+                             level, (std::uint32_t)name});
+        };
+        for (std::size_t j = 0; j <= rows; j++)
+            for (std::size_t i = 0; i <= columns; i++) {
+                std::size_t k = j * wide + i;
+                if (i < columns) edge(k, 1, 2 * k);
+                if (j < rows) edge(k, wide, 2 * k + 1);
+            }
+        find_crossings(f, 2, edges);
+
+        if (touching) {
+            // Lowest points of |f - level| along the lines of the grid that go down to 0.
+            struct Dip {
+                std::size_t k, next, name;
+                double a, b, most;     // from the point before k to the one after it
+            };
+            std::vector<Dip> dips;
+            auto look = [&](std::size_t k, std::size_t next, std::size_t way) {
+                double p = values[k - next] - level, q = values[k] - level, r = values[k + next] - level;
+                if (!std::isfinite(p + q + r) || (p > 0) != (q > 0) || (q > 0) != (r > 0)) return;
+                p = std::fabs(p), q = std::fabs(q), r = std::fabs(r);
+                if (q > p || q > r || q > 0.4 * std::max(p, r)) return;
+                dips.push_back({k, next, way, 0, 1, std::max(p, r)});
+            };
+            for (std::size_t j = 0; j <= rows; j++)
+                for (std::size_t i = 0; i <= columns; i++) {
+                    std::size_t k = j * wide + i;
+                    if (i > 0 && i < columns) look(k, 1, 0);
+                    if (j > 0 && j < rows) look(k, wide, 1);
+                }
+            constexpr double GOLD = 0.6180339887498949;
+            std::vector<double> places(4 * dips.size()), sizes(2 * dips.size());
+            auto between = [&](const Dip& d, double t, double* place) {
+                Spot a = spot(d.k - d.next), b = spot(d.k + d.next);
+                for (std::size_t n = 0; n < 2; n++) place[n] = a[n] + (b[n] - a[n]) * t;
+            };
+            for (int round = 0; round < 44 && !dips.empty(); round++) {
+                for (std::size_t e = 0; e < dips.size(); e++) {
+                    double width = dips[e].b - dips[e].a;
+                    between(dips[e], dips[e].b - GOLD * width, &places[4 * e]);
+                    between(dips[e], dips[e].a + GOLD * width, &places[4 * e + 2]);
+                }
+                f(2 * dips.size(), places.data(), sizes.data());
+                for (std::size_t e = 0; e < dips.size(); e++) {
+                    double width = dips[e].b - dips[e].a;
+                    double one = std::fabs(sizes[2 * e] - level), two = std::fabs(sizes[2 * e + 1] - level);
+                    if (one < two) dips[e].b = dips[e].a + GOLD * width;
+                    else dips[e].a = dips[e].b - GOLD * width;
+                }
+            }
+            for (std::size_t e = 0; e < dips.size(); e++) {
+                const Dip& d = dips[e];
+                double low = std::min(std::fabs(sizes[2 * e] - level), std::fabs(sizes[2 * e + 1] - level));
+                if (!(low < 1e-5 * d.most)) continue;
+                double place[2];
+                between(d, (d.a + d.b) / 2, place);
+                std::size_t n = d.name;      // along x or along y
+                std::size_t from = place[n] < in[2 * d.k + n] ? d.k - d.next : d.k;
+                std::size_t name = 2 * from + n;
+                if (on[name] != NO_POINT) continue;
+                on[name] = (std::uint32_t)edges.size();
+                Crossing c{};
+                c.found = {place[0], place[1], 0};
+                c.point = (std::uint32_t)name;
+                c.fine = true;
+                edges.push_back(c);
+            }
+        }
+
+        // Join the points of each cell, and then the pieces to long lines.
+        std::vector<std::array<std::uint32_t, 2>> beside(edges.size(), {NO_POINT, NO_POINT});
+        auto join = [&](std::uint32_t p, std::uint32_t q) {
+            beside[p][beside[p][0] != NO_POINT] = q;
+            beside[q][beside[q][0] != NO_POINT] = p;
+        };
+        for (std::size_t j = 0; j < rows; j++)
+            for (std::size_t i = 0; i < columns; i++) {
+                std::size_t k = j * wide + i;
+                std::uint32_t around[4] = {on[2 * k], on[2 * (k + 1) + 1], on[2 * (k + wide)],
+                                           on[2 * k + 1]};      // below, right, above, left
+                std::uint32_t here[4];
+                std::size_t n = 0;
+                for (std::uint32_t p : around)
+                    if (p != NO_POINT && edges[p].fine) here[n++] = p;
+                if (n == 2) {
+                    join(here[0], here[1]);
+                } else if (n == 4) {
+                    double middle = (values[k] + values[k + 1] + values[k + wide] + values[k + wide + 1]) / 4;
+                    if ((middle > level) == above(k)) join(here[0], here[1]), join(here[2], here[3]);
+                    else join(here[0], here[3]), join(here[1], here[2]);
+                }
+            }
+        std::vector<float> points;
+        std::vector<char> done(edges.size());
+        auto draw = [&](std::uint32_t start) {
+            std::uint32_t before = NO_POINT, now = start;
+            while (now != NO_POINT) {
+                double place_of[2];
+                for (std::size_t d = 0; d < 2; d++)
+                    place_of[d] = (edges[now].found[d] - view.center[d]) * view.scale[d];
+                points.push_back((float)place_of[0]);
+                points.push_back((float)place_of[1]);
+                if (done[now]) break;                  // back at the start of a loop
+                done[now] = 1;
+                std::uint32_t next = beside[now][0] == before ? beside[now][1] : beside[now][0];
+                before = now;
+                now = next;
+            }
+            points.push_back((float)NONE);
+            points.push_back((float)NONE);
+        };
+        for (int loops = 0; loops < 2; loops++)        // lines with ends first
+            for (std::uint32_t p = 0; p < edges.size(); p++)
+                if (!done[p] && beside[p][0] != NO_POINT && (loops || beside[p][1] == NO_POINT)) draw(p);
+        all.push_back(std::move(points));
+    }
+    return all;
+}
+
+Triangles level_surfaces(const Points& f, const std::array<double, 6>& range, std::size_t cells,
+                         const std::vector<double>& levels, const View& view) {
+    if (cells < 1 || cells > 400) throw std::invalid_argument("the grid needs 1 to 400 cells");
+    std::size_t wide = cells + 1, flat = wide * wide, count = flat * wide;
+    std::array<std::vector<double>, 3> lines;
+    for (std::size_t d = 0; d < 3; d++) lines[d] = grid_lines(range[2 * d], range[2 * d + 1], cells);
+    std::vector<double> in(3 * count), values(count);
+    auto spot = [&](std::size_t k) {
+        return Spot{lines[0][k % wide], lines[1][k / wide % wide], lines[2][k / flat]};
+    };
+    for (std::size_t k = 0; k < count; k++) {
+        Spot p = spot(k);
+        std::copy(p.begin(), p.end(), &in[3 * k]);
+    }
+    f(count, in.data(), values.data());
+
+    // Each cube is cut into 6 tetrahedra, one for each way from its lowest corner to its
+    // highest. Their edges go from a grid point k to the one at k + step(way).
+    static const int paths[6][2] = {{1, 3}, {1, 5}, {2, 3}, {2, 6}, {4, 5}, {4, 6}};
+    auto step = [&](int way) {
+        return (std::size_t)(way & 1) + (way & 2 ? wide : 0) + (way & 4 ? flat : 0);
+    };
+    Triangles r;
+    for (double level : levels) {
+        std::vector<Crossing> edges;
+        std::unordered_map<std::uint64_t, std::uint32_t> on;
+        std::vector<std::uint32_t> corners;
+        auto cross = [&](std::size_t p, int from, int to) {     // corners of the cube at p
+            if (from > to) std::swap(from, to);
+            std::size_t a = p + step(from), b = p + step(to);
+            auto added = on.emplace((std::uint64_t)a * 8 + (std::uint64_t)(to - from),
+                                    (std::uint32_t)edges.size());
+            if (added.second)
+                edges.push_back({spot(a), spot(b), values[a] - level, values[b] - level, level, 0});
+            return added.first->second;
+        };
+        for (std::size_t z = 0; z < cells; z++) {
+            check_interrupt();
+            for (std::size_t y = 0; y < cells; y++)
+                for (std::size_t x = 0; x < cells; x++) {
+                    std::size_t k = z * flat + y * wide + x;
+                    int above = 0;
+                    bool whole = true;
+                    for (int c = 0; c < 8; c++) {
+                        double v = values[k + step(c)];
+                        whole = whole && std::isfinite(v);
+                        above += v > level;
+                    }
+                    if (!whole || above == 0 || above == 8) continue;
+                    for (const auto& path : paths) {
+                        const int four[4] = {0, path[0], path[1], 7};
+                        int up[4], down[4], n = 0, m = 0;
+                        for (int c : four) (values[k + step(c)] > level ? up[n++] : down[m++]) = c;
+                        if (n == 1 || m == 1) {
+                            int one = n == 1 ? up[0] : down[0];
+                            const int* three = n == 1 ? down : up;
+                            for (int c = 0; c < 3; c++) corners.push_back(cross(k, one, three[c]));
+                        } else if (n == 2) {
+                            std::uint32_t p = cross(k, up[0], down[0]), q = cross(k, up[0], down[1]),
+                                          s = cross(k, up[1], down[1]), t = cross(k, up[1], down[0]);
+                            corners.insert(corners.end(), {p, q, s, p, s, t});
+                        }
+                    }
+                }
+        }
+        find_crossings(f, 3, edges);
+
+        // The normal is the direction in which f changes most, as seen in the view.
+        std::vector<double> near(18 * edges.size()), change(6 * edges.size());
+        Spot small{};
+        for (std::size_t d = 0; d < 3; d++) small[d] = (range[2 * d + 1] - range[2 * d]) * 1e-4;
+        for (std::size_t e = 0; e < edges.size(); e++)
+            for (std::size_t n = 0; n < 6; n++)
+                for (std::size_t d = 0; d < 3; d++)
+                    near[18 * e + 3 * n + d] =
+                        edges[e].found[d] + (d != n / 2 ? 0 : n % 2 ? small[d] : -small[d]);
+        f(6 * edges.size(), near.data(), change.data());
+        std::uint32_t first = (std::uint32_t)(r.vertices.size() / 6);
+        for (std::size_t e = 0; e < edges.size(); e++) {
+            Spot n{};
+            for (std::size_t d = 0; d < 3; d++)
+                n[d] = (change[6 * e + 2 * d + 1] - change[6 * e + 2 * d]) / (small[d] * view.scale[d]);
+            double size = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            for (std::size_t d = 0; d < 3; d++)
+                r.vertices.push_back((float)((edges[e].found[d] - view.center[d]) * view.scale[d]));
+            for (std::size_t d = 0; d < 3; d++)
+                r.vertices.push_back(size > 0 && std::isfinite(size) ? (float)(n[d] / size)
+                                                                     : d == 2 ? 1.0f : 0.0f);
+            r.levels.push_back((float)level);
+        }
+        for (std::size_t c = 0; c < corners.size(); c += 3) {
+            std::uint32_t p = corners[c], q = corners[c + 1], s = corners[c + 2];
+            if (edges[p].fine && edges[q].fine && edges[s].fine)
+                r.corners.insert(r.corners.end(), {first + p, first + q, first + s});
+        }
+    }
+    return r;
+}
+
+std::vector<float> grid_values(const Points& f, const std::vector<double>& range,
+                               const std::vector<std::size_t>& counts) {
+    std::size_t inputs = counts.size(), count = 1;
+    for (std::size_t n : counts) {
+        if (n < 1) throw std::invalid_argument("a grid needs 1 point or more");
+        count *= n;
+    }
+    std::vector<double> in(count * inputs), out(count);
+    for (std::size_t k = 0; k < count; k++) {
+        std::size_t rest = k;
+        for (std::size_t d = 0; d < inputs; d++) {
+            std::size_t i = rest % counts[d];
+            rest /= counts[d];
+            double a = range[2 * d], b = range[2 * d + 1];
+            in[k * inputs + d] = counts[d] == 1 ? a : a + (b - a) * ((double)i / (double)(counts[d] - 1));
+        }
+    }
+    f(count, in.data(), out.data());
+    return std::vector<float>(out.begin(), out.end());
 }
 
 }  // namespace ash

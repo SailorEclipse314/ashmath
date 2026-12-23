@@ -1,8 +1,10 @@
-"""Plot: functions, curves, surfaces and points in one picture."""
+"""Plot: functions, curves, surfaces, equations, heat maps and points in one picture."""
 
 from ..core.num import Num
+from .axes import _Axes, _Axis
 from .drawing import _names_of, _need_core
 from .layers import _CurveLayer, _ends, _pair, _PointsLayer, _spread, _SurfaceLayer
+from .levels import _ContourLayer, _EquationLayer, _HeatLayer
 from .sliders import _real, Slider
 
 __all__ = ["Plot"]
@@ -17,7 +19,7 @@ _THEMES = ("light", "dark")
 
 
 class Plot:
-    """A picture of functions, curves, surfaces and points, in 2D or 3D.
+    """A picture of functions, curves, surfaces, equations, heat maps and points, in 2D or 3D.
 
         p = Plot()
         a = p.slider("a", 1, low=0, high=5)
@@ -35,10 +37,13 @@ class Plot:
 
         p.function(f)              y = f(x), or z = f(x, y) in 3D
         p.parametric(f, t=(0, 1))  the points f(t), or in 3D also f(u, v)
+        p.implicit(f, 1)           where f(x, y) = 1, or f(x, y, z) = 1 in 3D
+        p.contours(f)              lines or surfaces where f has the same value
+        p.heatmap(f)               colors for the values of f, or for rows of data
         p.points(xs, ys)           data points
 
     x, y and z are the ranges of the axes, like x=(-10, 10). Without them the plot
-    chooses. Everything in settings() can be given here too: Plot(grid=False).
+    chooses. p.scale(x=log) shows log(x) along the x axis. Everything in settings() can be given here too: Plot(grid=False).
 
     The points are worked out in C++, so plots need the C++ core.
     """
@@ -51,6 +56,7 @@ class Plot:
             raise ValueError("a 2D plot has no z, use Plot(dimensions=3)")
         self.dimensions, self.layers, self.sliders = dimensions, [], {}
         self._version = 0                    # goes up when something changes
+        self._scales = [None] * dimensions   # an _Axis for each axis that isn't ordinary
         self._ranges, self._angle = [None] * dimensions, (-60.0, 25.0)
         self._settings, self._server = dict(_SETTINGS), None
         self.view(x=x, y=y, z=z)
@@ -81,19 +87,25 @@ class Plot:
         self._changed()
         return made
 
-    def function(self, f, x=None, y=None, **style):
+    def function(self, f, x=None, y=None, color_by=None, **style):
         """The graph y = f(x), or z = f(x, y) in 3D.
 
             p.function(sin)
             p.function(lambda x: 1/x, x=(0, 5), color="green", width=4, dash="dashed")
             p.function(lambda x, y: x*y, colors="plasma", opacity=0.7)        # in 3D
+            p.function(primepi)                                               # it jumps
+            p.function(piecewise((sin, (None, 0)), (sqrt, (0, None))))
 
         x and y are the intervals to draw it on, if not everywhere. Where the function has
-        no real value, nothing is drawn.
+        no real value, nothing is drawn. The line stops where the function jumps, with a filled
+        dot for the value it has there.
 
-        Styles: color, width, opacity, dash ("solid", "dashed" or "dotted"), label, visible.
-        For a surface: color, colors (by height: "viridis", "plasma", "turbo", "coolwarm" or
-        "gray"), opacity, mesh (how many lines), light, detail, label, visible."""
+        In 3D, color_by=g colors the surface by g(x, y) instead of its height.
+
+        Styles: color, width, opacity, dash ("solid", "dashed" or "dotted"), dots (at jumps),
+        label, visible. For a surface: color, colors ("viridis", "plasma", "turbo", "coolwarm"
+        or "gray"), limits (the values for the first and last color), opacity, mesh (how many
+        lines), light, detail, label, visible."""
         self._function_check(f)
         n = len(_names_of(f))
         if n != self.dimensions - 1:
@@ -103,11 +115,14 @@ class Plot:
         if self.dimensions == 2:
             if y is not None:
                 raise ValueError("y is only for functions of x and y")
+            if color_by is not None:
+                raise ValueError("color_by is only for surfaces")
             return self._add(_CurveLayer(f, 2, x, True, self.sliders, self._changed, style))
         y = None if y is None else _pair(y, "y")
-        return self._add(_SurfaceLayer(f, (x, y), True, self.sliders, self._changed, style))
+        return self._add(_SurfaceLayer(f, (x, y), True, self._colorer(color_by), self.sliders,
+                                       self._changed, style))
 
-    def parametric(self, f, t=None, u=None, v=None, **style):
+    def parametric(self, f, t=None, u=None, v=None, color_by=None, **style):
         """The points f(t), or the surface f(u, v) in 3D.
 
             p.parametric(lambda t: [cos(t), sin(2*t)], t=(0, 2*pi()))
@@ -116,12 +131,15 @@ class Plot:
                          u=(0, 2*pi()), v=(0, pi()))                            # a ball
 
         f returns a list or a Vector. A Curve or a Surface works too. t, u and v go from 0
-        to 2*pi if you don't say. The styles are those of function()."""
+        to 2*pi if you don't say. The styles are those of function(), and color_by=g colors a
+        surface by g(u, v)."""
         self._function_check(f)
         n = len(_names_of(f))
         if n == 1:
             if u is not None or v is not None:
                 raise ValueError("this function has one variable, so give its range as t=(0, 1)")
+            if color_by is not None:
+                raise ValueError("color_by is only for surfaces")
             return self._add(_CurveLayer(f, self.dimensions, self._turn(t, "t"), False, self.sliders,
                                          self._changed, style))
         if n != 2 or self.dimensions == 2:
@@ -130,8 +148,67 @@ class Plot:
                              f"Give constants their values first")
         if t is not None:
             raise ValueError("this function has two variables, so give their ranges as u= and v=")
-        return self._add(_SurfaceLayer(f, (self._turn(u, "u"), self._turn(v, "v")), False, self.sliders,
-                                       self._changed, style))
+        return self._add(_SurfaceLayer(f, (self._turn(u, "u"), self._turn(v, "v")), False,
+                                       self._colorer(color_by), self.sliders, self._changed, style))
+
+    @staticmethod
+    def _colorer(f):
+        if f is not None and (not callable(f) or len(_names_of(f)) != 2):
+            raise ValueError("color_by must be a function of the surface's two variables")
+        return f
+
+    def implicit(self, f, equals=0, x=None, y=None, z=None, **style):
+        """The points where f(x, y) = equals: a curve, or in 3D a surface where f(x, y, z) = equals.
+
+            p.implicit(lambda x, y: x**2 + y**2, 9)                    # x**2 + y**2 = 9
+            p.implicit(lambda x, y: sin(x*y), lambda x, y: cos(x))     # sin(x*y) = cos(x)
+            p.implicit(lambda x, y, z: x**2 + y**2 - z**2, 1)          # in 3D
+
+        x, y and z are the intervals to draw it in, if not everywhere. It's found on a fine
+        grid, so parts that are smaller than a few pixels, such as a single point, can be
+        missed. To use a slider, put it in the function, or give the slider itself as equals.
+        The styles are those of function(), without mesh."""
+        self._function_check(f)
+        return self._add(_EquationLayer(f, self._intervals(x, y, z), equals, self.dimensions,
+                                        self.sliders, self._changed, style))
+
+    def contours(self, f, levels=None, x=None, y=None, z=None, **style):
+        """Lines where f(x, y) has the same value, like heights on a map.
+
+            p.contours(lambda x, y: x**2 - y**2)
+            p.contours(lambda x, y: x*y, levels=[-1, 0, 1], filled=True)
+            p.contours(lambda x, y, z: x**2 + y**2 + z**2, levels=[1, 4])     # in 3D: surfaces
+
+        levels is about how many to show, or a list of them. In 3D the lines of a function of
+        x and y are at their heights. f can also be rows of data, as in heatmap().
+
+        Styles: color (one for all), colors, limits (the values for the first and last
+        color), width, opacity, filled (color between the lines), labels (their values),
+        light, detail, label, visible."""
+        return self._add(_ContourLayer(f, self._intervals(x, y, z), levels, self.dimensions,
+                                       self.sliders, self._changed, style))
+
+    def heatmap(self, f, x=None, y=None, z=None, at=None, **style):
+        """Colors for the values of a function, or of data.
+
+            p.heatmap(lambda x, y: sin(x)*cos(y), colors="turbo")
+            p.heatmap([[1, 2, 3], [4, 5, 6]], x=(0, 3), y=(0, 2))      # rows, the lowest y first
+
+        In 3D, f(x, y, z) is shown on cuts through the box, which at=(1, None, 2) puts at
+        x = 1 and z = 2. A slider works there too. show="cloud" gives a see-through cloud,
+        with more color where the values are high. A function of x and y, or data, is shown
+        flat at the height `at`.
+
+        Styles: colors ("viridis", "plasma", "turbo", "coolwarm" or "gray"), limits (the
+        values for the first and last color, or else the plot chooses), scale ("normal" or
+        "log"), opacity, smooth (blend between data?), detail, label, visible."""
+        return self._add(_HeatLayer(f, self._intervals(x, y, z), at, self.dimensions, self.sliders,
+                                    self._changed, style))
+
+    def _intervals(self, x, y, z):
+        if z is not None and self.dimensions == 2:
+            raise ValueError("a 2D plot has no z")
+        return [None if r is None else _pair(r, name) for r, name in zip((x, y, z), "xyz")]
 
     def points(self, *coordinates, **style):
         """Data points: a list for each coordinate, or one list of points.
@@ -211,6 +288,30 @@ class Plot:
         self._changed()
         return self
 
+    def scale(self, x=None, y=None, z=None):
+        """Change an axis: multiply it by a number above 0, or show a function of it.
+
+            p.scale(x=2)                 # everything is twice as wide
+            p.scale(y=log)               # y = 100 is shown at log(100) = 2
+            p.scale(x=(3, sqrt))         # 3*sqrt(x)
+            p.scale(x=1)                 # an ordinary axis again
+
+        The numbers along the axis change too, so 100 is where it says 2 on a log axis. The
+        ranges in Plot() and view() are in those numbers, but the intervals of functions stay
+        in ordinary ones. The function must go up wherever it exists, or at least for x >= 0.
+        A slider works in it, or as the number."""
+        for d, given in enumerate((x, y, z)):
+            if given is None:
+                continue
+            if d == self.dimensions:
+                raise ValueError("a 2D plot has no z")
+            factor, f = given if isinstance(given, tuple) and len(given) == 2 else \
+                (1, given) if callable(given) else (given, None)
+            plain = f is None and not isinstance(factor, Slider) and _real(factor, "a scale") == 1
+            self._scales[d] = None if plain else _Axis(f, factor, self.sliders)
+        self._changed()
+        return self
+
     def view(self, x=None, y=None, z=None, angle=None):
         """Choose the ranges of the axes, like x=(-10, 10), and in 3D the angle that you look
         from, in degrees: angle=(around, up). The page's reset button goes back to this."""
@@ -230,27 +331,44 @@ class Plot:
 
     # ---- for the page ----
 
-    def _start(self):
+    def _axes_now(self):
+        return _Axes(self._scales)
+
+    def _start(self, usual=None):
         """(ranges, equal): the view that the page starts with. In 2D the range of y may be
-        None, for as much as fits in the window."""
-        ranges, shown = list(self._ranges), [l for l in self.layers if l._style["visible"]]
+        None, for as much as fits in the window. usual has ranges for where nothing says more."""
+        axes, ranges = self._axes_now(), list(self._ranges)
+        shown = [l for l in self.layers if l._style["visible"]]
         graphs, others = [l for l in shown if l.graph], [l for l in shown if not l.graph]
+        filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer))]
         equal = self._settings["equal"]
         if equal is None:
             equal = not any(l.kind == "points" for l in shown) and (self.dimensions == 2 or not graphs)
             equal = equal and self._ranges.count(None) > 0
+            equal = equal and not any(r is not None for l in filled for r in l.ranges)
         if None not in ranges:
             return ranges, equal
-        found = [l.some_points(ranges) for l in others]
+        found = [l.some_points(ranges, axes) for l in others]
         inputs = self.dimensions - 1
         for d in range(inputs):
             if ranges[d] is None:
                 values = [v for points in found for v in points[d]]
-                usual = (-10.0, 10.0) if self.dimensions == 2 else (-5.0, 5.0)
-                ranges[d] = _spread(values, False) if values else usual
+                size = 10.0 if self.dimensions == 2 else 5.0
+                if values:                    # a heat map alone fills the whole plot
+                    exact = len(filled) == len(shown)
+                    ranges[d] = (min(values), max(values)) if exact else _spread(values, False)
+                else:
+                    ranges[d] = usual[d] if usual else axes.usual(d, -size, size)
         if ranges[inputs] is None and (found or self.dimensions == 3):
             values = [v for points in found for v in points[inputs]]
-            around = [v for l in graphs for v in l.some_points(ranges)[inputs]]
+            around = [v for l in graphs for v in l.some_points(ranges, axes)[inputs]]
+            if not values and not around:
+                if usual or self.dimensions == 3:
+                    ranges[inputs] = usual[inputs] if usual else axes.usual(inputs, -5.0, 5.0)
+                return ranges, equal
+            if values and len(filled) == len(shown) and not graphs:
+                ranges[inputs] = min(values), max(values)
+                return ranges, equal
             low, high = _spread(around if around else values, bool(around))
             if values and around:
                 other = _spread(values, False)
@@ -266,9 +384,10 @@ class Plot:
             graphs = [l for l in self.layers if l._style["visible"] and l.graph]
             if graphs and not others:
                 self._ranges[:-1] = ranges[:-1]
-            fitted = self._start()[0]
+            fitted = self._start(ranges)[0]
             if fitted[-1] is None:
-                values = [v for l in graphs for v in l.some_points(fitted)[-1]]
+                axes = self._axes_now()
+                values = [v for l in graphs for v in l.some_points(fitted, axes)[-1]]
                 fitted[-1] = _spread(values, True)
             return fitted
         finally:

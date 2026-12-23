@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 668 public names in about 50,400 lines of Python and 14,300 of C++.
-It began as one file, num.py, and is now a package of 155 Python files in
+It has 669 public names in about 51,400 lines of Python and 15,100 of C++.
+It began as one file, num.py, and is now a package of 158 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -712,16 +712,32 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     function(f, x=(0, 5))         y = f(x), or z = f(x, y) in 3D
     parametric(f, t=(0, 1))       the points f(t), or the surface f(u, v) in 3D.
                                   Curve and Surface work too
+    implicit(f, 1)                the curve f(x, y) = 1, or the surface f(x, y, z) = 1.
+                                  The right side can be a function too
+    contours(f, levels=10)        lines where f(x, y) has the same value, filled=True for
+                                  colors between them. In 3D also surfaces for f(x, y, z)
+    heatmap(f), heatmap(rows)     colors for the values of a function or of data. In 3D on
+                                  cuts, at=(0, None, 1), or show="cloud"
     points(xs, ys)                data points, or points([(x, y), ...])
+    scale(x=log, y=2)             show log(x) and 2*y along the axes. The numbers on them
+                                  change too: 100 is where it says 2
     settings(grid=False, x_axis=False, theme="dark")
     view(x=(-5, 5), angle=(30, 20))
     show(wait=False), close()     go on with your program while it is shown
 
-function, parametric and points return a layer. layer.style(color="red", width=4)
+function and the others return a layer. layer.style(color="red", width=4)
 changes how it looks, and p.remove(layer) takes it out. help(Plot.settings) and
 help(Plot.function) list everything that can be set.
 
-A line is broken at jumps and poles, and stops where the function has no real
+color_by=g colors a surface by another function. For functions made of pieces:
+
+    f = piecewise((lambda x: x**2, (None, 0)), (sin, (0, pi())), otherwise=1)
+    f(-3), f(10)                                  9, 1
+
+The first piece that holds is used, on a <= x < b, a RealSet or where a condition is
+True. It works like any other function, not only in plots.
+
+A line is broken at jumps and poles, with a filled dot for the value at a jump, and stops where the function has no real
 value. Your functions run in C++ with ordinary 16-digit floats. Those with an if,
 or with special functions such as gamma, are called in Python for every point,
 which gives the same picture but slower.
@@ -1070,10 +1086,13 @@ separate scripts that are not part of the package.
 - FiniteSpace is for finitely many points, and open_sets can have 2**n sets.
   RealSet is for finitely many intervals, so not for all the fractions 1/n, and
   its end points are rounded numbers.
-- Plots: implicit equations, contours, heatmaps, vector fields, ODEs, other
-  coordinates and scaled axes aren't there yet. 2D zooming stops at about 11
-  digits. A very narrow spike can be missed. See-through surfaces show only
-  their nearest side.
+- Plots: vector fields, ODEs and other coordinates aren't there yet. 2D zooming
+  stops at about 11 digits. The picture comes from many points, not from a
+  proof: a very narrow spike or a jump that is tiny can be missed, and so can a
+  part of an equation that is smaller than a few pixels, such as a single point.
+  See-through surfaces show only their nearest side, except those of contours.
+  A cloud is drawn over what is inside it. Equations and heat maps of functions
+  that only run in Python, like gamma, are slow, in 3D up to a few seconds.
 
 
 23. PACKAGE LAYOUT
@@ -1148,6 +1167,7 @@ ashmath_project/
             limits.py           limit
             taylor_series.py    taylor
             power_series.py     PowerSeries, power_series
+            piecewise.py        piecewise
             function_fractions.py   continued fractions of functions
             to_infinity.py      integrals to inf and I*inf
             quadrature.py       gauss_rule, gauss_quadrature
@@ -1278,6 +1298,8 @@ ashmath_project/
             __init__.py
             plot.py             Plot
             layers.py           curves, surfaces and points, and their styles
+            levels.py           equations, contours and heat maps
+            axes.py             axes that show a function of the numbers
             sliders.py          the sliders
             drawing.py          turns your functions into something C++ can draw
             server.py           the link to the page, only for your own computer

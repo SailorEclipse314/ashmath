@@ -1,6 +1,7 @@
 // Drawing 2D plots, and the text that both kinds share.
 
 import { colorOf, themes } from "./colors.js";
+import { drawBars, levelColor, pictureCanvas } from "./heat.js";
 import { ticks, write } from "./ticks.js";
 
 export const FONT = "system-ui, sans-serif";
@@ -28,23 +29,28 @@ export function drawFlat(c, width, height, view, plot, data) {
     if (settings.small_grid) lines(look.small, between(across, [x0, x1]), between(up, [y0, y1]));
     lines(look.grid, across.values, up.values);
   }
+  layers.forEach((layer, k) => {
+    const part = data[k];
+    if (!layer.style.visible || !part?.pictures || !layer.ramp) return;
+    c.save();
+    c.globalAlpha = layer.style.opacity;
+    c.imageSmoothingEnabled = layer.style.smooth !== false;
+    for (const picture of part.pictures) {
+      const [[a, b], [low, high]] = picture.box;
+      c.drawImage(pictureCanvas(layer, part, picture), X(a), Y(high), X(b) - X(a), Y(low) - Y(high));
+    }
+    c.restore();
+  });
   if (settings.y_axis) lines(look.axis, x0 <= 0 && x1 >= 0 ? [0] : [], [], 1.5);
   if (settings.x_axis) lines(look.axis, [], y0 <= 0 && y1 >= 0 ? [0] : [], 1.5);
 
   layers.forEach((layer, k) => {
     const part = data[k];
-    if (!layer.style.visible || !part || !part.points) return;
+    if (!layer.style.visible || !part || !(part.points || part.curves)) return;
     // From the view that the points were made for to this one.
     const [sx, sy] = part.scale, kx = width / (x1 - x0) / sx, ky = height / (y1 - y0) / sy;
     const dx = X(part.center[0]), dy = Y(part.center[1]), p = part.points;
-    c.save();
-    c.globalAlpha = layer.style.opacity;
-    c.strokeStyle = c.fillStyle = colorOf(layer, k, settings.theme);
-    c.lineWidth = layer.style.width;
-    const { dash, width: w } = layer.style;
-    if (dash === "dashed") c.setLineDash([w * 3.5, w * 2.5]);
-    if (dash === "dotted") c.setLineDash([0.01, w * 2.2]);
-    if (layer.kind !== "points" || layer.style.line) {
+    const trace = p => {
       c.beginPath();
       let down = false;
       for (let i = 0; i < p.length; i += 2) {
@@ -56,6 +62,43 @@ export function drawFlat(c, width, height, view, plot, data) {
         down = true;
       }
       c.stroke();
+    };
+    c.save();
+    c.globalAlpha = layer.style.opacity;
+    c.strokeStyle = c.fillStyle = colorOf(layer, k, settings.theme);
+    c.lineWidth = layer.style.width;
+    const { dash, width: w } = layer.style;
+    if (dash === "dashed") c.setLineDash([w * 3.5, w * 2.5]);
+    if (dash === "dotted") c.setLineDash([0.01, w * 2.2]);
+    if (part.curves) {
+      const single = c.strokeStyle, taken = [];
+      part.curves.forEach((curve, n) => { c.strokeStyle = levelColor(layer, part, n, single); trace(curve); });
+      if (layer.style.labels) {
+        c.font = `${settings.text_size * 0.9}px ${FONT}`;
+        const steps = part.levels.map((v, n) => Math.abs(v - (part.levels[n - 1] ?? part.levels[n + 1] ?? 0))).filter(v => v > 0);
+        const size = Math.min(...steps, 1e300), digits = Math.floor(Math.log10(size) + 1e-9);
+        const exact = part.levels.some(v => Math.abs(v / 10 ** digits - Math.round(v / 10 ** digits)) > 1e-6);
+        part.curves.forEach((curve, n) => {
+          const text = write(part.levels[n], { size, digits: digits - (exact ? 1 : 0) });
+          for (const [x, y] of middles(curve, dx, dy, kx, ky, width, height)) {
+            if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < 45)) continue;
+            taken.push([x, y]);
+            outlined(c, text, x, y, "center", "middle", look.ink, settings.background || look.paper);
+          }
+        });
+      }
+    } else if (layer.kind !== "points" || layer.style.line) trace(p);
+    if (part.dots && layer.style.dots) {
+      const r = Math.max(3.5, layer.style.width * 1.5);
+      c.setLineDash([]);
+      c.lineWidth = Math.max(1.5, layer.style.width * 0.7);
+      for (const [x, y, filled] of part.dots) {
+        c.beginPath();
+        c.arc(near(dx + x * kx, width), near(dy - y * ky, height), r, 0, 2 * Math.PI);
+        c.fillStyle = filled ? c.strokeStyle : settings.background || look.paper;
+        c.fill();
+        c.stroke();
+      }
     }
     if (layer.kind === "points") {
       c.beginPath();
@@ -93,7 +136,24 @@ export function drawFlat(c, width, height, view, plot, data) {
     if (settings.numbers && settings.x_axis && x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0)
       outlined(c, "0", X(0) - 6, Y(0) + 5, "right", "top", look.soft, paper);
   }
-  drawWords(c, width, plot, paper);
+  drawWords(c, width, height, plot, data, paper);
+}
+
+// The middle of each long line that is on the screen, for its number.
+function middles(p, dx, dy, kx, ky, width, height) {
+  const found = [];
+  let points = [], size = 0;
+  for (let i = 0; i <= p.length; i += 2) {
+    const x = dx + p[i] * kx, y = dy - p[i + 1] * ky, before = points[points.length - 1];
+    if (x > 15 && x < width - 15 && y > 10 && y < height - 10) {
+      if (before) size += Math.hypot(x - before[0], y - before[1]);
+      points.push([x, y, size]);
+      continue;
+    }
+    if (size > 110) found.push(points.find(q => q[2] >= size / 2));
+    points = []; size = 0;
+  }
+  return found;
 }
 
 const near = (v, size) => Math.max(-5 * size, Math.min(6 * size, v));
@@ -116,8 +176,15 @@ export function outlined(c, text, x, y, align, line, color, paper, style = "") {
   c.font = font;
 }
 
-// The title and the legend.
-export function drawWords(c, width, { settings, layers }, paper) {
+// The title, the legend and the colour bars.
+export function drawWords(c, width, height, plot, data, paper) {
+  const top = drawLegend(c, width, plot, paper);
+  c.font = `${plot.settings.text_size * 0.9}px ${FONT}`;
+  drawBars(c, width, height, top + 20, plot, data, paper, outlined);
+}
+
+// Returns how far down it goes.
+function drawLegend(c, width, { settings, layers }, paper) {
   const look = themes[settings.theme], size = settings.text_size;
   if (settings.title) {
     c.font = `600 ${size * 1.4}px ${FONT}`;
@@ -125,10 +192,11 @@ export function drawWords(c, width, { settings, layers }, paper) {
   }
   c.font = `${size}px ${FONT}`;
   const shown = layers.map((layer, k) => [layer, k]).filter(([layer]) => layer.style.visible);
-  if (!settings.legend || !shown.length) return;
+  const top = settings.title ? 18 + size * 1.7 : 12;
+  if (!settings.legend || !shown.length) return top;
   const line = size * 1.6, wide = Math.max(...shown.map(([l]) => c.measureText(l.label).width)) + 42;
-  if (wide > width - 30) return;                       // no room
-  const x = width - wide - 12, top = settings.title ? 18 + size * 1.7 : 12;
+  if (wide > width - 30) return top;                   // no room
+  const x = width - wide - 12;
   c.globalAlpha = 0.88; c.fillStyle = paper;
   c.fillRect(x, top, wide, shown.length * line + 10);
   c.globalAlpha = 1; c.strokeStyle = look.grid; c.lineWidth = 1;
@@ -141,7 +209,7 @@ export function drawWords(c, width, { settings, layers }, paper) {
     if (layer.kind === "points") {
       mark(c, x + 18, y, { ...style, size: Math.min(style.size, size) });
       if (style.shape === "cross") { c.lineWidth = 2; c.stroke(); } else c.fill();
-    } else if (style.mesh !== undefined) {
+    } else if (style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors) {
       if (style.colors) {
         const ramp = c.createLinearGradient(x + 8, 0, x + 28, 0), map = layer.ramp;
         for (let s = 0; s <= 8; s++) ramp.addColorStop(s / 8, `rgb(${map.slice(Math.round(s * 31.875) * 4).slice(0, 3).join()})`);
@@ -159,4 +227,5 @@ export function drawWords(c, width, { settings, layers }, paper) {
     c.globalAlpha = 1; c.fillStyle = look.ink; c.textAlign = "left"; c.textBaseline = "middle";
     c.fillText(layer.label, x + 35, y);
   });
+  return top + shown.length * line + 10;
 }
