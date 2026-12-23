@@ -566,6 +566,8 @@ def _power(s, n):
             if p == 1:
                 return _single(c, {key: (b, n)})
     whole = _atomize(s)
+    if not whole:                                # it was 0 after all
+        return _power(whole, n)
     (c, f), = whole.values()
     if n.is_integer() and (c[0].is_real() or n > 0):
         return _power(whole, n)
@@ -696,6 +698,8 @@ def _factor_out(s, numbers_alone=False):
             for _ in range(q):
                 term = _sum_mul(term, _terms(b, {}), expand=True)
         inner = _sum_add(inner, term)
+    if not inner:                      # it all cancels once the brackets are gone
+        return (Num(0), Num(1)), {}
     factors = dict(common)
     for k, (b, p) in common.items():   # cancel: (x**2 - 1)/(x - 1)**3 is 1/(x - 1)**2
         while p < 0:
@@ -708,7 +712,7 @@ def _factor_out(s, numbers_alone=False):
         else:
             del factors[k]
     coef = _fraction(g, d)
-    leading = _sorted_terms(inner)[0][0][0] if inner else Num(1)
+    leading = _sorted_terms(inner)[0][0][0]
     if coef[0].is_real() and coef[0] < 0 and leading.is_real() and leading < 0:
         coef = (-coef[0], coef[1])     # -2*(3*x - x**3) is 2*(x**3 - 3*x)
         inner = _sum_scale(inner, (Num(-1), Num(1)))

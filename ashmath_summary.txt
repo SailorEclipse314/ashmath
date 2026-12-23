@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 18). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 621 public names in about 45,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 137 Python files in
-14 folders (section 22).
+It has 626 public names in about 46,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 141 Python files in
+15 folders (section 22).
 
     from ashmath import *
 
@@ -220,8 +220,8 @@ acceleration           shanks  richardson  levin
     limit(lambda n: (1 + 1/n)**n, inf)            e
 
 
-6. DIFFERENTIAL EQUATIONS
-=========================
+6. DIFFERENTIAL EQUATIONS AND CALCULUS OF VARIATIONS
+====================================================
 
 solve_ode   starting values: any order, linear or nonlinear, and systems.
             Switches to a stiff solver by itself when needed. Linear
@@ -238,6 +238,33 @@ Solution objects: ODESolution  BVPSolution  PDESolution
     sol(2)                                        cos(2)
     ball = solve_ode(lambda t, y, dy: -9.81, 0, [0, 20], stop=lambda t, y, dy: y)
     ball.end                                      4.077..., when it lands
+
+Calculus of variations: which function makes an integral of L smallest or largest?
+L is a formula with an UnknownFunction in it. Variables of L that no unknown
+function has are constants.
+
+euler_lagrange(L)      what must be 0, as a formula, or {name: formula} for several
+                       functions. Higher derivatives and functions of several
+                       variables work too. zero= and fixed= take constraints: what
+                       must be 0 everywhere, or what must keep the same integral.
+                       vary= says which functions to look for
+noether(L, x=...)      what stays the same because of a symmetry: t=1 for the
+                       energy, x=1 for the momentum along x
+conserved_quantities(L)
+                       finds the simple symmetries itself
+extremal(L, a, b, left, right)
+                       the function itself, as an Extremal: call it, or ask for its
+                       value, the integral. An end you leave out is free.
+                       fixed={G: 2} for integrals that are given
+
+    y, q = UnknownFunction("y"), UnknownFunction("q", "t")
+    euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)
+                                                  2*(y(x) - derivative(y, 2)(x))
+    L = lambda t, m, k: m*derivative(q)(t)**2/2 - k*q(t)**2/2
+    noether(L, t=1)                               (m*derivative(q)(t)**2 + k*q(t)**2)/2
+    length = lambda x: sqrt(1 + derivative(y)(x)**2)
+    extremal(length, 0, 1, 0, 2).value            sqrt(5)
+    extremal(y, 0, 1, 0, 0, fixed={length: 1.2})  the most area under a rope: an arc
 
 
 7. NUMBER THEORY
@@ -777,6 +804,10 @@ installs as Python only. To see which one you have:
 - Curvature has the signs of Misner, Thorne and Wheeler: spheres are positive.
   riemann()[i, j, k, l] starts with the derivative by k of christoffel()[i, j, l],
   and ricci() sums over its first and third index.
+- noether gives the sum of dL/dy' times the change of y, but with the other sign if a
+  variable like t changes, so that t=1 gives the energy.
+- zero= in euler_lagrange adds mu times the constraint to L. If it holds velocities, as
+  for a wheel that rolls, that isn't the same as the laws of motion.
 - covariant_derivative puts the new index last: [i, k] is the derivative of
   V[i] along coordinate k.
 - A Metric's scalar_curvature is twice the Gaussian curvature of a surface.
@@ -865,6 +896,11 @@ separate scripts that are not part of the package.
   (n=2) take several seconds.
 - UnknownFunction doesn't work in antiderivative, integral, the transforms and
   other things that need numbers or a table, until you replace it.
+- extremal solves the Euler-Lagrange equations, so what it finds can also be neither the
+  smallest nor the largest, and there may be others: choose with guess=. The function has
+  to be smooth up to its ends, so the curve of the fastest slide can't start at speed 0.
+- conserved_quantities only finds symmetries made of 1, t, t**2, the functions, and t times
+  them, with fractions in front. noether takes any other.
 - power_series needs coefficients that are fractions, and there is no last term, so
   whether two series are the same is only checked as far as you ask (agrees).
   Hundreds of terms are quick for most formulas, thousands are not.
@@ -1065,6 +1101,12 @@ ashmath_project/
             killing.py          the search for Killing fields
             quotients.py        exact simplifying, so that what is 0 shows as 0
             polynomials.py      polynomials in several variables behind that
+
+        variations/
+            __init__.py
+            euler_lagrange.py   euler_lagrange
+            symmetries.py       noether, conserved_quantities
+            extremals.py        extremal, Extremal
 
         geometry/
             __init__.py

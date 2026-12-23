@@ -264,7 +264,7 @@ class _Ring:
                 raise _TooDeep(_TOO_DEEP)
             self.unknown = True
             tidy = _simplify(t)
-            return self._want(("u", tidy.key), lambda: _Atom(tidy))
+            return self._want(("u", _name(tidy)), lambda: _Atom(tidy))
         if op == "root":
             return self._exponential(args[0], Expr("/", _K(1), _K(args[1])))
         if op == "f":
@@ -314,7 +314,7 @@ class _Ring:
         tidy = _call(name, inside)
         if tidy.op == "c":
             return self.number(tidy.args[0])
-        return self._want(("f", name, inside.key), lambda: _Atom(tidy))
+        return self._want(("f", name, _name(inside)), lambda: _Atom(tidy))
 
     def _absolute(self, a):
         if a.op in ("pi", "e", "euler_gamma") or a.op == "f" and a.args[0] in ("exp", "cosh", "abs"):
@@ -322,7 +322,7 @@ class _Ring:
         if a.op == "f" and a.args[0] == "sqrt":
             a = a.args[1]
             return self._exponential(Expr("f", "abs", a), _K(Num("0.5")))
-        return self._want(("abs", a.key), lambda: _Atom(Expr("f", "abs", a), 2, Expr("**", a, _K(2))))
+        return self._want(("abs", _name(a)), lambda: _Atom(Expr("f", "abs", a), 2, Expr("**", a, _K(2))))
 
     # exp(u), or base**u. The terms of u are taken one by one.
     def _exponential(self, base, u):
@@ -335,12 +335,12 @@ class _Ring:
             base = _simplify(base)
             s = _terms(base, {})
             if len(s) > 1:
-                return self._to_power(base, repr(base.key), u)
+                return self._to_power(base, _name(base), u)
         (coef, factors), = s.values()                      # (4*x)**u is 2**(2*u) * x**u
         out, (n, d) = self.one, coef
         half = u.op == "c" and u.args[0].is_real() and (u.args[0] * 2).is_integer()
         if not (n.is_real() and n.is_integer() and d.is_integer()):
-            return self._to_power(_simplify(base), repr(_simplify(base).key), u)
+            return self._to_power(_simplify(base), _name(_simplify(base)), u)
         n, d = int(n), int(d)
         kept = {}
         for key, (b, p) in factors.items():
@@ -354,14 +354,14 @@ class _Ring:
             n = -n
             if kept:
                 inside = _build_term((Num(-1), Num(1)), kept)
-                out = out * self._to_power(inside, repr(inside.key), u)
+                out = out * self._to_power(inside, _name(inside), u)
             elif half:
                 out = out * self.number(Num(0, 1)).power(int(u.args[0] * 2))
             else:
                 out = out * self._to_power(_K(-1), "-1", u)
         elif kept:
             inside = _build_term(_ONE, kept)
-            out = out * self._to_power(inside, repr(inside.key), u)
+            out = out * self._to_power(inside, _name(inside), u)
         for number, sign in ((n, 1), (d, -1)):
             if number > 1:
                 primes = factorint(number) if number < 10 ** 15 else {number: 1}
@@ -727,6 +727,16 @@ def _split_sum(u):
             n, d = _exact_fraction(n / d)
             out.append((key, n, d, term))
     return out
+
+
+def _name(t):
+    """A text that is the same for a + b and b + a, also inside t."""
+    if t.op in ("+", "-"):
+        return repr(sorted((str(n), str(d), sorted((_name(b), str(p)) for b, p in factors.values()))
+                           for (n, d), factors in _terms(t, {}).values()))
+    if any(isinstance(a, Expr) for a in t.args):
+        return repr([t.op] + [_name(a) if isinstance(a, Expr) else a for a in t.args])
+    return repr(t.key)
 
 
 def _is_complex(t):

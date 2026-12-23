@@ -12,6 +12,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     power_series(lambda x: x/(exp(x) - 1))       # 1 - x/2 + x**2/12 - ..., exact, and as long as you like
     a = UnknownFunction("a")                     # a function you haven't chosen yet
     derivative(lambda t: a(t)**2)                # lambda t: 2*a(t)*derivative(a)(t)
+    euler_lagrange(lambda t: derivative(a)(t)**2 - a(t)**2)     # lambda t: -2*(derivative(a, 2)(t) + a(t))
+    noether(lambda t: derivative(a)(t)**2 - a(t)**2, t=1)       # what stays the same: the energy
+    extremal(lambda x: sqrt(1 + derivative(a)(x)**2), 0, 1, 0, 2)   # the shortest path from (0, 0) to (1, 2)
     t_test(xs, ys).p_value                       # hypothesis tests
     curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])    # the best a and b
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
@@ -109,6 +112,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
 | `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
+| `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces, differential forms; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
@@ -154,6 +158,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_differential_equations.py
     python tests/test_transforms.py
     python tests/test_tensors.py
+    python tests/test_variations.py
     python tests/test_geometry.py
     python tests/test_abstract_algebra.py
     python tests/test_topology.py
