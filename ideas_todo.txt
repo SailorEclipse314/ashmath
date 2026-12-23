@@ -9,7 +9,6 @@ IDEAS TODO
 - Symbolic mathematics
 - Complete calculus
 - scientific computing
-- tensors
 - Geometry
 - Functional analysis
 - topology

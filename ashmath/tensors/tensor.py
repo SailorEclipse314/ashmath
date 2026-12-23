@@ -1,0 +1,410 @@
+"""Tensors of numbers, with any number of dimensions."""
+
+from ..core.num import Num
+from ..core.dual import _Dual
+from ..core.expressions import Expr
+from ..core.matrix import Matrix
+from ..core.vector import Vector
+
+__all__ = ["Tensor", "tensor_product", "contract", "einsum", "levi_civita"]
+
+
+# ---------------------------------------------------------------------------
+# A Tensor is a box of numbers: a list, a table, a list of tables, ... Its
+# entries are kept in one flat tuple, the last index changing fastest.
+#
+# TensorField (in fields.py) has formulas instead of numbers. Both turn into
+# {index: entry}, without the zeros, for the work they share.
+# ---------------------------------------------------------------------------
+
+def _flatten(x, make):
+    """(shape, flat list of entries) of nested lists, a Vector, a Matrix or a Tensor."""
+    if isinstance(x, Tensor):
+        return x.shape, [make(c) for c in x._entries]
+    if not isinstance(x, (list, tuple, Vector, Matrix)):
+        return (), [make(x)]
+    parts = [_flatten(c, make) for c in x]
+    if not parts:
+        raise ValueError("a tensor can't have an empty part")
+    if any(shape != parts[0][0] for shape, _ in parts):
+        raise ValueError("all parts of a tensor must have the same shape")
+    return (len(parts),) + parts[0][0], [c for _, entries in parts for c in entries]
+
+
+def _indices(shape):
+    """Every index of a tensor of this shape, in order."""
+    out = [()]
+    for n in shape:
+        out = [i + (k,) for i in out for k in range(n)]
+    return out
+
+
+def _nested(shape, entries, show):
+    """The entries as text, in nested brackets."""
+    if not shape:
+        return show(entries[0])
+    step = len(entries) // shape[0]
+    return "[" + ", ".join(_nested(shape[1:], entries[k * step:(k + 1) * step], show)
+                           for k in range(shape[0])) + "]"
+
+
+def _entry(c):
+    return c if isinstance(c, (Num, _Dual, Expr)) else Num(c)
+
+
+def _is_zero(c):
+    if isinstance(c, Expr):
+        return c.op == "c" and not c.args[0]
+    return not isinstance(c, _Dual) and not c
+
+
+def _place(i, rank):
+    """Index position i, counted from the end if it's negative."""
+    if isinstance(i, bool) or not isinstance(i, int) or not -rank <= i < rank:
+        raise ValueError(f"there is no index number {i!r}: this tensor has {rank}, "
+                         f"counted from 0")
+    return i % rank
+
+
+def _order_of(order, rank):
+    """The new order of the indices, checked. None turns it around."""
+    if not order:
+        return tuple(range(rank))[::-1]
+    if len(order) == 1 and isinstance(order[0], (list, tuple)):
+        order = order[0]
+    order = tuple(_place(i, rank) for i in order)
+    if sorted(order) != list(range(rank)):
+        raise ValueError(f"give each of the {rank} indices once, like transpose(1, 0)")
+    return order
+
+
+def _reorder(parts, order):
+    """What was index order[k] becomes index k."""
+    return {tuple([i[k] for k in order]): c for i, c in parts.items()}
+
+
+def _orders(places):
+    """Every order of these places, with 1 or -1: is it an even or an odd one?"""
+    if not places:
+        return [((), 1)]
+    return [((p,) + rest, sign * (-1) ** k) for k, p in enumerate(places)
+            for rest, sign in _orders(places[:k] + places[k + 1:])]
+
+
+def _averaged(tensor, places, signed):
+    """tensor averaged over every order of the indices at these places, which
+    makes it symmetric in them, or antisymmetric if signed."""
+    rank = tensor.rank
+    if len(places) == 1 and isinstance(places[0], (list, tuple)):
+        places = places[0]
+    places = tuple(_place(i, rank) for i in places) or tuple(range(rank))
+    if len(set(places)) != len(places):
+        raise ValueError("name each index once")
+    total, count = None, 0
+    for order, sign in _orders(places):
+        whole = list(range(rank))
+        for i, k in zip(places, order):
+            whole[i] = k
+        part = tensor.transpose(*whole) if rank else tensor
+        total = part if total is None else total - part if signed and sign < 0 else total + part
+        count += 1
+    return total / count
+
+
+def _read_spec(spec, ranks):
+    """The letters of each tensor and of the answer, from "ij,jk->ik"."""
+    if not isinstance(spec, str):
+        raise TypeError('einsum needs text first, like einsum("ij,jk->ik", A, B)')
+    left, arrow, right = spec.replace(" ", "").partition("->")
+    groups = left.split(",")
+    if len(groups) != len(ranks):
+        raise ValueError(f"{spec!r} is for {len(groups)} tensors, not {len(ranks)}")
+    for letters, rank in zip(groups, ranks):
+        if len(letters) != rank:
+            raise ValueError(f"{letters!r} has {len(letters)} letters, but that tensor has "
+                             f"{rank} indices")
+        if letters and not letters.isalpha():
+            raise ValueError("name the indices with letters")
+    used = "".join(groups)
+    if not arrow:
+        right = "".join(sorted(c for c in set(used) if used.count(c) == 1))
+    if len(set(right)) != len(right) or any(c not in used for c in right):
+        raise ValueError("after the arrow, give letters from before it, each once")
+    return groups, right
+
+
+def _einsum(groups, right, tensors, one):
+    """The sum as {index: entry}, for tensors given as {index: entry}."""
+    letters, total = "", {(): one}
+    for k, (names, parts) in enumerate(zip(groups, tensors)):
+        fresh = "".join(c for i, c in enumerate(names) if c not in letters and c not in names[:i])
+        shared = [c for c in letters if c in names]
+        table = {}
+        for index, value in parts.items():
+            at = {}
+            if all(at.setdefault(c, i) == i for c, i in zip(names, index)):   # a[i, i]
+                table.setdefault(tuple(at[c] for c in shared), []).append(
+                    (tuple(at[c] for c in fresh), value))
+        later = right + "".join(groups[k + 1:])
+        every = letters + fresh
+        keep = [i for i, c in enumerate(every) if c in later]
+        where = [letters.index(c) for c in shared]
+        out = {}
+        for index, value in total.items():
+            for extra, other in table.get(tuple(index[i] for i in where), ()):
+                whole = index + extra
+                key, term = tuple(whole[i] for i in keep), value * other
+                out[key] = out[key] + term if key in out else term
+        letters, total = "".join(every[i] for i in keep), out
+    return _reorder(total, [letters.index(c) for c in right])
+
+
+class Tensor:
+    """A tensor of numbers, with any number of dimensions:
+
+        T = Tensor([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])   # 2 x 2 x 2
+        T.shape, T.rank                   # (2, 2, 2) and 3, the number of indices
+        T[0, 1, 1]                        # 4
+        T[0]                              # the part with first index 0, a Tensor
+        S + T, S - T, 2 * T, T / 2, S == T
+        tensor_product(S, T)              # every entry of S times every one of T
+        contract(T, 0, 1)                 # the sum over i of T[i, i, k]
+        einsum("ijk,k->ij", T, v)         # any other sum of products
+        T.transpose(2, 0, 1)              # index 2 comes first, then 0, then 1
+        T.symmetric(), T.antisymmetric()  # averaged over every order of the indices
+        Tensor.zeros(2, 3, 4)
+
+    Vectors and matrices can be used in its place. Vector(*T) and Matrix(T)
+    turn a tensor of rank 1 or 2 into one.
+
+    For tensors that change from point to point, see TensorField and Metric.
+    """
+
+    __slots__ = ("shape", "_entries")
+
+    def __init__(self, entries):
+        self.shape, entries = _flatten(entries, _entry)
+        self._entries = tuple(entries)
+
+    @staticmethod
+    def _make(shape, entries):
+        T = object.__new__(Tensor)
+        T.shape, T._entries = tuple(shape), tuple(entries)
+        return T
+
+    @staticmethod
+    def _from_parts(shape, parts):
+        zero = Num(0)
+        return Tensor._make(shape, [parts.get(i, zero) for i in _indices(shape)])
+
+    @staticmethod
+    def zeros(*shape):
+        """The tensor of this shape with only zeros."""
+        if any(isinstance(n, bool) or not isinstance(n, int) or n < 1 for n in shape):
+            raise ValueError("the sizes must be whole numbers, 1 or more")
+        return Tensor._from_parts(shape, {})
+
+    def _parts(self):
+        return {i: c for i, c in zip(_indices(self.shape), self._entries) if not _is_zero(c)}
+
+    @property
+    def rank(self):
+        """How many indices it has."""
+        return len(self.shape)
+
+    def __len__(self):
+        if not self.shape:
+            raise TypeError("a tensor of rank 0 has no parts")
+        return self.shape[0]
+
+    def __iter__(self):
+        return (self[k] for k in range(len(self)))
+
+    def __getitem__(self, index):
+        index = index if isinstance(index, tuple) else (index,)
+        if len(index) > self.rank:
+            raise IndexError(f"{len(index)} indices for a tensor of rank {self.rank}")
+        start, step = 0, len(self._entries)
+        for i, n in zip(index, self.shape):
+            if isinstance(i, bool) or not isinstance(i, int):
+                raise TypeError("the indices must be whole numbers")
+            if not -n <= i < n:
+                raise IndexError(f"index {i} is outside a dimension of size {n}")
+            step //= n
+            start += i % n * step
+        if len(index) == self.rank:
+            return self._entries[start]
+        return Tensor._make(self.shape[len(index):], self._entries[start:start + step])
+
+    def __repr__(self):
+        return f"Tensor({_nested(self.shape, self._entries, str)})"
+
+    __str__ = __repr__
+
+    def __eq__(self, other):
+        if not isinstance(other, (Tensor, Vector, Matrix)):
+            return NotImplemented
+        other = _as_tensor(other)
+        return self.shape == other.shape and all(a == b for a, b in zip(self._entries, other._entries))
+
+    __hash__ = None
+
+    # ---- arithmetic ----
+
+    def _with(self, other, how):
+        if not isinstance(other, (Tensor, Vector, Matrix)):
+            return NotImplemented
+        other = _as_tensor(other)
+        if other.shape != self.shape:
+            raise ValueError(f"these tensors have different shapes: {self.shape} and {other.shape}")
+        return Tensor._make(self.shape, [how(a, b) for a, b in zip(self._entries, other._entries)])
+
+    def __add__(self, other):
+        return self._with(other, lambda a, b: a + b)
+
+    def __sub__(self, other):
+        return self._with(other, lambda a, b: a - b)
+
+    def __neg__(self):
+        return Tensor._make(self.shape, [-c for c in self._entries])
+
+    def __pos__(self):
+        return self
+
+    def __mul__(self, k):
+        if isinstance(k, (Tensor, Vector, Matrix)):
+            raise TypeError("use tensor_product(), contract() or einsum() to multiply tensors")
+        if not isinstance(k, (int, float, complex, str, Num, _Dual, Expr)):
+            return NotImplemented
+        k = _entry(k)
+        return Tensor._make(self.shape, [k * c for c in self._entries])
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, k):
+        if not isinstance(k, (int, float, complex, str, Num, _Dual, Expr)):
+            return NotImplemented
+        k = _entry(k)
+        return Tensor._make(self.shape, [c / k for c in self._entries])
+
+    # ---- its indices ----
+
+    def transpose(self, *order):
+        """The indices in another order: transpose(2, 0, 1) puts index 2 first.
+        Without an order, they are turned around."""
+        order = _order_of(order, self.rank)
+        parts = dict(zip(_indices(self.shape), self._entries))
+        return Tensor._from_parts([self.shape[k] for k in order], _reorder(parts, order))
+
+    @property
+    def T(self):
+        return self.transpose()
+
+    def contract(self, i=0, j=1):
+        """The sum over equal values of indices i and j."""
+        return contract(self, i, j)
+
+    def symmetric(self, *places):
+        """The part that stays the same when two indices are swapped: the average
+        over every order of all the indices, or of those at these places."""
+        return _averaged(self, places, False)
+
+    def antisymmetric(self, *places):
+        """The part that changes sign when two indices are swapped: the average,
+        with signs, over every order of all the indices, or of those at these places."""
+        return _averaged(self, places, True)
+
+
+def _as_tensor(x):
+    return x if isinstance(x, Tensor) else Tensor(x)
+
+
+def _fields_among(tensors):
+    """Are these tensor fields, not tensors of numbers?"""
+    from .fields import TensorField
+    return any(isinstance(T, TensorField) for T in tensors)
+
+
+def tensor_product(*tensors):
+    """Every entry of the first times every entry of the next, and so on:
+
+        tensor_product(Vector(1, 2), Vector(3, 4))     # Tensor([[3, 4], [6, 8]])
+
+    The indices of the first tensor come first. Works for Tensor, Vector and
+    Matrix, or for TensorFields.
+    """
+    if not tensors:
+        raise TypeError("tensor_product needs at least one tensor")
+    if _fields_among(tensors):
+        from .fields import _field_product
+        return _field_product(tensors)
+    out = _as_tensor(tensors[0])
+    for T in tensors[1:]:
+        T = _as_tensor(T)
+        out = Tensor._make(out.shape + T.shape, [a * b for a in out._entries for b in T._entries])
+    return out
+
+
+def contract(T, i=0, j=1):
+    """The sum over equal values of indices i and j, counted from 0:
+
+        contract(Matrix([[1, 2], [3, 4]]), 0, 1)       # 1 + 4, the trace
+
+    The answer has two indices fewer. If none are left, it's a number (or a
+    function, for a TensorField). In a TensorField one of them must be up and the
+    other down.
+    """
+    if _fields_among([T]):
+        return T.contract(i, j)
+    T = _as_tensor(T)
+    i, j = _place(i, T.rank), _place(j, T.rank)
+    if i == j:
+        raise ValueError("contract needs two different indices")
+    if T.shape[i] != T.shape[j]:
+        raise ValueError(f"these indices have different sizes: {T.shape[i]} and {T.shape[j]}")
+    out = {}
+    for index, c in T._parts().items():
+        if index[i] == index[j]:
+            key = tuple(v for k, v in enumerate(index) if k not in (i, j))
+            out[key] = out[key] + c if key in out else c
+    left = Tensor._from_parts([n for k, n in enumerate(T.shape) if k not in (i, j)], out)
+    return left if left.shape else left._entries[0]
+
+
+def einsum(spec, *tensors):
+    """A sum of products of tensors. Each index gets a letter, and letters that
+    aren't after the arrow are summed over:
+
+        einsum("ij,jk->ik", A, B)         # the matrix product
+        einsum("ii->", A)                 # the trace
+        einsum("i,j->ij", v, w)           # the tensor product
+        einsum("ijk,j,k->i", T, v, w)
+
+    Without an arrow, the letters that appear once are kept, in alphabetical
+    order. With TensorFields, a letter that is summed over must appear twice,
+    once up and once down.
+    """
+    if _fields_among(tensors):
+        from .fields import _field_einsum
+        return _field_einsum(spec, tensors)
+    tensors = [_as_tensor(T) for T in tensors]
+    groups, right = _read_spec(spec, [T.rank for T in tensors])
+    sizes = {}
+    for letters, T in zip(groups, tensors):
+        for c, n in zip(letters, T.shape):
+            if sizes.setdefault(c, n) != n:
+                raise ValueError(f"index {c!r} has different sizes: {sizes[c]} and {n}")
+    out = _einsum(groups, right, [T._parts() for T in tensors], Num(1))
+    out = Tensor._from_parts([sizes[c] for c in right], out)
+    return out if right else out._entries[0]
+
+
+def levi_civita(n):
+    """The Levi-Civita symbol with n indices: 1 if they are an even order of
+    0, 1, ..., n - 1, -1 if they are an odd one, and 0 if any two are equal.
+
+        einsum("ijk,j,k->i", levi_civita(3), v, w)     # cross(v, w)
+    """
+    if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 7:
+        raise ValueError("n must be a whole number from 1 to 7")
+    return Tensor._from_parts((n,) * n, {i: Num(sign) for i, sign in _orders(tuple(range(n)))})

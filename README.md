@@ -14,6 +14,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     proven_roots(lambda x: x**2 - 2, -5, 5)      # both roots, and proof there are no others
     proven_zeros(lambda z: exp(z) - z, circle(0, 10))   # all 4 complex zeros, with proof
     proven_zeros(zeta, ComplexInterval(Interval(0, 1), Interval(1, 30)))   # its first 3 zeros there
+    Metric(lambda u, v: [1, sin(u)**2]).scalar_curvature()   # lambda u, v: 2, the curvature of a sphere
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -84,6 +85,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
 | `statistics` | mean, variance, correlation; normal, gamma, beta and t distributions |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
+| `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics |
 
 `ashmath_summary.txt` lists every function.
 
@@ -117,6 +119,7 @@ Quick checks, then one file for each folder:
     python tests/test_statistics.py
     python tests/test_differential_equations.py
     python tests/test_transforms.py
+    python tests/test_tensors.py
 
 Add `--python` to test the Python version of `Num` instead of the C++ core
 (all but the first and `test_statistics.py`), or names of tests to run only those.

@@ -86,3 +86,6 @@ print("limit of (1 + 1/n)**n:", limit(lambda n: (1 + 1/n)**n, inf))
 print("root of cos(x) = x:", find_root(lambda x: cos(x) - x, 1))
 print("root of x**3 - x - 1 between 1 and 2:",
       find_root(lambda x: x ** 3 - x - 1, (1, 2)))
+sphere = Metric(lambda theta, phi, R: [R**2, R**2 * sin(theta)**2])
+print("curvature of a sphere of radius R:", sphere.scalar_curvature())
+print(sphere.christoffel())
