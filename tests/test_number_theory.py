@@ -3,6 +3,8 @@
 Run: python tests/test_number_theory.py [names of tests] [--python]
 """
 
+import itertools
+
 from checks import close, raises, run
 
 from ashmath import *
@@ -33,6 +35,14 @@ def test_primes():
     assert factorint(2**67 - 1) == {193707721: 1, 761838257287: 1}
     assert factorint(-12) == {-1: 1, 2: 2, 3: 1} and factorint(1) == {}
     raises(ValueError, prevprime, 2)
+
+
+def test_nthprime():
+    assert [nthprime(n) for n in range(1, 2000)] == sieve(nthprime(1999))
+    for n in (10**5, 10**5 + 1, 123456, 10**6):
+        p = nthprime(n)
+        assert isprime(p) and primepi(p) == n
+    raises(ValueError, nthprime, 0)
 
 
 # arithmetic_functions.py
@@ -110,6 +120,88 @@ def test_ramanujan_tau():
     assert ramanujan_tau(100) == 37534859200
     for n in range(1, 60):
         assert (ramanujan_tau(n) - divisor_sigma(n, 11)) % 691 == 0
+
+
+# combinatorics.py
+
+def test_ways_to_count():
+    """Against lists of all the ways."""
+    for n in range(7):
+        orders = list(itertools.permutations(range(n)))
+        assert derangements(n) == sum(all(k != x for k, x in enumerate(order)) for order in orders)
+        assert bell(n) == sum(stirling2(n, k) for k in range(n + 1))
+    assert bell(20) == 51724158235372 and derangements(20) == 895014631192902121
+    assert multinomial(1, 4, 4, 2) == 34650 and multinomial([2, 3]) == binomial(5, 2) and multinomial() == 1
+    assert multinomial(2, 2, 1) == len(set(itertools.permutations("aabbc")))
+    assert [double_factorial(n) for n in range(-1, 9)] == [1, 1, 1, 2, 3, 8, 15, 48, 105, 384]
+    for f in (derangements, bell, lucas, lambda n: multinomial(3, n), lambda n: double_factorial(n - 1)):
+        raises(ValueError, f, -1)
+        raises(ValueError, f, Num("2.5"))
+
+
+def test_lucas_and_harmonic():
+    assert [lucas(n) for n in range(8)] == [2, 1, 3, 4, 7, 11, 18, 29]
+    assert all(fibonacci(2 * n) == fibonacci(n) * lucas(n) for n in range(100))
+    assert harmonic(4, exact=True) == (25, 12) and harmonic(0) == 0 and harmonic(0, exact=True) == (0, 1)
+    close(harmonic(1001) - harmonic(1000), Num(1) / 1001)       # two different ways
+    close(harmonic(0.5), 2 - 2 * ln(2))
+    close(derivative(harmonic)(0), pi() ** 2 / 6)
+    raises(ValueError, harmonic, -2)
+
+
+def test_binomial_and_factorial_of_any_number():
+    for n in range(-6, 7):                               # Pascal's rule, for whole numbers and others
+        for k in range(-3, 8):
+            assert binomial(n, k) == binomial(n - 1, k) + binomial(n - 1, k - 1)
+    x = Num("0.2")
+    for n in (-3, Num("0.5"), Num("-1.7"), Num(1, 2)):         # the series of (1 + x)**n
+        close(sum(binomial(n, k) * x**k for k in range(90)), (1 + x) ** n)
+    n, k = Num("4.3"), Num("1.6")
+    close(binomial(n, k), binomial(n - 1, k) + binomial(n - 1, k - 1))
+    close(binomial(n, 1001), binomial(n, 1000) * (n - 1000) / 1001 + 0, 60)
+    assert binomial(Num("0.5"), Num("1.5")) == 0
+    raises(ValueError, binomial, -1, Num("0.5"))
+    assert str(derivative(lambda x: binomial(x, 2))) == "lambda x: x - Num(1)/2"
+    assert binomial(Interval(1, 3), 2).lower <= 0 and 3 in binomial(Interval(1, 3), 2)
+    close(factorial(Num("3.5")), Num("3.5") * factorial(Num("2.5")))
+    close(derivative(factorial)(0), -euler_gamma())
+    raises(ValueError, factorial, -3)
+
+
+# roots_and_fractions.py
+
+def test_integer_root():
+    for k in range(1, 6):
+        for n in list(range(100)) + [10**60 - 1, 10**60, 10**60 + 1, 2**64, 7**100]:
+            r = integer_root(n, k)
+            assert r**k <= n < (r + 1) ** k
+            if k % 2:
+                r = integer_root(-n, k)
+                assert r**k <= -n < (r + 1) ** k
+    assert integer_root(17) == 4 and integer_root(5, 1000) == 1
+    raises(ValueError, integer_root, -4)
+    raises(ValueError, integer_root, 4, 0)
+
+
+def test_continued_fractions():
+    assert continued_fraction(pi(), 5) == [3, 7, 15, 1, 292]
+    assert convergents([3, 7, 15, 1]) == [(3, 1), (22, 7), (333, 106), (355, 113)]
+    for p in range(-20, 21):
+        for q in range(1, 15):
+            for terms in (continued_fraction((p, q)), continued_fraction(Num(p) / q)):
+                top, bottom = convergents(terms)[-1]
+                assert top * q == p * bottom and all(a > 0 for a in terms[1:])
+    assert continued_fraction((3, -2)) == [-2, 2] == continued_fraction(-1.5)
+    terms = continued_fraction(sqrt(2))                  # it stops while they are still right
+    assert len(terms) > 50 and terms == [1] + [2] * (len(terms) - 1)
+    raises(ValueError, continued_fraction, sqrt(2), 200)
+    terms = continued_fraction(e())
+    assert len(terms) > 30 and terms[:8] == [2, 1, 2, 1, 1, 4, 1, 1]
+    assert all(a == (2 * (k + 1) // 3 if k % 3 == 2 else 1) for k, a in enumerate(terms) if k)
+    x = Num(10) ** -30 / 7
+    assert continued_fraction(x) == [0, 7 * 10**30]
+    raises(ValueError, continued_fraction, I)
+    raises(ZeroDivisionError, continued_fraction, (1, 0))
 
 
 if __name__ == "__main__":

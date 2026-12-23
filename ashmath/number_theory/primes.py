@@ -11,7 +11,7 @@ try:
 except (ImportError, AttributeError):    # not built, or built from older code
     _native = None
 
-__all__ = ["sieve", "isprime", "factorint", "primepi", "nextprime", "prevprime"]
+__all__ = ["sieve", "isprime", "factorint", "primepi", "nextprime", "prevprime", "nthprime"]
 
 
 def sieve(limit):
@@ -264,3 +264,42 @@ def prevprime(n):
     while not isprime(m):
         m -= 1
     return m
+
+
+def nthprime(n):
+    """The n-th prime: nthprime(1) is 2 and nthprime(10**6) is 15485863."""
+    n = _whole_number(n, "nthprime")
+    if n < 1:
+        raise ValueError("nthprime needs n >= 1")
+    # The n-th prime is below n (ln n + ln ln n) from n = 6 on
+    if n <= 10 ** 5:
+        log = float(Num(n + 5).ln())
+        return sieve(int(n * (log + float(Num(log).ln()))) + 10)[n - 1]
+    # li(x) is close to primepi(x), so solve li(x) = n by Newton's method. Then
+    # count, and step to the right one.
+    from ..special.exponential_integrals import li
+    old = Num.precision
+    Num.precision = len(str(n)) + 15
+    try:
+        log = Num(n).ln()
+        x = n * (log + log.ln() - 1)
+        while True:
+            step = (li(x) - n) * x.ln()
+            x -= step
+            if abs(step) < 1:
+                break
+        x = int(x)
+        gap = n - primepi(x)
+        while abs(gap) > 1000:                  # still far: about ln(x) for each prime
+            x += int(gap * Num(x).ln())
+            gap = n - primepi(x)
+    finally:
+        Num.precision = old
+    if gap <= 0:                                # there are n - gap primes up to x
+        x += 1
+        for _ in range(1 - gap):
+            x = prevprime(x)
+        return x
+    for _ in range(gap):
+        x = nextprime(x)
+    return x

@@ -85,6 +85,8 @@ class Polynomial:
         p.coefficients       # [3/8, 0, -15/4, 0, 35/8] as Num, lowest power first
         p.derivative()       # (35*x**3 - 15*x)/2
         p.roots()            # its zeros
+        divmod(p, q)         # quotient and remainder, also p // q and p % q
+        p / q                # the quotient, if there is no remainder
 
     Polynomial([1, 0, -2]) is 1 - 2*x**2 (coefficients lowest power first).
     """
@@ -219,6 +221,46 @@ class Polynomial:
                     out[i + j] = out[i + j] + x * y
         return Polynomial(out, self.var)
     __rmul__ = __mul__
+
+    def __divmod__(self, o):
+        """(quotient, remainder): self = quotient*o + remainder, where the
+        remainder has a lower degree than o."""
+        o = self._other(o)
+        if not o._c[-1]:
+            raise ZeroDivisionError("division by zero")
+        rest, last = list(self._c), len(o._c) - 1
+        quotient = [_Q(0)] * max(len(rest) - last, 1)
+        for i in range(len(rest) - 1 - last, -1, -1):
+            quotient[i] = q = rest[i + last] / o._c[-1]
+            if q:
+                for j, y in enumerate(o._c):
+                    rest[i + j] = rest[i + j] - q * y
+        return Polynomial(quotient, self.var), Polynomial(rest[:last] or [0], self.var)
+
+    def __rdivmod__(self, o):
+        return divmod(self._other(o), self)
+
+    def __floordiv__(self, o):
+        return divmod(self, o)[0]
+
+    def __rfloordiv__(self, o):
+        return divmod(o, self)[0]
+
+    def __mod__(self, o):
+        return divmod(self, o)[1]
+
+    def __rmod__(self, o):
+        return divmod(o, self)[1]
+
+    def __truediv__(self, o):
+        quotient, rest = divmod(self, o)
+        if rest != 0:
+            raise ValueError(f"{self} isn't a multiple of {o}. Use // and %, or divmod, "
+                             "for the quotient and the remainder")
+        return quotient
+
+    def __rtruediv__(self, o):
+        return self._other(o) / self
 
     def __eq__(self, o):
         o = self._other(o)

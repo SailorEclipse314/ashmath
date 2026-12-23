@@ -1,7 +1,6 @@
 IDEAS TODO
 ======================
 
-- continued fractions
 - Symbolic mathematics
 - Complete calculus
 - scientific computing

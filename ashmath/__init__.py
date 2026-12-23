@@ -134,6 +134,7 @@ for _module in (
     number_theory.arithmetic_functions,
     number_theory.sequences,
     number_theory.combinatorics,
+    number_theory.roots_and_fractions,
     linear_algebra.row_reduction,
     linear_algebra.subspaces,
     linear_algebra.linear_maps,
