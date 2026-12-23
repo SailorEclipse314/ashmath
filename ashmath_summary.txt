@@ -1,5 +1,5 @@
 ASHMATH - PROJECT SUMMARY
-As of December 22, 2026
+As of December 23, 2026
 
 
 1. WHAT IT IS
@@ -7,12 +7,12 @@ As of December 22, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 12). Without a C++
+parts also come in C++, written from scratch (section 13). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 289 public names in about 22,700 lines of Python and 8,200 of C++.
-It began as one file, num.py, and is now a package of 77 Python files in
-8 folders (section 16).
+It has 305 public names in about 26,400 lines of Python and 8,200 of C++.
+It began as one file, num.py, and is now a package of 86 Python files in
+9 folders (section 17).
 
     from ashmath import *
 
@@ -65,7 +65,7 @@ Interval(lower, upper)
                    ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
                    li  si  ci  shi  chi  and the polynomials: legendre  chebyt
                    chebyu  hermite  laguerre  jacobi  gegenbauer
-                   (section 15 has the limits)
+                   (section 16 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -313,7 +313,49 @@ and 1/cosh. No formula is found for functions with an if statement in them.
 help(fourier_transform) and so on give the exact definitions.
 
 
-12. THE C++ CORE
+12. TENSOR CALCULUS
+===================
+
+numbers         Tensor  tensor_product  contract  einsum  levi_civita
+                a Tensor is a box of numbers with any number of indices
+formulas        TensorField(f, "ud")
+                a tensor whose components are formulas in the coordinates.
+                Each index is up (u) or down (d)
+                lie_derivative(V, T)
+spaces          Metric(f)           from its matrix, or a list for the diagonal
+                Metric.from_map(f)  from the points of a surface, or for other
+                                    coordinates in flat space
+
+With a metric g, all of these give formulas:
+
+    curvature      g.christoffel()  g.riemann()  g.ricci()  g.einstein()
+                   g.weyl()  g.scalar_curvature()  g.kretschmann()
+    derivatives    g.covariant_derivative(T)  g.gradient(f)  g.divergence(V)
+                   g.laplacian(f)
+    indices        g.raise_index(T, 0)  g.lower_index(T, 0)
+    the metric     g.tensor()  g.inverse()  g.det()  g.volume_element()
+
+and these give numbers, with solve_ode:
+
+    g.geodesic(start, velocity)          the straightest path
+    g.parallel_transport(vector, path)   a vector carried along without turning
+
+Variables after the coordinates are constants, like the mass M:
+
+    hole = Metric(lambda t, r, theta, phi, M:
+                  [-(1 - 2*M/r), 1/(1 - 2*M/r), r**2, r**2*sin(theta)**2])
+    hole.christoffel()["r", "t", "t"]             M*(r - 2*M)/r**3
+    hole.ricci().is_zero()                        True: it is empty space
+    hole.kretschmann()                            48*M**2/r**6
+
+    torus = Metric.from_map(lambda u, v, R, r: [(R + r*cos(v))*cos(u),
+                            (R + r*cos(v))*sin(u), r*sin(v)], coordinates=2)
+    torus.scalar_curvature()                      2*cos(v)/(r*(R + r*cos(v)))
+
+    einsum("ij,jk->ik", A, B)                     the matrix product
+
+
+13. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -343,7 +385,7 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-13. CONVENTIONS TO REMEMBER
+14. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -377,9 +419,16 @@ installs as Python only. To see which one you have:
   population=True to divide by n.
 - gamma distributions take a scale, not a rate.
 - limit(f, inf) only looks at whole numbers.
+- Curvature has the signs of Misner, Thorne and Wheeler: spheres are positive.
+  riemann()[i, j, k, l] starts with the derivative by k of christoffel()[i, j, l],
+  and ricci() sums over its first and third index.
+- covariant_derivative puts the new index last: [i, k] is the derivative of
+  V[i] along coordinate k.
+- A Metric's scalar_curvature is twice the Gaussian curvature of a surface.
+- In tensor fields the coordinates and constants are taken to be real.
 
 
-14. TESTING
+15. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy or exact known answers. The
@@ -401,7 +450,7 @@ every push to main. The larger comparisons with mpmath and sympy are
 separate scripts that are not part of the package.
 
 
-15. KNOWN LIMITS
+16. KNOWN LIMITS
 ================
 
 - Intervals can come out wider than they need to be, because they don't
@@ -452,10 +501,16 @@ separate scripts that are not part of the package.
   may not be the lowest or highest of all. In an interval they can miss a very
   narrow dip. With several variables the function must be smooth, and there
   are no constraints.
+- TensorField and Metric need functions that can be written as formulas, so no
+  if statements. Unknown functions, like a(t) in cosmology, have to be given
+  as a formula, such as t**n.
+- Curvature formulas can get very long for metrics that aren't diagonal and mix
+  many functions. Roots of different things, such as sqrt(x)*sqrt(y) and
+  sqrt(x*y), aren't seen as the same, so a 0 with both may not show as 0.
 - legenp raises an error at z = 1 or -1 where the function is infinite.
 
 
-16. PACKAGE LAYOUT
+17. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -569,8 +624,16 @@ ashmath_project/
             half_line.py        the integrals to infinity behind them
             formulas.py         their formulas
 
+        tensors/
+            __init__.py
+            tensor.py           Tensor, einsum, contract, levi_civita
+            fields.py           TensorField, lie_derivative
+            metric.py           Metric: curvature, derivatives, geodesics
+            quotients.py        exact simplifying, so that what is 0 shows as 0
+            polynomials.py      polynomials in several variables behind that
 
-17. IDEAS NOT DONE YET
+
+18. IDEAS NOT DONE YET
 ======================
 
 - Riemann's R(x), continued fractions
