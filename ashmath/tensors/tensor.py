@@ -3,7 +3,7 @@
 from ..core.num import Num
 from ..core.dual import _Dual
 from ..core.expressions import Expr
-from ..core.matrix import Matrix
+from ..core.matrix import Matrix, _products
 from ..core.vector import Vector
 
 __all__ = ["Tensor", "tensor_product", "contract", "einsum", "levi_civita"]
@@ -138,6 +138,11 @@ def _einsum(groups, right, tensors, one):
     letters, total = "", {(): one}
     for k, (names, parts) in enumerate(zip(groups, tensors)):
         fresh = "".join(c for i, c in enumerate(names) if c not in letters and c not in names[:i])
+        if k and len(set(names)) == len(names):
+            product = _by_matrices(letters, total, names, parts, right + "".join(groups[k + 1:]))
+            if product:
+                letters, total = product
+                continue
         shared = [c for c in letters if c in names]
         table = {}
         for index, value in parts.items():
@@ -157,6 +162,44 @@ def _einsum(groups, right, tensors, one):
                 out[key] = out[key] + term if key in out else term
         letters, total = "".join(every[i] for i in keep), out
     return _reorder(total, [letters.index(c) for c in right])
+
+
+def _by_matrices(letters, a, names, b, later):
+    """One step of _einsum as products of matrices, which run in C++: (letters, sum).
+    None if that isn't possible, or if there is too little to add up."""
+    summed = [c for c in letters if c in names and c not in later]
+    if not summed or len(a) * len(b) < 5000:
+        return None
+    if not all(type(c) is Num for part in (a, b) for c in part.values()):
+        return None
+    both = [c for c in letters if c in names and c in later]
+    sides = []
+    for own, parts in ((letters, a), (names, b)):
+        free = [i for i, c in enumerate(own) if c not in summed and c not in both]
+        if not all(own[i] in later for i in free):
+            return None                                # a sum over one tensor alone
+        at, along = [own.index(c) for c in both], [own.index(c) for c in summed]
+        tables = {}                                    # one for each value of `both`
+        for index, value in parts.items():
+            table = tables.setdefault(tuple([index[i] for i in at]), {})
+            table.setdefault(tuple([index[i] for i in free]), {})[tuple([index[i] for i in along])] = value
+        sides.append((tables, "".join(own[i] for i in free)))
+    (left, first), (right, second) = sides
+    zero, out = Num(0), {}
+    for key, rows in left.items():
+        columns = right.get(key)
+        if not columns:
+            continue
+        middle = sorted({m for row in rows.values() for m in row} & {m for c in columns.values() for m in c})
+        if not middle:
+            continue
+        product = _products([[row.get(m, zero) for m in middle] for row in rows.values()],
+                            [[column.get(m, zero) for column in columns.values()] for m in middle])
+        for i, values in zip(rows, product):
+            for j, value in zip(columns, values):
+                if value:
+                    out[key + i + j] = value
+    return "".join(both) + first + second, out
 
 
 class Tensor:

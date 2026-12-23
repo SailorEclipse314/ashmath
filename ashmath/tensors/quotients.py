@@ -11,8 +11,8 @@ from ..core.expressions import (
 from ..core.precision import _fraction_near
 from ..number_theory.primes import factorint
 from .polynomials import (
-    _p_add, _p_constant, _p_degree, _p_divide, _p_gcd, _p_mul, _p_positive, _p_pow, _p_repeats,
-    _p_scale, _p_slope, _p_strip)
+    _p_add, _p_constant, _p_degree, _p_divide, _p_gcd, _p_key, _p_leading, _p_lowest, _p_make,
+    _p_mul, _p_positive, _p_reduce, _p_repeats, _p_slope, _p_strip, _p_terms, _p_times)
 
 __all__ = []
 
@@ -76,7 +76,7 @@ class _Quotient:
         return self.__add__(other, -1)
 
     def __neg__(self):
-        return _Quotient(self.ring, _p_scale(self.top, -1), self.bottom)
+        return _Quotient(self.ring, _p_times(self.top, -1), self.bottom)
 
     def __mul__(self, other):
         if not self.top or not other.top:
@@ -99,9 +99,7 @@ class _Quotient:
         n, d = n // g, d // h
         if d < 0:
             n, d = -n, -d
-        return _Quotient(self.ring,
-                         {m: c // h * n for m, c in self.top.items()},
-                         {m: c // g * d for m, c in self.bottom.items()})
+        return _Quotient(self.ring, _p_times(self.top, n, h), _p_times(self.bottom, d, g))
 
     def power(self, n):
         if n < 0:
@@ -148,10 +146,11 @@ class _Ring:
         self.places = {key: self.count + i for i, key in enumerate(self.wanted)}
         self.size = self.count + len(self.places)
         self.atoms = [None] * self.count + [make() for make in self.wanted.values()]
-        self.bounded = [i for i, atom in enumerate(self.atoms) if atom and atom.degree]
+        self.rules = [(i, atom.degree, None, None) for i, atom in enumerate(self.atoms)
+                      if atom and atom.degree]             # for _p_lowest
         self.relations, self.slopes, self.memo = {}, {}, {}
-        self.unit = {(0,) * self.size: 1}
-        self.zero = _Quotient(self, {}, self.unit)
+        self.unit = _p_make({(0,) * self.size: 1}, self.size)
+        self.zero = _Quotient(self, _p_make({}, self.size), self.unit)
         self.one = _Quotient(self, self.unit, self.unit)
 
     def holds(self, trees):
@@ -174,13 +173,20 @@ class _Ring:
         return self._variable(self.places[key])
 
     def _variable(self, i):
-        return _Quotient(self, {tuple(int(i == j) for j in range(self.size)): 1}, self.unit)
+        return _Quotient(self, self._power(i, 1), self.unit)
+
+    def _power(self, i, n):
+        """The polynomial that is variable i ** n."""
+        return _p_make({tuple([n if j == i else 0 for j in range(self.size)]): 1}, self.size)
 
     def _relation(self, i):
         """atom i ** its degree, as a quotient."""
         if i not in self.relations:
             atom = self.atoms[i]
-            self.relations[i] = self.quotient(atom.below) if atom.degree else None
+            q = self.relations[i] = self.quotient(atom.below) if atom.degree else None
+            if q:
+                self.rules = [(i, atom.degree, q.top, q.bottom) if rule[0] == i else rule
+                              for rule in self.rules]
         return self.relations[i]
 
     def _atom_slope(self, i, k):
@@ -194,64 +200,13 @@ class _Ring:
 
     # ---- lowest terms ----
 
-    def _reduce(self, p):
-        """(q, d) with p = q / d and no high powers of atoms with a relation."""
-        below = self.unit
-        while True:
-            for i in self.bounded:
-                if p and _p_degree(p, i) >= self.atoms[i].degree:
-                    break
-            else:
-                return p, below
-            q, r = self.atoms[i].degree, self._relation(i)
-            most = _p_degree(p, i) // q
-            parts = {}
-            for m, c in p.items():
-                parts.setdefault(m[i] // q, {})[m[:i] + (m[i] % q,) + m[i + 1:]] = c
-            p = {}
-            for j, part in parts.items():
-                p = _p_add(p, _p_mul(part, _p_mul(_p_pow(r.top, j) if r.top else ({} if j else self.unit),
-                                                  _p_pow(r.bottom, most - j))))
-            below = _p_mul(below, _p_pow(r.bottom, most))
-
     def make(self, top, bottom):
         """The quotient top / bottom in lowest terms."""
-        if not top:
-            return self.zero
-        stuck = set()
         while True:
-            top, a = self._reduce(top)
-            bottom, b = self._reduce(bottom)
-            top, bottom = _p_mul(top, b), _p_mul(bottom, a)
-            if not bottom:
-                raise ZeroDivisionError("division by zero")
-            if not top:
-                return self.zero
-            # clear atoms with a relation from the bottom: 1/cos(x) is cos(x)/(1 - sin(x)**2)
-            for i in reversed(self.bounded):
-                if i in stuck or not _p_degree(bottom, i):
-                    continue
-                q, powers = self.atoms[i].degree, {m[i] for m in bottom}
-                if len(powers) == 1:
-                    other = {tuple(q - max(powers) if j == i else 0 for j in range(self.size)): 1}
-                elif q == 2 and len(bottom) <= _LONG:
-                    other = {m: -c if m[i] else c for m, c in bottom.items()}
-                    if not self._reduce(_p_mul(bottom, other))[0]:
-                        stuck.add(i)
-                        continue
-                else:
-                    stuck.add(i)
-                    continue
-                top, bottom = _p_mul(top, other), _p_mul(bottom, other)
-                break
-            else:
-                break
-        g = _p_gcd(top, bottom)
-        if g != self.unit:
-            top, bottom = _p_divide(top, g), _p_divide(bottom, g)
-        if bottom[max(bottom)] < 0:
-            top, bottom = _p_scale(top, -1), _p_scale(bottom, -1)
-        return _Quotient(self, top, bottom)
+            answer = _p_lowest(top, bottom, self.rules, _LONG)
+            if not isinstance(answer, int):
+                return _Quotient(self, *answer)
+            self._relation(answer)                         # it needs to know this one
 
     # ---- from a formula ----
 
@@ -510,8 +465,8 @@ class _Ring:
     def _split(self, p):
         """(number, powers of the variables, [(polynomial, power)])."""
         g, low, p = _p_strip(p)
-        if p[max(p)] < 0:
-            g, p = -g, _p_scale(p, -1)
+        if _p_leading(p) < 0:
+            g, p = -g, _p_times(p, -1)
         out = []
         for f, power in _p_repeats(p) if len(p) <= _HUGE else [(p, 1)]:
             for known in self.known if len(p) <= _HUGE else ():
@@ -552,19 +507,19 @@ class _Ring:
             whole, power = parts.pop(0)
             short = self._shorter(whole) if len(whole) <= _HUGE else whole
             g, low, p = _p_strip(short)
-            pieces = _p_repeats(p if p[max(p)] > 0 else _p_scale(p, -1)) if short is not whole else [(p, 1)]
-            if p[max(p)] < 0:
+            pieces = _p_repeats(_p_positive(p)) if short is not whole else [(p, 1)]
+            if short is not whole and _p_leading(p) < 0:
                 g = -g
             if g != 1:
                 n, d = (n * g ** power, d) if power > 0 else (n, d * g ** -power)
             powers = [i + j * power for i, j in zip(powers, low)]
             for p, k in pieces:
                 k *= power
-                negative = sum(c < 0 for c in p.values())
+                negative = sum(c < 0 for c in _p_terms(p).values())
                 if 2 * negative > len(p):
-                    p = _p_scale(p, -1)
+                    p = _p_times(p, -1)
                     n = n * (-1) ** (k % 2)
-                key = repr(sorted(p.items()))
+                key = _p_key(p)
                 sums[key] = p, sums[key][1] + k if key in sums else k
         return n, d, powers, [(p, k) for p, k in sums.values() if k]
 
@@ -618,6 +573,7 @@ class _Ring:
 
     def _sum(self, p):
         """Polynomial p as a sum of terms, high powers first."""
+        p = _p_terms(p)
         order = sorted(p, key=lambda m: ([-k for k in m[:self.count]], [-k for k in m[self.count:]]))
         return _long_sum([self._term(p[m], 1, self._factors_of(m)) for m in order])
 
@@ -626,14 +582,9 @@ class _Ring:
         if _p_degree(p, i) < 2:
             return p
         name, kind = self.atoms[i].pair
-        j = self.places[name]
-        square = {tuple(2 if v == j else 0 for v in range(self.size)): 1}
+        square = self._power(self.places[name], 2)
         other = _p_add(self.unit, square, -1) if kind == "trig" else _p_add(square, self.unit, -1)
-        out = {}
-        for m, c in p.items():
-            rest = {m[:i] + (m[i] % 2,) + m[i + 1:]: c}
-            out = _p_add(out, _p_mul(rest, _p_pow(other, m[i] // 2)))
-        return out
+        return _p_reduce(p, [(i, 2, other, self.unit)])[0]
 
     def _shorter(self, p):
         """p with sin(x)**2 written as 1 - cos(x)**2 where that is shorter."""

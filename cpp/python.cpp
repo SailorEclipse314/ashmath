@@ -39,7 +39,8 @@ PyMODINIT_FUNC PyInit__native() {
                     ash::add_interval(module) && ash::add_formula(module) &&
                     ash::add_matrix(module) && ash::add_floats(module) &&
                     ash::add_primes(module) && ash::add_special(module) &&
-                    ash::add_zeros(module) && ash::add_analytic(module))) {
+                    ash::add_zeros(module) && ash::add_analytic(module) &&
+                    ash::add_polynomial(module))) {
         Py_DECREF(module);
         return nullptr;
     }
