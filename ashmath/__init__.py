@@ -91,7 +91,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, fitting, transforms, tensors, abstract_algebra
+from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, fitting, transforms, tensors, geometry, abstract_algebra
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -102,11 +102,12 @@ from .statistics import *
 from .fitting import *
 from .transforms import *
 from .tensors import *
+from .geometry import *
 from .abstract_algebra import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + abstract_algebra.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + geometry.__all__ + abstract_algebra.__all__
 
 for _module in (
     core.integers,
@@ -192,6 +193,11 @@ for _module in (
     tensors.tensor,
     tensors.fields,
     tensors.metric,
+    tensors.killing,
+    geometry.curves,
+    geometry.surfaces,
+    geometry.forms,
+    geometry.spaces,
     abstract_algebra.modular,
     abstract_algebra.rings,
     abstract_algebra.polynomial_rings,

@@ -2,14 +2,20 @@
 
 from ..core.state import _tracing
 from ..core.num import Num
-from ..core.expressions import Expr, _as_expr, _build_term, _call, _Formula
+from ..core.expressions import _as_expr, _Formula
+from ..core.functions import sqrt
 from ..core.matrix import Matrix
+from ..core.precision import _round_to
 from ..core.vector import Vector, _vector_function_of
+from ..calculus.integrals import integral
 from ..calculus.vector_calculus import VectorField
+from ..differential_equations.bvp import solve_bvp
 from ..differential_equations.ode import solve_ode
 from .fields import (
-    TensorField, _add_to, _answer, _as_field, _plain, _slopes, _together, _values, _written_out)
-from .quotients import _put, _Ring
+    lie_derivative, TensorField, _add_to, _answer, _as_field, _constant_values, _plain, _slopes,
+    _together, _values, _written_out)
+from .killing import _killing_fields
+from .quotients import _Ring
 from .tensor import _indices, _place
 
 __all__ = ["Metric"]
@@ -46,10 +52,19 @@ class Metric:
         g.geodesic(start, velocity)      # the straightest path, as numbers
         g.parallel_transport(v, path)
 
+        g.sectional_curvature(V, W)      # the curvature in the plane of two directions
+        g.distance(p, q), g.geodesic_between(p, q)      # the straightest path from p to q
+        g.length(path, 0, 1), g.volume([0, 0], [1, 1])
+        g.killing_fields(), g.is_killing(V)             # its symmetries
+
+    sphere(), hyperbolic_space() and flat_space() are ready-made ones.
+
     The coordinates are taken to be real. The signs are those of Misner, Thorne and
     Wheeler: spheres have positive curvature, and riemann()[i, j, k, l] starts
     with the derivative by k of christoffel()[i, j, l].
     """
+
+    _distance = None           # for ready-made spaces: a function of p, q and the constants
 
     def __init__(self, f):
         if isinstance(f, TensorField):
@@ -160,21 +175,7 @@ class Metric:
 
             sphere.volume_element()       # abs(sin(theta))
         """
-        ring = self._g._ring
-        n, d, powers, sums = ring.factors(self._det)
-        whole = lambda k: abs(k) // 2 * (1 if k > 0 else -1)       # the pairs of factors
-        root = ring.written(abs(n), d, [k - 2 * whole(k) for k in powers],
-                            [(p, k - 2 * whole(k)) for p, k in sums])
-        if not _never_negative(root):
-            root = Expr("f", "abs", root)
-        factors = {}
-        for base, power in ring.product([whole(k) for k in powers],
-                                        [(p, whole(k)) for p, k in sums]).values():
-            if not (power / 2).is_integer() and not _never_negative(base):
-                base = Expr("f", "abs", base)
-            _put(factors, base, power)
-        _put(factors, _call("sqrt", root), Num(1))
-        return _Formula(_build_term((Num(1), Num(1)), factors), self.names)
+        return _Formula(self._g._ring.root(self._det), self.names)
 
     def _invert(self):
         """The inverse, by row reduction. Also finds the determinant."""
@@ -373,6 +374,54 @@ class Metric:
         Gaussian curvature: 2/r**2 for a sphere of radius r."""
         return _answer(_plain(self._g, {(): self._remember("scalar", self._scalar)}, ""))
 
+    def sectional_curvature(self, V=None, W=None):
+        """The curvature of the surface that starts out in the directions V and W, as a
+        function: 1/r**2 for a sphere of radius r, whatever the directions are.
+        They are vector fields, lists of numbers, or names of coordinates:
+
+            g.sectional_curvature("x", "y")
+            g.sectional_curvature([1, 0, 0], [0, 1, 1])
+
+        A surface has only one such plane, so there they can be left out. It is the
+        Gaussian curvature then.
+        """
+        if V is None and W is None and self.dimension == 2:
+            V, W = [1, 0], [0, 1]
+        if V is None or W is None:
+            raise TypeError("sectional_curvature needs two directions")
+        me, V = self._with(self._direction(V))
+        me, W = me._with(self._direction(W))
+        me, V = me._with(V)                                # all three in one ring now
+        g, V, W = me._g._parts, V._parts, W._parts
+        zero = me._g._ring.zero
+
+        def product(A, B):
+            return sum((q * A[i,] * B[j,] for (i, j), q in g.items() if (i,) in A and (j,) in B), zero)
+        area = product(V, V) * product(W, W) - product(V, W) * product(V, W)
+        if not area:
+            raise ValueError("these two directions don't make a plane with an area")
+        total = zero
+        for (i, j, k, l), q in me._lowered()._parts.items():
+            if (i,) in V and (j,) in W and (k,) in V and (l,) in W:
+                total = total + q * V[i,] * W[j,] * V[k,] * W[l,]
+        return _answer(_plain(me._g, {(): total / area}, ""))
+
+    def _direction(self, V):
+        if isinstance(V, str):
+            if V not in self.coordinates:
+                raise ValueError(f"{V!r} isn't one of the coordinates {', '.join(self.coordinates)}")
+            V = [int(c == V) for c in self.coordinates]
+        if isinstance(V, (list, tuple, Vector)):
+            numbers = self._numbers(V, "a direction")
+            f = lambda *x: numbers
+            f._names = list(self.names)
+            V = TensorField(f)
+        if isinstance(V, VectorField):
+            V = TensorField(V)
+        if not isinstance(V, TensorField) or V.positions != "u":
+            raise TypeError("a direction is a vector field, a list of numbers or the name of a coordinate")
+        return V
+
     def einstein(self):
         """The Einstein tensor, ricci - scalar_curvature * metric / 2, with both
         indices down."""
@@ -419,27 +468,50 @@ class Metric:
     def _lowered(self):
         return self._remember("lowered", self._lowered_riemann)
 
+    # ---- symmetries ----
+
+    def is_killing(self, V):
+        """Is V a Killing field? Then moving every point along V changes no distances."""
+        return lie_derivative(V, self).is_zero()
+
+    def killing_fields(self):
+        """Killing fields, the ways to move the space that change no distances. Every
+        other one is a sum of these, times numbers, as far as they could be found.
+
+            flat_space(2).killing_fields()       # two shifts and a turn
+
+        It tries fields made of simple functions of the coordinates, and checks the
+        ones it returns exactly. So all of these are right, but there can be others that
+        it can't see. There are never more than n*(n + 1)/2, for n dimensions.
+        """
+        return self._remember("killing", lambda: _killing_fields(self))[:]
+
     # ---- paths ----
 
     def _constant_values(self, constants):
-        names = self.constants
-        if isinstance(constants, dict):
-            if set(constants) != set(names):
-                raise ValueError(f"give a value for each of the constants {', '.join(names) or '(none)'}")
-            constants = [constants[c] for c in names]
-        elif not isinstance(constants, (list, tuple, Vector)):
-            constants = [constants]
-        if len(constants) != len(names):
-            raise ValueError(f"this metric has the constants {', '.join(names) or '(none)'}, so give "
-                             f"{len(names)} value{'' if len(names) == 1 else 's'} for them, "
-                             f"like constants={{'M': 1}}")
-        return [Num(c) for c in constants]
+        return _constant_values(self.constants, constants, "metric")
 
     def _numbers(self, x, what):
         x = list(x) if isinstance(x, (list, tuple, Vector)) else [x]
         if len(x) != self.dimension:
             raise ValueError(f"{what} needs {self.dimension} numbers, one for each coordinate, not {len(x)}")
         return [Num(c) for c in x]
+
+    def _acceleration(self, constants):
+        """The equation of a geodesic, for solve_ode and solve_bvp."""
+        n = self.dimension
+        turn = self.christoffel()._trees()
+
+        def acceleration(s, *state):
+            x, v = list(state[:n]), state[n:]
+            values = _values(turn, x + _alike(constants))
+            out = [Num(0)] * n
+            for (i, j, k), c in values.items():
+                if j <= k:
+                    out[i] = out[i] - (c if j == k else 2 * c) * v[j] * v[k]
+            return Vector(out) if n > 1 else out[0]
+        acceleration._names = ["s"] + [f"x{i}" for i in range(2 * n)]
+        return acceleration
 
     def geodesic(self, start, velocity, constants=(), precision=15):
         """The path that goes as straight as it can: it leaves the point `start` with
@@ -452,21 +524,100 @@ class Metric:
         its velocity. If the metric has constants, give their values, like
         constants={"M": 1}. It is worked out as numbers, by solve_ode.
         """
-        n = self.dimension
         start, velocity = self._numbers(start, "the start"), self._numbers(velocity, "the velocity")
         constants = self._constant_values(constants)
-        turn = self.christoffel()._trees()
+        return solve_ode(self._acceleration(constants), 0, start + velocity, precision)
 
-        def acceleration(s, *state):
-            x, v = list(state[:n]), state[n:]
-            values = _values(turn, x + _alike(constants))
-            out = [Num(0)] * n
-            for (i, j, k), c in values.items():
-                if j <= k:
-                    out[i] = out[i] - (c if j == k else 2 * c) * v[j] * v[k]
-            return Vector(out) if n > 1 else out[0]
-        acceleration._names = ["s"] + [f"x{i}" for i in range(2 * n)]
-        return solve_ode(acceleration, 0, start + velocity, precision)
+    def _definite(self, x, constants):
+        rows = self(*x, *constants)
+        if not rows.is_positive_definite():
+            raise ValueError("distances need a metric that makes every length positive at both "
+                             "points, so not one with a time")
+
+    def geodesic_between(self, start, end, constants=(), precision=15):
+        """The straightest path from one point to another: path(0) is the start and
+        path(1) the end. Its speed is constant.
+
+        It is found from the line between the two points in these coordinates. If
+        there are more such paths, as on a sphere, it may not be the shortest one.
+        If the metric has constants, give their values, like constants={"M": 1}.
+        """
+        n = self.dimension
+        start, end = self._numbers(start, "the start"), self._numbers(end, "the end")
+        constants = self._constant_values(constants)
+
+        def line(s):
+            at = [a + (b - a) * s for a, b in zip(start, end)]
+            return Vector(at) if n > 1 else at[0]
+        try:
+            return solve_bvp(self._acceleration(constants), 0, 1, left=start + [None] * n,
+                             right=end + [None] * n, guess=line, precision=precision)
+        except (ArithmeticError, ValueError) as problem:
+            raise ArithmeticError("couldn't find a path between these points; they may be too far "
+                                  "apart in these coordinates") from problem
+
+    def distance(self, start, end, constants=(), precision=15):
+        """The distance between two points.
+
+            Metric(lambda x, y: [1/y**2, 1/y**2]).distance([0, 1], [0, 2])      # ln(2)
+
+        For sphere(), hyperbolic_space(), flat_space() and their products it's exact, to
+        all digits of Num.precision. For other metrics it is the length of
+        geodesic_between(start, end), which may not be the shortest path.
+        """
+        start, end = self._numbers(start, "the start"), self._numbers(end, "the end")
+        values = self._constant_values(constants)
+        if self._distance:
+            return self._distance(start, end, values)
+        self._definite(start, values)
+        self._definite(end, values)
+        if all(a == b for a, b in zip(start, end)):
+            return Num(0)
+        path = self.geodesic_between(start, end, values, precision + 5)
+        old = Num.precision
+        Num.precision = precision + 5
+        try:
+            size = self._size(self(*start, *values), path.state(0)[self.dimension:])
+        finally:
+            Num.precision = old
+        return _round_to(size, size, precision)
+
+    @staticmethod
+    def _size(rows, v):
+        return sqrt(sum(c * v[i] * v[j] for i, row in enumerate(rows.entries) for j, c in enumerate(row)))
+
+    def length(self, path, start, end, constants=(), precision=15):
+        """The length of a path from path(start) to path(end). The path is a vector
+        function of one variable.
+
+            sphere().length(lambda t: Vector(1, t), 0, 2*pi())       # 2*pi*sin(1)
+        """
+        n, constants = self.dimension, self._constant_values(constants)
+        r = _vector_function_of(path)
+        if r is None or len(r) != n:
+            raise TypeError(f"the path must be a vector function with {n} part{'s' if n > 1 else ''}, "
+                            f"like Vector(cos, sin)")
+        trees, velocity = self._g._trees(), r.derivative()
+
+        def speed(t):
+            v = velocity(t)
+            values = _values(trees, list(r(t)) + _alike(constants))
+            return sqrt(sum(c * v[i] * v[j] for (i, j), c in values.items()))
+        return abs(integral(start, end, speed, precision=precision))
+
+    def volume(self, lower, upper, constants=(), precision=15):
+        """The area or volume between these limits for the coordinates, written as
+        for integral().
+
+            sphere().volume([0, 0], [pi(), 2*pi()])                  # 4*pi
+        """
+        constants, size = self._constant_values(constants), self.volume_element()
+        n = self.dimension
+
+        def f(*x):
+            return size(*x, *constants)
+        f._names = list(self.coordinates)
+        return integral(lower, upper, f, n=n, precision=precision)
 
     def parallel_transport(self, vector, path, start=0, constants=(), precision=15):
         """Carry a vector along a path without turning it. The path is a vector function
@@ -501,15 +652,3 @@ class Metric:
 def _alike(constants):
     """The constants, as formulas while a formula is being written out."""
     return [_as_expr(c) for c in constants] if _tracing[0] else constants
-
-
-def _never_negative(t):
-    """Can we see at a glance that this formula is never negative?"""
-    op, args = t.op, t.args
-    if op == "c":
-        return args[0].is_real() and args[0] >= 0
-    if op == "f":
-        return args[0] in ("exp", "cosh", "abs", "sqrt")
-    if op == "**" and args[1].op == "c" and (args[1].args[0] / 2).is_integer():
-        return True
-    return op in ("pi", "e", "euler_gamma") or op in ("+", "*", "/") and all(map(_never_negative, args))

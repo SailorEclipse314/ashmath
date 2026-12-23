@@ -47,6 +47,7 @@ jobs:
       - run: python tests/test_differential_equations.py
       - run: python tests/test_transforms.py
       - run: python tests/test_tensors.py
+      - run: python tests/test_geometry.py
       - run: python tests/test_abstract_algebra.py
       - run: python tests/test_core.py --python
       - run: python tests/test_interval.py --python
@@ -60,6 +61,7 @@ jobs:
       - run: python tests/test_differential_equations.py --python
       - run: python tests/test_transforms.py --python
       - run: python tests/test_tensors.py --python
+      - run: python tests/test_geometry.py --python
       - run: python tests/test_abstract_algebra.py --python
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist

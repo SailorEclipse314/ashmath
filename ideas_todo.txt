@@ -9,7 +9,6 @@ IDEAS TODO
 - topology
 - Stochastic processes
 - large numbers 
-- Differential geometry
 - logic and set theory
 - combinatorics
 - optimization
