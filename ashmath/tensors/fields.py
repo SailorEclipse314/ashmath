@@ -3,7 +3,7 @@
 from ..core.state import _naming, _tracing
 from ..core.num import Num
 from ..core.expressions import (
-    Expr, _arity, _as_expr, _CantWrite, _evaluate, _Formula, _s_neg, _var_names)
+    Expr, _arity, _as_expr, _CantWrite, _choices, _evaluate, _Formula, _replaced, _s_neg, _var_names)
 from ..core.matrix import Matrix
 from ..core.vector import Vector, _is_function
 from ..calculus.derivatives import _Unprintable
@@ -74,14 +74,16 @@ def _joined_names(n, all_names):
     return names
 
 
-def _together(fields):
-    """These fields again, all with the same variables and the same ring."""
+def _together(fields, room=False):
+    """These fields again, all with the same variables and the same ring. With
+    room, one where they can be differentiated even if they hold unknown functions."""
     first = fields[0]
     n = first.dimension
     if any(F.dimension != n for F in fields):
         raise ValueError("these have different numbers of coordinates: "
                          + " and ".join(str(F.dimension) for F in fields))
-    if all(F._ring is first._ring and F.names[n:] == first.names[n:] for F in fields):
+    if all(F._ring is first._ring and F.names[n:] == first.names[n:] for F in fields) \
+            and (not room or all(F._ring.has_room(F._parts.values()) for F in fields)):
         return fields
     names = _joined_names(n, [F.names for F in fields])
     trees = []
@@ -91,7 +93,8 @@ def _together(fields):
         trees.append({i: _renumbered(t, places, memo) for i, t in F._trees().items()})
     ring = None
     for F in fields:
-        if F.names[n:] == names[n:] and F._ring.holds([t for part in trees for t in part.values()]):
+        if F.names[n:] == names[n:] and F._ring.holds([t for part in trees for t in part.values()]) \
+                and (not room or all(G._ring is not F._ring or F._ring.has_room(G._parts.values()) for G in fields)):
             ring = F._ring
             break
     if ring is None:
@@ -258,6 +261,15 @@ class TensorField:
         return f"{what} in {names} (the rest are 0):\n" + "\n".join(lines)
 
     __str__ = __repr__
+
+    def replace(self, **functions):
+        """This field with real functions in place of unknown ones, see UnknownFunction:
+        T.replace(a=lambda t: t**2)."""
+        trees = self._trees()
+        choices, memo = _choices(functions, trees.values()), {}
+        trees = {i: _replaced(t, choices, memo) for i, t in trees.items()}
+        ring = _Ring(len(self.names), trees.values())
+        return self._like({i: ring.quotient(t) for i, t in trees.items()}, ring=ring)
 
     # ---- arithmetic ----
 
@@ -488,7 +500,7 @@ def lie_derivative(V, T):
         V = TensorField(V)
     if not isinstance(V, TensorField) or V.positions != "u":
         raise TypeError("lie_derivative needs a vector field first")
-    V, T = _together([V, _as_field(T, V.dimension)])
+    V, T = _together([V, _as_field(T, V.dimension)], room=True)
     out = {}
     for index, d in _slopes(T).items():
         k = V._parts.get((index[-1],))

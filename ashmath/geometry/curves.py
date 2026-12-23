@@ -100,7 +100,7 @@ class Curve:
 
     def _set(self, trees, names):
         self.names, self._trees = tuple(names), trees
-        self._ring = ring = _Ring(len(names), trees)
+        self._ring = ring = _Ring(len(names), trees, slopes=max(3, len(trees)) + 1)
         self._slopes = [[ring.quotient(t) for t in trees]]
         self._square = _dot(self._slope(1), self._slope(1))        # the speed, squared
         if not self._square:

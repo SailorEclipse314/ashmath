@@ -193,11 +193,16 @@ class DifferentialForm:
     def d(self):
         """The exterior derivative. Taking it twice always gives 0."""
         out = {}
-        for index, q in _slopes(self._field).items():
+        field, = _together([self._field], room=True)
+        for index, q in _slopes(field).items():
             key, sign = _sorted_sign(index[-1:] + index[:-1])
             if key is not None:
                 _add_to(out, key, q if sign == 1 else -q)
-        return DifferentialForm._of(_plain(self._field, out, self._field.positions + "d"))
+        return DifferentialForm._of(_plain(field, out, field.positions + "d"))
+
+    def replace(self, **functions):
+        """The form with real functions in place of unknown ones, see UnknownFunction."""
+        return DifferentialForm._of(self._field.replace(**functions))
 
     def is_closed(self):
         """Is the exterior derivative 0?"""
@@ -369,6 +374,7 @@ def exterior_derivative(w):
         w = _scalar(w, len(names))
     elif w.rank:
         raise TypeError("make it a DifferentialForm first")
+    w, = _together([w], room=True)
     return DifferentialForm._of(_plain(w, _slopes(w), "d"))
 
 

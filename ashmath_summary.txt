@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 18). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 618 public names in about 44,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 135 Python files in
+It has 621 public names in about 45,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 137 Python files in
 14 folders (section 22).
 
     from ashmath import *
@@ -133,7 +133,8 @@ partial(f, "x", "y")   partial derivatives, also printable
 formula(f)             print any function as a formula
 integral(lower, upper, f, n)
                        definite integrals, single or multiple; complex
-                       functions and end points work
+                       functions and end points work, and so do inf, -inf,
+                       I*inf, -I*inf and 2 + I*inf
 antiderivative(f)      the indefinite integral, as a formula: fractions of
 integral(f)            polynomials, products of powers, exp, sin and cos, logs,
                        roots, substitution, integration by parts; also with
@@ -148,6 +149,15 @@ maximize(f, start)     guess, an interval, or a list of guesses for a
                        take constraints: what must be 0, or 0 or more
 taylor(f, at, last)    the Taylor polynomial around a point. t[k] is the
                        coefficient of (x - at)**k
+power_series(f)        the exact power series around 0, with no last term.
+                       s[k] is a coefficient, as a fraction. + - * / ** and
+                       s(t), s.reverse(), s.exp(), s.derivative(), ... give
+                       new series. PowerSeries(...) makes one from its
+                       coefficients: a list, or a function of k
+UnknownFunction("a")   a function that isn't chosen yet, for derivative,
+                       partial, formula, Metric, Curve, forms and so on.
+                       f.replace(a=sin) puts a real one in its place.
+                       UnknownFunction("u", "x, t") has two variables
 hessian(f)             the matrix of second derivatives, as formulas
 polyroots(coeffs)      all the roots of a polynomial, highest power first
 contour_integral(f, path)
@@ -200,6 +210,12 @@ acceleration           shanks  richardson  levin
                                                   x = Vector(0.5, 0.5)
     taylor(sin)                                   x - x**3/6 + x**5/120
     integral(0, pi(), sin)                        2
+    integral(-inf, inf, lambda x: exp(-x**2))     sqrt(pi)
+    integral(-I*inf, I*inf, lambda z: exp(z**2))  i*sqrt(pi)
+    power_series(lambda x: x/(exp(x) - 1))        1 - x/2 + x**2/12 - ...
+    power_series(lambda x: x*exp(x)).reverse()    x - x**2 + 3*x**3/2 - ...
+    a = UnknownFunction("a")
+    derivative(lambda t: a(t)**2)                 2*a(t)*derivative(a)(t)
     nsum(lambda n: 1/n**2, 1, inf)                pi^2/6
     limit(lambda n: (1 + 1/n)**n, inf)            e
 
@@ -427,6 +443,9 @@ Variables after the coordinates are constants, like the mass M:
     hole.ricci().is_zero()                        True: it is empty space
     hole.kretschmann()                            48*M**2/r**6
 
+    a = UnknownFunction("a")                      an expanding universe:
+    g = Metric(lambda t, x, y, z: [-1, a(t)**2, a(t)**2, a(t)**2])
+    g.einstein()["t", "t"]                        3*derivative(a)(t)**2/a(t)**2
     torus = Metric.from_map(lambda u, v, R, r: [(R + r*cos(v))*cos(u),
                             (R + r*cos(v))*sin(u), r*sin(v)], coordinates=2)
     torus.scalar_curvature()                      2*cos(v)/(r*(R + r*cos(v)))
@@ -840,8 +859,15 @@ separate scripts that are not part of the package.
   together than about 10^-15 of the region can come out as one of order 2.
   A region with very many zeros, or where they pile up, as those of sin(1/z) do
   at 0, can take 10 seconds or more, and then the rest is in "possible".
-- integral doesn't take infinite limits, by choice. (The transforms do go to
-  infinity.)
+- integral to infinity needs a function that dies away, or one that swings evenly
+  with a limit, like sin(x)/x. It can miss jumps, corners and a narrow peak far out
+  next to something else: split the integral there. Two infinite integrals at once
+  (n=2) take several seconds.
+- UnknownFunction doesn't work in antiderivative, integral, the transforms and
+  other things that need numbers or a table, until you replace it.
+- power_series needs coefficients that are fractions, and there is no last term, so
+  whether two series are the same is only checked as far as you ask (agrees).
+  Hundreds of terms are quick for most formulas, thousands are not.
 - An inverse transform of a function that is itself a transform can take
   minutes if no formula is found.
 - The formulas of the transforms can't hold pulses, steps or spikes, so
@@ -868,8 +894,7 @@ separate scripts that are not part of the package.
   narrow dip. With several variables the function must be smooth, and there
   are no constraints.
 - TensorField and Metric need functions that can be written as formulas, so no
-  if statements. Unknown functions, like a(t) in cosmology, have to be given
-  as a formula, such as t**n.
+  if statements. Functions like a(t) in cosmology can be an UnknownFunction.
 - Curvature formulas can get very long for metrics that aren't diagonal and mix
   many functions. Roots of different things, such as sqrt(x)*sqrt(y) and
   sqrt(x*y), aren't seen as the same, so a 0 with both may not show as 0.
@@ -966,6 +991,8 @@ ashmath_project/
             series.py           inf, nsum, nprod, shanks, richardson, levin
             limits.py           limit
             taylor_series.py    taylor
+            power_series.py     PowerSeries, power_series
+            to_infinity.py      integrals to inf and I*inf
             quadrature.py       gauss_rule, gauss_quadrature
             proofs.py           proven_roots, proven_integral, proven_minimum
             complex_analysis.py proven_zeros, proven_residue, proven_contour_integral

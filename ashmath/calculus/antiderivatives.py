@@ -4,7 +4,7 @@ from ..core.integers import _digits, _gcd
 from ..core.num import Num
 from ..core.expressions import (
     Expr, _as_expr, _build_term, _call, _CantWrite, _diff, _evaluate, _Formula, _is_c, _K,
-    _simplify, _terms, _trace)
+    _simplify, _terms, _trace, _unknown_names)
 from ..core.polynomial import _Q
 from ..core.precision import _fraction_near
 from .fractions import (
@@ -64,6 +64,8 @@ def antiderivative(f):
     tree, var = _trace(f)
     if tree is None:
         raise ValueError(f"this function can't be written as one formula: {_trace.why}")
+    if _unknown_names([tree]):
+        raise ValueError("antiderivative() can't work with unknown functions, so replace them first")
     if len(var) != 1:
         raise TypeError(f"f has {len(var)} variables, but antiderivative() takes a function of one")
     try:
@@ -111,8 +113,8 @@ def _rebuilt(t, change):
         return -a[0]
     if op == "f":
         return t if a[0] == "Num" else _call(a[0], a[1])
-    if op == "root":
-        return Expr("root", a[0], a[1])
+    if op in ("root", "u"):
+        return Expr(op, *a)
     x, y = a
     return x + y if op == "+" else x - y if op == "-" else x * y if op == "*" else \
         x / y if op == "/" else x ** y

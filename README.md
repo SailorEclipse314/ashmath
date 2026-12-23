@@ -7,7 +7,11 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Num("0.1") + Num("0.2")                      # 0.3
     derivative(lambda x: x**2 * sin(x))          # lambda x: x**2*cos(x) + 2*x*sin(x)
     integral(0, pi(), sin)                       # 2
+    integral(-inf, inf, lambda x: exp(-x**2))    # sqrt(pi). I*inf works too
     antiderivative(lambda x: x * exp(x))         # lambda x: exp(x)*(x - 1)
+    power_series(lambda x: x/(exp(x) - 1))       # 1 - x/2 + x**2/12 - ..., exact, and as long as you like
+    a = UnknownFunction("a")                     # a function you haven't chosen yet
+    derivative(lambda t: a(t)**2)                # lambda t: 2*a(t)*derivative(a)(t)
     t_test(xs, ys).p_value                       # hypothesis tests
     curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])    # the best a and b
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
@@ -96,7 +100,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 |---|---|
 | `core` | Num, Interval, ComplexInterval, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
-| `calculus` | derivatives, definite and indefinite integrals, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, limits |
+| `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, continued fractions |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
@@ -140,6 +144,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_number_theory.py
     python tests/test_linear_algebra.py
     python tests/test_calculus.py
+    python tests/test_infinite_integrals.py
+    python tests/test_unknown_functions.py
+    python tests/test_power_series.py
     python tests/test_special_functions.py
     python tests/test_slopes.py             # derivatives and roots of special functions
     python tests/test_statistics.py

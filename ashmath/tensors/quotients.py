@@ -34,6 +34,13 @@ class _Grow(Exception):
     """The ring needs another atom for this formula."""
 
 
+class _TooDeep(ValueError):
+    """The ring has no atoms for that high a derivative of an unknown function."""
+
+
+_TOO_DEEP = "this needs too high a derivative of an unknown function"
+
+
 class _Atom:
     def __init__(self, tree, degree=0, below=None, base=None, group=None, share=None, pair=None):
         self.tree = tree              # as a formula
@@ -114,16 +121,27 @@ class _Quotient:
         return out
 
 
+def _unknown_order(t, memo):
+    """The highest derivative of an unknown function in formula t."""
+    if id(t) not in memo:
+        order = max((_unknown_order(a, memo) for a in t.args if isinstance(a, Expr)), default=0)
+        memo[id(t)] = max(order, sum(t.args[2])) if t.op == "u" else order
+    return memo[id(t)]
+
+
 class _Ring:
     """The atoms that a list of formulas in these variables need."""
 
-    def __init__(self, count, trees):
+    def __init__(self, count, trees, slopes=2):
+        """slopes: how many derivatives of the unknown functions there is room for."""
         self.count = count                 # how many variables
         self.wanted = {}                   # key: function that makes the atom
         self.units = {}                    # exponents: (base, term): (n, d), all are multiples
         self.angles = {"trig": {}, "hyp": {}}
-        self.has_exp = False
+        self.has_exp = self.unknown = False
         trees = list(trees)
+        memo = {}
+        self.deepest = slopes + max((_unknown_order(t, memo) for t in trees), default=0)
         for _ in range(1000):
             self._start()
             try:
@@ -159,8 +177,13 @@ class _Ring:
             for t in trees:
                 self.quotient(t)
             return True
-        except _Grow:
+        except (_Grow, _TooDeep):
             return False
+
+    def has_room(self, quotients):
+        """Can these be differentiated once more? With unknown functions there is an end."""
+        full = {i for (i, _), d in self.slopes.items() if isinstance(d, str) and d == _TOO_DEEP} if self.unknown else ()
+        return not any(_p_degree(p, i) for i in full for q in quotients for p in (q.top, q.bottom))
 
     # ---- atoms ----
 
@@ -194,7 +217,7 @@ class _Ring:
         if (i, k) not in self.slopes:
             try:
                 self.slopes[i, k] = self.quotient(_diff(self.atoms[i].tree, {}, k))
-            except _CantWrite as problem:
+            except (_CantWrite, _TooDeep) as problem:
                 self.slopes[i, k] = str(problem)
         return self.slopes[i, k]
 
@@ -236,6 +259,12 @@ class _Ring:
             return self._want(op, lambda: _Atom(t))
         if op == "neg":
             return -self.quotient(args[0])
+        if op == "u":
+            if sum(args[2]) > self.deepest:
+                raise _TooDeep(_TOO_DEEP)
+            self.unknown = True
+            tidy = _simplify(t)
+            return self._want(("u", tidy.key), lambda: _Atom(tidy))
         if op == "root":
             return self._exponential(args[0], Expr("/", _K(1), _K(args[1])))
         if op == "f":

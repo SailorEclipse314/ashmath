@@ -57,6 +57,12 @@ class Metric:
         g.length(path, 0, 1), g.volume([0, 0], [1, 1])
         g.killing_fields(), g.is_killing(V)             # its symmetries
 
+    Functions that aren't known yet work too, see UnknownFunction:
+
+        a = UnknownFunction("a")                        # an expanding universe
+        g = Metric(lambda t, x, y, z: [-1, a(t)**2, a(t)**2, a(t)**2])
+        g.replace(a=lambda t: t**2)                     # with a real function in its place
+
     sphere(), hyperbolic_space() and flat_space() are ready-made ones.
 
     The coordinates are taken to be real. The signs are those of Misner, Thorne and
@@ -109,7 +115,7 @@ class Metric:
         n = len(names) if coordinates is None else coordinates
         if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= len(names):
             raise ValueError(f"coordinates must be a whole number from 1 to {len(names)}")
-        ring = _Ring(len(names), trees)
+        ring = _Ring(len(names), trees, slopes=3)
         steps = [[ring.slope(ring.quotient(t), k) for k in range(n)] for t in trees]
         parts = {}
         for i, j in _indices((n, n)):
@@ -206,15 +212,19 @@ class Metric:
             self._known[name] = make()
         return self._known[name]
 
-    def _with(self, T):
+    def _with(self, T, room=False):
         """(this metric, T), in one ring."""
         T = _as_field(T, self.dimension)
-        g, T = _together([self._g, T])
+        g, T = _together([self._g, T], room)
         if g is self._g:
             return self, T
         other = object.__new__(Metric)
         other._setup(g)
         return other, T
+
+    def replace(self, **functions):
+        """This metric with real functions in place of unknown ones: g.replace(a=lambda t: t**2)."""
+        return Metric(self._g.replace(**functions))
 
     # ---- moving indices ----
 
@@ -277,7 +287,7 @@ class Metric:
 
             g.covariant_derivative(g.tensor()).is_zero()     # True for every metric
         """
-        me, T = self._with(T)
+        me, T = self._with(T, room=True)
         out = _slopes(T)
         turn = me.christoffel()._parts
         for index, q in T._parts.items():

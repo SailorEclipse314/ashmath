@@ -23,6 +23,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     lambda x, y: 2*x*y
     >>> integral(0, pi(), sin)                   # definite integral
     Num('2')
+    >>> integral(-inf, inf, lambda x: exp(-x**2))   # to infinity, also I*inf
+    Num('1.77245385090552')
     >>> antiderivative(lambda x: x * exp(x))     # indefinite integral
     lambda x: exp(x)*(x - 1)
     >>> contour_integral(lambda z: 1/z, circle(0, 1))
@@ -35,6 +37,11 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Vector(1, 2)
     >>> taylor(sin)                               # Taylor polynomials
     lambda x: x - x**3/6 + x**5/120
+    >>> power_series(lambda x: x/sin(x))          # exact, and with no last term
+    1 + x**2/6 + 7*x**4/360 + 31*x**6/15120 + 127*x**8/604800 + 73*x**10/3421440 + ...
+    >>> a = UnknownFunction("a")                  # a function that isn't chosen yet
+    >>> derivative(lambda t: a(t)**2)
+    lambda t: 2*a(t)*derivative(a)(t)
     >>> cross(Vector(1, 2, 3), Vector(4, 5, 6))
     Vector(-3, 6, -3)
     >>> derivative(Vector(cos, sin, lambda t: t))  # vector functions
@@ -164,6 +171,7 @@ for _module in (
     calculus.series,
     calculus.limits,
     calculus.taylor_series,
+    calculus.power_series,
     calculus.optimization,
     calculus.quadrature,
     calculus.proofs,
