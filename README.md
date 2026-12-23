@@ -8,6 +8,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     derivative(lambda x: x**2 * sin(x))          # lambda x: x**2*cos(x) + 2*x*sin(x)
     integral(0, pi(), sin)                       # 2
     antiderivative(lambda x: x * exp(x))         # lambda x: exp(x)*(x - 1)
+    t_test(xs, ys).p_value                       # hypothesis tests
+    curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])    # the best a and b
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
     nsum(lambda n: 1/n**2, 1, inf)               # pi**2/6
     sin(Interval(1, 2))                          # [0.84147..., 1], sure to hold the answer
@@ -90,7 +92,8 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
-| `statistics` | mean, variance, correlation; normal, gamma, beta and t distributions |
+| `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
+| `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
 | `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions |
@@ -125,6 +128,7 @@ Quick checks, then one file for each folder:
     python tests/test_special_functions.py
     python tests/test_slopes.py             # derivatives and roots of special functions
     python tests/test_statistics.py
+    python tests/test_fitting.py
     python tests/test_differential_equations.py
     python tests/test_transforms.py
     python tests/test_tensors.py

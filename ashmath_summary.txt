@@ -7,16 +7,16 @@ As of December 23, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 14). Without a C++
+parts also come in C++, written from scratch (section 15). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 386 public names in about 36,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 107 Python files in
-10 folders (section 18).
+It has 430 public names in about 38,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 114 Python files in
+11 folders (section 19).
 
     from ashmath import *
 
-mpmath and sympy were used only to TEST the answers. The library itself
+mpmath, sympy and scipy were used only to TEST the answers. The library itself
 doesn't need them.
 
 
@@ -65,7 +65,7 @@ Interval(lower, upper)
                    ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
                    li  si  ci  shi  chi  and the polynomials: legendre  chebyt
                    chebyu  hermite  laguerre  jacobi  gegenbauer
-                   (section 17 has the limits)
+                   (section 18 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -263,16 +263,54 @@ distributions   normal_pdf  normal_cdf  normal_quantile    (x, mean=0, sd=1)
                 gamma_pdf   gamma_cdf   gamma_quantile     (x, shape, scale=1)
                 beta_pdf    beta_cdf    beta_quantile      (x, a, b)
                 t_pdf       t_cdf       t_quantile         (x, df)
+                chi_square_pdf  _cdf  _quantile            (x, df)
+                f_pdf           _cdf  _quantile            (x, df1, df2)
+                exponential_pdf _cdf  _quantile            (x, scale=1)
+                uniform_pdf     _cdf  _quantile            (x, a=0, b=1)
+counts          binomial_pmf    _cdf  _quantile            (k, n, p)
+                poisson_pmf     _cdf  _quantile            (k, mean)
+shape           skewness  kurtosis
+random samples  each distribution's name with _sample, like
+                normal_sample(count, mean=0, sd=1): a list of count numbers
+                random_sample(data, count, repeat=False)   picks from a list
+                set_seed(1)     to get the same ones every time
+tests           t_test  chi_square_test
+                they give statistic, df and p_value
+regression      linear_regression(xs, ys), with one or several variables
+                gives slope, intercept, coefficients, r_squared, residuals,
+                standard_errors, p_values, and predicts y when called
 
-pdf is the density, cdf the probability of being at most x, and quantile
-undoes cdf. upper=True uses the probability of being above x instead, with
-every digit right even when it is tiny.
+pdf is the density, pmf the probability of exactly k, cdf the probability of
+being at most x, and quantile undoes cdf. upper=True uses the probability of
+being above x instead, with every digit right even when it is tiny.
 
     normal_quantile(0.975)                        1.95996...
-    2 * t_cdf(2.5, 10, upper=True)                a two-sided p-value
+    binomial_cdf(59, 100, 0.5, upper=True)        60 or more heads in 100
+    t_test(data, mean=100).p_value                could the true mean be 100?
+    t_test(xs, ys)                                do they differ? (Welch's)
+    chi_square_test([18, 22, 16, 25, 12, 27])     is this die fair?
+    linear_regression([1, 2, 3, 4], [2, 4, 5, 9])       y = -0.5 + 2.2*x
 
 
-11. TRANSFORMS
+11. FITTING
+===========
+
+through points   interpolate(xs, ys)          the polynomial, in exact fractions
+                 spline(xs, ys, ends)         a Spline: call it, or use its
+                                              derivative(n) and integral(a, b)
+close to points  polyfit(xs, ys, degree)      the best polynomial
+                 curve_fit(f, xs, ys, start)  the best parameters for any
+                                              smooth f(x, a, b, ...)
+near a point     pade(f, m, n, at=0)          a fraction of polynomials with
+                                              the same Taylor series as f
+
+    interpolate([0, 1, 2], [1, 3, 7])             x**2 + x + 1
+    fit = curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])
+    fit.parameters, fit.standard_errors, fit(4)
+    pade(exp, 2, 2)                (x**2 + 6*x + 12)/(x**2 - 6*x + 12)
+
+
+12. TRANSFORMS
 ==============
 
 lists           fft  ifft  convolve
@@ -313,7 +351,7 @@ and 1/cosh. No formula is found for functions with an if statement in them.
 help(fourier_transform) and so on give the exact definitions.
 
 
-12. TENSOR CALCULUS
+13. TENSOR CALCULUS
 ===================
 
 numbers         Tensor  tensor_product  contract  einsum  levi_civita
@@ -355,7 +393,7 @@ Variables after the coordinates are constants, like the mass M:
     einsum("ij,jk->ik", A, B)                     the matrix product
 
 
-13. ABSTRACT ALGEBRA
+14. ABSTRACT ALGEBRA
 ====================
 
 All of it is exact, except functions such as exp and sqrt of quaternions.
@@ -427,7 +465,7 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     RootSystem("G2").representation_dimension(1, 0)       7
 
 
-14. THE C++ CORE
+15. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -463,7 +501,7 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-15. CONVENTIONS TO REMEMBER
+16. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -494,7 +532,12 @@ installs as Python only. To see which one you have:
 - Polynomial([1, 0, -2]) starts from the LOWEST power: 1 - 2x^2.
   polyroots([1, 0, -2]) starts from the HIGHEST: x^2 - 2.
 - variance, standard_deviation and covariance divide by n - 1. Pass
-  population=True to divide by n.
+  population=True to divide by n. skewness and kurtosis also correct for the
+  size of a sample, and kurtosis is 0 for the normal distribution.
+- exponential distributions take a scale (the mean), not a rate.
+- t_test doesn't assume equal variances unless you say so, and chi_square_test
+  has no Yates's correction for 2 by 2 tables.
+- spline has no values outside its points, unless it is periodic.
 - gamma distributions take a scale, not a rate.
 - limit(f, inf) only looks at whole numbers.
 - Curvature has the signs of Misner, Thorne and Wheeler: spheres are positive.
@@ -513,10 +556,10 @@ installs as Python only. To see which one you have:
 - quaternion(1, 2, 3, 4) is 1 + 2i + 3j + 4k.
 
 
-16. TESTING
+17. TESTING
 ===========
 
-Each feature was compared with mpmath, sympy or exact known answers. The
+Each feature was compared with mpmath, sympy, scipy or exact known answers. The
 special functions were checked at random real and complex points, usually
 at 15 and 40 digits and sometimes at up to 100.
 
@@ -531,13 +574,15 @@ test_matrix, test_primes, test_special and test_polynomials check the C++ core, 
 the Python version. README.md lists the commands.
 
 GitHub runs all of them on Windows and Linux for every pull request and
-every push to main. The larger comparisons with mpmath and sympy are
+every push to main. The larger comparisons with those packages are
 separate scripts that are not part of the package.
 
 
-17. KNOWN LIMITS
+18. KNOWN LIMITS
 ================
 
+- curve_fit goes downhill from the start you give it, so a poor guess can end in
+  a fit that isn't the best of all. The curve has to be smooth in its parameters.
 - Intervals can come out wider than they need to be, because they don't
   remember where they came from: for x = [1, 2], x - x is [-1, 1].
 - A ComplexInterval is always a rectangle, so it is wider than answers that
@@ -604,7 +649,7 @@ separate scripts that are not part of the package.
   fundamental_unit are only for quadratic fields.
 
 
-18. PACKAGE LAYOUT
+19. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -707,8 +752,17 @@ ashmath_project/
 
         statistics/
             __init__.py
-            descriptive.py      mean, variance, quantile, correlation
-            distributions.py    normal, gamma, beta and t distributions
+            descriptive.py      mean, variance, quantile, correlation, skewness
+            distributions.py    normal, gamma, beta, t, binomial and others
+            samples.py          random numbers from them, random_sample
+            hypothesis.py       t_test, chi_square_test
+            regression.py       linear_regression
+
+        fitting/
+            __init__.py
+            interpolation.py    interpolate, spline
+            curves.py           polyfit, curve_fit
+            pade.py             pade
 
         transforms/
             __init__.py
@@ -750,11 +804,9 @@ ashmath_project/
             lie_algebras.py     LieAlgebra, sl, so, sp, simple_lie_algebra
 
 
-19. IDEAS NOT DONE YET
+20. IDEAS NOT DONE YET
 ======================
 
 - Riemann's R(x), continued fractions
-- More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
-- Interpolation, splines, Pade approximants
 - Optimization with constraints
 - Elliptic curve groups

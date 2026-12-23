@@ -2,8 +2,6 @@ IDEAS TODO
 ======================
 
 - continued fractions
-- More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
-- Interpolation, splines, Pade approximants
 - Optimization with constraints
 - Symbolic mathematics
 - Complete calculus

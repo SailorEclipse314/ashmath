@@ -5,7 +5,7 @@ from ..core.functions import sqrt
 from ..core.precision import _special
 
 __all__ = ["mean", "median", "mode", "quantile", "variance", "standard_deviation",
-           "covariance", "correlation"]
+           "covariance", "correlation", "skewness", "kurtosis"]
 
 
 # ---------------------------------------------------------------------------
@@ -99,6 +99,44 @@ def variance(data, population=False):
 def standard_deviation(data, population=False):
     """The square root of the variance (see variance for population)."""
     return sqrt(_variance(data, population, "standard_deviation"))
+
+
+def _shape(data, k, what, least):
+    """The average of (x - mean)**k over sd**k, where sd is the population's; and n."""
+    whole, _ = _whole_data(data, what, least)
+    deviations = _deviations(whole)
+    n, square = len(whole), sum(d * d for d in deviations)
+    if not square:
+        raise ValueError(f"{what} needs numbers that aren't all the same")
+    spread = Num(square) / n
+    return Num(sum(d ** k for d in deviations)) / n / (spread * spread if k == 4 else
+                                                      spread * sqrt(spread)), n
+
+
+@_special
+def skewness(data, population=False):
+    """How lopsided the data is: 0 if it's symmetric, positive if the longer tail
+    is on the right.
+
+    From a sample, it is corrected for the sample's size (as SKEW in Excel).
+    population=True leaves that out: the average of ((x - mean) / sd)**3.
+    """
+    value, n = _shape(data, 3, "skewness", 1 if population else 3)
+    return value if population else value * sqrt(Num(n * (n - 1))) / (n - 2)
+
+
+@_special
+def kurtosis(data, population=False):
+    """How heavy the tails are, compared with the normal distribution, which has 0
+    (this is called excess kurtosis).
+
+    From a sample, it is corrected for the sample's size (as KURT in Excel).
+    population=True leaves that out: the average of ((x - mean) / sd)**4, minus 3.
+    """
+    value, n = _shape(data, 4, "kurtosis", 1 if population else 4)
+    if population:
+        return value - 3
+    return ((n + 1) * value - 3 * (n - 1)) * (n - 1) / ((n - 2) * (n - 3))
 
 
 def _pairs(xs, ys, what, least):
