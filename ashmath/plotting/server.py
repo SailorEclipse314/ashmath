@@ -11,6 +11,8 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from ..core.state import LIBRARY
+from .axes import AXIS_FUNCTIONS
 from .layers import _Bytes, COLOR_MAPS
 
 __all__ = []
@@ -18,7 +20,7 @@ __all__ = []
 _PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
 _FILES = {"": ("index.html", "text/html"), "style.css": ("style.css", "text/css")}
 _FILES.update((name, (name, "text/javascript"))
-              for name in ("main.js", "flat.js", "space.js", "ticks.js", "colors.js"))
+              for name in ("main.js", "flat.js", "space.js", "heat.js", "ticks.js", "colors.js"))
 _RULES = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
           "img-src 'self' data: blob:; base-uri 'none'; form-action 'none'")
 _MOST = 1 << 20            # bytes that the page may send at once
@@ -73,7 +75,7 @@ class _Handler(BaseHTTPRequestHandler):
         if path is None:
             return
         server = self.server
-        work = {"about": server.about, "points": server.points, "fit": server.fit,
+        work = {"about": server.about, "points": server.points, "fit": server.fit, "scale": server.scale,
                 "shown": server.shown}.get(path)
         try:
             length = int(self.headers.get("Content-Length", ""))
@@ -166,15 +168,30 @@ class _Server(ThreadingHTTPServer):
             if slider is not None and isinstance(value, (int, float)):
                 slider._value = float(value)      # not .value: the page already knows
 
+    def _restyle(self, styles):
+        """Take over the styles of the page that change which points it needs."""
+        for k, style in styles.items():
+            if 0 <= int(k) < len(self.plot.layers):
+                layer = self.plot.layers[int(k)]
+                layer._set({name: value for name, value in style.items()
+                            if name in ("filled", "show", "scale") and name in layer._defaults})
+
     def about(self, asked):
         """Everything but the points."""
         with self.lock:
             plot = self.plot
             version = plot._version
             ranges, equal = plot._start()
+            settings = dict(plot._settings)
+            for d, axis in enumerate(plot._scales):
+                label = "xyz"[d] + "_label"
+                if axis and settings[label] == "xyz"[d]:
+                    settings[label] = axis.name("xyz"[d])
             data = {"version": version, "dimensions": plot.dimensions, "ranges": ranges,
-                    "equal": equal, "angle": plot._angle, "settings": plot._settings,
+                    "equal": equal, "angle": plot._angle, "settings": settings,
                     "layers": [l.about() for l in plot.layers], "maps": COLOR_MAPS,
+                    "scales": [a.about() if a else {"factor": 1, "f": None} for a in plot._scales],
+                    "functions": AXIS_FUNCTIONS,
                     "sliders": [{"name": s.name, "value": s.value, "low": s.low, "high": s.high,
                                  "step": s.step} for s in plot.sliders.values()]}
             return "application/json", json.dumps(data).encode()
@@ -184,6 +201,8 @@ class _Server(ThreadingHTTPServer):
         and then all the numbers."""
         with self.lock:
             self._use(view.get("sliders", {}))
+            self._restyle(view.get("styles", {}))
+            view["axes"] = self.plot._axes_now()
             out, layers = _Bytes(), []
             view["ranges"] = [(float(a), float(b)) for a, b in view["ranges"]]
             if len(view["ranges"]) != self.plot.dimensions or not all(a < b for a, b in view["ranges"]):
@@ -192,8 +211,9 @@ class _Server(ThreadingHTTPServer):
                 if not 0 <= k < len(self.plot.layers):
                     continue                      # it was just removed
                 layer = self.plot.layers[k]
-                if hasattr(layer, "function"):
-                    layer.function.quick = self.waiting
+                for f in [getattr(layer, "function", None)] + (getattr(layer, "pieces", None) or []):
+                    if f is not None:
+                        f.quick = self.waiting
                 try:
                     layers.append(dict(layer.points(view, out), layer=k))
                 except Exception as problem:
@@ -207,6 +227,19 @@ class _Server(ThreadingHTTPServer):
             self._use(asked.get("sliders", {}))
             ranges = self.plot._fitted([(float(a), float(b)) for a, b in asked["ranges"]])
             return "application/json", json.dumps(ranges).encode()
+
+    def scale(self, asked):
+        """Another scale for an axis, chosen in the page: its factor and maybe a function."""
+        with self.lock:
+            f = asked["f"]
+            if f == "custom":                     # the one it has
+                f = self.plot._scales[asked["axis"]].f
+            elif f is not None:
+                if f not in AXIS_FUNCTIONS:
+                    raise ValueError("wrong function")
+                f = LIBRARY[f]
+            self.plot.scale(**{"xyz"[asked["axis"]]: (float(asked["factor"]), f)})
+            return "application/json", b"{}"
 
     def shown(self, news):
         """The page says how many layers it drew, or what went wrong."""

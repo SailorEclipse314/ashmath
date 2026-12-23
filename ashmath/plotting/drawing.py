@@ -11,7 +11,7 @@ from array import array
 from ..core.compiled import _steps
 from ..core.expressions import Expr, _as_expr, _evaluate, _text, _var_names
 from ..core.num import Num
-from ..core.state import LIBRARY, _naming, _tracing
+from ..core.state import LIBRARY, _drawing, _naming, _tracing
 from ..core.vector import Vector, VectorFunction
 
 try:
@@ -80,6 +80,7 @@ class _Function:
         """The formulas of its outputs, or None if that can't be done."""
         _tracing[0] += 1
         _naming[0] += 1
+        _drawing[0] += 1
         try:
             trees = [_as_expr(v) for v in _parts(self.f(*[Expr("x", k) for k in range(self.n)]))]
             return None if any(t is None for t in trees) else trees
@@ -88,6 +89,7 @@ class _Function:
         finally:
             _tracing[0] -= 1
             _naming[0] -= 1
+            _drawing[0] -= 1
 
     def _check_sliders(self, trees):
         seen, waiting = set(), list(trees)
@@ -174,6 +176,29 @@ class _Function:
             text = text.replace(f"{name}()", name)
         text = text.replace("pi()", "pi").replace("**", "^")
         return text if len(text) <= 60 else text[:57] + "..."
+
+
+class _Data:
+    """Numbers on a grid, in rows from the lowest y to the highest, used like a _Function."""
+
+    fast, trees = True, None
+
+    def __init__(self, rows, x, y, smooth):
+        _need_core()
+        rows = [[_float(v) for v in row] for row in rows]
+        if not rows or not rows[0] or len({len(row) for row in rows}) != 1:
+            raise ValueError("data must be rows that are equally long, like [[1, 2], [3, 4]]")
+        self.columns, self.rows = len(rows[0]), len(rows)
+        numbers = array("d")
+        for row in rows:
+            numbers.extend(row)
+        self.drawer = Drawer.table(self.columns, self.rows, x + y, smooth, numbers.tobytes())
+
+    def slider_values(self):
+        return []
+
+    def text(self):
+        return f"{self.rows} by {self.columns} data"
 
 
 def _float_steps(trees, order, n):

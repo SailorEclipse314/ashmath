@@ -17,9 +17,9 @@ from array import array
 
 from checks import raises, run
 
-from ashmath import (arg, asin, asinh, acos, acosh, atan, atanh, conjugate, cos, cosh, cot,
-                     csc, Curve, derivative, exp, floor, gamma, I, imag, ln, Num, pi, Plot, real, root,
-                     sec, sin, sinh, sqrt, Surface, tan, tanh, UnknownFunction, Vector)
+from ashmath import (arg, asin, asinh, acos, acosh, atan, atanh, ceil, conjugate, cos, cosh, cot,
+                     csc, Curve, derivative, exp, floor, gamma, I, imag, integral, Interval, ln, log, Num, pi,
+                     piecewise, Plot, primepi, real, RealSet, root, sec, sign, sin, sinh, sqrt, Surface, tan, tanh, UnknownFunction, Vector)
 from ashmath.plotting.drawing import _Function
 from ashmath.plotting.layers import _Bytes
 
@@ -142,7 +142,7 @@ def test_curve_is_close_everywhere():
 
 def test_jumps_poles_and_ends():
     p = Plot()
-    points = drawn(p.function(floor), FLAT)          # an if statement: Python works out the points
+    points = drawn(p.function(floor), FLAT)
     breaks = [points[i - 1][0] for i, q in enumerate(points) if q is None and i]
     for n in range(-5, 6):
         assert any(abs(b - n) < 1e-3 for b in breaks), f"no jump at {n}"
@@ -224,6 +224,227 @@ def test_rim_and_cut():
     assert all(abs(z - (x * y if x > 0 else x)) < 1e-5 for (x, y, z), _ in points)
 
 
+# ---- jumps and pieces ----
+
+def dots(layer, view=FLAT):
+    """{(x, y): is it filled?}"""
+    about = layer.points(view, _Bytes())
+    return {tuple(round(v / s + c, 5) + 0.0 for v, s, c in zip(dot, about["scale"], about["center"])): dot[2]
+            for dot in about["dots"]}
+
+
+def test_dots_at_jumps():
+    p = Plot()
+    assert p.function(floor).function.fast and p.function(lambda x: ceil(x) * sign(x)).function.fast
+    found = dots(p.function(floor))
+    for n in range(-9, 10):
+        assert found[n, n] is True and found[n, n - 1] is False
+    found = dots(p.function(primepi))
+    for k, n in enumerate((2, 3, 5, 7), 1):
+        assert found[n, k] is True and found[n, k - 1] is False
+    found = dots(p.function(sign))
+    assert found == {(0, 0): True, (0, 1): False, (0, -1): False}
+    assert dots(p.function(lambda x: floor(100 * x)), dict(FLAT, ranges=[(1, 1.1), (100, 110)]))[1.07, 107] is True
+    assert set(dots(p.function(lambda x: floor(x / pi())))) == {(0, 0), (0, -1)}      # which side can't be known
+    assert dots(p.function(sin)) == dots(p.function(lambda x: 1 / x)) == dots(p.function(tan)) == {}
+    assert "dots" not in p.function(floor, dots=False).points(FLAT, _Bytes())
+
+
+def test_surfaces_break_at_jumps():
+    q = Plot(3)
+    layers = [q.function(lambda x, y: floor(x) + floor(y / 2))]
+    layers.append(q.function(piecewise((1, ((-2, 1), (0, 3))), otherwise=lambda x, y: x / 9), detail=2))
+    for f in layers:
+        points, corners = drawn(f, SPACE)
+        assert len(corners) > 1000
+        for c in corners:
+            zs = [points[k][0][2] for k in c]
+            assert max(zs) - min(zs) < 0.1, "a wall at the jump"
+    points, corners = drawn(q.function(lambda x, y: 3 * atan(9 * x)), SPACE)
+    assert len(corners) == 2 * 240 * 240, "steep, but no jump"
+
+
+def test_piecewise():
+    f = piecewise((lambda x: x**2, (None, 0)), (sin, (0, pi())), (5, RealSet(4)), otherwise=1)
+    assert (f(-3), f(0), f(1), f(4), f(10), f(pi())) == (9, 0, sin(1), 5, 1, 1)
+    assert derivative(f)(-3) == -6 and f(Interval(1, 2)).upper < 1.0001
+    raises(ValueError, f, Interval(-1, 1))
+    assert abs(integral(-1, 0, piecewise((lambda x: x**2, (None, 1)))) - Num(1) / 3) < 1e-12
+    raises(ValueError, piecewise((sin, "(0, 1]")), 0)
+    assert piecewise((sin, "(0, 1]"))(1) == sin(1)
+    g = piecewise((1, lambda x, y: x < y), (2, ((0, 5), (None, 1))), otherwise=lambda x, y: x)
+    assert (g(1, 2), g(2, 0), g(7, 0), g(2, 1)) == (1, 2, 7, 2)
+    raises(TypeError, f, 1, 2)
+    for wrong in ((), (sin,), ((sin, 5),), ((sin, (1, 2, 3)),), ((sin, (0, 1)), (lambda x, y: x, (0, 1)))):
+        raises(ValueError, piecewise, *wrong)
+
+    p = Plot()
+    a = p.slider("a", 4, 0, 9)
+    found = dots(p.function(f))
+    assert found == {(3.14159, 0): False, (3.14159, 1): True, (4, 5): True, (4, 1): False}
+    layer = p.function(piecewise((lambda x: x, (0, a))))
+    assert dots(layer) == {(0, 0): True, (4, 4): False}
+    assert abs(drawn(layer, FLAT)[-1][0] - 4) < 1e-6
+    a.value = 2
+    assert dots(layer) == {(0, 0): True, (2, 2): False}
+    assert dots(p.function(f, x=(-1, 3.5))) == {(3.14159, 0): False, (3.14159, 1): True}
+    assert dots(p.function(piecewise((abs, (None, 0)), (lambda x: x, "(0, inf)")))) == {(0, 0): False}
+
+
+# ---- equations, contours and heat maps ----
+
+def test_equations():
+    p = Plot()
+    for circle in (p.implicit(lambda x, y: x**2 + y**2, 9), p.implicit(lambda x, y: x**2, lambda x, y: 9 - y**2)):
+        points = drawn(circle, FLAT)
+        assert points.count(None) == 1 and points[0] == points[-2], "one closed line"
+        assert all(abs(x * x + y * y - 9) < 1e-3 for x, y in points[:-1]) and len(points) > 200
+    assert circle.text() == "x^2 = 9 - y^2"
+    line = drawn(p.implicit(lambda x, y: (x - y)**2), FLAT)          # it only touches 0
+    line = [q for q in line if q]
+    assert all(abs(x - y) < 1e-3 for x, y in line) and max(x for x, y in line) - min(x for x, y in line) > 11
+    for q in drawn(p.implicit(lambda x, y: y - tan(x)), FLAT):       # no lines at the poles
+        assert q is None or abs(q[1] - float(tan(q[0]))) < 0.05 * (1 + q[1]**2)
+    assert drawn(p.implicit(lambda x, y: floor(x) - 0.5), FLAT) == []
+    r = p.slider("r", 2, 0, 5)
+    moved = p.implicit(lambda x, y: x**2 + y**2, r, x=(0, 5))
+    assert moved.text() == "x^2 + y^2 = r"
+    assert all(abs(x * x + y * y - 2) < 1e-3 and x > -1e-6 for x, y in filter(None, drawn(moved, FLAT)))
+    slow = p.implicit(lambda x, y: gamma(x) - y, x=(1, 4))
+    assert not slow.function.fast
+    assert all(abs(y - float(gamma(x))) < 0.01 for x, y in filter(None, drawn(slow, dict(FLAT, rough=True))))
+
+    s = Plot(3)
+    ball = s.implicit(lambda x, y, z: x**2 + y**2 + z**2, 9)
+    points, corners = drawn(ball, SPACE)
+    for place, normal in points[::17]:
+        assert abs(sum(v * v for v in place) - 9) < 0.01
+        assert abs(sum(a * b for a, b in zip(place, normal)) - 3) < 0.01
+    edges = {}
+    for a, b, c in corners:
+        for e in ((a, b), (b, c), (c, a)):
+            edges[frozenset(e)] = edges.get(frozenset(e), 0) + 1
+    assert set(edges.values()) == {2}, "the ball has no holes"
+    ranges, equal = s._start()
+    assert equal and all(-3.6 < a < -3 and 3 < b < 3.6 for a, b in ranges)
+    points, _ = drawn(s.implicit(lambda x, y: x**2 + y**2, 4), SPACE)      # a cylinder
+    assert max(p[2] for p, _ in points) > 3.9
+
+
+def test_contours():
+    p = Plot()
+    f = lambda x, y: x**2 - y**2
+    layer = p.contours(f, filled=True)
+    out = _Bytes()
+    about = layer.points(FLAT, out)
+    data, levels = b"".join(out.pieces), about["levels"]
+    steps = {round(b - a, 9) for a, b in zip(levels, levels[1:])}
+    assert len(steps) == 1 and 4 <= len(levels) <= 20 and all(v % steps.copy().pop() == 0 for v in levels)
+    assert len(about["curves"]) == len(levels) and about["pictures"]
+    for level, (start, size) in zip(levels, about["curves"]):
+        flat = floats(data[start:start + size])
+        for x, y in zip(flat[0::20], flat[1::20]):
+            if x == x:
+                assert abs(f(x / 50, y / 50) - level) < 0.01
+    assert layer.points(dict(FLAT, ranges=[(-9.9, 10.1), (-6, 6)]), _Bytes())["levels"] == levels
+    assert p.contours(f, levels=[3, 1]).points(FLAT, _Bytes())["levels"] == [1, 3]
+    assert p.contours(lambda x, y: 5).points(FLAT, _Bytes())["levels"] == []
+    q = Plot(3)
+    out = _Bytes()
+    about = q.contours(f, levels=[1, 2]).points(SPACE, out)
+    start, size = about["curves"][1]
+    heights = floats(b"".join(out.pieces)[start:start + size])[2::3]
+    assert all(abs(z * 4 - 2) < 1e-6 for z in heights)
+    points, corners = drawn(q.contours(lambda x, y, z: x + y + z, levels=[0, 3]), SPACE)
+    assert {round(sum(place), 3) + 0.0 for place, _ in points} == {0, 3}
+
+
+def picture(layer, view, name="pictures"):
+    out = _Bytes()
+    about = layer.points(view, out)
+    data = b"".join(out.pieces)
+    found = about[name] if name == "pictures" else [about[name]]
+    return [(p, floats(data[p["values"][0]:sum(p["values"])])) for p in found]
+
+
+def test_heatmaps():
+    p = Plot()
+    f = lambda x, y: x + 10 * y
+    [(about, values)] = picture(p.heatmap(f, x=(-1, 2)), FLAT)
+    (x, y), (n, m) = about["box"], about["counts"]
+    assert tuple(x) == (-1, 2) and len(values) == n * m
+    for i, j in ((0, 0), (n - 1, 0), (n // 2, m - 1)):
+        assert abs(values[j * n + i] - f(x[0] + (i + 0.5) * 3 / n, y[0] + (j + 0.5) * (y[1] - y[0]) / m)) < 1e-4
+    rows = [[1, 2, 3], [4, None, 6]]
+    for smooth in (False, True):
+        layer = p.heatmap(rows, x=(0, 6), smooth=smooth)
+        values = floats(layer.function.drawer.values(array("d", [1, 0.5, 5, 1.5, 3, 0.2, 7, 1]).tobytes(), 2, []), "d")
+        assert values[0] == 1 and values[1] == 6 and values[3] != values[3]
+    assert p.heatmap([[1, 2], [3, 5]]).function.drawer.values(
+        array("d", [1, 1]).tobytes(), 2, []) == array("d", [2.75]).tobytes()
+    only = Plot()
+    only.heatmap(rows)
+    assert only._start() == ([(0, 3), (0, 2)], False)
+
+    q = Plot(3)
+    a = q.slider("a", 1, 0, 3)
+    g = lambda x, y, z: x + 10 * y + 100 * z
+    cuts = picture(q.heatmap(g, at=(a, None, -2)), SPACE)
+    assert [(c["axis"], c["at"]) for c, _ in cuts] == [(0, 1), (2, -2)]
+    (about, values), n = cuts[1], cuts[1][0]["counts"][0]
+    assert abs(values[1] - values[0] - 8 / n) < 1e-3 and abs(values[0] + 244 - 44 / n) < 1e-2
+    [(about, values)] = picture(q.heatmap(g, show="cloud"), SPACE, "cloud")
+    assert len(values) == about["counts"][0] ** 3 and values[0] < -400
+    assert picture(q.heatmap(lambda x, y: x * y, at=3), SPACE)[0][0]["at"] == 3
+    out = _Bytes()
+    about = q.function(lambda x, y: 0 * x, color_by=lambda x, y: 7 * x).points(SPACE, out)
+    start, size = about["values"]
+    values = floats(b"".join(out.pieces)[start:start + size])
+    assert min(values) == -28 and max(values) == 28
+
+
+# ---- axes ----
+
+def test_scaled_axes():
+    p = Plot()
+    p.scale(x=log, y=(2, sqrt))
+    axes = p._axes_now()
+    view = {"ranges": [(-2.0, 3.0), (0.0, 20.0)], "size": [1000, 600], "rough": False, "axes": axes}
+    close = lambda a, b: abs(a - b) < 1e-3 * (1 + abs(b))
+    # At x = 100 the axis says 2, and y = 3*100 is at 2*sqrt(300).
+    points = [q for q in drawn(p.function(lambda x: 3 * x), view) if q]
+    assert all(close(y, 2 * (3 * 10**x) ** 0.5) for x, y in points if y < 100)
+    points = [q for q in drawn(p.function(lambda x: 3 * x, x=(1, 100)), view) if q]
+    assert abs(points[0][0]) < 1e-5 and abs(points[-1][0] - 2) < 1e-5
+    points = drawn(p.points([1, 100, -5], [4, 9, 1]), view)
+    assert close(points[0][1], 4) and close(points[1][0], 2) and close(points[1][1], 6) and points[2] is None
+    points = [q for q in drawn(p.implicit(lambda x, y: x * y, 10), view) if q]
+    assert points and all(close(10**x * (y / 2) ** 2, 10) for x, y in points)
+    points = [q for q in drawn(p.parametric(lambda t: [t, t**2], t=(1, 5)), view) if q]
+    assert all(close(2 * 10**x, y) for x, y in points)
+    assert dots(p.function(floor), dict(view, ranges=[(0.0, 1.0), (0.0, 20.0)]))[round(float(log(4)), 5), 4.0] is True
+    [(about, values)] = picture(p.heatmap(lambda x, y: x), view)
+    n = about["counts"][0]
+    (a, b), _ = about["box"]
+    assert close(values[n // 2], 10 ** (a + (n // 2 + 0.5) * (b - a) / n))
+    assert [axis.name("x") for axis in p._scales] == ["log(x)", "2*sqrt(x)"]
+
+    k = p.slider("k", 3, 1, 9)
+    p.scale(x=k, y=lambda y: exp(y) + 1)
+    assert [axis.name("y") for axis in p._scales] == ["k*y", "exp(y) + 1"]
+    k.value = 5
+    assert p._axes_now().shown(0, 2) == 10 and abs(p._axes_now().number(0, 10) - 2) < 1e-14
+    p.scale(x=1, y=1)
+    assert p._scales == [None, None]
+    q = Plot(3, x=(0, 2))
+    q.scale(z=log)
+    for x, y, z in (place for place, _ in drawn(q.function(lambda x, y: exp(x)), dict(SPACE, axes=q._axes_now()))[0]):
+        assert abs(z - x * 0.4342945) < 1e-5
+    for wrong in (0, -1, sin, tan, lambda x: 1 / x, lambda x: 5, (2, 3, 4)):
+        raises((ValueError, TypeError), p.scale, wrong)
+    raises(ValueError, p.scale, z=2)
+
+
 # ---- sliders ----
 
 def test_sliders():
@@ -278,6 +499,19 @@ def test_mistakes():
     raises(ValueError, p.points, [])
     raises(TypeError, p.settings, gird=False)
     raises(ValueError, p.view, (3, 2))
+    raises(ValueError, p.implicit, sin)
+    raises(ValueError, p.implicit, lambda x, y: x, sin)
+    raises(ValueError, p.contours, lambda x, y: x, levels=[])
+    raises(ValueError, p.contours, lambda x, y: x, levels=0)
+    raises(ValueError, p.heatmap, [[1, 2], [3]])
+    raises(ValueError, p.heatmap, [])
+    raises(ValueError, p.heatmap, lambda x, y: x, at=(0, 0, 0))
+    raises(ValueError, p.heatmap, lambda x, y: x, limits=(2, 1))
+    raises(TypeError, p.heatmap, lambda x, y: x, show="cloud")
+    raises(ValueError, q.heatmap, lambda x, y: x, show="cloud")
+    raises(ValueError, q.heatmap, lambda x, y, z: x, at=(None,) * 3)
+    raises(ValueError, q.function, lambda x, y: x, color_by=sin)
+    raises(ValueError, p.function, sin, color_by=sin)
     assert not p.layers and not q.layers
 
 
@@ -347,6 +581,11 @@ def test_server():
         points = floats(data[4 + length + start:][:size])
         assert abs((points[-1] - points[1]) / (points[-2] - points[0]) - 3) < 1e-4
         assert a.value == 3
+        ask(address + "scale", {"axis": 0, "f": "log", "factor": 2})
+        about = json.loads(ask(address + "about", {}))
+        assert about["scales"][0] == {"factor": 2, "f": "log"} and about["settings"]["x_label"] == "2*log(x)"
+        assert refused(address + "scale", {"axis": 0, "f": "exec", "factor": 2}) == 500
+        ask(address + "scale", {"axis": 0, "f": None, "factor": 1})
         ranges = json.loads(ask(address + "fit", {"ranges": [[-1, 1], [-1, 1]]}))
         assert ranges[0][0] < 1 < ranges[0][1]
     finally:
@@ -375,6 +614,14 @@ def test_page_in_a_browser():
     flat.points([1, 2], [3, 4])
     space.function(lambda x, y: x * y)
     space.parametric(lambda t: [cos(t), sin(t), t])
+    flat.heatmap(lambda x, y: x * y)
+    flat.contours(lambda x, y: x * y, filled=True)
+    flat.function(floor)
+    flat.scale(y=2)
+    space.heatmap(lambda x, y, z: x * y * z)
+    space.heatmap(lambda x, y, z: x * y * z, show="cloud")
+    space.contours(lambda x, y, z: x * y * z)
+    space.function(lambda x, y: x, color_by=lambda x, y: y)
     for p in (flat, space):
         p.show(wait=False, browser=False)
         folder = tempfile.mkdtemp()
@@ -386,7 +633,7 @@ def test_page_in_a_browser():
             end = time.monotonic() + 60
             while (p._server.news is None or not p._server.open_pages) and time.monotonic() < end:
                 time.sleep(0.1)
-            assert p._server.news == {"layers": 2}, p._server.news
+            assert p._server.news == {"layers": len(p.layers)}, p._server.news
             assert p._server.open_pages == 1
         finally:
             chrome.terminate()

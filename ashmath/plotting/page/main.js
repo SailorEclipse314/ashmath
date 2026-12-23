@@ -2,6 +2,7 @@
 
 import { colorOf, hex, mapBytes, themes } from "./colors.js";
 import { drawFlat } from "./flat.js";
+import { valueAt } from "./heat.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
 
@@ -11,7 +12,7 @@ let plot = null, space = null;      // what Python said about the plot, and the 
 let view = null;                    // ranges, and in 3D the angle and the sides of the box
 let data = [];                      // the points of each layer
 let version = null;
-const touched = { settings: {}, styles: {}, view: false, sliders: {} };    // for "Copy as code"
+const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {} };    // for "Copy as code"
 
 // ---- talking to Python ----
 
@@ -28,7 +29,7 @@ async function getPoints(rough) {
   const layers = plot.layers.map((l, k) => k).filter(k => plot.layers[k].style.visible);
   const from = plot;
   const answer = await ask("points", {
-    ranges: view.ranges, size: [Math.max(box.width, 50), Math.max(box.height, 50)], rough, layers, sliders: sliderValues(),
+    styles: touched.styles, ranges: view.ranges, size: [Math.max(box.width, 50), Math.max(box.height, 50)], rough, layers, sliders: sliderValues(),
   });
   const bytes = await answer.arrayBuffer();
   if (from !== plot) return;                // it changed in the meantime
@@ -38,8 +39,11 @@ async function getPoints(rough) {
   const problems = [];
   for (const part of parts) {
     if (part.problem) problems.push(`${plot.layers[part.layer].label}: ${part.problem}`);
-    for (const [name, type] of [["points", Float32Array], ["vertices", Float32Array], ["corners", Uint32Array], ["lines", Uint32Array]])
-      if (part[name]) part[name] = new type(bytes, start + part[name][0], part[name][1] / 4);
+    const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
+    for (const name of ["points", "vertices", "values"]) if (part[name]) part[name] = numbers(part[name]);
+    for (const name of ["corners", "lines"]) if (part[name]) part[name] = numbers(part[name], Uint32Array);
+    for (const one of [...part.pictures || [], ...part.cloud ? [part.cloud] : []]) one.values = numbers(one.values);
+    if (part.curves) part.curves = part.curves.map(curve => numbers(curve));
     data[part.layer] = part.problem ? null : part;
     if (space) space.load(part.layer, plot.layers[part.layer].kind, part);
   }
@@ -257,6 +261,11 @@ function showPlace([x, y, width, height]) {
     const [a, b] = view.ranges[d], near = ticks([a, b], size);
     return `${plot.settings[d ? "y_label" : "x_label"] || "xy"[d]} = ${write(a + (b - a) * part, { size: near.size / 100, digits: near.digits - 2 })}`;
   });
+  const place = [[x / width], [1 - y / height]].map(([part], d) => view.ranges[d][0] + (view.ranges[d][1] - view.ranges[d][0]) * part);
+  plot.layers.forEach((layer, k) => {
+    const value = layer.kind === "heatmap" && layer.style.visible ? valueAt(data[k], ...place) : NaN;
+    if (value === value) names.push(`value = ${Number(value.toPrecision(4))}`);
+  });
   $("place").textContent = names.join("   ");
 }
 stage.addEventListener("pointerleave", () => { $("place").textContent = ""; });
@@ -338,13 +347,21 @@ function buildSliders() {
   }));
 }
 
+function restyle(layer, name, value) {
+  const { style } = layer;
+  style[name] = value;
+  if (name === "color" && value && style.colors !== undefined) style.colors = null;
+  if (name === "colors" && value) { if (style.color !== undefined) style.color = null; layer.ramp = mapBytes(value); }
+}
+
 function buildLayers() {
+  const open = [...$("layers").children].map(row => row.querySelector("details").open);
   $("layers").replaceChildren(...plot.layers.map((layer, k) => {
     const style = layer.style, change = (name, again = false) => value => {
-      style[name] = value;
-      if (name === "color") style.colors = style.colors === undefined ? undefined : null;
-      if (name === "colors") { if (value) { style.color = null; layer.ramp = mapBytes(value); } }
-      (touched.styles[k] ||= {})[name] = value;
+      restyle(layer, name, value);
+      const mine = touched.styles[k] ||= {};
+      delete mine[name];                    // so that it comes last
+      mine[name] = value;
       if (again) refresh(false);
       redraw();
     };
@@ -354,21 +371,54 @@ function buildLayers() {
     color.oninput = () => { change("color")(color.value); if (maps) maps.querySelector("select").value = ""; };
     const more = [], number = (text, name, low, high, step, again) => more.push(control(text, style[name], change(name, again), { low, high, step }));
     let maps = null;
-    if (style.colors !== undefined) more.push(maps = control("Colors", style.colors, change("colors"), { choices: [["", "one color"], ...plot.maps.map(m => [m, m])] }));
+    if (style.colors !== undefined) more.push(maps = control("Colors", style.colors, change("colors"), { choices: [...style.color === undefined ? [] : [["", "one color"]], ...plot.maps.map(m => [m, m])] }));
+    if (style.limits !== undefined && (layer.kind !== "function" && layer.kind !== "surface" || data[k]?.values)) more.push(limitsRow(style, change("limits")));
+    if (style.scale !== undefined) more.push(control("Color scale", style.scale, change("scale"), { choices: ["normal", "log"].map(v => [v, v]) }));
+    if (style.show !== undefined) more.push(control("Show", style.show, change("show", true), { choices: ["slices", "cloud"].map(v => [v, v]) }));
+    if (style.filled !== undefined) more.push(control("Fill", style.filled, change("filled", true)));
+    if (style.labels !== undefined) more.push(control("Values on lines", style.labels, change("labels")));
     if (style.size !== undefined) number("Size", "size", 0.5, 200, 1);
     if (style.width !== undefined) number("Width", "width", 0.1, 50, 0.5);
     number("Opacity", "opacity", 0, 1, 0.1);
     if (style.dash !== undefined) more.push(control("Line", style.dash, change("dash"), { choices: ["solid", "dashed", "dotted"].map(v => [v, v]) }));
+    if (style.dots !== undefined && !space) more.push(control("Dots at jumps", style.dots, change("dots")));
     if (style.shape !== undefined) more.push(control("Shape", style.shape, change("shape"), { choices: ["circle", "square", "cross"].map(v => [v, v]) }));
     if (style.line !== undefined) more.push(control("Join with a line", style.line, change("line")));
     if (style.mesh !== undefined) {
       more.push(control("Mesh lines", style.mesh > 0, on => change("mesh")(on ? layer.mesh || 16 : 0)));
-      more.push(control("Light", style.light, change("light")));
     }
+    if (style.light !== undefined) more.push(control("Light", style.light, change("light")));
     return make("div", { className: "layer" },
-      make("div", { className: "top" }, visible, make("span", { className: "name", textContent: layer.label }), color),
-      make("details", {}, make("summary", { textContent: "Style" }), ...more));
+      make("div", { className: "top" }, visible, make("span", { className: "name", textContent: layer.label }), ...style.color === undefined ? [] : [color]),
+      make("details", { open: !!open[k] }, make("summary", { textContent: "Style" }), ...more));
   }));
+}
+
+// The values for the first and the last colour. Empty means that the plot chooses.
+function limitsRow(style, change) {
+  const ends = [0, 1].map(i => make("input", { type: "number", step: "any", value: style.limits?.[i] ?? "", placeholder: "auto", ariaLabel: i ? "Value of the last color" : "Value of the first color" }));
+  ends.forEach(input => { input.onchange = () => {
+    const [a, b] = ends.map(e => e.value === "" ? NaN : Number(e.value));
+    if (a < b) change([a, b]); else if (a !== a && b !== b) change(null);
+  }; });
+  return make("div", { className: "row" }, "Colors from", ends[0], "to", ends[1]);
+}
+
+// A row to multiply an axis, or to show a function of it.
+function scaleRow(name, d) {
+  const now = plot.scales[d], functions = [["", "x"], ...plot.functions.map(f => [f, `${f}(x)`]), ...now.f === "custom" ? [["custom", "f(x)"]] : []];
+  const f = make("select", { ariaLabel: `Function for the ${name} axis` }, ...functions.map(([value, text]) => make("option", { value, textContent: text.replace("x)", `${name})`).replace(/^x$/, name) })));
+  f.value = now.f || "";
+  const factor = make("input", { type: "number", min: 0, step: "any", value: Number(now.factor.toPrecision(6)), ariaLabel: `Factor for the ${name} axis` });
+  f.onchange = factor.onchange = async () => {
+    if (!(Number(factor.value) > 0)) { factor.value = now.factor; return; }
+    try {
+      await ask("scale", { axis: d, f: f.value || null, factor: Number(factor.value) });
+      touched.scales[name] = f.value === "custom" ? null : [Number(factor.value), f.value || null];
+      await load();
+    } catch (problem) { say(problem.message, "scale"); f.value = now.f || ""; factor.value = now.factor; }
+  };
+  return make("div", { className: "row" }, `${name} axis shows`, factor, "\u00d7", f);
 }
 
 function buildSettings() {
@@ -400,7 +450,7 @@ function buildSettings() {
   };
   $("settings").replaceChildren(
     row("Title", "title"), row("Theme", "theme", { choices: [["light", "light"], ["dark", "dark"]] }),
-    ...axes.map(a => row(`${a} axis`, `${a}_axis`)), row("Numbers", "numbers"),
+    ...axes.map(a => row(`${a} axis`, `${a}_axis`)), ...axes.map(scaleRow), row("Numbers", "numbers"),
     row("Grid", "grid"), ...(space ? [row("Box", "box"), row("Perspective", "perspective")] : [row("Small grid", "small_grid")]),
     row("Legend", "legend"), ...axes.map(a => row(`Name of ${a}`, `${a}_label`)),
     row("Text size", "text_size", { low: 5, high: 60, step: 1 }), ...ranges, equal);
@@ -423,6 +473,10 @@ function code() {
   const words = o => Object.entries(o).map(([name, v]) => `${name}=${write(v)}`).join(", ");
   const lines = [];
   for (const s of plot.sliders) if (touched.sliders[s.name]) lines.push(`p.sliders["${s.name}"].value = ${s.value}`);
+  // First this, because the ranges are in the numbers of the axes.
+  const scales = Object.entries(touched.scales).filter(([, v]) => v)
+    .map(([name, [factor, f]]) => `${name}=${!f ? factor : factor === 1 ? f : `(${factor}, ${f})`}`);
+  if (scales.length) lines.push(`p.scale(${scales.join(", ")})`);
   if (touched.view) {
     // No more digits than the picture shows.
     const parts = view.ranges.map(([a, b], d) => {
@@ -458,9 +512,30 @@ $("open").onclick = () => {
 
 // ---- starting ----
 
+let said = null;                    // what Python said last
+
+// What was changed in the page stays, unless Python changed the same thing.
+function keepChanges(next) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const [name, value] of Object.entries(touched.settings))
+    if (same(next.settings[name], said.settings[name])) next.settings[name] = value; else delete touched.settings[name];
+  for (const [k, style] of Object.entries(touched.styles)) {
+    const now = next.layers[k], before = said.layers[k];
+    for (const [name, value] of Object.entries(style)) {
+      if (now && before && now.kind === before.kind && (same(now.style[name], before.style[name]) || same(now.style[name], value))) restyle(now, name, value);
+      else delete style[name];
+    }
+    if (!Object.keys(style).length) delete touched.styles[k];
+  }
+}
+
 async function load() {
-  const next = await (await ask("about")).json(), first = !plot;
+  const text = await (await ask("about")).text(), next = JSON.parse(text), first = !plot;
   version = next.version;
+  if (said) keepChanges(next);
+  // Other axes have other numbers, so the ranges on the screen mean nothing there.
+  if (said && JSON.stringify(said.scales) !== JSON.stringify(next.scales)) touched.view = false;
+  said = JSON.parse(text);
   for (const layer of next.layers) {
     if (layer.style.colors) layer.ramp = mapBytes(layer.style.colors);
     layer.mesh = layer.style.mesh;

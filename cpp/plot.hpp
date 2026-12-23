@@ -9,6 +9,7 @@
 #include <complex>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,7 +24,7 @@ using Points = std::function<void(std::size_t count, const double* in, double* o
 struct FloatStep {
     enum Kind {
         variable, constant, negate, add, subtract, multiply, divide, power, whole_power, root,
-        real, imaginary, conjugate, absolute, argument,
+        real, imaginary, conjugate, absolute, argument, floor, ceil, sign,
         sqrt, exp, ln, sin, cos, tan, sec, csc, cot, asin, acos, atan,
         sinh, cosh, tanh, asinh, acosh, atanh
     };
@@ -61,6 +62,29 @@ private:
     bool real_ = true;             // no constants with an imaginary part
 };
 
+// Data on a grid as a function of 2 numbers, NaN outside it.
+struct Table {
+    std::size_t columns, rows;
+    std::array<double, 4> range;   // x from and to, y from and to
+    bool smooth;                   // blend between the values, or a flat cell for each
+    std::vector<double> values;    // row by row, from the lowest y
+
+    void operator()(std::size_t count, const double* in, double* out) const;
+};
+
+// The scale of an axis: what is at x is shown at f(x). f must go up from low to high.
+struct Axis {
+    Points f;                      // one number to one number
+    double low, high;
+
+    double inverse(double shown) const;    // NaN if nothing is shown there
+};
+
+// f with the numbers of the axes instead of its own. The first `inputs` of the numbers that
+// it takes are places on the axes, and so is each output if `places`. An axis may be missing.
+Points on_axes(Points f, const std::vector<std::optional<Axis>>& axes, std::size_t given,
+               std::size_t inputs, std::size_t outputs, bool places);
+
 // ---------------------------------------------------------------------------
 // The shapes. They come out relative to the middle of the view and scaled, so
 // that they fit in 32-bit floats however far the view is zoomed in.
@@ -75,19 +99,39 @@ struct View {
 // The curve f(t) for t from a to b: points one after the other, with NaNs where
 // the curve is broken. In 2D the scale should give pixels. It takes more points
 // where the curve bends, and looks for jumps, poles and the ends of its domain.
+// If breaks is given, it gets the t on both sides of each jump.
 std::vector<float> curve_points(const Points& f, double a, double b, std::size_t count,
-                                const View& view, std::size_t most);
+                                const View& view, std::size_t most,
+                                std::vector<double>* breaks = nullptr);
 
 struct Triangles {
     std::vector<float> vertices;           // x, y, z and then the normal
     std::vector<std::uint32_t> corners;    // 3 for each triangle
     std::vector<std::uint32_t> lines;      // 2 for each piece of a mesh line
+    std::vector<double> inputs;            // u and v of each vertex, on a surface f(u, v)
+    std::vector<float> levels;             // of each vertex, on a surface f(x, y, z) = level
 };
 
 // The surface f(u, v) on a grid of columns by rows cells, with `mesh` lines each
-// way. If graph, it is z = f(x, y), which is cut where z jumps past the limits.
+// way. If graph, it is z = f(x, y), which is cut where z jumps.
 Triangles surface_triangles(const Points& f, const std::array<double, 4>& range,
                             std::size_t columns, std::size_t rows, std::size_t mesh, bool graph,
                             const View& view);
+
+// The curves f(x, y) = level, for each level: points with NaNs between the pieces. With
+// touching, also where f only touches the level, as (x - y)**2 = 0 does.
+std::vector<std::vector<float>> level_curves(const Points& f, const std::array<double, 4>& range,
+                                             std::size_t columns, std::size_t rows,
+                                             const std::vector<double>& levels, bool touching,
+                                             const View& view);
+
+// The surfaces f(x, y, z) = level, on a grid of cells * cells * cells.
+Triangles level_surfaces(const Points& f, const std::array<double, 6>& range, std::size_t cells,
+                         const std::vector<double>& levels, const View& view);
+
+// The values of f on a grid: counts[d] of them from range[2d] to range[2d + 1], where the
+// first input goes fastest.
+std::vector<float> grid_values(const Points& f, const std::vector<double>& range,
+                               const std::vector<std::size_t>& counts);
 
 }  // namespace ash

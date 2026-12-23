@@ -103,6 +103,14 @@ installs, but as Python only. After changing a file in `cpp/`, run
 
 ## Plots
 
+    p = Plot(title="Two dimensions")
+    p.heatmap(lambda x, y: sin(x)*cos(y))        # colors for the values, also of data
+    p.implicit(lambda x, y: x**2 + y**2, 9)      # x**2 + y**2 = 9
+    p.contours(lambda x, y: x*y, levels=[-4, 0, 4])
+    p.function(primepi, color="red")             # jumps, with dots for the values there
+    p.function(piecewise((lambda x: x**2, (None, 0)), (sin, (0, None))))
+    p.show()
+
     p = Plot(dimensions=3)
     a = p.slider("a", 1, low=0, high=3)
     p.function(lambda x, y: sin(a*x)*cos(y), colors="plasma")
@@ -113,6 +121,10 @@ This opens a page in your browser. Drag to turn a 3D plot (hold Shift to move it
 move a 2D one, and scroll to zoom. The page has the sliders, the settings, buttons to go
 back to the first view or to the origin, and one to save a PNG. "Copy as code" gives the
 Python for what you changed there. The program goes on when you close the page.
+
+The heat maps, equations and contours work in 3D too: as cuts or a cloud, and as surfaces.
+`p.scale(x=log)` shows log(x) along an axis, so that 100 is where it says 2, and
+`p.scale(x=3)` makes it three times as long.
 
 The points are worked out in C++, so plots need the C++ core. The page comes from a small
 server that only your own computer can reach. `python examples/plots.py` shows a few plots,
@@ -136,7 +148,7 @@ and `help(Plot)` has the rest.
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
-| `plotting` | plots in 2D and 3D: functions, curves, surfaces, points and sliders |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.

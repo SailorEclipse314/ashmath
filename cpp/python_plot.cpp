@@ -13,6 +13,7 @@ namespace {
 struct Object {
     PyObject_HEAD
     FloatFormula* formula;    // either a formula that runs in C++
+    Table* table;             // or data on a grid
     PyObject* function;       // or a Python function, from bytes of floats to bytes of floats
     std::size_t outputs;      // of the function
 };
@@ -99,6 +100,7 @@ PyObject* create(PyTypeObject* type, PyObject* args, PyObject*) {
         Object& made = object(o.get());
         made.outputs = count;
         made.function = nullptr;
+        made.table = nullptr;
         if (formula) {
             made.formula = formula.release();
         } else {
@@ -112,6 +114,7 @@ PyObject* create(PyTypeObject* type, PyObject* args, PyObject*) {
 void destroy(PyObject* self) {
     PyTypeObject* type = Py_TYPE(self);
     delete object(self).formula;
+    delete object(self).table;
     Py_XDECREF(object(self).function);
     reinterpret_cast<freefunc>(PyType_GetSlot(type, Py_tp_free))(self);
     Py_DECREF(type);
@@ -120,6 +123,11 @@ void destroy(PyObject* self) {
 // The function of the object, where more has the values of its last variables.
 Points points_of(PyObject* self, std::size_t inputs, std::vector<double> more) {
     Object& o = object(self);
+    if (o.table) {
+        if (inputs != 2) wrong_type("data on a grid needs 2 numbers");
+        const Table* table = o.table;
+        return [table](std::size_t count, const double* in, double* out) { (*table)(count, in, out); };
+    }
     if (o.formula) {
         if (o.formula->variables() != inputs + more.size())
             wrong_type("wrong number of values for this formula");
@@ -140,6 +148,44 @@ Points points_of(PyObject* self, std::size_t inputs, std::vector<double> more) {
     };
 }
 
+// None, or for each axis None or (Drawer, more, low, high).
+std::vector<std::optional<Axis>> axes_from(PyObject* o) {
+    std::vector<std::optional<Axis>> axes;
+    if (o == Py_None) return axes;
+    Ref all(PySequence_Tuple(o));
+    for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) {
+        PyObject* one = PyTuple_GetItem(all.get(), i);
+        axes.emplace_back();
+        if (one == Py_None) continue;
+        if (!PyTuple_Check(one) || PyTuple_Size(one) != 4 ||
+            Py_TYPE(PyTuple_GetItem(one, 0)) != drawer_type)
+            wrong_type("an axis is a tuple of 4");
+        double low = PyFloat_AsDouble(PyTuple_GetItem(one, 2)),
+               high = PyFloat_AsDouble(PyTuple_GetItem(one, 3));
+        if (PyErr_Occurred()) throw PythonError();
+        axes.back() = Axis{points_of(PyTuple_GetItem(one, 0), 1, doubles(PyTuple_GetItem(one, 1))),
+                           low, high};
+    }
+    return axes;
+}
+
+// The function on scaled axes. The first `shown` inputs are places on the axes, and so are
+// all outputs if `places`.
+Points scaled(PyObject* self, std::size_t inputs, PyObject* more, PyObject* axes, std::size_t shown,
+              bool places) {
+    return on_axes(points_of(self, inputs, doubles(more)), axes_from(axes), inputs, shown,
+                   object(self).outputs, places);
+}
+
+template <std::size_t N>
+std::array<double, N> numbers(PyObject* o) {
+    std::vector<double> given = doubles(o);
+    if (given.size() != N) throw std::invalid_argument("wrong number of values");
+    std::array<double, N> r;
+    std::copy(given.begin(), given.end(), r.begin());
+    return r;
+}
+
 View view_from(PyObject* center, PyObject* scale, PyObject* limit) {
     std::vector<double> c = doubles(center), s = doubles(scale), l = doubles(limit);
     if ((c.size() != 2 && c.size() != 3) || s.size() != c.size() || l.size() != c.size())
@@ -152,65 +198,168 @@ View view_from(PyObject* center, PyObject* scale, PyObject* limit) {
     return view;
 }
 
-PyObject* values(PyObject* self, PyObject* args) {   // inputs as bytes, how many each, more
+// The columns, rows, range, smooth and values of data, as a new Drawer.
+PyObject* table(PyObject*, PyObject* args) {
     return guard([&]() -> PyObject* {
-        PyObject *given, *more;
-        Py_ssize_t inputs;
-        if (!PyArg_ParseTuple(args, "OnO", &given, &inputs, &more)) return nullptr;
+        Py_ssize_t columns, rows;
+        PyObject *range, *data;
+        int smooth;
+        if (!PyArg_ParseTuple(args, "nnOpO", &columns, &rows, &range, &smooth, &data)) return nullptr;
+        auto made = std::make_unique<Table>();
+        made->values = from_bytes(data);
+        if (columns < 1 || rows < 1 || made->values.size() != (std::size_t)columns * (std::size_t)rows)
+            throw std::invalid_argument("wrong number of values");
+        made->columns = (std::size_t)columns;
+        made->rows = (std::size_t)rows;
+        made->range = numbers<4>(range);
+        made->smooth = smooth != 0;
+        Ref o(PyType_GenericAlloc(drawer_type, 0));
+        object(o.get()).outputs = 1;
+        object(o.get()).table = made.release();
+        return o.release();
+    });
+}
+
+PyObject* values(PyObject* self, PyObject* args) {   // inputs as bytes, how many each, more,
+    return guard([&]() -> PyObject* {                // axes, how many of the inputs are shown, places
+        PyObject *given, *more, *axes = Py_None;
+        Py_ssize_t inputs, shown = 0;
+        int places = 0;
+        if (!PyArg_ParseTuple(args, "OnO|Onp", &given, &inputs, &more, &axes, &shown, &places))
+            return nullptr;
         std::vector<double> in = from_bytes(given);
-        if (inputs < 1 || in.size() % (std::size_t)inputs)
+        if (inputs < 1 || shown < 0 || shown > inputs || in.size() % (std::size_t)inputs)
             throw std::invalid_argument("wrong number of inputs");
         std::size_t count = in.size() / (std::size_t)inputs;
         std::vector<double> out(count * object(self).outputs);
-        points_of(self, (std::size_t)inputs, doubles(more))(count, in.data(), out.data());
+        scaled(self, (std::size_t)inputs, more, axes, (std::size_t)shown, places != 0)(
+            count, in.data(), out.data());
         return bytes_of(out);
     });
 }
 
-PyObject* curve(PyObject* self, PyObject* args) {   // a, b, count, most, more, center, scale, limit
+PyObject* inverse(PyObject*, PyObject* args) {   // an axis and a place on it: the number there
+    return guard([&]() -> PyObject* {
+        PyObject* axis;
+        double shown;
+        if (!PyArg_ParseTuple(args, "Od", &axis, &shown)) return nullptr;
+        Ref one(PyTuple_Pack(1, axis));
+        auto axes = axes_from(one.get());
+        return PyFloat_FromDouble(axes[0] ? axes[0]->inverse(shown) : shown);
+    });
+}
+
+// a, b, count, most, more, axes, graph, center, scale, limit: (points, the t beside each jump)
+PyObject* curve(PyObject* self, PyObject* args) {
     return guard([&]() -> PyObject* {
         double a, b;
         Py_ssize_t count, most;
-        PyObject *more, *center, *scale, *limit;
-        if (!PyArg_ParseTuple(args, "ddnnOOOO", &a, &b, &count, &most, &more, &center, &scale,
-                              &limit))
+        PyObject *more, *axes, *center, *scale, *limit;
+        int graph;
+        if (!PyArg_ParseTuple(args, "ddnnOOpOOO", &a, &b, &count, &most, &more, &axes, &graph,
+                              &center, &scale, &limit))
             return nullptr;
         View view = view_from(center, scale, limit);
         if (object(self).outputs != view.dimensions)
             throw std::invalid_argument("the points have the wrong number of coordinates");
-        Points f = points_of(self, 1, doubles(more));
-        return bytes_of(curve_points(f, a, b, (std::size_t)std::max<Py_ssize_t>(count, 0), view,
-                                     (std::size_t)std::max<Py_ssize_t>(most, 0)));
+        std::vector<double> breaks;
+        Ref points(bytes_of(curve_points(scaled(self, 1, more, axes, graph ? 1 : 0, true), a, b,
+                                         (std::size_t)std::max<Py_ssize_t>(count, 0), view,
+                                         (std::size_t)std::max<Py_ssize_t>(most, 0), &breaks)));
+        Ref jumps(bytes_of(breaks));
+        return PyTuple_Pack(2, points.get(), jumps.get());
     });
 }
 
-// range, columns, rows, mesh, graph, more, center, scale, limit
+// range, columns, rows, mesh, graph, more, axes, center, scale, limit
 PyObject* surface(PyObject* self, PyObject* args) {
     return guard([&]() -> PyObject* {
-        PyObject *range, *more, *center, *scale, *limit;
+        PyObject *range, *more, *axes, *center, *scale, *limit;
         Py_ssize_t columns, rows, mesh;
         int graph;
-        if (!PyArg_ParseTuple(args, "OnnnpOOOO", &range, &columns, &rows, &mesh, &graph, &more,
+        if (!PyArg_ParseTuple(args, "OnnnpOOOOO", &range, &columns, &rows, &mesh, &graph, &more, &axes,
                               &center, &scale, &limit))
             return nullptr;
-        std::vector<double> r = doubles(range);
         View view = view_from(center, scale, limit);
-        if (r.size() != 4 || columns < 1 || rows < 1 || mesh < 0 || columns > 5000 || rows > 5000)
+        if (columns < 1 || rows < 1 || mesh < 0 || columns > 5000 || rows > 5000)
             throw std::invalid_argument("wrong numbers for a surface");
         if (object(self).outputs != 3)
             throw std::invalid_argument("the points have the wrong number of coordinates");
-        Triangles t = surface_triangles(points_of(self, 2, doubles(more)), {r[0], r[1], r[2], r[3]},
-                                        (std::size_t)columns, (std::size_t)rows, (std::size_t)mesh,
-                                        graph != 0, view);
-        Ref vertices(bytes_of(t.vertices)), corners(bytes_of(t.corners)), lines(bytes_of(t.lines));
-        return PyTuple_Pack(3, vertices.get(), corners.get(), lines.get());
+        Triangles t = surface_triangles(scaled(self, 2, more, axes, graph ? 2 : 0, true),
+                                        numbers<4>(range), (std::size_t)columns, (std::size_t)rows,
+                                        (std::size_t)mesh, graph != 0, view);
+        Ref vertices(bytes_of(t.vertices)), corners(bytes_of(t.corners)), lines(bytes_of(t.lines)),
+            inputs(bytes_of(t.inputs));
+        return PyTuple_Pack(4, vertices.get(), corners.get(), lines.get(), inputs.get());
+    });
+}
+
+void need_a_number(PyObject* self) {
+    if (object(self).outputs != 1) throw std::invalid_argument("the function must give a number");
+}
+
+// range, columns, rows, levels, touching, more, axes, center, scale, limit
+PyObject* run_level_curves(PyObject* self, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *range, *levels, *more, *axes, *center, *scale, *limit;
+        Py_ssize_t columns, rows;
+        int touching;
+        if (!PyArg_ParseTuple(args, "OnnOpOOOOO", &range, &columns, &rows, &levels, &touching, &more,
+                              &axes, &center, &scale, &limit))
+            return nullptr;
+        need_a_number(self);
+        if (columns < 1 || rows < 1 || columns > 5000 || rows > 5000)
+            throw std::invalid_argument("wrong size of the grid");
+        auto all = level_curves(scaled(self, 2, more, axes, 2, false), numbers<4>(range),
+                                (std::size_t)columns, (std::size_t)rows, doubles(levels),
+                                touching != 0, view_from(center, scale, limit));
+        return list_of(all, [](std::vector<float>& points) { return bytes_of(points); });
+    });
+}
+
+// range, cells, levels, more, axes, center, scale, limit: (vertices, triangles, level of each vertex)
+PyObject* run_level_surfaces(PyObject* self, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *range, *levels, *more, *axes, *center, *scale, *limit;
+        Py_ssize_t cells;
+        if (!PyArg_ParseTuple(args, "OnOOOOOO", &range, &cells, &levels, &more, &axes, &center,
+                              &scale, &limit))
+            return nullptr;
+        need_a_number(self);
+        Triangles t = level_surfaces(scaled(self, 3, more, axes, 3, false), numbers<6>(range),
+                                     (std::size_t)std::max<Py_ssize_t>(cells, 0), doubles(levels),
+                                     view_from(center, scale, limit));
+        Ref vertices(bytes_of(t.vertices)), corners(bytes_of(t.corners)), heights(bytes_of(t.levels));
+        return PyTuple_Pack(3, vertices.get(), corners.get(), heights.get());
+    });
+}
+
+PyObject* grid(PyObject* self, PyObject* args) {   // range, how many each way, more, axes
+    return guard([&]() -> PyObject* {
+        PyObject *range, *counts, *more, *axes;
+        if (!PyArg_ParseTuple(args, "OOOO", &range, &counts, &more, &axes)) return nullptr;
+        need_a_number(self);
+        std::vector<double> r = doubles(range);
+        std::vector<std::size_t> n;
+        double total = 1;
+        for (double c : doubles(counts)) {
+            if (!(c >= 1 && (total *= c) <= 2e7)) throw std::invalid_argument("wrong size of the grid");
+            n.push_back((std::size_t)c);
+        }
+        if (n.empty() || r.size() != 2 * n.size()) throw std::invalid_argument("wrong range");
+        return bytes_of(grid_values(scaled(self, n.size(), more, axes, n.size(), false), r, n));
     });
 }
 
 PyMethodDef methods[] = {
     {"values", values, METH_VARARGS, "The values at many points."},
-    {"curve", curve, METH_VARARGS, "The points of a curve, as bytes of 32-bit floats."},
-    {"surface", surface, METH_VARARGS, "(vertices, triangles, mesh lines) of a surface."},
+    {"curve", curve, METH_VARARGS, "(points of a curve, the places of its jumps)."},
+    {"surface", surface, METH_VARARGS, "(vertices, triangles, mesh lines, inputs) of a surface."},
+    {"level_curves", run_level_curves, METH_VARARGS, "The curves f(x, y) = level, for each level."},
+    {"level_surfaces", run_level_surfaces, METH_VARARGS, "The surfaces f(x, y, z) = level."},
+    {"grid", grid, METH_VARARGS, "The values on a grid, as bytes of 32-bit floats."},
+    {"inverse", inverse, METH_VARARGS | METH_STATIC, "The number at a place on a scaled axis."},
+    {"table", table, METH_VARARGS | METH_STATIC, "A Drawer for data on a grid."},
     {nullptr, nullptr, 0, nullptr},
 };
 

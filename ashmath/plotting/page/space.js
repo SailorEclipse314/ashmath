@@ -3,15 +3,19 @@
 
 import { colorOf, rgb, themes } from "./colors.js";
 import { drawWords, FONT, outlined } from "./flat.js";
+import { levelColor, lookOf, pictureBytes, toneOf } from "./heat.js";
 import { ticks, write } from "./ticks.js";
 
 const SURFACE = [`#version 300 es
   layout(location = 0) in vec3 place;
   layout(location = 1) in vec3 normal;
+  layout(location = 2) in float level;
   uniform mat4 camera;
   uniform vec3 stretch, shift, sides;
   out vec3 inside, across, spot;
+  out float tone;
   void main() {
+    tone = level;
     inside = place * stretch + shift;
     spot = inside * sides;
     across = normal / (stretch * sides);
@@ -19,14 +23,19 @@ const SURFACE = [`#version 300 es
   }`, `#version 300 es
   precision highp float;
   in vec3 inside, across, spot;
-  uniform vec3 color, eye, paper;
-  uniform bool useMap, light, isLine;
+  in float tone;
+  uniform vec3 color, eye;
+  uniform bool useMap, light, isLine, byLevel;
+  uniform float side;
   uniform float opacity;
   uniform sampler2D map;
   out vec4 result;
   void main() {
     if (any(greaterThan(abs(inside), vec3(1.0001)))) discard;
-    vec3 c = useMap ? texture(map, vec2(inside.z * 0.498 + 0.5, 0.5)).rgb : color;
+    if (side != 0.0 && dot(across, eye - spot) * side < 0.0) discard;
+    float at = byLevel ? tone : inside.z * 0.5 + 0.5;
+    if (byLevel && at < -0.5) discard;
+    vec3 c = useMap ? texture(map, vec2(clamp(at, 0.0, 1.0) * 0.996 + 0.002, 0.5)).rgb : color;
     if (light) {
       vec3 n = normalize(across), look = normalize(eye - spot);
       if (dot(n, look) < 0.0) n = -n;
@@ -108,14 +117,84 @@ const DOT = [`#version 300 es
     result = vec4(color.rgb * edge, 1.0) * color.a * cover;
   }`];
 
+// A flat picture across the box: at one corner, with two sides.
+const PICTURE = [`#version 300 es
+  uniform mat4 camera;
+  uniform vec3 corner, first, second, sides;
+  out vec3 inside;
+  out vec2 at;
+  void main() {
+    at = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+    inside = corner + first * at.x + second * at.y;
+    gl_Position = camera * vec4(inside * sides, 1.0);
+  }`, `#version 300 es
+  precision highp float;
+  in vec3 inside;
+  in vec2 at;
+  uniform sampler2D map;
+  uniform float opacity;
+  out vec4 result;
+  void main() {
+    if (any(greaterThan(abs(inside), vec3(1.0001)))) discard;
+    vec4 c = texture(map, at);
+    if (c.a < 0.02) discard;
+    result = c * opacity;
+  }`];
+
+// A see-through cloud. Each pixel looks along its line of sight through the box.
+const CLOUD = [`#version 300 es
+  uniform mat4 camera;
+  uniform vec3 sides;
+  out vec3 spot;
+  void main() {
+    int face = gl_VertexID / 6, k = gl_VertexID % 6;
+    vec2 p = vec2(k == 1 || k == 2 || k == 4, k == 2 || k == 4 || k == 5) * 2.0 - 1.0;
+    float s = face < 3 ? 1.0 : -1.0;
+    int d = face % 3;
+    vec3 inside = d == 0 ? vec3(s, p) : d == 1 ? vec3(p.y, s, p.x) : vec3(p, s);
+    spot = inside * sides;
+    gl_Position = camera * vec4(spot, 1.0);
+  }`, `#version 300 es
+  precision highp float;
+  precision highp sampler3D;
+  in vec3 spot;
+  uniform vec3 eye, sides, toCloud, cloudShift;
+  uniform sampler3D cloud;
+  uniform sampler2D map;
+  uniform float opacity;
+  uniform bool twoWays;
+  out vec4 result;
+  void main() {
+    vec3 way = normalize(spot - eye), slow = 1.0 / (abs(way) + 1e-9) * sign(way + 1e-12);
+    vec3 a = (-sides - eye) * slow, b = (sides - eye) * slow;
+    vec3 near = min(a, b), far = max(a, b);
+    float from = max(max(near.x, near.y), near.z), to = min(min(far.x, far.y), far.z);
+    // The box has 6 sides, and one of the two that this line meets draws it.
+    if (from >= to || distance(eye, spot) < (from + to) * 0.5) discard;
+    float step = (to - from) / 128.0;
+    vec4 sum = vec4(0.0);
+    for (int i = 0; i < 128; i++) {
+      vec3 p = (eye + way * (from + (float(i) + 0.5) * step)) / sides * toCloud + cloudShift;
+      if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) continue;
+      vec2 found = texture(cloud, p).rg;
+      if (found.g < 0.5) continue;
+      float tone = found.r / found.g, much = twoWays ? abs(2.0 * tone - 1.0) : tone;
+      float cover = 1.0 - exp(-7.0 * opacity * much * much * step);
+      sum += (1.0 - sum.a) * cover * vec4(texture(map, vec2(tone * 0.996 + 0.002, 0.5)).rgb, 1.0);
+      if (sum.a > 0.99) break;
+    }
+    result = sum;
+  }`];
+
 export class Space {
   constructor(canvas) {
     this.canvas = canvas;
     const gl = this.gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
     if (!gl) throw new Error("this browser can't draw 3D plots, because WebGL2 is switched off or missing");
-    this.programs = Object.fromEntries(Object.entries({ surface: SURFACE, line: LINE, dot: DOT })
+    this.programs = Object.fromEntries(Object.entries({ surface: SURFACE, line: LINE, dot: DOT, picture: PICTURE, cloud: CLOUD })
       .map(([name, sources]) => [name, this.program(sources)]));
     this.scratch = this.lineShape();
+    this.nothing = gl.createVertexArray();
     this.shapes = [];
     this.maps = {};
   }
@@ -154,7 +233,12 @@ export class Space {
   // New points for layer k.
   load(k, kind, part) {
     const gl = this.gl, old = this.shapes[k];
-    if (old) { gl.deleteVertexArray(old.array); old.buffers.forEach(b => gl.deleteBuffer(b)); if (old.line) this.drop(old.line); }
+    if (old) {
+      if (old.array) gl.deleteVertexArray(old.array);
+      (old.buffers || []).forEach(b => gl.deleteBuffer(b));
+      (old.lines3 || (old.line ? [old.line] : [])).forEach(line => this.drop(line));
+      (old.textures || []).forEach(t => gl.deleteTexture(t));
+    }
     this.shapes[k] = null;
     if (!part || part.problem) return;
     const buffer = (target, data) => {
@@ -163,7 +247,11 @@ export class Space {
       gl.bufferData(target, data, gl.STATIC_DRAW);
       return made;
     };
-    if (part.points) {
+    if (part.curves) {
+      this.shapes[k] = { curves: part.curves, lines3: part.curves.map(() => this.lineShape()) };
+    } else if (part.pictures || part.cloud) {
+      this.shapes[k] = { textures: [part.cloud || part.pictures].flat().map(() => gl.createTexture()) };
+    } else if (part.points) {
       const array = gl.createVertexArray();
       gl.bindVertexArray(array);
       const buffers = [buffer(gl.ARRAY_BUFFER, part.points)];
@@ -176,9 +264,14 @@ export class Space {
       gl.bindVertexArray(array);
       const buffers = [buffer(gl.ARRAY_BUFFER, part.vertices), buffer(gl.ELEMENT_ARRAY_BUFFER, part.corners)];
       [0, 1].forEach(i => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, 12 * i); });
+      if (part.values) {
+        buffers.push(buffer(gl.ARRAY_BUFFER, new Float32Array(part.values.length)));
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 4, 0);
+      }
       gl.bindVertexArray(null);
-      const lines = buffer(gl.ELEMENT_ARRAY_BUFFER, part.lines);
-      this.shapes[k] = { array, buffers: [...buffers, lines], corners: buffers[1], lines, count: part.corners.length, lineCount: part.lines.length };
+      const lines = buffer(gl.ELEMENT_ARRAY_BUFFER, part.lines || new Uint32Array(0));
+      this.shapes[k] = { array, buffers: [...buffers, lines], corners: buffers[1], lines, count: part.corners.length, lineCount: part.lines?.length || 0 };
     }
   }
 
@@ -201,7 +294,7 @@ export class Space {
     gl.useProgram(made);
     for (const [key, v] of Object.entries(values)) {
       if (!(key in places)) continue;
-      if (typeof v === "boolean" || key === "shape" || key === "map") gl.uniform1i(places[key], v);
+      if (typeof v === "boolean" || key === "shape" || key === "map" || key === "cloud") gl.uniform1i(places[key], v);
       else if (typeof v === "number") gl.uniform1f(places[key], v);
       else if (v.length === 16) gl.uniformMatrix4fv(places[key], false, v);
       else gl[`uniform${v.length}fv`](places[key], v);
@@ -259,9 +352,10 @@ export class Space {
 
     this.frame(text, scene, view, settings, look, paper);
 
+    const depth = layer => layer.kind === "heatmap" && layer.style.show === "cloud" ? 2 : layer.style.opacity < 1 ? 1 : 0;
     const order = layers.map((layer, k) => k)
       .filter(k => layers[k].style.visible && this.shapes[k] && data[k])
-      .sort((i, j) => (layers[i].style.opacity < 1) - (layers[j].style.opacity < 1));
+      .sort((i, j) => depth(layers[i]) - depth(layers[j]));
     for (const k of order) {
       const { style, kind, ramp } = layers[k], shape = this.shapes[k], part = data[k], solid = style.opacity >= 1;
       const color = colorOf(layers[k], k, settings.theme);
@@ -269,6 +363,14 @@ export class Space {
       const stretch = [0, 1, 2].map(d => 2 / (view.ranges[d][1] - view.ranges[d][0]) / part.scale[d]);
       const shift = [0, 1, 2].map(d => (part.center[d] - (view.ranges[d][0] + view.ranges[d][1]) / 2) * 2 / (view.ranges[d][1] - view.ranges[d][0]));
       const moved = { ...scene.uniforms, stretch, shift };
+      if (shape.textures) { this.heat(scene, view, layers[k], shape, part); continue; }
+      if (shape.curves) {
+        const key = [...stretch, ...shift].join();
+        shape.curves.forEach((curve, n) => this.strokes(shape.lines3[n], shape.key === key ? null : cut(curve, stretch, shift), scene,
+          levelColor(layers[k], part, n, color), style.width, { opacity: style.opacity, lift: 0.0005, upload: shape.key !== key }));
+        shape.key = key;
+        continue;
+      }
       if (shape.points) {
         const isDots = kind === "points";
         if (!isDots || style.line) {
@@ -290,18 +392,31 @@ export class Space {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.mapTexture(style.colors, ramp));
       }
-      this.use("surface", { ...moved, color: rgb(color).map(v => v / 255), useMap: !!style.colors, map: 0, light: style.light, isLine: false, opacity: style.opacity, eye: scene.eye });
+      const byLevel = !!part.values, nested = kind === "contours" && !solid;
+      if (byLevel && style.colors && shape.look !== lookOf(layers[k])) {
+        const tone = toneOf(layers[k], part), tones = Float32Array.from(part.values, v => { const t = tone(v); return t === t ? t : -9; });
+        gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffers[2]);
+        gl.bufferData(gl.ARRAY_BUFFER, tones, gl.STATIC_DRAW);
+        shape.look = lookOf(layers[k]);
+      }
+      this.use("surface", { ...moved, byLevel, side: 0, color: rgb(color).map(v => v / 255), useMap: !!style.colors, map: 0, light: style.light, isLine: false, opacity: style.opacity, eye: scene.eye });
       gl.bindVertexArray(shape.array);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shape.corners);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1, 1);
-      if (!solid) {                       // first how far the nearest part is, then only that
+      if (nested) {                       // the far sides first, then the near ones over them
+        gl.depthMask(false);
+        this.use("surface", { side: -1 });
+        gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
+        this.use("surface", { side: 1 });
+      } else if (!solid) {                // first how far the nearest part is, then only that
         gl.colorMask(false, false, false, false);
         gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
         gl.colorMask(true, true, true, true);
       }
       gl.drawElements(gl.TRIANGLES, shape.count, gl.UNSIGNED_INT, 0);
       gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.depthMask(true);
       if (style.mesh) {
         this.use("surface", { isLine: true });
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shape.lines);
@@ -310,8 +425,58 @@ export class Space {
     }
     gl.depthMask(true);
     gl.bindVertexArray(null);
-    drawWords(text, width, plot, paper);
+    drawWords(text, width, height, plot, data, paper);
     return scene;
+  }
+
+  // A heat map: pictures across the box, or a cloud.
+  heat(scene, view, layer, shape, part) {
+    const gl = this.gl, { style } = layer, look = lookOf(layer), fresh = shape.look !== look;
+    const place = (d, v) => (2 * v - view.ranges[d][0] - view.ranges[d][1]) / (view.ranges[d][1] - view.ranges[d][0]);
+    const settle = (target, how) => [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R, gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]
+      .forEach((what, i) => { if (i !== 2 || target === gl.TEXTURE_3D) gl.texParameteri(target, what, i < 3 ? gl.CLAMP_TO_EDGE : how); });
+    gl.bindVertexArray(this.nothing);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.activeTexture(gl.TEXTURE0);
+    if (part.cloud) {
+      const { box, counts, values } = part.cloud;
+      const map = this.mapTexture(style.colors, layer.ramp);
+      gl.bindTexture(gl.TEXTURE_2D, map);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_3D, shape.textures[0]);
+      if (fresh) {
+        const tone = toneOf(layer, part), bytes = new Uint8Array(values.length * 2);
+        for (let i = 0; i < values.length; i++) {
+          const t = tone(values[i]);
+          if (t === t) { bytes[2 * i] = Math.round(t * 255); bytes[2 * i + 1] = 255; }
+        }
+        gl.texImage3D(gl.TEXTURE_3D, 0, gl.RG8, ...counts, 0, gl.RG, gl.UNSIGNED_BYTE, bytes);
+        settle(gl.TEXTURE_3D, gl.LINEAR);
+      }
+      const toCloud = box.map(([a, b], d) => (view.ranges[d][1] - view.ranges[d][0]) / 2 / (b - a));
+      const cloudShift = box.map(([a, b], d) => ((view.ranges[d][0] + view.ranges[d][1]) / 2 - a) / (b - a));
+      this.use("cloud", { ...scene.uniforms, eye: scene.eye, toCloud, cloudShift, map: 0, cloud: 1, opacity: style.opacity, twoWays: style.colors === "coolwarm" });
+      gl.disable(gl.DEPTH_TEST);
+      gl.drawArrays(gl.TRIANGLES, 0, 36);
+      gl.enable(gl.DEPTH_TEST);
+      gl.activeTexture(gl.TEXTURE0);
+    } else part.pictures.forEach((picture, n) => {
+      gl.bindTexture(gl.TEXTURE_2D, shape.textures[n]);
+      if (fresh) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...picture.counts, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(pictureBytes(layer, part, picture).buffer));
+        settle(gl.TEXTURE_2D, style.smooth === false ? gl.NEAREST : gl.LINEAR);
+      }
+      const corner = [0, 0, 0], sides = [[0, 0, 0], [0, 0, 0]];
+      corner[picture.axis] = place(picture.axis, picture.at);
+      [0, 1, 2].filter(d => d !== picture.axis).forEach((d, i) => {
+        const [a, b] = picture.box[i];
+        corner[d] = place(d, a);
+        sides[i][d] = place(d, b) - corner[d];
+      });
+      this.use("picture", { ...scene.uniforms, corner, first: sides[0], second: sides[1], map: 0, opacity: style.opacity });
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    });
+    shape.look = look;
   }
 
   // The box, the grids on the three walls behind the plot, the axes and their numbers.
