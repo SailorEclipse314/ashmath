@@ -1,5 +1,7 @@
 """Groups from generators and relations, by the Todd-Coxeter method."""
 
+from itertools import groupby
+
 from .permutation_groups import PermutationGroup
 from .permutations import Permutation
 
@@ -48,8 +50,11 @@ class Word:
         return hash(self.letters)
 
     def __repr__(self):
-        return "*".join(self.names[a // 2] + ("**-1" if a % 2 else "")
-                        for a in self.letters) or "1"
+        out = []
+        for a, run in groupby(self.letters):
+            power = len(list(run)) * (-1 if a % 2 else 1)
+            out.append(self.names[a // 2] + (f"**{power}" if power != 1 else ""))
+        return "*".join(out) or "1"
 
 
 def _read(relations, subgroup):
@@ -183,11 +188,9 @@ def _enumerate(letters, relations, subgroup, most):
     return [[number[table[c][x]] for c in order] for x in range(letters)]
 
 
-def _table(relations, subgroup, most):
-    names, relations, subgroup = _read(relations, subgroup)
-    relations = [w for w in relations if w]
+def _table(names, relations, subgroup, most):
     find = _native.coset_table if _native else _enumerate
-    return names, find(2 * len(names), relations, subgroup, most)
+    return find(2 * len(names), [w for w in relations if w], subgroup, most)
 
 
 def coset_table(relations, subgroup=None, most=1000000):
@@ -197,7 +200,8 @@ def coset_table(relations, subgroup=None, most=1000000):
 
         coset_table(lambda a, b: [a**3, b**2, (a*b)**2], lambda a, b: b)
     """
-    names, columns = _table(relations, subgroup, most)
+    names, relations, subgroup = _read(relations, subgroup)
+    columns = _table(names, relations, subgroup, most)
     return {name: [c + 1 for c in columns[2 * k]] for k, name in enumerate(names)}
 
 
@@ -219,12 +223,17 @@ def presented_group(relations, subgroup=None, most=1000000):
     It raises a ValueError if it needs more than most cosets, as it does for
     every infinite group.
     """
-    names, columns = _table(relations, subgroup, most)
+    return _presented(*_read(relations, subgroup), most)
+
+
+def _presented(names, relations, subgroup, most):
+    """presented_group, from lists of letters."""
+    columns = _table(names, relations, subgroup, most)
     # x*g for a coset x is a move from the right. The inverse makes it one
     # from the left, as Permutations are multiplied.
     images = [Permutation._of(columns[2 * k + 1]) for k in range(len(names))]
     G = PermutationGroup(*images)
     G.named_generators = dict(zip(names, images))
-    if subgroup is None:
+    if not subgroup:
         G._cache["order"] = len(columns[0]) if columns else 1
     return G
