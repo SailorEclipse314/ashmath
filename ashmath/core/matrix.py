@@ -24,6 +24,7 @@ class Matrix:
         A * B  or  A @ B          # matrix product
         A * Vector(1, 1)          # matrix times vector: a Vector
         A ** 3, A ** -1           # powers (negative means inverse)
+        A ** 0.5                  # other powers work too, see powm
         A.T                       # transpose
         det(A), inverse(A), solve(A, Vector(5, 6))
         A[0, 1], A[0] (a row, as a Vector), A.shape
@@ -296,11 +297,14 @@ class Matrix:
         return Matrix([[a / other for a in r] for r in self.entries])
 
     def __pow__(self, n):
-        if not isinstance(n, int):
-            raise TypeError("matrix powers must be whole numbers")
+        if not _is_number(n):
+            return NotImplemented
         rows, cols = self.shape
         if rows != cols:
             raise ValueError("only square matrices have powers")
+        if not isinstance(n, int):
+            from ..linear_algebra.matrix_functions import powm
+            return Matrix(powm(self, n), fast=self.is_fast)
         base = inverse(self) if n < 0 else self
         result = Matrix(Matrix.identity(rows), fast=self.is_fast)
         n = abs(n)
