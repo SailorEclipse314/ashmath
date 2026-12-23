@@ -6,7 +6,6 @@ IDEAS TODO
 - scientific computing
 - Geometry
 - Functional analysis
-- topology
 - Stochastic processes
 - large numbers 
 - logic and set theory
@@ -19,7 +18,6 @@ IDEAS TODO
 - mathematical constants
 - arithmetic geometry
 - Category theory
-- Point-set topology
 - Algebraic topology
 - Euclidean and analytic geometry
 - Discrete mathematics

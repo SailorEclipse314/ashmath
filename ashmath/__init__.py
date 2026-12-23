@@ -3,7 +3,8 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, number theory, special functions,
-statistics, curve fitting, integral transforms, tensor calculus and abstract algebra.
+statistics, curve fitting, integral transforms, tensor calculus, abstract algebra
+and topology.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -75,6 +76,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     'D4'
     >>> factor(lambda x: x**4 + 1, GF(5))
     (1, [(x**2 + 2, 1), (x**2 + 3, 1)])
+    >>> SimplicialComplex.klein_bottle().homology()       # topology
+    [ZZ, ZZ x C2, 0]
+    >>> RealSet("[0, 1)", 2).closure()
+    RealSet('[0, 1]', '{2}')
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -91,7 +96,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, fitting, transforms, tensors, geometry, abstract_algebra
+from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, fitting, transforms, tensors, geometry, abstract_algebra, topology
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -104,10 +109,11 @@ from .transforms import *
 from .tensors import *
 from .geometry import *
 from .abstract_algebra import *
+from .topology import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + geometry.__all__ + abstract_algebra.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__
 
 for _module in (
     core.integers,
@@ -218,6 +224,11 @@ for _module in (
     abstract_algebra.cayley_dickson,
     abstract_algebra.root_systems,
     abstract_algebra.lie_algebras,
+    topology.homology,
+    topology.fundamental_group,
+    topology.complexes,
+    topology.finite_spaces,
+    topology.real_sets,
 ):
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):

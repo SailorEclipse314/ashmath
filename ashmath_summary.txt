@@ -7,12 +7,12 @@ As of December 23, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 16). Without a C++
+parts also come in C++, written from scratch (section 17). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 470 public names in about 41,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 126 Python files in
-12 folders (section 20).
+It has 475 public names in about 43,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 132 Python files in
+13 folders (section 21).
 
     from ashmath import *
 
@@ -68,7 +68,7 @@ Interval(lower, upper)
                    ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
                    li  si  ci  shi  chi  and the polynomials: legendre  chebyt
                    chebyu  hermite  laguerre  jacobi  gegenbauer
-                   (section 19 has the limits)
+                   (section 20 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -537,7 +537,56 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     RootSystem("G2").representation_dimension(1, 0)       7
 
 
-16. THE C++ CORE
+16. TOPOLOGY
+============
+
+What stays the same when a shape bends. All of it is exact.
+help(SimplicialComplex), help(FiniteSpace) and help(RealSet) list all the methods.
+
+shapes          SimplicialComplex(pieces)   from points, edges, triangles, ...
+                sphere(n)  ball(n)  torus  klein_bottle  projective_space(n)
+                mobius_strip  annulus  surface(genus, orientable=True)
+                written as SimplicialComplex.torus() and so on
+numbers         euler_characteristic  betti_numbers  f_vector  genus
+groups          homology  cohomology  (also modulo n)  boundary_matrix
+                fundamental_group, a FundamentalGroup from generators and
+                relations: describe, abelianization, group
+checks          is_connected  is_surface  is_closed  is_orientable
+                describe names any surface
+new shapes      product  join  cone  suspension  connected_sum
+                disjoint_union  subdivision  boundary  link  star  skeleton
+finite spaces   FiniteSpace(points, open_sets)      is_topology
+                generated_by  from_order  discrete  indiscrete  sierpinski
+                circle  all(n), which is every topology on n points
+    sets        open_sets  closed_sets  interior  closure  boundary  exterior
+                limit_points  neighborhood  is_open  is_closed  is_dense
+    checks      is_connected  is_compact  is_t0  is_t1  is_hausdorff
+                is_regular  is_normal  is_discrete
+    maps        is_continuous  continuous_maps  homeomorphism
+    new spaces  subspace  product  quotient  disjoint_union
+    homotopy    core  is_contractible  is_homotopy_equivalent
+                simplicial_complex
+real numbers    RealSet("[0, 1)", "(2, inf)", 5)
+                interior  closure  boundary  limit_points  isolated_points
+                is_open  is_closed  is_compact  is_connected  is_dense
+                components  length, and | & - ^ ~ <= in
+
+    K = SimplicialComplex.klein_bottle()
+    K.homology()                                  [ZZ, ZZ x C2, 0]
+    K.fundamental_group()                         <a, b | a*b*a*b**-1>
+    circle = SimplicialComplex(["ab", "bc", "ca"])
+    circle.product(circle).describe()             'torus'
+
+    X = FiniteSpace([1, 2, 3], [[], [1], [1, 2], [1, 2, 3]])
+    X.closure([2])                                {2, 3}
+    X.is_hausdorff(), X.is_connected()            False, True
+    len(FiniteSpace.all(4))                       355
+
+    RealSet("[0, 1)", "(1, 2]").closure()         [0, 2]
+    RealSet("[0, 1]", 5).is_compact()             True
+
+
+17. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -573,7 +622,7 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-17. CONVENTIONS TO REMEMBER
+18. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -633,8 +682,14 @@ installs as Python only. To see which one you have:
   Bourbaki does. sp(n) has n by n matrices, so n is even.
 - quaternion(1, 2, 3, 4) is 1 + 2i + 3j + 4k.
 
+- The empty shape and the empty space don't count as connected.
+- In a FiniteSpace, is_regular and is_normal don't ask for T1.
+- from_order takes the sets that hold everything below their points as the open
+  ones. Some books turn the order around.
+- In homology C2 is the group with 2 elements, and [ZZ, ZZ x C2, 0] are the
+  groups in dimensions 0, 1 and 2.
 
-18. TESTING
+19. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy, scipy or exact known answers. The
@@ -656,7 +711,7 @@ every push to main. The larger comparisons with those packages are
 separate scripts that are not part of the package.
 
 
-19. KNOWN LIMITS
+20. KNOWN LIMITS
 ================
 
 - With constraints, minimize and maximize find a lowest or highest point near the
@@ -734,8 +789,15 @@ separate scripts that are not part of the package.
 - NumberField has no ideals or class groups. class_number and
   fundamental_unit are only for quadratic fields.
 
+- describe names surfaces, circles and line segments. For other shapes it lists the
+  homology, which can be the same for different shapes.
+- FundamentalGroup.describe only knows free groups, ZZ, ZZ**2 and finite groups of up to a
+  few thousand elements. For others it shows the generators and relations.
+- FiniteSpace is for finitely many points, and open_sets can have 2**n sets.
+  RealSet is for finitely many intervals, so not for all the fractions 1/n, and
+  its end points are rounded numbers.
 
-20. PACKAGE LAYOUT
+21. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -903,8 +965,16 @@ ashmath_project/
             root_systems.py     RootSystem
             lie_algebras.py     LieAlgebra, sl, so, sp, simple_lie_algebra
 
+        topology/
+            __init__.py
+            complexes.py        SimplicialComplex
+            homology.py         homology groups from boundary matrices
+            fundamental_group.py    FundamentalGroup
+            finite_spaces.py    FiniteSpace, is_topology
+            real_sets.py        RealSet
 
-21. IDEAS NOT DONE YET
+
+22. IDEAS NOT DONE YET
 ======================
 
 - Riemann's R(x)

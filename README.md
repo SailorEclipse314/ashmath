@@ -23,6 +23,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     galois_group(lambda x: x**4 - 2)             # D4
     factor(lambda x: x**4 + 1, GF(5))            # (x**2 + 2)*(x**2 + 3), modulo 5
     simple_lie_algebra("G2").killing_form()      # Lie algebras, root systems, octonions, ...
+    SimplicialComplex.klein_bottle().homology()  # [ZZ, ZZ x C2, 0], and other shapes and surfaces
+    FiniteSpace([1, 2], [[], [1], [1, 2]]).is_hausdorff()    # False, and other point-set topology
+    RealSet("[0, 1)", "(1, 2]").closure()        # [0, 2]
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -100,6 +103,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
 | `geometry` | curves, surfaces, differential forms; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions |
+| `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.
 
@@ -137,6 +141,7 @@ Quick checks, then one file for each folder:
     python tests/test_tensors.py
     python tests/test_geometry.py
     python tests/test_abstract_algebra.py
+    python tests/test_topology.py
 
 Add `--python` to test the Python version of `Num` instead of the C++ core
 (all but the first and `test_statistics.py`), or names of tests to run only those.
