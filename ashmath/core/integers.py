@@ -1,5 +1,11 @@
 """Helpers on Python whole numbers: digits, square roots, gcd, binomials."""
 
+try:
+    from .. import _native
+    _native.gcd_bytes
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = []
 
 
@@ -56,6 +62,11 @@ def _str_to_int(s):
 # factor every term shares: 2*exp(-t)*cos(t) - 2*exp(-t)*sin(t) becomes
 # 2*exp(-t)*(cos(t) - sin(t)).
 def _gcd(a, b):
+    if _native and b and a.bit_length() > 400 and b.bit_length() > 400:
+        a, b = abs(b), abs(a) % abs(b)                  # now they have about the same size
+        n = a.bit_length() // 64 * 8 + 8
+        return int.from_bytes(_native.gcd_bytes(a.to_bytes(n, "little"),
+                                                b.to_bytes(n, "little")), "little")
     while b:
         a, b = b, a % b
     return abs(a)

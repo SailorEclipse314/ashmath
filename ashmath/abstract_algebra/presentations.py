@@ -1,0 +1,230 @@
+"""Groups from generators and relations, by the Todd-Coxeter method."""
+
+from .permutation_groups import PermutationGroup
+from .permutations import Permutation
+
+try:
+    from .. import _native
+    _native.coset_table
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
+__all__ = ["presented_group", "coset_table"]
+
+
+class Word:
+    """A product of generators and their inverses. Generator number k is
+    written 2k and its inverse 2k + 1."""
+
+    __slots__ = ("letters", "names")
+
+    def __init__(self, letters, names):
+        out = []
+        for a in letters:
+            if out and out[-1] == a ^ 1:
+                out.pop()
+            else:
+                out.append(a)
+        self.letters, self.names = tuple(out), names
+
+    def __mul__(self, other):
+        if not isinstance(other, Word):
+            return NotImplemented
+        return Word(self.letters + other.letters, self.names)
+
+    def inverse(self):
+        return Word([a ^ 1 for a in reversed(self.letters)], self.names)
+
+    def __pow__(self, n):
+        if isinstance(n, bool) or not isinstance(n, int):
+            return NotImplemented
+        w = self if n >= 0 else self.inverse()
+        return Word(w.letters * abs(n), self.names)
+
+    def __eq__(self, other):
+        return isinstance(other, Word) and self.letters == other.letters
+
+    def __hash__(self):
+        return hash(self.letters)
+
+    def __repr__(self):
+        return "*".join(self.names[a // 2] + ("**-1" if a % 2 else "")
+                        for a in self.letters) or "1"
+
+
+def _read(relations, subgroup):
+    """(names of the generators, relations, generators of the subgroup), the
+    last two as lists of letters."""
+    code = getattr(relations, "__code__", None)
+    if code is None:
+        raise TypeError("give a function of the generators, like "
+                        "lambda a, b: [a**4, b**2, (a*b)**2]")
+    names = code.co_varnames[:code.co_argcount]
+    letters = [Word([2 * k], names) for k in range(len(names))]
+
+    def words(f, what):
+        out = f(*letters)
+        out = list(out) if isinstance(out, (list, tuple)) else [out]
+        found = []
+        for w in out:
+            if isinstance(w, tuple) and len(w) == 2:          # (left side, right side)
+                left, right = (Word((), names) if x == 1 else x for x in w)
+                w = left * right.inverse()
+            if not isinstance(w, Word):
+                raise TypeError(f"{what} must be products of the generators, not {w!r}")
+            found.append(list(w.letters))
+        return found
+    return names, words(relations, "the relations"), \
+        words(subgroup, "the generators of the subgroup") if subgroup else []
+
+
+def _enumerate(letters, relations, subgroup, most):
+    """The table of cosets, as in coset_table but counted from 0, with a column
+    for each letter. The Python version of cpp/groups.cpp."""
+    table = [[None] * letters]
+    parent = [0]
+    alive = 1
+
+    def top(c):
+        while parent[c] != c:
+            parent[c] = parent[parent[c]]
+            c = parent[c]
+        return c
+
+    def merge(a, b):
+        """Cosets a and b turned out to be the same."""
+        nonlocal alive
+        pending = [(a, b)]
+        while pending:
+            a, b = pending.pop()
+            a, b = top(a), top(b)
+            if a == b:
+                continue
+            a, b = min(a, b), max(a, b)
+            parent[b] = a
+            alive -= 1
+            for x in range(letters):
+                c = table[b][x]
+                if c is None:
+                    continue
+                table[b][x] = None
+                if table[c][x ^ 1] == b:
+                    table[c][x ^ 1] = None
+                a2, c2 = top(a), top(c)
+                if table[a2][x] is not None:
+                    pending.append((table[a2][x], c2))
+                elif table[c2][x ^ 1] is not None:
+                    pending.append((table[c2][x ^ 1], a2))
+                else:
+                    table[a2][x] = c2
+                    table[c2][x ^ 1] = a2
+
+    def trace(c, word, fill):
+        """Going along the word from c must end at c."""
+        nonlocal alive
+        i, j = 0, len(word) - 1
+        f = b = c
+        while True:
+            while i <= j and table[f][word[i]] is not None:
+                f = table[f][word[i]]
+                i += 1
+            if i > j:
+                if f != b:
+                    merge(f, b)
+                return
+            while j >= i and table[b][word[j] ^ 1] is not None:
+                b = table[b][word[j] ^ 1]
+                j -= 1
+            if j < i:
+                merge(f, b)
+                return
+            if i == j:                                        # one gap: it is known now
+                table[f][word[i]] = b
+                table[b][word[i] ^ 1] = f
+                return
+            if not fill:
+                return
+            define(f, word[i])
+
+    def define(c, x):
+        nonlocal alive
+        if alive >= most or len(table) >= 8 * most:
+            raise ValueError(f"this needs more than {most} cosets: the group may be "
+                             f"infinite, or try a bigger most=")
+        d = len(table)
+        table.append([None] * letters)
+        parent.append(d)
+        alive += 1
+        table[c][x] = d
+        table[d][x ^ 1] = c
+
+    for w in subgroup:
+        trace(0, w, True)
+    c = 0
+    while c < len(table):
+        if parent[c] == c:
+            for w in relations:
+                trace(c, w, True)
+                if parent[c] != c:
+                    break
+            if parent[c] == c:
+                for x in range(letters):
+                    if table[c][x] is None:
+                        define(c, x)
+        c += 1
+    # number the ones that are left in the order they are first met
+    number, order = {0: 0}, [0]
+    for c in order:
+        for x in range(letters):
+            d = table[c][x]
+            if d not in number:
+                number[d] = len(order)
+                order.append(d)
+    return [[number[table[c][x]] for c in order] for x in range(letters)]
+
+
+def _table(relations, subgroup, most):
+    names, relations, subgroup = _read(relations, subgroup)
+    relations = [w for w in relations if w]
+    find = _native.coset_table if _native else _enumerate
+    return names, find(2 * len(names), relations, subgroup, most)
+
+
+def coset_table(relations, subgroup=None, most=1000000):
+    """How the generators of a group given by relations move the cosets H*x of
+    a subgroup H: {generator: [where 1, 2, 3, ... go]}, with H number 1.
+    Without a subgroup, the cosets are the elements of the group.
+
+        coset_table(lambda a, b: [a**3, b**2, (a*b)**2], lambda a, b: b)
+    """
+    names, columns = _table(relations, subgroup, most)
+    return {name: [c + 1 for c in columns[2 * k]] for k, name in enumerate(names)}
+
+
+def presented_group(relations, subgroup=None, most=1000000):
+    """The group with these generators and relations, by coset enumeration.
+    A relation is something that equals 1, or a pair of equal things.
+
+        G = presented_group(lambda a, b: [a**4, b**2, (a*b)**2])
+        G.order(), G.describe()              # 8, 'D4'
+        a, b = G.generators
+        presented_group(lambda x, y: [x**3, y**5, (x*y, y**2*x)])
+
+    G is a PermutationGroup, whose points are its own elements. For a big
+    group, a subgroup makes this quicker: the points are then its cosets.
+    That gives the whole group unless part of the subgroup is normal.
+
+        presented_group(lambda a, b: [a**2, b**3, (a*b)**7, ...], lambda a, b: [b])
+
+    It raises a ValueError if it needs more than most cosets, as it does for
+    every infinite group.
+    """
+    names, columns = _table(relations, subgroup, most)
+    # x*g for a coset x is a move from the right. The inverse makes it one
+    # from the left, as Permutations are multiplied.
+    images = [Permutation._of(columns[2 * k + 1]) for k in range(len(names))]
+    G = PermutationGroup(*images)
+    G.named_generators = dict(zip(names, images))
+    if subgroup is None:
+        G._cache["order"] = len(columns[0]) if columns else 1
+    return G
