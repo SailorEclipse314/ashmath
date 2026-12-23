@@ -1,7 +1,7 @@
 """Formulas: tracing a function, simplifying it and printing it."""
 
 from .integers import _digits, _gcd, _int_to_str, _product
-from .state import LIBRARY, _naming, _tracing
+from .state import LIBRARY, _Live, _naming, _tracing
 from .num import Num
 from .functions import imag, real, root, _SLOPES
 from .dual import _Dual
@@ -107,6 +107,8 @@ class Expr:
 
 def _as_expr(v):
     """A number or Expr as an Expr (None if it isn't one)."""
+    if isinstance(v, _Live):
+        v = v._now()
     if isinstance(v, Expr):
         return v
     if isinstance(v, (int, float, complex)):

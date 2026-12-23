@@ -20,3 +20,10 @@ _wanted = [None]     # digits that find_root, integral, ... need from what they 
 
 LIBRARY = {}         # every name in the library, filled in by ashmath/__init__.py;
 #                      tells the formula printer which functions are ashmath's own
+
+
+class _Live:
+    """A number that can change later, such as a plot's slider. _now() is what it
+    stands for: a Num, or an Expr while a formula is being written out."""
+
+    __slots__ = ()

@@ -118,7 +118,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology
+from . import core, number_theory, linear_algebra, calculus, special, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, plotting
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -134,10 +134,11 @@ from .variations import *
 from .geometry import *
 from .abstract_algebra import *
 from .topology import *
+from .plotting import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + plotting.__all__
 
 for _module in (
     core.integers,
@@ -266,6 +267,10 @@ for _module in (
     topology.complexes,
     topology.finite_spaces,
     topology.real_sets,
+    plotting.sliders,
+    plotting.drawing,
+    plotting.layers,
+    plotting.plot,
 ):
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):

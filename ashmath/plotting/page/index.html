@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ashmath plot</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main id="stage" tabindex="0" aria-label="Plot">
+  <canvas id="space"></canvas>
+  <canvas id="flat"></canvas>
+  <div id="tools" role="toolbar" aria-label="View">
+    <button id="closer" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <button id="further" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
+    <button id="reset" title="Back to the first view (0)">Reset</button>
+    <button id="origin" title="Put the origin in the middle (O)">Origin</button>
+    <button id="fit" title="Show everything (F)">Fit</button>
+  </div>
+  <output id="place"></output>
+  <div id="notice" role="status" hidden></div>
+  <button id="open" title="Show or hide the panel" aria-expanded="true" aria-controls="panel">Panel</button>
+</main>
+<aside id="panel">
+  <section id="sliders-part" hidden><h2>Sliders</h2><div id="sliders"></div></section>
+  <section><h2>In the plot</h2><div id="layers"></div></section>
+  <details><summary>Settings</summary><div id="settings"></div></details>
+  <section>
+    <h2>Save</h2>
+    <div class="row">
+      <label>Size <select id="scale"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option></select></label>
+      <label><input type="checkbox" id="clear"> Clear background</label>
+    </div>
+    <div class="row">
+      <button id="png">Save PNG</button>
+      <button id="code" title="The Python for what you changed here">Copy as code</button>
+    </div>
+  </section>
+</aside>
+</body>
+</html>

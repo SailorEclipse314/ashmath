@@ -36,6 +36,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     SimplicialComplex.klein_bottle().homology()  # [ZZ, ZZ x C2, 0], and other shapes and surfaces
     FiniteSpace([1, 2], [[], [1], [1, 2]]).is_hausdorff()    # False, and other point-set topology
     RealSet("[0, 1)", "(1, 2]").closure()        # [0, 2]
+    p = Plot(); p.function(sin); p.show()        # a plot in your browser, in 2D or 3D, with sliders
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
@@ -76,7 +77,7 @@ The proofs about complex functions are only in C++ and need the core:
 `proven_zeros`, `proven_poles`, `count_zeros`, `count_poles`, `proven_residue`,
 `proven_taylor`, `proven_laurent` and `proven_contour_integral`. So are special
 functions such as gamma and zeta in any proof or with an `Interval`. These raise
-a `RuntimeError` without it.
+a `RuntimeError` without it, and so does `Plot`.
 
 For large matrices where 15 digits are enough, `Matrix(rows, fast=True)` uses
 ordinary floats, which is far faster. `help(Matrix)` says how it works.
@@ -100,6 +101,23 @@ with "Desktop development with C++" ticked. Without a compiler, ashmath still
 installs, but as Python only. After changing a file in `cpp/`, run
 `pip install -e .` again.
 
+## Plots
+
+    p = Plot(dimensions=3)
+    a = p.slider("a", 1, low=0, high=3)
+    p.function(lambda x, y: sin(a*x)*cos(y), colors="plasma")
+    p.parametric(lambda t: [cos(t), sin(t), t/5], t=(-10, 10), color="red", width=4)
+    p.show()
+
+This opens a page in your browser. Drag to turn a 3D plot (hold Shift to move it) or to
+move a 2D one, and scroll to zoom. The page has the sliders, the settings, buttons to go
+back to the first view or to the origin, and one to save a PNG. "Copy as code" gives the
+Python for what you changed there. The program goes on when you close the page.
+
+The points are worked out in C++, so plots need the C++ core. The page comes from a small
+server that only your own computer can reach. `python examples/plots.py` shows a few plots,
+and `help(Plot)` has the rest.
+
 ## Folders
 
 | Folder | Contents |
@@ -118,6 +136,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.
@@ -182,3 +201,4 @@ These need the C++ core. Most check that it agrees with the Python version:
     python tests/test_primes.py
     python tests/test_special.py
     python tests/test_polynomials.py
+    python tests/test_plotting.py           # also opens the page in Chrome, if you have it

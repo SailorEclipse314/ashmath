@@ -1,0 +1,45 @@
+// Colours of the layers, the themes and the colour maps.
+
+// Blue, orange, green, ... that can also be told apart with colour blindness (Okabe and Ito).
+const LIGHT = ["#0072b2", "#d55e00", "#009e73", "#cc79a7", "#b07d00", "#3a9bd1", "#6b4fa0"];
+const DARK = ["#56b4e9", "#ff8a3d", "#2fcf9f", "#e79ac5", "#f0c040", "#8fc7ff", "#b79cf0"];
+
+export const themes = {
+  light: { paper: "#ffffff", ink: "#1c2430", soft: "#5b6675", grid: "#d3d9e1", small: "#edf0f4", axis: "#4a5563" },
+  dark: { paper: "#14181f", ink: "#e8ecf2", soft: "#a0abba", grid: "#38414e", small: "#222933", axis: "#aeb8c6" },
+};
+
+export const colorOf = (layer, number, theme) =>
+  layer.style.color || (theme === "dark" ? DARK : LIGHT)[number % LIGHT.length];
+
+const MAPS = {
+  viridis: ["#440154", "#472d7b", "#3b528b", "#2c728e", "#21918c", "#28ae80", "#5ec962", "#addc30", "#fde725"],
+  plasma: ["#0d0887", "#4c02a1", "#7e03a8", "#aa2395", "#cc4778", "#e66c5c", "#f89540", "#fdc527", "#f0f921"],
+  turbo: ["#30123b", "#4662d7", "#36aaf9", "#1ae4b6", "#72fe5e", "#c8ef34", "#faba39", "#f66b19", "#ca2a04", "#7a0403"],
+  coolwarm: ["#3b4cc0", "#6788ee", "#9abbff", "#c9d7f0", "#edd1c2", "#f7a889", "#e26952", "#b40426"],
+  gray: ["#202020", "#f0f0f0"],
+};
+
+const tiny = Object.assign(document.createElement("canvas"), { width: 1, height: 1 })
+  .getContext("2d", { willReadFrequently: true });
+
+// Any CSS colour as [red, green, blue] from 0 to 255.
+export function rgb(color) {
+  tiny.fillStyle = "#808080";           // stays if the colour isn't one
+  tiny.fillStyle = color;
+  tiny.fillRect(0, 0, 1, 1);
+  return [...tiny.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+}
+
+export const hex = color => "#" + rgb(color).map(v => v.toString(16).padStart(2, "0")).join("");
+
+// 256 colours, as bytes of red, green, blue and opacity.
+export function mapBytes(name) {
+  const stops = MAPS[name].map(rgb), bytes = new Uint8Array(1024);
+  for (let i = 0; i < 256; i++) {
+    const at = i / 255 * (stops.length - 1), k = Math.min(Math.floor(at), stops.length - 2);
+    for (let c = 0; c < 3; c++) bytes[4 * i + c] = stops[k][c] + (stops[k + 1][c] - stops[k][c]) * (at - k);
+    bytes[4 * i + 3] = 255;
+  }
+  return bytes;
+}
