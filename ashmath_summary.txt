@@ -274,7 +274,7 @@ primes         sieve  isprime  factorint  primepi  nextprime  prevprime
                nthprime
 divisors       gcd  lcm  divisors  divisor_sigma  radical
 functions      totient  carmichael  mobius  liouville  mangoldt
-               primeomega  primenu  partition
+               primeomega  primenu
 Chebyshev      chebyshev_theta  chebyshev_psi
 number lists   bernoulli  bernfrac  eulernum  stirling1  stirling2
                ramanujan_tau  fibonacci  lucas  catalan  bell  harmonic
@@ -284,7 +284,21 @@ counting       factorial  double_factorial  binomial  multinomial
                permutations  derangements
                factorial and binomial take any number: binomial(-2, 3) is -4
 roots          integer_root(n, k=2)    the k-th root, rounded down, exactly
-fractions      continued_fraction(x, terms)    convergents(terms)
+continued      continued_fraction(x, terms)    convergents(terms)
+fractions      periodic_continued_fraction(d, p, q)    all of it for (p + sqrt(d))/q,
+                               as (start, repeat). from_continued_fraction goes back
+               best_approximation(x, max_denominator), best_approximations
+               continued_fraction(f) for a function gives a FunctionFraction:
+                               terms(n), convergent(n), or call it for its value
+               generalized_continued_fraction(a, b)
+                               the value of b(0) + a(1)/(b(1) + a(2)/(b(2) + ...))
+Pell           pell(d, n=1, count=None)    x**2 - d*y**2 = n in whole numbers
+partitions     partition(n) counts them, partitions(n) lists them, and
+               partition_series() is the generating function. All three take
+               conditions: parts=  length=  max_part=  distinct=  repeat=  gap=
+one partition  conjugate_partition  partition_rank  partition_crank
+               durfee_square  frobenius_symbol  hook_lengths  ferrers_diagram
+how many       partition_rank_counts(n)  partition_crank_counts(n)
 polynomials    bernpoly  eulerpoly
 
     nthprime(10**6)                               15485863
@@ -293,6 +307,13 @@ polynomials    bernpoly  eulerpoly
     roots_of_unity(4)                             [1, i, -1, -i]
     continued_fraction(pi(), 5)                   [3, 7, 15, 1, 292]
     convergents([3, 7, 15, 1])                    (3, 1), (22, 7), (333, 106), (355, 113)
+    periodic_continued_fraction(7)                ([2], [1, 1, 1, 4])
+    best_approximation(pi(), 100)                 (311, 99)
+    continued_fraction(tan)                       x/(1 - x**2/(3 - x**2/(5 - ...)))
+    pell(61)                                      (1766319049, 226153980)
+    partition(100, parts=[1, 5, 10, 25, 50])      292 ways to pay 1 dollar in coins
+    partitions(6, distinct=True)                  (6,), (5, 1), (4, 2), (3, 2, 1)
+    partition_series(gap=2)                       1 + q + q**2 + q**3 + 2*q**4 + ...
 
 
 8. SPECIAL FUNCTIONS
@@ -545,7 +566,8 @@ spaces          sphere(n, radius)   hyperbolic_space(n, radius, model)
 15. ABSTRACT ALGEBRA
 ====================
 
-All of it is exact, except functions such as exp and sqrt of quaternions.
+All of it is exact, except functions such as exp and sqrt of quaternions, and
+most of what QuaternionMatrix and DualQuaternion do besides + - *.
 help(Group), help(GF) and so on list all the methods.
 
 groups          Permutation  Group  PermutationGroup  Homomorphism
@@ -587,11 +609,16 @@ modulo n        discrete_log  legendre_symbol  jacobi_symbol  sqrt_mod
 quadratic       class_number  fundamental_unit
 matrices of     smith_normal_form  hermite_normal_form
 whole numbers   abelian_group_from_relations
-Young diagrams  partitions  standard_tableaux  specht_dimension
+Young tableaux  standard_tableaux  specht_dimension
                 symmetric_character  robinson_schensted
 Cayley-Dickson  CayleyDickson  quaternion  octonion  sedenion
-                rotation_quaternion  slerp
                 also the split versions, and any 2**n parts
+quaternion      QuaternionMatrix: products, inverse, solve, rank, null_space,
+matrices        eigenvalues, diagonalize, singular_values, exp,
+                study_determinant, complex_matrix
+turning and     rotation_quaternion  quaternion_from_matrix  slerp
+moving things   DualQuaternion  rigid_motion  screw_motion  sclerp
+                move(point), matrix, screw, D1 * D2, D**Num("0.5"), ...
 Lie algebras    LieAlgebra  commutator  gl  sl  so  sp  su  heisenberg_algebra
                 upper_triangular_algebra  simple_lie_algebra
                 killing_form, radical, center, cartan_subalgebra, derivations,
@@ -610,6 +637,10 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     R.ideal(R.x**2 + R.y**2 - 1, R.x - R.y).groebner_basis()    y**2 - 1/2, x - y
     quaternion(0, 1) * quaternion(0, 0, 1)        k
     rotation_quaternion([0, 0, 1], pi()/2).rotate([1, 0, 0])    Vector(0, 1, 0)
+    screw_motion([0, 0, 1], pi(), 5, point=[1, 0, 0]).move([0, 0, 0])
+                                                  Vector(2, 0, 5)
+    i, j = quaternion(0, 1), quaternion(0, 0, 1)
+    QuaternionMatrix([[1, i], [j, i*j]]).study_determinant()    4
     e, f, h = sl(2).basis();  e.bracket(f)        h
     RootSystem("G2").representation_dimension(1, 0)       7
 
@@ -822,6 +853,9 @@ installs as Python only. To see which one you have:
   weak_mixing_angle is sin(theta)**2, and solar_radius, solar_luminosity and the like
   are the round numbers the IAU agreed on.
 - feigenbaum_alpha and madelung_constant are positive. Some give them a minus sign.
+- pell gives solutions with x and y above 0, so not (1, 0).
+- partition_crank_counts(1) counts the crank of (1,), which is -1. The generating function of
+  the crank has other numbers there.
 - exponential distributions take a scale (the mean), not a rate.
 - t_test doesn't assume equal variances unless you say so, and chi_square_test
   has no Yates's correction for 2 by 2 tables.
@@ -856,6 +890,10 @@ installs as Python only. To see which one you have:
 - In RootSystem and simple_lie_algebra the simple roots are numbered as
   Bourbaki does. sp(n) has n by n matrices, so n is even.
 - quaternion(1, 2, 3, 4) is 1 + 2i + 3j + 4k.
+- The eigenvalues of a QuaternionMatrix are the right ones, A*x = x*c. Of all the
+  turned versions of c, the complex one with imaginary part 0 or more is given.
+- study_determinant of real matrices is det(A)**2. Some books take its root.
+- For motions D1*D2 does D2 first. rigid_motion turns first and then moves.
 
 - The empty shape and the empty space don't count as connected.
 - In a FiniteSpace, is_regular and is_normal don't ask for T1.
@@ -889,6 +927,11 @@ separate scripts that are not part of the package.
 21. KNOWN LIMITS
 ================
 
+- partition(n) is quick up to about 10**7, and with conditions up to some thousands.
+- best_approximation and continued_fraction raise an error when Num.precision digits
+  aren't enough to be certain.
+- A FunctionFraction needs a function that power_series can do. A value of it can fail to
+  settle, or take a second, far from 0. Hundreds of terms are quick, thousands are not.
 - feigenbaum_delta takes about a second for 50 digits and 15 for 100, the first time.
   Without the C++ core other constants are slow for hundreds of digits.
 - mills_constant relies on the Riemann hypothesis, as every known value of it does.
@@ -1065,6 +1108,7 @@ ashmath_project/
             limits.py           limit
             taylor_series.py    taylor
             power_series.py     PowerSeries, power_series
+            function_fractions.py   continued fractions of functions
             to_infinity.py      integrals to inf and I*inf
             quadrature.py       gauss_rule, gauss_quadrature
             proofs.py           proven_roots, proven_integral, proven_minimum
@@ -1086,7 +1130,8 @@ ashmath_project/
             arithmetic_functions.py   totient, mobius, divisor_sigma
             sequences.py        Bernoulli, Euler, Stirling, gregory, roots_of_unity
             combinatorics.py    factorial, binomial, fibonacci, bell
-            roots_and_fractions.py    integer_root, continued_fraction
+            roots_and_fractions.py    integer_root, continued_fraction, pell
+            partition_theory.py partition, partitions, partition_series, ranks
 
         special/
             __init__.py
@@ -1174,8 +1219,10 @@ ashmath_project/
             presentations.py    presented_group, coset_table
             characters.py       CharacterTable, Character
             galois.py           galois_group, is_solvable_by_radicals
-            young.py            partitions, tableaux
+            young.py            tableaux, characters of S_n
             cayley_dickson.py   CayleyDickson, quaternion, octonion
+            quaternion_matrices.py  QuaternionMatrix
+            dual_quaternions.py DualQuaternion, rigid_motion, screw_motion
             root_systems.py     RootSystem
             lie_algebras.py     LieAlgebra, sl, so, sp, simple_lie_algebra
 

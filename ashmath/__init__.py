@@ -61,6 +61,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     [(Num('1'), 1, [Vector(-1, 1)]), (Num('3'), 1, [Vector(1, 1)])]
     >>> factorint(360), isprime(2**61 - 1), primepi(10**9)   # primes
     ({2: 3, 3: 2, 5: 1}, True, 50847534)
+    >>> continued_fraction(tan)                             # continued fractions, partitions
+    x/(1 - x**2/(3 - x**2/(5 - x**2/(7 - x**2/(9 + ...)))))
+    >>> partitions(6, distinct=True)
+    [(6,), (5, 1), (4, 2), (3, 2, 1)]
     >>> gamma(Num("0.5"))                                   # special functions
     Num('1.7724538509055160272981674833411451827975494561224')
     >>> hyper([1, 1], [2], Num("0.5"))                    # 2F1 = 2 ln 2
@@ -162,6 +166,7 @@ for _module in (
     number_theory.sequences,
     number_theory.combinatorics,
     number_theory.roots_and_fractions,
+    number_theory.partition_theory,
     linear_algebra.row_reduction,
     linear_algebra.subspaces,
     linear_algebra.linear_maps,
@@ -180,6 +185,7 @@ for _module in (
     calculus.limits,
     calculus.taylor_series,
     calculus.power_series,
+    calculus.function_fractions,
     calculus.optimization,
     calculus.quadrature,
     calculus.proofs,
@@ -251,6 +257,8 @@ for _module in (
     abstract_algebra.galois,
     abstract_algebra.young,
     abstract_algebra.cayley_dickson,
+    abstract_algebra.quaternion_matrices,
+    abstract_algebra.dual_quaternions,
     abstract_algebra.root_systems,
     abstract_algebra.lie_algebras,
     topology.homology,
