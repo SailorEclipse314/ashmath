@@ -14,6 +14,8 @@ from .orthogonality import (
     orthogonal_complement, project)
 from .decompositions import (
     adjugate, cholesky, cofactor, cond, expm, kron, least_squares, lu, minor, pinv, qr, svd)
+from .schur import schur
+from .matrix_functions import logm, powm, sqrtm
 
 __all__ = ["rref", "rank", "nullity", "null_space", "column_space", "row_space",
            "left_null_space", "Subspace", "span", "basis", "dimension", "is_independent",
@@ -22,4 +24,4 @@ __all__ = ["rref", "rank", "nullity", "null_space", "column_space", "row_space",
            "diagonalize", "jordan_form", "inner", "norm", "angle", "project", "gram_schmidt",
            "orthogonal_complement", "is_orthogonal_set", "is_orthonormal_set", "lu", "qr",
            "cholesky", "svd", "pinv", "least_squares", "cond", "expm", "adjugate", "minor",
-           "cofactor", "kron"]
+           "cofactor", "kron", "schur", "sqrtm", "logm", "powm"]

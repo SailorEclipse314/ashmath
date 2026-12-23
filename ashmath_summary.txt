@@ -110,9 +110,14 @@ eigenvalues      eigenvalues  eigenvectors  characteristic_polynomial
 inner products   inner  norm  angle  project  gram_schmidt
                  orthogonal_complement  is_orthogonal_set
                  is_orthonormal_set
-decompositions   lu  qr  cholesky  svd
-other            pinv  least_squares  cond  expm  adjugate  minor
-                 cofactor  kron
+decompositions   lu  qr  cholesky  svd  schur
+functions of a   expm  logm  sqrtm  powm (also written A ** 0.5)
+matrix
+other            pinv  least_squares  cond  adjugate  minor  cofactor  kron
+
+    sqrtm(Matrix([[5, 4], [4, 5]]))              [[2, 1], [1, 2]]
+    logm(Matrix([[1, 1], [0, 1]]))               [[0, 1], [0, 0]]
+    Q, T = schur(A)                              A = Q T Q**H, T triangular
 
 
 5. CALCULUS
@@ -700,6 +705,8 @@ ashmath_project/
             eigen.py            eigenvalues, diagonalize, jordan_form
             orthogonality.py    inner, norm, project, gram_schmidt
             decompositions.py   lu, qr, cholesky, svd, pinv, expm
+            schur.py            schur
+            matrix_functions.py sqrtm, logm, powm
 
         calculus/
             __init__.py
