@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 15). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 450 public names in about 38,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 115 Python files in
+It has 433 public names in about 39,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 117 Python files in
 11 folders (section 19).
 
     from ashmath import *
@@ -113,9 +113,14 @@ eigenvalues      eigenvalues  eigenvectors  characteristic_polynomial
 inner products   inner  norm  angle  project  gram_schmidt
                  orthogonal_complement  is_orthogonal_set
                  is_orthonormal_set
-decompositions   lu  qr  cholesky  svd
-other            pinv  least_squares  cond  expm  adjugate  minor
-                 cofactor  kron
+decompositions   lu  qr  cholesky  svd  schur
+functions of a   expm  logm  sqrtm  powm (also written A ** 0.5)
+matrix
+other            pinv  least_squares  cond  adjugate  minor  cofactor  kron
+
+    sqrtm(Matrix([[5, 4], [4, 5]]))              [[2, 1], [1, 2]]
+    logm(Matrix([[1, 1], [0, 1]]))               [[0, 1], [0, 0]]
+    Q, T = schur(A)                              A = Q T Q**H, T triangular
 
 
 5. CALCULUS
@@ -134,10 +139,16 @@ integral(f)            polynomials, products of powers, exp, sin and cos, logs,
                        roots, substitution, integration by parts; also with
                        erf, ei, si, ci, li and the Fresnel integrals
 find_root(f, start)    a root from a guess or an interval, also of the
-                       special functions
+                       special functions. For several equations, f returns a
+                       list of what must be 0, and start has a guess for each
+                       unknown
 minimize(f, start)     the lowest point: x and the value there. start is a
 maximize(f, start)     guess, an interval, or a list of guesses for a
-                       function of several variables
+                       function of several variables. zero= and nonnegative=
+                       take constraints: what must be 0, or 0 or more
+taylor(f, at, last)    the Taylor polynomial around a point. t[k] is the
+                       coefficient of (x - at)**k
+hessian(f)             the matrix of second derivatives, as formulas
 polyroots(coeffs)      all the roots of a polynomial, highest power first
 contour_integral(f, path)
                        with circle, arc, line, curve and Path
@@ -177,6 +188,7 @@ acceleration           shanks  richardson  levin
     antiderivative(lambda x: x*cos(x))            x*sin(x) + cos(x)
     antiderivative(lambda x: 1/(x**2 + 1))        atan(x)
     antiderivative(lambda x: exp(-x**2))          sqrt(pi)*erf(x)/2
+    find_root(lambda x, y: [x+y-3, x*y-2], [0, 5])            Vector(1, 2)
     find_root(siegelz, 14)                        14.1347..., a zero of zeta
     count_zeros(lambda z: z**5 - z + 1, circle(0, 2))         5
     proven_residue(lambda z: 1/(z**2 + 1), I)                 -i/2
@@ -184,6 +196,9 @@ acceleration           shanks  richardson  levin
     proven_roots(siegelz, 10, 30)                 the zeros of zeta on its line
     minimize(lambda x: x**2 - 4*x, 1)             x = 2, value = -4
     maximize(lambda x, y: x*y*(3-x-y), [1, 2])    x = Vector(1, 1), value = 1
+    minimize(lambda x, y: x**2 + y**2, [1, 1], zero=lambda x, y: x + y - 1)
+                                                  x = Vector(0.5, 0.5)
+    taylor(sin)                                   x - x**3/6 + x**5/120
     integral(0, pi(), sin)                        2
     nsum(lambda n: 1/n**2, 1, inf)                pi^2/6
     limit(lambda n: (1 + 1/n)**n, inf)            e
@@ -195,6 +210,7 @@ acceleration           shanks  richardson  levin
 solve_ode   starting values: any order, linear or nonlinear, and systems.
             Switches to a stiff solver by itself when needed. Linear
             equations with constant coefficients can be solved exactly.
+            stop= ends it where a function first crosses 0, at sol.end
 solve_bvp   conditions at both ends
 solve_pde   partial differential equations on an interval or a rectangle,
             steady or changing in time (heat, wave, Laplace and others)
@@ -204,6 +220,8 @@ Solution objects: ODESolution  BVPSolution  PDESolution
 
     sol = solve_ode(lambda t, y, dy: -y, 0, [1, 0])
     sol(2)                                        cos(2)
+    ball = solve_ode(lambda t, y, dy: -9.81, 0, [0, 20], stop=lambda t, y, dy: y)
+    ball.end                                      4.077..., when it lands
 
 
 7. NUMBER THEORY
@@ -596,6 +614,10 @@ separate scripts that are not part of the package.
 18. KNOWN LIMITS
 ================
 
+- With constraints, minimize and maximize find a lowest or highest point near the
+  start, which may not be the best of all. f and the constraints must be smooth.
+- stop= in solve_ode notices when its function changes sign, not when it only
+  touches 0 and turns back.
 - curve_fit goes downhill from the start you give it, so a poor guess can end in
   a fit that isn't the best of all. The curve has to be smooth in its parameters.
 - Intervals can come out wider than they need to be, because they don't
@@ -715,20 +737,25 @@ ashmath_project/
             eigen.py            eigenvalues, diagonalize, jordan_form
             orthogonality.py    inner, norm, project, gram_schmidt
             decompositions.py   lu, qr, cholesky, svd, pinv, expm
+            schur.py            schur
+            matrix_functions.py sqrtm, logm, powm
 
         calculus/
             __init__.py
-            derivatives.py      derivative, partial, formula, jacobian
+            derivatives.py      derivative, partial, formula, jacobian, hessian
             integrals.py        integral
             antiderivatives.py  antiderivative
             waves.py            sums of products of powers, exp, sin and cos
             fractions.py        exact polynomials and partial fractions
             roots.py            find_root, polyroots
+            systems.py          find_root for several equations
             optimization.py     minimize, maximize
+            constraints.py      minimize and maximize with constraints
             contours.py         contour_integral, circle, arc, Path
             vector_calculus.py  VectorField, gradient, curl, line_integral
             series.py           inf, nsum, nprod, shanks, richardson, levin
             limits.py           limit
+            taylor_series.py    taylor
             quadrature.py       gauss_rule, gauss_quadrature
             proofs.py           proven_roots, proven_integral, proven_minimum
             complex_analysis.py proven_zeros, proven_residue, proven_contour_integral
@@ -823,6 +850,5 @@ ashmath_project/
 20. IDEAS NOT DONE YET
 ======================
 
-- Riemann's R(x)
-- Optimization with constraints
+- Riemann's R(x), continued fractions
 - Elliptic curve groups

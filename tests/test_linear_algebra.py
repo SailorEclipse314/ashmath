@@ -198,6 +198,103 @@ def test_matrix_exponential():
     close(expm(Matrix([[-30, 0], [0, 5]])), Matrix([[exp(-30), 0], [0, exp(5)]]))
 
 
+# schur.py
+
+def is_schur_form(A, real=None):
+    Q, T = schur(A)
+    close(Q @ T @ Q.H, A, 44)
+    assert Q.is_unitary() and T.is_upper_triangular()
+    if real is not None:
+        assert all(c.is_real() for M in (Q, T) for r in M.entries for c in r) == real
+    return [T[i, i] for i in range(A.shape[0])]
+
+
+def test_schur():
+    for A in squares():
+        values = is_schur_form(A)
+        for v in eigenvalues(A):
+            assert min(abs(v - w) for w in values) < Num(10) ** -44
+    is_schur_form(Matrix([[1, I, 2], [Num(2, -1), 3, 0], [I, 1, Num(1, 1)]]))
+    is_schur_form(Matrix([[0, 0, 1], [1, 0, 0], [0, 1, 0]]), real=False)
+    assert is_schur_form(Matrix([[4, 1], [-1, 2]]), real=True) == [3, 3]
+    assert is_schur_form(Matrix.zeros(3), real=True) == [0, 0, 0] and is_schur_form(Matrix([[7]])) == [7]
+    # eigenvalues that are there more than once, with and without enough eigenvectors
+    P = Matrix([[1, 2, 3, 0], [0, 1, 4, 1], [5, 6, 0, 1], [1, 0, 1, 1]])
+    for J in ([[2, 1, 0, 0], [0, 2, 1, 0], [0, 0, 2, 0], [0, 0, 0, 5]],
+              [[2, 0, 0, 0], [0, 2, 0, 0], [0, 0, 2, 0], [0, 0, 0, 5]],
+              [[0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1], [0, 0, 0, 0]]):
+        values = is_schur_form(P @ Matrix(J) @ adjugate(P), real=True)      # exact
+        close(sorted(values), sorted(-27 * J[i][i] for i in range(4)))
+    values = is_schur_form(P @ Matrix.diagonal([2, 2, 2, 5]) @ inverse(P), real=True)
+    close(sorted(values), [2, 2, 2, 5])
+    raises(ValueError, schur, Matrix([[1, 2]]))
+
+
+# matrix_functions.py
+
+def test_matrix_roots():
+    assert sqrtm(Matrix([[5, 4], [4, 5]])) == Matrix([[2, 1], [1, 2]])
+    assert Matrix([[5, 4], [4, 5]]) ** (Num(3) / 2) == Matrix([[14, 13], [13, 14]])
+    assert powm(Matrix([[1, 2], [3, 4]]), 2) == Matrix([[7, 10], [15, 22]])
+    for A in squares():
+        try:
+            R = sqrtm(A)
+        except ValueError:                              # 0 has too few eigenvectors
+            assert rank(A) > rank(A @ A)
+            continue
+        assert rank(A) == rank(A @ A)
+        close(R @ R, A, 42)
+        assert all(v.real > -Num(10) ** -40 for v in eigenvalues(R))
+        close((A ** (Num(1) / 3)) ** 3, A, 42)
+        if rank(A) == A.shape[0]:
+            close(powm(A, "-0.5") @ R, Matrix.identity(A.shape[0]), 42)
+    B = Matrix([[1, 2], [3, 4]]) @ Matrix([[1, 1], [0, 1]])
+    close(B ** I @ B ** -I, Matrix.identity(2), 42)
+
+
+def test_matrix_logarithm():
+    assert logm(Matrix([[1, 1], [0, 1]])) == Matrix([[0, 1], [0, 0]])
+    assert logm(Matrix.identity(3)) == Matrix.zeros(3)
+    t = Num("0.7")
+    close(logm(Matrix([[cos(t), -sin(t)], [sin(t), cos(t)]])), Matrix([[0, -t], [t, 0]]))
+    for A in squares():
+        if rank(A) < A.shape[0]:
+            raises(ValueError, logm, A)
+            continue
+        L = logm(A)
+        close(expm(L), A, 42)
+        assert all(abs(v.imag) < pi() + Num(10) ** -40 for v in eigenvalues(L))
+
+
+def test_hard_matrix_functions():
+    # negative numbers get the root +i, also when they are there more than once
+    close(sqrtm(-Matrix.identity(2)), I * Matrix.identity(2))
+    close(logm(Matrix([[-1, 1], [0, -1]])), Matrix([[I * pi(), -1], [0, I * pi()]]))
+    P = Matrix([[1, 2, 3], [0, 1, 4], [5, 6, 0]])
+    A = P @ Matrix([[-2, 1, 0], [0, -2, 1], [0, 0, -2]]) @ inverse(P)
+    s = sqrt(2) * I
+    root = Matrix([[s, 1 / (2 * s), -1 / (8 * s**3)], [0, s, 1 / (2 * s)], [0, 0, s]])
+    close(sqrtm(A), P @ root @ inverse(P), 44)
+    # singular ones, exact and rounded
+    S = Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+    for A in (S, S / 7):
+        close(sqrtm(A) @ sqrtm(A), A)
+        close(powm(A, "0.2") ** 5, A)
+        raises(ValueError, logm, A)
+        raises(ZeroDivisionError, powm, A, "-0.5")
+    assert sqrtm(Matrix.zeros(2)) == Matrix.zeros(2)
+    for A in (Matrix([[0, 1], [0, 0]]), P @ Matrix([[0, 1, 0], [0, 0, 0], [0, 0, 3]]) @ inverse(P) / 7):
+        raises(ValueError, sqrtm, A)
+    # small numbers are not zero
+    assert sqrtm(Matrix([[1, 0], [0, "1e-60"]])) == Matrix([[1, 0], [0, "1e-30"]])
+    close(logm(Matrix([[exp(-200), 0], [0, 1]])), Matrix([[-200, 0], [0, 0]]))
+    H = Matrix([[Num(1) / (i + j + 1) for j in range(6)] for i in range(6)])
+    close(sqrtm(H) @ sqrtm(H), H)
+    fast = Matrix([[5, 4], [4, 5]], fast=True) ** 0.5
+    assert fast.is_fast and fast == Matrix([[2, 1], [1, 2]])
+    raises(ValueError, sqrtm, Matrix([[1, 2]]))
+
+
 def test_cofactors():
     A = Matrix([[2, 0, 1], [1, 3, -1], [4, 1, 5]])
     assert minor(A, 0, 1) == 9 and cofactor(A, 0, 1) == -9

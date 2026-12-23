@@ -38,7 +38,7 @@ _SPOTS = 400                 # how many steps an interval is searched in
 _DIPS = 12                   # how many of the dips seen there are looked into
 
 
-def minimize(f, start, precision=None):
+def minimize(f, start, precision=None, zero=None, nonnegative=None):
     """Find where f is lowest, and its value there.
 
         minimize(lambda x: x**2 - 4*x, 1)       # Extremum(x=Num('2'), value=Num('-4'))
@@ -57,23 +57,40 @@ def minimize(f, start, precision=None):
 
     precision is the number of significant digits (Num.precision if left
     out). If f has no lowest point there, it raises an ArithmeticError.
+
+    Constraints say which points are allowed. zero= takes what must be 0, and
+    nonnegative= what must be 0 or more. Each is a function of the same variables
+    as f that returns a number or a list of them, or a list of such functions:
+
+        # the point on the line x + y = 1 closest to 0: x = Vector(0.5, 0.5)
+        minimize(lambda x, y: x**2 + y**2, [1, 1], zero=lambda x, y: x + y - 1)
+        # x <= 3 and y >= 1 are written as 3 - x >= 0 and y - 1 >= 0
+        minimize(lambda x, y: y - x, [0, 0], nonnegative=lambda x, y: [3 - x, y - 1])
+
+    With constraints, start is a guess (it doesn't have to obey them), and f and
+    they must be smooth. It finds a lowest point near there, which may not be the
+    lowest of all.
     """
-    return _optimize(f, start, precision, "minimize")
+    return _optimize(f, start, precision, "minimize", zero, nonnegative)
 
 
-def maximize(f, start, precision=None):
+def maximize(f, start, precision=None, zero=None, nonnegative=None):
     """Find where f is highest, and its value there.
 
         maximize(sin, 1)                             # x = pi/2, value = 1
         maximize(lambda x: x * (10 - 2*x)**2, (0, 5))    # the biggest open box
         maximize(lambda x, y: x*y*(3 - x - y), ["0.5", "0.5"])   # x = Vector(1, 1)
 
-    start is a guess, an interval or a list of guesses, as in minimize().
+        # the biggest box with a surface of 6
+        maximize(lambda x, y, z: x*y*z, [1, 1, 2], zero=lambda x, y, z: x*y + y*z + x*z - 3)
+
+    start is a guess, an interval or a list of guesses, and zero and nonnegative
+    are constraints, as in minimize().
     """
-    return _optimize(f, start, precision, "maximize")
+    return _optimize(f, start, precision, "maximize", zero, nonnegative)
 
 
-def _optimize(f, start, precision, name):
+def _optimize(f, start, precision, name, zero=None, nonnegative=None):
     if not _is_function(f):
         raise TypeError(f"f must be a function, like {name}(cos, 1)")
     p = Num.precision if precision is None else precision
@@ -81,6 +98,11 @@ def _optimize(f, start, precision, name):
         raise ValueError("precision must be a whole number, 1 or more")
     several = isinstance(start, (list, tuple, Vector))
     interval = several and not isinstance(start, Vector) and _arity(f) == 1
+    rules = zero is not None or nonnegative is not None
+    if interval and rules:
+        if len(start) != 1:
+            raise ValueError("with constraints, start must be a guess, not an interval")
+        interval = False
     if interval and len(start) != 2:
         raise ValueError("an interval needs two ends, like (1, 2)")
     if several and not interval and _arity(f) not in (0, len(start)):   # 0: lambda *x
@@ -101,7 +123,12 @@ def _optimize(f, start, precision, name):
     wanted_before, old = _wanted[0], Num.precision
     _wanted[0] = max(_wanted[0] or 0, p + 5)   # digits asked of solutions inside
     try:
-        if interval:
+        if rules:
+            from .constraints import _constrained
+            x, value = _constrained(g, numbers, p, zero, nonnegative)
+            if not several:
+                x = x[0]
+        elif interval:
             x, value = _in_interval(g, *numbers, p)
         elif several:
             x, value = _several_variables(g, numbers, p)

@@ -122,15 +122,24 @@ def find_root(f, start, precision=None, _scale=None):
     finds the root that the guess leads to, usually the nearest one. To find
     a complex root, give a complex guess.
 
+    For several equations with as many unknowns, f returns a list of what must
+    be 0, and start has a guess for each unknown. The answer is a Vector:
+
+        find_root(lambda x, y: [x + y - 3, x*y - 2], [0, 5])     # Vector(1, 2)
+        find_root([f, g], [1, 1])                   # f(x, y) = 0 and g(x, y) = 0
+
     precision is the number of significant digits (Num.precision if left
     out). Every digit returned has been checked by finding the root again
     with more working digits.
     """
-    if not callable(f):
+    if not callable(f) and not isinstance(f, (list, tuple)):
         raise TypeError("f must be a function, like find_root(cos, 1)")
     p = Num.precision if precision is None else precision
     if not isinstance(p, int) or p < 1:
         raise ValueError("precision must be a whole number, 1 or more")
+    from .systems import _find_root_of_system, _is_system
+    if _is_system(f, start):
+        return _find_root_of_system(f, start, p)
     d1 = _derivative_once(f)
     wanted_before = _wanted[0]
     _wanted[0] = max(_wanted[0] or 0, p + 5)   # digits asked of solutions inside
