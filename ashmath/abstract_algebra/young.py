@@ -1,37 +1,10 @@
-"""Partitions, Young diagrams, and the characters of symmetric groups."""
+"""Young tableaux, and the characters of symmetric groups."""
 
-from ..core.precision import _whole_number
 from ..number_theory.combinatorics import factorial
+from ..number_theory.partition_theory import _shape
 
-__all__ = ["partitions", "standard_tableaux", "specht_dimension", "symmetric_character",
+__all__ = ["standard_tableaux", "specht_dimension", "symmetric_character",
            "robinson_schensted"]
-
-
-def _shape(p, what):
-    p = tuple(_whole_number(k, what) for k in p)
-    if any(k < 1 for k in p) or list(p) != sorted(p, reverse=True):
-        raise ValueError(f"{what} needs a partition: positive whole numbers, biggest first")
-    return p
-
-
-def partitions(n):
-    """All the ways to write n as a sum, biggest parts first. They number the
-    classes and the irreducible representations of S_n. (partition(n) counts
-    them.)
-
-        partitions(4)      # [(4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)]
-    """
-    n = _whole_number(n, "partitions")
-    if n < 0:
-        return []
-
-    def parts(n, most):
-        if not n:
-            yield ()
-        for k in range(min(n, most), 0, -1):
-            for rest in parts(n - k, k):
-                yield (k,) + rest
-    return list(parts(n, n))
 
 
 def specht_dimension(shape):

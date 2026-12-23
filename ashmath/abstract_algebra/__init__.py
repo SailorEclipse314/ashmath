@@ -22,7 +22,7 @@ from .presentations import coset_table, presented_group
 from .characters import Character, CharacterTable
 from .galois import galois_group, is_solvable_by_radicals
 from .young import (
-    partitions, robinson_schensted, specht_dimension, standard_tableaux, symmetric_character)
+    robinson_schensted, specht_dimension, standard_tableaux, symmetric_character)
 from .cayley_dickson import (
     CayleyDickson, octonion, quaternion, rotation_quaternion, sedenion, slerp)
 from .root_systems import RootSystem
@@ -43,7 +43,7 @@ __all__ = ["xgcd", "chinese_remainder", "multiplicative_order", "primitive_root"
            "special_linear_group", "projective_special_linear_group", "heisenberg_group",
            "mathieu_group", "direct_product", "semidirect_product", "rubiks_cube_group",
            "presented_group", "coset_table", "Character", "CharacterTable", "galois_group",
-           "is_solvable_by_radicals", "partitions", "standard_tableaux", "specht_dimension",
+           "is_solvable_by_radicals", "standard_tableaux", "specht_dimension",
            "symmetric_character", "robinson_schensted", "CayleyDickson", "quaternion", "octonion",
            "sedenion", "rotation_quaternion", "slerp", "RootSystem", "LieAlgebra", "commutator",
            "gl", "sl", "so", "sp", "su", "heisenberg_algebra", "upper_triangular_algebra",
