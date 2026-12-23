@@ -15,7 +15,6 @@ IDEAS TODO
 - backends
 - Mathematical output
 - physics
-- mathematical constants
 - arithmetic geometry
 - Category theory
 - Algebraic topology

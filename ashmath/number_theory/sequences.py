@@ -1,12 +1,13 @@
-"""Bernoulli, Euler and Stirling numbers, and Ramanujan's tau."""
+"""Bernoulli, Euler and Stirling numbers, Gregory coefficients, roots of unity and Ramanujan's tau."""
 
-from ..core.integers import _binomial, _isqrt
-from ..core.num import Num
+from ..core.integers import _binomial, _gcd, _isqrt
+from ..core.functions import cos, sin
+from ..core.num import I, Num
 from ..core.precision import _whole_number
 from ..core.polynomial import Polynomial, _Q
 
 __all__ = ["bernoulli", "ramanujan_tau", "bernfrac", "bernpoly", "eulernum", "eulerpoly",
-           "stirling1", "stirling2"]
+           "stirling1", "stirling2", "gregory", "roots_of_unity"]
 
 
 try:
@@ -230,3 +231,54 @@ def stirling2(n, k):
     for j in range(2, k + 1):
         fact *= j
     return total // fact
+
+
+def gregory(n, exact=False):
+    """The Gregory coefficient G_n, where x/ln(1 + x) = 1 + G_1 x + G_2 x**2 + ...
+    G_1, G_2, ... are 1/2, -1/12, 1/24, -19/720, 3/160.
+
+        gregory(4)                 # -0.02638...
+        gregory(4, exact=True)     # (-19, 720), which means -19/720
+    """
+    n = _whole_number(n, "gregory")
+    if n < 0:
+        raise ValueError("gregory needs n >= 0")
+    # n! G_n is the integral of x(x - 1)...(x - n + 1) from 0 to 1
+    row = [1]                                       # its coefficients, from x**0
+    for m in range(n):
+        row = [a - m * b for a, b in zip([0] + row, row + [0])]
+    whole = 1
+    for k in range(2, n + 1):
+        whole *= k
+    # top/((n + 1)! n!): 1/(k + 1) is a whole number over (n + 1)!
+    top, bottom = sum(a * (whole * (n + 1) // (k + 1)) for k, a in enumerate(row)), whole * whole * (n + 1)
+    g = _gcd(abs(top), bottom)
+    return (top // g, bottom // g) if exact else Num(top) / bottom
+
+
+def roots_of_unity(n, primitive=False):
+    """The n numbers z with z**n = 1, counterclockwise from 1.
+
+        roots_of_unity(4)                     # [1, i, -1, -i]
+        roots_of_unity(6, primitive=True)     # only those that aren't a root of
+                                              # unity for a smaller n: 2 of the 6
+    """
+    n = _whole_number(n, "roots_of_unity")
+    if n < 1:
+        raise ValueError("roots_of_unity needs n >= 1")
+    old = Num.precision
+    Num.precision = old + 10
+    try:
+        roots = []
+        for k in range(n // 2 + 1):                 # the upper half
+            if primitive and _gcd(k, n) != 1:
+                continue
+            angle = 2 * k * Num.pi() / n
+            real = Num(0) if 4 * k == n else cos(angle)
+            imag = Num(0) if 2 * k == n else sin(angle)
+            roots.append((k, real, imag))
+    finally:
+        Num.precision = old
+    upper = [(real + 0) + I * (imag + 0) for k, real, imag in roots]
+    lower = [z.conjugate() for z, (k, _, _) in zip(upper, roots) if 0 < 2 * k < n]
+    return upper + lower[::-1]

@@ -26,6 +26,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     SimplicialComplex.klein_bottle().homology()  # [ZZ, ZZ x C2, 0], and other shapes and surfaces
     FiniteSpace([1, 2], [[], [1], [1, 2]]).is_hausdorff()    # False, and other point-set topology
     RealSet("[0, 1)", "(1, 2]").closure()        # [0, 2]
+    golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
+    planck_constant() * speed_of_light()         # 104 physical constants, in SI units
+    electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -97,6 +100,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, continued fractions |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
+| `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants in SI units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
@@ -142,6 +146,7 @@ Quick checks, then one file for each folder:
     python tests/test_geometry.py
     python tests/test_abstract_algebra.py
     python tests/test_topology.py
+    python tests/test_constants.py
 
 Add `--python` to test the Python version of `Num` instead of the C++ core
 (all but the first and `test_statistics.py`), or names of tests to run only those.

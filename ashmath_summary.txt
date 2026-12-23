@@ -7,12 +7,12 @@ As of December 23, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 17). Without a C++
+parts also come in C++, written from scratch (section 18). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 475 public names in about 43,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 132 Python files in
-13 folders (section 21).
+It has 618 public names in about 44,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 135 Python files in
+14 folders (section 22).
 
     from ashmath import *
 
@@ -68,7 +68,7 @@ Interval(lower, upper)
                    ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
                    li  si  ci  shi  chi  and the polynomials: legendre  chebyt
                    chebyu  hermite  laguerre  jacobi  gegenbauer
-                   (section 20 has the limits)
+                   (section 21 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -235,6 +235,8 @@ functions      totient  carmichael  mobius  liouville  mangoldt
 Chebyshev      chebyshev_theta  chebyshev_psi
 number lists   bernoulli  bernfrac  eulernum  stirling1  stirling2
                ramanujan_tau  fibonacci  lucas  catalan  bell  harmonic
+               gregory
+roots of 1     roots_of_unity(n, primitive=False)
 counting       factorial  double_factorial  binomial  multinomial
                permutations  derangements
                factorial and binomial take any number: binomial(-2, 3) is -4
@@ -244,6 +246,8 @@ polynomials    bernpoly  eulerpoly
 
     nthprime(10**6)                               15485863
     harmonic(4, exact=True)                       (25, 12), meaning 25/12
+    gregory(4, exact=True)                        (-19, 720), meaning -19/720
+    roots_of_unity(4)                             [1, i, -1, -i]
     continued_fraction(pi(), 5)                   [3, 7, 15, 1, 292]
     convergents([3, 7, 15, 1])                    (3, 1), (22, 7), (333, 106), (355, 113)
 
@@ -586,7 +590,92 @@ real numbers    RealSet("[0, 1)", "(2, inf)", 5)
     RealSet("[0, 1]", 5).is_compact()             True
 
 
-17. THE C++ CORE
+17. CONSTANTS
+=============
+
+Mathematical constants, to as many digits as Num.precision asks for (pi, e and
+euler_gamma are in sections 2 and 8):
+
+    golden_ratio  silver_ratio  plastic_ratio  lemniscate_constant
+    gauss_constant  omega_constant  feigenbaum_delta  feigenbaum_alpha
+    khinchin_constant  levy_constant  glaisher_constant  soldner_constant
+    liouville_constant  champernowne_constant  copeland_erdos_constant
+    meissel_mertens_constant  twin_prime_constant  artin_constant
+    mills_constant  landau_ramanujan_constant  sierpinski_constant
+    gompertz_constant  catalan_constant  apery_constant
+    golomb_dickman_constant  fransen_robinson_constant
+    erdos_borwein_constant  reciprocal_fibonacci_constant  dottie_number
+    laplace_limit  gelfond_constant  gelfond_schneider_constant
+    parabolic_constant  square_ice_constant  madelung_constant
+
+Physical constants in SI units. Measured values are from CODATA 2022, and the W, Z
+and Higgs bosons from the Particle Data Group (2026):
+
+  exact, those that define the SI units
+    speed_of_light  planck_constant  elementary_charge  boltzmann_constant
+    avogadro_constant  cesium_frequency  luminous_efficacy
+
+  exact, worked out from those
+    reduced_planck_constant  gas_constant  faraday_constant
+    stefan_boltzmann_constant  radiation_constant  first_radiation_constant
+    second_radiation_constant  wien_wavelength_constant
+    wien_frequency_constant  magnetic_flux_quantum  conductance_quantum
+    josephson_constant  von_klitzing_constant
+
+  exact, units and standard conditions
+    electronvolt  calorie  standard_gravity  standard_atmosphere
+    standard_pressure  zero_celsius  molar_volume  loschmidt_constant
+    astronomical_unit  light_year  parsec
+
+  measured, particles
+    electron_mass  muon_mass  tau_mass  proton_mass  neutron_mass
+    deuteron_mass  triton_mass  helion_mass  alpha_particle_mass
+    atomic_mass  proton_electron_ratio  neutron_electron_ratio
+    muon_electron_ratio  neutron_proton_ratio  proton_radius
+    deuteron_radius  alpha_particle_radius  electron_radius
+    thomson_cross_section  compton_wavelength  muon_compton_wavelength
+    tau_compton_wavelength  proton_compton_wavelength
+    neutron_compton_wavelength  electron_charge_to_mass
+    proton_charge_to_mass
+
+  measured, electromagnetism and atoms
+    vacuum_permittivity  vacuum_permeability  vacuum_impedance
+    fine_structure_constant  rydberg_constant  bohr_radius  hartree_energy
+    circulation_quantum
+
+  measured, magnetic moments
+    bohr_magneton  nuclear_magneton  electron_magnetic_moment
+    muon_magnetic_moment  proton_magnetic_moment  neutron_magnetic_moment
+    deuteron_magnetic_moment  triton_magnetic_moment  helion_magnetic_moment
+    electron_g_factor  muon_g_factor  proton_g_factor  neutron_g_factor
+    electron_moment_anomaly  muon_moment_anomaly
+    electron_gyromagnetic_ratio  proton_gyromagnetic_ratio
+    neutron_gyromagnetic_ratio
+
+  measured, gravity and the Planck units
+    gravitational_constant  planck_length  planck_mass  planck_time
+    planck_temperature
+
+  measured, chemistry
+    molar_mass_constant
+
+  measured, the weak force
+    weak_mixing_angle  fermi_constant  w_boson_mass  z_boson_mass
+    higgs_boson_mass
+
+  astronomy
+    solar_mass  earth_mass  jupiter_mass  solar_radius  solar_luminosity
+    solar_temperature  earth_radius  jupiter_radius  sky_temperature
+    hubble_constant
+
+    golden_ratio()                    1.6180339887...
+    speed_of_light()                  299792458
+    electron_mass                     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
+    electron_mass.unit                'kg'. Also .symbol  .uncertainty()  .is_exact
+    physical_constants("magnetic")    those with this in their name or description
+
+
+18. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -622,7 +711,7 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-18. CONVENTIONS TO REMEMBER
+19. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -655,6 +744,11 @@ installs as Python only. To see which one you have:
 - variance, standard_deviation and covariance divide by n - 1. Pass
   population=True to divide by n. skewness and kurtosis also correct for the
   size of a sample, and kurtosis is 0 for the normal distribution.
+- Constants are called, like pi(): golden_ratio(), speed_of_light(). Physical ones
+  are in SI units, and their uncertainty isn't carried along in what you work out.
+  weak_mixing_angle is sin(theta)**2, and solar_radius, solar_luminosity and the like
+  are the round numbers the IAU agreed on.
+- feigenbaum_alpha and madelung_constant are positive. Some give them a minus sign.
 - exponential distributions take a scale (the mean), not a rate.
 - t_test doesn't assume equal variances unless you say so, and chi_square_test
   has no Yates's correction for 2 by 2 tables.
@@ -689,7 +783,7 @@ installs as Python only. To see which one you have:
 - In homology C2 is the group with 2 elements, and [ZZ, ZZ x C2, 0] are the
   groups in dimensions 0, 1 and 2.
 
-19. TESTING
+20. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy, scipy or exact known answers. The
@@ -711,9 +805,14 @@ every push to main. The larger comparisons with those packages are
 separate scripts that are not part of the package.
 
 
-20. KNOWN LIMITS
+21. KNOWN LIMITS
 ================
 
+- feigenbaum_delta takes about a second for 50 digits and 15 for 100, the first time.
+  Without the C++ core other constants are slow for hundreds of digits.
+- mills_constant relies on the Riemann hypothesis, as every known value of it does.
+- Constants without a short formula, such as omega_constant and khinchin_constant,
+  don't work in the proven_ functions, and formulas show them as numbers.
 - With constraints, minimize and maximize find a lowest or highest point near the
   start, which may not be the best of all. f and the constraints must be smooth.
 - stop= in solve_ode notices when its function changes sign, not when it only
@@ -797,7 +896,7 @@ separate scripts that are not part of the package.
   RealSet is for finitely many intervals, so not for all the fractions 1/n, and
   its end points are rounded numbers.
 
-21. PACKAGE LAYOUT
+22. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -885,7 +984,7 @@ ashmath_project/
             __init__.py
             primes.py           sieve, isprime, factorint, primepi
             arithmetic_functions.py   totient, mobius, divisor_sigma
-            sequences.py        Bernoulli, Euler, Stirling, ramanujan_tau
+            sequences.py        Bernoulli, Euler, Stirling, gregory, roots_of_unity
             combinatorics.py    factorial, binomial, fibonacci, bell
             roots_and_fractions.py    integer_root, continued_fraction
 
@@ -903,6 +1002,11 @@ ashmath_project/
             theta_modular.py    jtheta, dedekind_eta, eisenstein
             orthogonal.py       legendre, hermite, spherharm
             proven.py           special functions in proofs and with intervals
+
+        constants/
+            __init__.py
+            mathematical.py     golden_ratio, feigenbaum_delta, khinchin_constant
+            physical.py         PhysicalConstant, speed_of_light, electron_mass
 
         statistics/
             __init__.py
@@ -974,7 +1078,7 @@ ashmath_project/
             real_sets.py        RealSet
 
 
-22. IDEAS NOT DONE YET
+23. IDEAS NOT DONE YET
 ======================
 
 - Riemann's R(x)
