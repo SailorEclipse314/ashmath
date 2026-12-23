@@ -129,6 +129,25 @@ std::vector<std::vector<float>> level_curves(const Points& f, const std::array<d
 Triangles level_surfaces(const Points& f, const std::array<double, 6>& range, std::size_t cells,
                          const std::vector<double>& levels, const View& view);
 
+// A solution of differential equations, as steps one after the other from the lowest time to
+// the highest. Each has a time, the length of the step (below 0 if it was taken backwards)
+// and 5 numbers for each value, from which any time in it can be worked out.
+struct Solution {
+    std::size_t values = 0;        // how many there are at each time
+    std::vector<double> steps;
+    double from = 0, to = 0;       // the times that it reaches
+    bool tired = false;            // did it stop because it took too many steps?
+
+    void at(double time, double* out) const;
+    std::size_t width() const { return 2 + 5 * values; }
+};
+
+// Starts at `start` when it is `time`, and goes to `from` and `to`, or until the solution blows
+// up or f stops existing. f gives the highest derivatives. It gets the time (if timed), then
+// the unknowns, then their first derivatives, and so on, as in solve_ode.
+Solution solve(const Points& f, bool timed, std::size_t unknowns, const std::vector<double>& start,
+               double time, double from, double to, double accuracy, std::size_t most);
+
 // The values of f on a grid: counts[d] of them from range[2d] to range[2d + 1], where the
 // first input goes fastest.
 std::vector<float> grid_values(const Points& f, const std::vector<double>& range,

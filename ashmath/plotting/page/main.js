@@ -12,7 +12,7 @@ let plot = null, space = null;      // what Python said about the plot, and the 
 let view = null;                    // ranges, and in 3D the angle and the sides of the box
 let data = [];                      // the points of each layer
 let version = null;
-const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {} };    // for "Copy as code"
+const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {}, added: [] };    // for "Copy as code"
 
 // ---- talking to Python ----
 
@@ -38,11 +38,16 @@ async function getPoints(rough) {
   const start = 4 + length;
   const problems = [];
   for (const part of parts) {
-    if (part.problem) problems.push(`${plot.layers[part.layer].label}: ${part.problem}`);
+    if (part.problem || part.note) problems.push(`${plot.layers[part.layer].label}: ${part.problem || part.note}`);
     const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
     for (const name of ["points", "vertices", "values"]) if (part[name]) part[name] = numbers(part[name]);
     for (const name of ["corners", "lines"]) if (part[name]) part[name] = numbers(part[name], Uint32Array);
     for (const one of [...part.pictures || [], ...part.cloud ? [part.cloud] : []]) one.values = numbers(one.values);
+    if (part.arrows) {
+      const one = plot.dimensions * 2 + 1;
+      part.arrows = numbers(part.arrows);
+      part.values = Float32Array.from({ length: part.arrows.length / one }, (_, k) => part.arrows[one * k + one - 1]);
+    }
     if (part.curves) part.curves = part.curves.map(curve => numbers(curve));
     data[part.layer] = part.problem ? null : part;
     if (space) space.load(part.layer, plot.layers[part.layer].kind, part);
@@ -255,6 +260,20 @@ stage.addEventListener("wheel", e => {
   zoom(factor, space ? undefined : [x / width, 1 - y / height]);
 }, { passive: false });
 
+// In 2D a double click starts a solution there, if there are differential equations or fields.
+stage.addEventListener("dblclick", async e => {
+  if (!plot || space || e.target.closest("button, #notice")) return;
+  const kinds = [["solution", "trajectory"], ["field", "slopes"]];
+  const layer = kinds.map(some => plot.layers.findLastIndex(l => some.includes(l.kind) && l.style.visible && l.places)).find(k => k >= 0);
+  if (layer === undefined) return;
+  const [x, y, width, height] = spot(e), part = [x / width, 1 - y / height];
+  try {
+    const place = await (await ask("add", { layer, place: view.ranges.map(([a, b], d) => a + (b - a) * part[d]) })).json();
+    touched.added.push(`p.layers[${layer}].add(${place.map(v => Number(v.toPrecision(6))).join(", ")})`);
+    await load();
+  } catch (problem) { say(problem.message, "add"); }
+});
+
 function showPlace([x, y, width, height]) {
   if (space) return;
   const names = [[x / width, width], [1 - y / height, height]].map(([part, size], d) => {
@@ -319,6 +338,8 @@ function control(name, value, change, { choices, low, high, step, type } = {}) {
   return make("label", { className: "row" }, name, input);
 }
 
+const playing = new Map();          // the names of the sliders that move by themselves, and which way
+
 function buildSliders() {
   $("sliders-part").hidden = !plot.sliders.length;
   $("sliders").replaceChildren(...plot.sliders.map(slider => {
@@ -343,7 +364,29 @@ function buildSliders() {
       range.value = value;
       set(value);
     };
-    return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.name }), number), range);
+    // Playing takes 8 seconds from one end to the other, and then goes back.
+    const play = make("button", { textContent: "Play", ariaLabel: `Play ${slider.name}` });
+    const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
+    const go = before => now => {
+      const way = playing.get(slider.name);
+      if (!way || plot.sliders.every(s => s !== slider)) return;
+      let value = slider.value + way * (slider.high - slider.low) * Math.min(now - before, 100) / 8000;
+      if (value >= slider.high || value <= slider.low) {
+        value = Math.max(slider.low, Math.min(slider.high, value));
+        playing.set(slider.name, -way);
+      }
+      range.value = value;
+      number.value = Number(value.toPrecision(4));
+      set(value);
+      requestAnimationFrame(go(now));
+    };
+    play.onclick = () => {
+      if (!playing.delete(slider.name)) { playing.set(slider.name, 1); requestAnimationFrame(go(performance.now())); }
+      show();
+    };
+    show();
+    if (playing.has(slider.name)) requestAnimationFrame(go(performance.now()));
+    return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.name }), number, play), range);
   }));
 }
 
@@ -377,11 +420,17 @@ function buildLayers() {
     if (style.show !== undefined) more.push(control("Show", style.show, change("show", true), { choices: ["slices", "cloud"].map(v => [v, v]) }));
     if (style.filled !== undefined) more.push(control("Fill", style.filled, change("filled", true)));
     if (style.labels !== undefined) more.push(control("Values on lines", style.labels, change("labels")));
+    if (style.density !== undefined) {
+      number("Arrows across", "density", 1, 100, 1, true);
+      number("Length", "length", 0.01, 20, 0.1);
+      number("Head", "head", 0, 100, 1);
+      more.push(control("All equally long", style.normalize, change("normalize")));
+    }
     if (style.size !== undefined) number("Size", "size", 0.5, 200, 1);
     if (style.width !== undefined) number("Width", "width", 0.1, 50, 0.5);
     number("Opacity", "opacity", 0, 1, 0.1);
     if (style.dash !== undefined) more.push(control("Line", style.dash, change("dash"), { choices: ["solid", "dashed", "dotted"].map(v => [v, v]) }));
-    if (style.dots !== undefined && !space) more.push(control("Dots at jumps", style.dots, change("dots")));
+    if (style.dots !== undefined && !space) more.push(control(layer.kind === "function" ? "Dots at jumps" : "Dots at the start", style.dots, change("dots")));
     if (style.shape !== undefined) more.push(control("Shape", style.shape, change("shape"), { choices: ["circle", "square", "cross"].map(v => [v, v]) }));
     if (style.line !== undefined) more.push(control("Join with a line", style.line, change("line")));
     if (style.mesh !== undefined) {
@@ -472,7 +521,7 @@ function code() {
   const write = v => v === true ? "True" : v === false ? "False" : v === null ? "None" : JSON.stringify(v);
   const words = o => Object.entries(o).map(([name, v]) => `${name}=${write(v)}`).join(", ");
   const lines = [];
-  for (const s of plot.sliders) if (touched.sliders[s.name]) lines.push(`p.sliders["${s.name}"].value = ${s.value}`);
+  for (const s of plot.sliders) if (touched.sliders[s.name]) lines.push(`p.sliders["${s.name}"].value = ${Number(s.value.toPrecision(6))}`);
   // First this, because the ranges are in the numbers of the axes.
   const scales = Object.entries(touched.scales).filter(([, v]) => v)
     .map(([name, [factor, f]]) => `${name}=${!f ? factor : factor === 1 ? f : `(${factor}, ${f})`}`);
@@ -488,7 +537,7 @@ function code() {
   }
   if (Object.keys(touched.settings).length) lines.push(`p.settings(${words(touched.settings)})`);
   for (const [k, style] of Object.entries(touched.styles)) lines.push(`p.layers[${k}].style(${words(style)})`);
-  return lines.join("\n");
+  return [...lines, ...touched.added].join("\n");
 }
 
 $("code").onclick = async () => {

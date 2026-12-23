@@ -75,7 +75,7 @@ class _Handler(BaseHTTPRequestHandler):
         if path is None:
             return
         server = self.server
-        work = {"about": server.about, "points": server.points, "fit": server.fit, "scale": server.scale,
+        work = {"about": server.about, "points": server.points, "fit": server.fit, "scale": server.scale, "add": server.add,
                 "shown": server.shown}.get(path)
         try:
             length = int(self.headers.get("Content-Length", ""))
@@ -174,7 +174,7 @@ class _Server(ThreadingHTTPServer):
             if 0 <= int(k) < len(self.plot.layers):
                 layer = self.plot.layers[int(k)]
                 layer._set({name: value for name, value in style.items()
-                            if name in ("filled", "show", "scale") and name in layer._defaults})
+                            if name in ("filled", "show", "scale", "density") and name in layer._defaults})
 
     def about(self, asked):
         """Everything but the points."""
@@ -240,6 +240,14 @@ class _Server(ThreadingHTTPServer):
                 f = LIBRARY[f]
             self.plot.scale(**{"xyz"[asked["axis"]]: (float(asked["factor"]), f)})
             return "application/json", b"{}"
+
+    def add(self, asked):
+        """A new solution of layer k, from a place in the page."""
+        with self.lock:
+            axes = self.plot._axes_now()
+            place = [axes.number(d, float(v)) for d, v in enumerate(asked["place"])]
+            self.plot.layers[asked["layer"]].add(*place)
+            return "application/json", json.dumps(place).encode()
 
     def shown(self, news):
         """The page says how many layers it drew, or what went wrong."""

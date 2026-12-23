@@ -122,6 +122,16 @@ move a 2D one, and scroll to zoom. The page has the sliders, the settings, butto
 back to the first view or to the origin, and one to save a PNG. "Copy as code" gives the
 Python for what you changed there. The program goes on when you close the page.
 
+Differential equations are solved while you watch, so a slider changes the solution at once:
+
+    p = Plot(dimensions=3)                       # the Lorenz attractor
+    s, r, b = p.slider("s", 10, 0, 30), p.slider("r", 28, 0, 60), p.slider("b", Num(8)/3, 0, 6)
+    p.trajectory(lambda x, y, z: [s*(y - x), x*(r - z) - y, x*y - b*z], (1, 1, 1))
+    p.show()
+
+`p.solution` shows a solution against t, `p.field` draws a vector field and `p.slopes` a slope
+field. Double-click in a 2D field to start a solution there.
+
 The heat maps, equations and contours work in 3D too: as cuts or a cloud, and as surfaces.
 `p.scale(x=log)` shows log(x) along an axis, so that 100 is where it says 2, and
 `p.scale(x=3)` makes it three times as long.
@@ -148,7 +158,7 @@ and `help(Plot)` has the rest.
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
-| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, points and sliders |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.

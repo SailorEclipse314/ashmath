@@ -18,8 +18,9 @@ from array import array
 from checks import raises, run
 
 from ashmath import (arg, asin, asinh, acos, acosh, atan, atanh, ceil, conjugate, cos, cosh, cot,
-                     csc, Curve, derivative, exp, floor, gamma, I, imag, integral, Interval, ln, log, Num, pi,
-                     piecewise, Plot, primepi, real, RealSet, root, sec, sign, sin, sinh, sqrt, Surface, tan, tanh, UnknownFunction, Vector)
+                     csc, Curve, derivative, exp, floor, gamma, gradient, I, imag, integral, Interval, ln, log, Num, pi,
+                     piecewise, Plot, primepi, real, RealSet, root, sec, sign, sin, sinh, solve_ode, sqrt, Surface, tan, tanh, UnknownFunction,
+                     Vector, VectorField)
 from ashmath.plotting.drawing import _Function
 from ashmath.plotting.layers import _Bytes
 
@@ -403,6 +404,115 @@ def test_heatmaps():
     assert min(values) == -28 and max(values) == 28
 
 
+# ---- fields and differential equations ----
+
+def arrows(layer, view):
+    """[(place, direction, magnitude)]"""
+    out = _Bytes()
+    about, n = layer.points(view, out), layer.dimensions
+    flat = floats(b"".join(out.pieces))
+    size = 2 * n + 1
+    return [([v / s + c for v, s, c in zip(flat[i:i + n], about["scale"], about["center"])],
+             list(flat[i + n:i + 2 * n]), flat[i + 2 * n]) for i in range(0, len(flat), size)]
+
+
+def test_fields():
+    p, q = Plot(), Plot(3)
+    a = p.slider("a", 2, 0, 5)
+    for f in (lambda x, y: [-a * y, x], VectorField(lambda x, y: -2 * y, lambda x, y: x)):
+        found = arrows(p.field(f), FLAT)
+        assert 300 < len(found) < 700
+        for (x, y), (u, v), much in found:
+            assert abs(x - round(x)) < 1e-5 and abs(y - round(y)) < 1e-5      # round places
+            assert abs(much - (4 * y * y + x * x) ** 0.5) < 1e-4
+            assert abs(u + 2 * y / much) < 1e-4 and abs(v - x / much) < 1e-4
+    assert not any(abs(x) + abs(y) < 0.5 for (x, y), _, _ in found), "no arrow where the field is 0"
+    assert len(arrows(p.field(gradient(lambda x, y: x * y), density=40), FLAT)) > 1200
+    assert all(-1e-6 <= x <= 2 for (x, y), _, _ in arrows(p.field(f, x=(0, 2)), FLAT))
+    for (x, y), (u, v), _ in arrows(p.slopes(lambda x, y: x - y), FLAT):
+        assert abs(v / u - (x - y)) < 1e-3 * (1 + (x - y) ** 2)
+    slow = p.field(lambda x, y: [1, 0] if x > 0 else [0, 1])
+    assert all((u, v) == ((1, 0) if x > 1e-6 else (0, 1)) for (x, y), (u, v), _ in arrows(slow, FLAT))
+    found = arrows(q.field(lambda x, y, z: [y, -x, 1]), SPACE)
+    assert len(found) >= 9**3
+    for (x, y, z), (u, v, w), much in found:
+        assert abs(much - (x * x + y * y + 1) ** 0.5) < 1e-4 and abs(w - 1 / much) < 1e-4
+    # On a log axis arrows still follow the curves.
+    p.scale(x=log)
+    view = dict(FLAT, ranges=[(0.0, 1.0), (0.0, 1.0)], size=[500, 500], axes=p._axes_now())
+    for (x, y), (u, v), _ in arrows(p.field(lambda x, y: [1, 1]), view):
+        assert abs(u / v - 0.4342945 / 10**x) < 1e-3
+
+
+def test_solutions():
+    p = Plot()
+    k = p.slider("k", 1, 0, 9)
+    points = drawn(p.solution(lambda t, y, dy: -k * y, (0, 1, 0)), FLAT)
+    assert points[0][0] < -10 and points[-1][0] > 10 and None not in points
+    assert all(abs(y - float(cos(x))) < 1e-5 for x, y in points)
+    k.value = 4
+    assert all(abs(y - float(cos(2 * x))) < 1e-5 for x, y in drawn(p.layers[0], FLAT))
+    # y' = y**2 blows up at t = 1, and its solution stops there.
+    layer = p.solution(lambda t, y: y**2, (0, 1))
+    points = drawn(layer, FLAT)
+    assert abs(points[-1][0] - 1) < 1e-4 and all(abs(y * (1 - t) - 1) < 1e-3 for t, y in points if t < 0.99)
+    layer.add(0, -1)
+    assert drawn(layer, FLAT).count(None) == 1
+    # One written with an if runs in Python.
+    slow = p.solution(lambda t, y: y if y < 1 else 1, (0, 0.5))
+    assert not slow.function.fast
+    points = drawn(slow, FLAT)
+    turn = float(ln(2))
+    assert all(abs(y - (0.5 * float(exp(x)) if x < turn else 1 + x - turn)) < 1e-4 for x, y in points[::20])
+
+    x, y = p.solution(lambda t, x, y: [x - x * y, x * y - y], (0, 1, 2), t=(0, 20))
+    assert (x.text(), y.text()) == ("x(t)", "y(t)")
+    end = solve_ode(lambda t, x, y: Vector(x - x * y, x * y - y), 0, [1, 2])(20)
+    for layer, right in zip((x, y), end):
+        t, value = drawn(layer, FLAT)[-1]
+        assert abs(t - 20) < 1e-5 and abs(value - right) < 1e-4
+    (a, b), (c, d) = p._start()[0]
+    assert b > 20 and c < 0.5
+    line = Plot(3).solution(lambda t, x, y: [-y, x], (0, 1, 0), t=(0, 3))
+    assert all(abs(a - float(cos(t))) + abs(b - float(sin(t))) < 1e-5 for t, a, b in drawn(line, SPACE))
+
+
+def test_trajectories():
+    q = Plot(3)
+    s = q.slider("s", 10, 0, 30)
+    path = q.trajectory(lambda x, y, z: [s * (y - x), x * (28 - z) - y, x * y - 8 * z / 3], (1, 1, 1), t=(0, 10))
+    right = solve_ode(lambda t, x, y, z: Vector(10 * (y - x), x * (28 - z) - y, x * y - 8 * z / 3), 0, [1, 1, 1])(10)
+    view = dict(SPACE, ranges=[(-30.0, 30.0), (-30.0, 30.0), (0.0, 60.0)])
+    assert max(abs(a - b) for a, b in zip(drawn(path, view)[-1], right)) < 1e-4
+    s.value = 11
+    assert max(abs(a - b) for a, b in zip(drawn(path, view)[-1], right)) > 0.01
+    path.style(dots=False)
+    q.trajectory(path.f, [(1, 1, 1), (2, 1, 1)])
+    ranges, equal = q._start()
+    assert equal and ranges[2][1] > 40
+
+    p = Plot()
+    for f, start in ((lambda x, y: [-y, x], (3, 0)), (lambda t, x, y: [-y, x], (3, 0)),
+                     (VectorField(lambda x, y: -y, lambda x, y: x), Vector(3, 0)),
+                     (lambda t, x, y, dx, dy: [-x, -y], (3, 0, 0, 3))):
+        layer = p.trajectory(f, start, t=(-2, 5))
+        points = drawn(layer, FLAT)
+        assert all(abs(x * x + y * y - 9) < 1e-3 for x, y in points)
+        assert abs(points[0][1] + 3 * float(sin(2))) < 1e-4 and dots(layer) == {(3, 0): True}
+    late = p.trajectory(lambda t, x, y: [1, t], (0, 0), t=(0, 4), t0=2)
+    assert abs(drawn(late, FLAT)[-1][1] - 6) < 1e-5
+    stiff = p.trajectory(lambda x, v: [v, 5000 * (1 - x * x) * v - x], (2, 0), t=(0, 9000))
+    assert "note" in stiff.points(FLAT, _Bytes()) and "note" not in late.points(FLAT, _Bytes())
+
+    r = Plot()
+    field, slopes = r.field(lambda x, y: [y, -x]), r.slopes(lambda x, y: x - y)
+    field.add(1, 0).add(2, 0)
+    slopes.add(0, 1)
+    assert [l.kind for l in r.layers] == ["field", "slopes", "trajectory", "solution"]
+    assert len(r.layers[2].starts) == 2
+    assert all(abs(y - (x - 1 + 2 * float(exp(-x)))) < 1e-3 for x, y in drawn(r.layers[3], FLAT) if x > -1)
+
+
 # ---- axes ----
 
 def test_scaled_axes():
@@ -512,6 +622,18 @@ def test_mistakes():
     raises(ValueError, q.heatmap, lambda x, y, z: x, at=(None,) * 3)
     raises(ValueError, q.function, lambda x, y: x, color_by=sin)
     raises(ValueError, p.function, sin, color_by=sin)
+    raises(ValueError, p.field, lambda x, y: x)
+    raises(ValueError, p.field, lambda x, y, z: [x, y, z])
+    raises(ValueError, q.slopes, lambda x, y: x)
+    raises(ValueError, p.field, lambda x, y: [x, y], density=0)
+    raises(ValueError, p.solution, lambda t, y: y, 1)
+    raises(ValueError, p.solution, lambda t, y: y, (0, 1, 2))
+    raises(ValueError, p.solution, lambda t, x, y, z: [x, y], (0, 1, 2, 3))
+    raises(ValueError, p.solution, lambda t, y: y, [(0, 1), (0, 1, 2)])
+    raises(ValueError, q.solution, lambda t, x, y: [x, y], (0, 1, 2))
+    raises(ValueError, p.trajectory, lambda x, y, z: [x, y, z], (1, 1, 1))
+    raises(ValueError, p.trajectory, lambda x, y: [x, y], (1, 1), t=(0, 5), t0=9)
+    raises(ValueError, p.trajectory, lambda x, y: [x, a.name], (1, 1))
     assert not p.layers and not q.layers
 
 
@@ -586,6 +708,13 @@ def test_server():
         assert about["scales"][0] == {"factor": 2, "f": "log"} and about["settings"]["x_label"] == "2*log(x)"
         assert refused(address + "scale", {"axis": 0, "f": "exec", "factor": 2}) == 500
         ask(address + "scale", {"axis": 0, "f": None, "factor": 1})
+        p.slopes(lambda x, y: x - y)
+        ask(address + "scale", {"axis": 0, "f": "exp", "factor": 1})
+        assert [l["places"] for l in json.loads(ask(address + "about", {}))["layers"]] == [False, False, True]
+        assert abs(json.loads(ask(address + "add", {"layer": 2, "place": [1, 3]}))[0]) < 1e-12
+        assert abs(p.layers[-1].starts[0][1] - 3) < 1e-12
+        p.scale(x=1)
+        p.remove(p.layers[-1])
         ranges = json.loads(ask(address + "fit", {"ranges": [[-1, 1], [-1, 1]]}))
         assert ranges[0][0] < 1 < ranges[0][1]
     finally:
@@ -618,6 +747,10 @@ def test_page_in_a_browser():
     flat.contours(lambda x, y: x * y, filled=True)
     flat.function(floor)
     flat.scale(y=2)
+    flat.field(lambda x, y: [y, -x])
+    flat.slopes(lambda x, y: x).add(0, 1)
+    space.field(lambda x, y, z: [y, -x, 1])
+    space.trajectory(lambda x, y, z: [y, -x, 1], (1, 0, 0), t=(0, 5))
     space.heatmap(lambda x, y, z: x * y * z)
     space.heatmap(lambda x, y, z: x * y * z, show="cloud")
     space.contours(lambda x, y, z: x * y * z)

@@ -25,13 +25,15 @@ _EQUATION = {"color": None, "colors": None, "opacity": 1, "light": True, "detail
 _CONTOURS = {"color": None, "colors": "viridis", "limits": None, "width": 2, "opacity": 1,
              "filled": False, "labels": True, "light": True, "detail": 1, "label": None,
              "visible": True}
+_FIELD = {"color": None, "colors": "viridis", "limits": None, "density": 20, "length": 1, "width": 1.5,
+          "head": 8, "normalize": False, "opacity": 1, "label": None, "visible": True}
 _POINTS = {"color": None, "size": 8, "opacity": 1, "shape": "circle", "line": False, "width": 2,
            "label": None, "visible": True}
 
 _CHOICES = {"dash": ("solid", "dashed", "dotted"), "shape": ("circle", "square", "cross"),
             "colors": COLOR_MAPS, "scale": ("normal", "log"), "show": ("slices", "cloud")}
 _LIMITS = {"width": (0.1, 50), "size": (0.5, 200), "opacity": (0, 1), "mesh": (0, 200),
-           "detail": (0.1, 4)}
+           "detail": (0.1, 4), "density": (1, 100), "length": (0.01, 20), "head": (0, 100)}
 
 
 def _pair(range_, what):
@@ -93,7 +95,7 @@ class Layer:
             elif name in ("color", "label"):
                 if value is not None and not isinstance(value, str):
                     raise ValueError(f"{name} must be text, like {name}=\"red\"")
-            elif name in ("light", "line", "visible", "dots", "filled", "labels", "smooth"):
+            elif name in ("light", "line", "visible", "dots", "filled", "labels", "smooth", "normalize"):
                 value = bool(value)
             elif name == "limits" and value is not None:
                 value = _ends(_pair(value, "limits"))
@@ -111,12 +113,16 @@ class Layer:
     def __repr__(self):
         return f"<{self.kind} {self.text()}>"
 
+    def _takes_places(self):
+        return False
+
     def text(self):
         return self._style["label"] or self.function.text()
 
     def about(self):
         """What the page needs to know, apart from the points."""
-        return {"kind": self.kind, "label": self.text(), "style": self._style}
+        # places: can add() take a place in the plot, for a double click?
+        return {"places": self._takes_places(), "kind": self.kind, "label": self.text(), "style": self._style}
 
 
 class _CurveLayer(Layer):

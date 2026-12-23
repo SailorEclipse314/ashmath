@@ -271,6 +271,87 @@ PyObject* curve(PyObject* self, PyObject* args) {
     });
 }
 
+// timed, unknowns, start, time, from, to, accuracy, most, more: (steps, from, to, tired)
+PyObject* run_solve(PyObject* self, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        int timed;
+        Py_ssize_t most;
+        PyObject *start, *more;
+        double time, from, to, accuracy;
+        if (!PyArg_ParseTuple(args, "pOddddnO", &timed, &start, &time, &from, &to, &accuracy, &most,
+                              &more))
+            return nullptr;
+        if (!(from <= time && time <= to && accuracy > 0) || most < 1)
+            throw std::invalid_argument("wrong times");
+        std::vector<double> values = doubles(start);
+        Solution s = solve(points_of(self, values.size() + (timed ? 1 : 0), doubles(more)), timed != 0,
+                           object(self).outputs, values, time, from, to, accuracy, (std::size_t)most);
+        Ref steps(bytes_of(s.steps));
+        return Py_BuildValue("Oddi", steps.get(), s.from, s.to, (int)s.tired);
+    });
+}
+
+// Which numbers of a solution are the coordinates: -1 for the time, or a value.
+struct Shown {
+    Solution solution;
+    std::vector<long> which;
+
+    void operator()(std::size_t count, const double* in, double* out) const {
+        std::vector<double> all(solution.values);
+        for (std::size_t k = 0; k < count; k++) {
+            solution.at(in[k], all.data());
+            for (std::size_t d = 0; d < which.size(); d++)
+                out[k * which.size() + d] = which[d] < 0 ? in[k] : all[(std::size_t)which[d]];
+        }
+    }
+};
+
+Shown shown_from(PyObject* steps, Py_ssize_t values, double from, double to, PyObject* which) {
+    Shown s;
+    s.solution.steps = from_bytes(steps);
+    s.solution.values = (std::size_t)std::max<Py_ssize_t>(values, 0);
+    s.solution.from = from, s.solution.to = to;
+    for (double w : doubles(which)) s.which.push_back((long)w);
+    for (long w : s.which)
+        if (w < -1 || w >= (long)values) throw std::invalid_argument("wrong value");
+    if (values < 1 || s.solution.steps.size() % s.solution.width())
+        throw std::invalid_argument("wrong solution");
+    return s;
+}
+
+// steps, values, from, to, which, a, b, count, most, axes, center, scale, limit
+PyObject* path(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *steps, *which, *axes, *center, *scale, *limit;
+        Py_ssize_t values, count, most;
+        double from, to, a, b;
+        if (!PyArg_ParseTuple(args, "OnddOddnnOOOO", &steps, &values, &from, &to, &which, &a, &b,
+                              &count, &most, &axes, &center, &scale, &limit))
+            return nullptr;
+        View view = view_from(center, scale, limit);
+        auto s = std::make_shared<Shown>(shown_from(steps, values, from, to, which));
+        if (s->which.size() != view.dimensions || count < 1 || most < 1)
+            throw std::invalid_argument("wrong numbers for a path");
+        Points f = [s](std::size_t n, const double* in, double* out) { (*s)(n, in, out); };
+        return bytes_of(curve_points(on_axes(f, axes_from(axes), 1, 0, view.dimensions, true), a, b,
+                                     (std::size_t)count, view, (std::size_t)most));
+    });
+}
+
+// steps, values, from, to, which, times as bytes: the coordinates at those times
+PyObject* states(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *steps, *which, *times;
+        Py_ssize_t values;
+        double from, to;
+        if (!PyArg_ParseTuple(args, "OnddOO", &steps, &values, &from, &to, &which, &times)) return nullptr;
+        Shown s = shown_from(steps, values, from, to, which);
+        std::vector<double> in = from_bytes(times), out(in.size() * s.which.size());
+        s(in.size(), in.data(), out.data());
+        return bytes_of(out);
+    });
+}
+
 // range, columns, rows, mesh, graph, more, axes, center, scale, limit
 PyObject* surface(PyObject* self, PyObject* args) {
     return guard([&]() -> PyObject* {
@@ -358,6 +439,9 @@ PyMethodDef methods[] = {
     {"level_curves", run_level_curves, METH_VARARGS, "The curves f(x, y) = level, for each level."},
     {"level_surfaces", run_level_surfaces, METH_VARARGS, "The surfaces f(x, y, z) = level."},
     {"grid", grid, METH_VARARGS, "The values on a grid, as bytes of 32-bit floats."},
+    {"solve", run_solve, METH_VARARGS, "The steps of a solution of differential equations."},
+    {"path", path, METH_VARARGS | METH_STATIC, "The points of a curve from such a solution."},
+    {"states", states, METH_VARARGS | METH_STATIC, "The values of such a solution at some times."},
     {"inverse", inverse, METH_VARARGS | METH_STATIC, "The number at a place on a scaled axis."},
     {"table", table, METH_VARARGS | METH_STATIC, "A Drawer for data on a grid."},
     {nullptr, nullptr, 0, nullptr},

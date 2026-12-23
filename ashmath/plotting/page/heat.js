@@ -56,6 +56,16 @@ export const lookOf = layer => {
   return `${colors} ${limits} ${scale} ${filled}`;
 };
 
+// How long each arrow of a field is, in the units of its places. Only the longest few are cut.
+export function lengthsOf(layer, part) {
+  const { values, apart } = part, { length, normalize } = layer.style;
+  if (part.longest === undefined) {
+    const sorted = Float32Array.from(values).sort();
+    part.longest = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))] || 1;
+  }
+  return k => apart * 0.9 * length * (normalize ? 1 : Math.min(1, values[k] / part.longest));
+}
+
 // The bytes of a picture, from the lowest row to the highest, or the other way up.
 export function pictureBytes(layer, part, picture, down = false) {
   const tone = toneOf(layer, part), [columns, rows] = picture.counts, { values } = picture;

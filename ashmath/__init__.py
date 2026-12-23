@@ -273,6 +273,7 @@ for _module in (
     plotting.axes,
     plotting.layers,
     plotting.levels,
+    plotting.flows,
     plotting.plot,
 ):
     for _name, _value in vars(_module).items():

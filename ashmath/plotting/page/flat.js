@@ -1,7 +1,7 @@
 // Drawing 2D plots, and the text that both kinds share.
 
 import { colorOf, themes } from "./colors.js";
-import { drawBars, levelColor, pictureCanvas } from "./heat.js";
+import { drawBars, lengthsOf, levelColor, pictureCanvas, toneOf } from "./heat.js";
 import { ticks, write } from "./ticks.js";
 
 export const FONT = "system-ui, sans-serif";
@@ -46,7 +46,7 @@ export function drawFlat(c, width, height, view, plot, data) {
 
   layers.forEach((layer, k) => {
     const part = data[k];
-    if (!layer.style.visible || !part || !(part.points || part.curves)) return;
+    if (!layer.style.visible || !part || !(part.points || part.curves || part.arrows)) return;
     // From the view that the points were made for to this one.
     const [sx, sy] = part.scale, kx = width / (x1 - x0) / sx, ky = height / (y1 - y0) / sy;
     const dx = X(part.center[0]), dy = Y(part.center[1]), p = part.points;
@@ -70,7 +70,9 @@ export function drawFlat(c, width, height, view, plot, data) {
     const { dash, width: w } = layer.style;
     if (dash === "dashed") c.setLineDash([w * 3.5, w * 2.5]);
     if (dash === "dotted") c.setLineDash([0.01, w * 2.2]);
-    if (part.curves) {
+    if (part.arrows) {
+      drawArrows(c, layer, part, i => dx + i * kx, j => dy - j * ky, kx, width, height);
+    } else if (part.curves) {
       const single = c.strokeStyle, taken = [];
       part.curves.forEach((curve, n) => { c.strokeStyle = levelColor(layer, part, n, single); trace(curve); });
       if (layer.style.labels) {
@@ -156,6 +158,36 @@ function middles(p, dx, dy, kx, ky, width, height) {
   return found;
 }
 
+// One arrow from (x, y), dx across and dy down. Without a head it's a line around (x, y).
+function arrow(c, x, y, dx, dy, width, head) {
+  const long = Math.hypot(dx, dy), h = Math.min(head, long * 0.6), ux = dx / long, uy = dy / long;
+  if (!(long > 0)) return;
+  c.lineWidth = width;
+  c.beginPath();
+  if (!head) { c.moveTo(x - dx / 2, y - dy / 2); c.lineTo(x + dx / 2, y + dy / 2); c.stroke(); return; }
+  c.moveTo(x, y); c.lineTo(x + dx - ux * h * 0.8, y + dy - uy * h * 0.8);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(x + dx, y + dy);
+  for (const side of [1, -1]) c.lineTo(x + dx - ux * h - side * uy * h * 0.42, y + dy - uy * h + side * ux * h * 0.42);
+  c.closePath();
+  c.fill();
+}
+
+function drawArrows(c, layer, part, X, Y, kx, width, height) {
+  const { style } = layer, p = part.arrows, lengths = lengthsOf(layer, part), tone = style.colors && toneOf(layer, part);
+  c.lineCap = "butt";
+  for (let i = 0, k = 0; i < p.length; i += 5, k++) {
+    const x = X(p[i]), y = Y(p[i + 1]), long = lengths(k) * kx;
+    if (x < -long || x > width + long || y < -long || y > height + long) continue;
+    if (tone) {
+      const at = Math.round(tone(p[i + 4]) * 255) * 4;
+      c.strokeStyle = c.fillStyle = `rgb(${layer.ramp[at]}, ${layer.ramp[at + 1]}, ${layer.ramp[at + 2]})`;
+    }
+    arrow(c, x, y, p[i + 2] * long, -p[i + 3] * long, style.width, style.head);
+  }
+}
+
 const near = (v, size) => Math.max(-5 * size, Math.min(6 * size, v));
 
 function mark(c, x, y, { shape, size }) {
@@ -209,6 +241,9 @@ function drawLegend(c, width, { settings, layers }, paper) {
     if (layer.kind === "points") {
       mark(c, x + 18, y, { ...style, size: Math.min(style.size, size) });
       if (style.shape === "cross") { c.lineWidth = 2; c.stroke(); } else c.fill();
+    } else if (style.head !== undefined) {
+      if (style.colors) c.strokeStyle = c.fillStyle = `rgb(${layer.ramp.slice(600, 603).join()})`;
+      arrow(c, style.head ? x + 8 : x + 18, y, 20, 0, Math.min(style.width, 4), style.head && size * 0.6);
     } else if (style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors) {
       if (style.colors) {
         const ramp = c.createLinearGradient(x + 8, 0, x + 28, 0), map = layer.ramp;
