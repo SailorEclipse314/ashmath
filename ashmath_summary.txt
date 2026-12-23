@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 18). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 644 public names in about 47,500 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 145 Python files in
+It has 667 public names in about 49,300 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 149 Python files in
 15 folders (section 22).
 
     from ashmath import *
