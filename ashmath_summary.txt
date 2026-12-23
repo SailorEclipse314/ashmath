@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 15). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 433 public names in about 39,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 117 Python files in
+It has 457 public names in about 39,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 120 Python files in
 11 folders (section 19).
 
     from ashmath import *
@@ -850,5 +850,5 @@ ashmath_project/
 20. IDEAS NOT DONE YET
 ======================
 
-- Riemann's R(x), continued fractions
+- Riemann's R(x)
 - Elliptic curve groups
