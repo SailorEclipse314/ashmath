@@ -124,7 +124,11 @@ that uses it.
 
 ## Tests
 
-Quick checks, then one file for each folder:
+Everything, several files at a time (GitHub runs this too, and it finds new test files itself):
+
+    python tests/run_all.py
+
+Or one at a time. Quick checks, then one file for each folder:
 
     python tests/test_ashmath.py
     python tests/test_core.py

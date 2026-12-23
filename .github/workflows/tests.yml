@@ -16,57 +16,14 @@ jobs:
         os: [windows-latest, ubuntu-24.04]   # newer Ubuntu has no Python 3.9
         python: ["3.9", "3.14"]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60   # normally well under 20; stops a run that hangs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -v -e .
-      - run: python tests/test_ashmath.py
-      - run: python tests/test_slopes.py
-      - run: python tests/test_statistics.py
-      - run: python tests/test_bigint.py
-      - run: python tests/test_number.py
-      - run: python tests/test_formula.py
-      - run: python tests/test_matrix.py
-      - run: python tests/test_primes.py
-      - run: python tests/test_special.py
-      - run: python tests/test_polynomials.py
-      - run: python tests/test_complex_analysis.py
-      - run: python tests/test_proven_special.py
-      # One file for each folder of ashmath, with the C++ core and then without it.
-      - run: python tests/test_core.py
-      - run: python tests/test_interval.py
-      - run: python tests/test_complex_interval.py
-      - run: python tests/test_proofs.py
-      - run: python tests/test_number_theory.py
-      - run: python tests/test_linear_algebra.py
-      - run: python tests/test_calculus.py
-      - run: python tests/test_special_functions.py
-      - run: python tests/test_fitting.py
-      - run: python tests/test_differential_equations.py
-      - run: python tests/test_transforms.py
-      - run: python tests/test_tensors.py
-      - run: python tests/test_geometry.py
-      - run: python tests/test_abstract_algebra.py
-      - run: python tests/test_topology.py
-      - run: python tests/test_constants.py
-      - run: python tests/test_core.py --python
-      - run: python tests/test_interval.py --python
-      - run: python tests/test_complex_interval.py --python
-      - run: python tests/test_proofs.py --python
-      - run: python tests/test_number_theory.py --python
-      - run: python tests/test_linear_algebra.py --python
-      - run: python tests/test_calculus.py --python
-      - run: python tests/test_special_functions.py --python
-      - run: python tests/test_fitting.py --python
-      - run: python tests/test_differential_equations.py --python
-      - run: python tests/test_transforms.py --python
-      - run: python tests/test_tensors.py --python
-      - run: python tests/test_geometry.py --python
-      - run: python tests/test_abstract_algebra.py --python
-      - run: python tests/test_topology.py --python
-      - run: python tests/test_constants.py --python
+      - run: python tests/run_all.py
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist
         if: matrix.python == '3.14'
