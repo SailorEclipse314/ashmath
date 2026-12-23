@@ -43,6 +43,7 @@ zeta (`find_zeta_zeros`, `gram_point`, `siegelz_rs`, `theta_prime` and
 lists all 138,069 zeros below 100,000 in under a second, and
 `Riemann_von_Mangoldt(10**10, exact=True)` counts the 32,130,158,315 zeros
 below 10<sup>10</sup> by Turing's method in a fraction of a second.
+The exact algebra that simplifies the formulas of `Metric` and `TensorField` is in C++ as well.
 Everything else is Python code built on `Num`.
 
 The proofs about complex functions are only in C++ and need the core:
@@ -132,3 +133,4 @@ These need the C++ core. Most check that it agrees with the Python version:
     python tests/test_matrix.py
     python tests/test_primes.py
     python tests/test_special.py
+    python tests/test_polynomials.py

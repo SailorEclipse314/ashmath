@@ -3,11 +3,12 @@
 from ..core.state import _naming, _tracing
 from ..core.num import Num
 from ..core.expressions import (
-    Expr, _arity, _as_expr, _CantWrite, _evaluate, _Formula, _var_names)
+    Expr, _arity, _as_expr, _CantWrite, _evaluate, _Formula, _s_neg, _var_names)
 from ..core.matrix import Matrix
 from ..core.vector import Vector, _is_function
 from ..calculus.derivatives import _Unprintable
 from ..calculus.vector_calculus import VectorField
+from .polynomials import _p_key, _p_times
 from .quotients import _Ring
 from .tensor import (
     Tensor, _averaged, _einsum, _flatten, _indices, _nested, _order_of, _place, _read_spec, _reorder)
@@ -171,9 +172,10 @@ class TensorField:
             memo = {}
             self._formulas = {}
             for i, q in self._parts.items():
-                key = repr((sorted(q.top.items()), sorted(q.bottom.items())))
+                key = _p_key(q.top), _p_key(q.bottom)
                 if key not in memo:
-                    memo[key] = self._ring.formula(q)
+                    t = memo[key] = self._ring.formula(q)      # often -q is there too
+                    memo[_p_key(_p_times(q.top, -1)), key[1]] = _s_neg(t)
                 self._formulas[i] = memo[key]
         return self._formulas
 

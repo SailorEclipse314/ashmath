@@ -2,6 +2,12 @@
 
 from ..core.integers import _gcd
 
+try:
+    from .. import _native
+    _native.p_lowest
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = []
 
 
@@ -9,10 +15,29 @@ __all__ = []
 # A polynomial is a dictionary {powers: coefficient}: 3*x**2*y - 1 in x, y, z
 # is {(2, 1, 0): 3, (0, 0, 0): -1}. There are no zero coefficients, so {} is 0.
 # All those that meet have the same number of variables.
+#
+# With the C++ core they are of the type _native.Polynomial instead, and the
+# functions here are replaced by its own at the end of this file. So other files
+# only use these functions on them, and bool(), len() and ==.
 # ---------------------------------------------------------------------------
 
 _PRIME = 2 ** 61 - 1
 _PRIMES = [2 ** k - 1 for k in (61, 127, 521, 1279, 4423, 9689)]
+
+
+def _p_make(terms, variables):
+    """The polynomial with these terms, as {powers: coefficient}."""
+    return terms
+
+
+def _p_terms(a):
+    """a as {powers: coefficient}."""
+    return a
+
+
+def _p_key(a):
+    """Something to use in a dictionary, the same for equal polynomials only."""
+    return tuple(sorted(a.items()))
 
 
 def _p_add(a, b, sign=1):
@@ -28,8 +53,9 @@ def _p_add(a, b, sign=1):
     return out
 
 
-def _p_scale(a, k):
-    return {m: c * k for m, c in a.items()} if k else {}
+def _p_times(a, n, d=1):
+    """a * n / d, for whole numbers and only if that is exact."""
+    return {m: c // d * n for m, c in a.items()} if n else {}
 
 
 def _p_shift(a, by):
@@ -66,8 +92,13 @@ def _p_constant(a):
     return None
 
 
+def _p_leading(a):
+    """The first coefficient, that of the highest powers."""
+    return a[max(a)] if a else 0
+
+
 def _p_degree(a, v):
-    return max(m[v] for m in a)
+    return max([m[v] for m in a], default=0)
 
 
 def _p_content(a):
@@ -108,7 +139,7 @@ def _p_slope(a, v):
 
 
 def _p_positive(a):
-    return _p_scale(a, -1) if a[max(a)] < 0 else a
+    return _p_times(a, -1) if a[max(a)] < 0 else a
 
 
 def _p_divide(a, b):
@@ -288,7 +319,7 @@ def _p_gcd(a, b):
     (g, low, a), (h, high, b) = _p_strip(a), _p_strip(b)
     shared = tuple(min(i, j) for i, j in zip(low, high))
     out = _primitive_gcd(a, b)
-    return _p_positive(_p_scale(_p_shift(out, shared), _gcd(g, h)))
+    return _p_positive(_p_times(_p_shift(out, shared), _gcd(g, h)))
 
 
 def _primitive_gcd(a, b):
@@ -362,3 +393,89 @@ def _p_repeats(a):
                 b, c, power = _p_divide(b, g), _p_divide(d, g), power + 1
         a = rest
     return out
+
+
+# ---- powers that can be replaced ----
+#
+# A rule (variable, degree, top, bottom) says that variable**degree is top / bottom.
+# If top is None, it isn't known yet; a function that needs it returns the variable.
+
+def _p_reduce(p, rules):
+    """(q, d) with p = q / d and no powers that a rule can replace."""
+    size = len(next(iter(p))) if p else 0
+    below = one = {(0,) * size: 1}
+    while True:
+        for i, q, top, bottom in rules:
+            if p and _p_degree(p, i) >= q:
+                break
+        else:
+            return p, below
+        if top is None:
+            return i
+        most = _p_degree(p, i) // q
+        parts = {}
+        for m, c in p.items():
+            parts.setdefault(m[i] // q, {})[m[:i] + (m[i] % q,) + m[i + 1:]] = c
+        p = {}
+        for j, part in parts.items():
+            power = _p_pow(top, j) if top else {} if j else one
+            p = _p_add(p, _p_mul(part, _p_mul(power, _p_pow(bottom, most - j))))
+        below = _p_mul(below, _p_pow(bottom, most))
+
+
+def _p_lowest(top, bottom, rules, most):
+    """top / bottom in lowest terms, as a pair. Variables with a rule are cleared
+    from the bottom, as long as it has at most this many terms."""
+    unit = {(0,) * len(next(iter(bottom))): 1} if bottom else {}
+    stuck = set()
+    while True:
+        parts = []
+        for p in (top, bottom):
+            p = _p_reduce(p, rules)
+            if isinstance(p, int):
+                return p
+            parts.append(p)
+        (top, a), (bottom, b) = parts
+        if not bottom:
+            raise ZeroDivisionError("division by zero")
+        if not top:
+            return top, unit
+        top, bottom = _p_mul(top, b), _p_mul(bottom, a)
+        # clear them from the bottom: 1/cos(x) is cos(x)/(1 - sin(x)**2)
+        for i, q, _, _ in reversed(rules):
+            if i in stuck or not _p_degree(bottom, i):
+                continue
+            powers = {m[i] for m in bottom}
+            if len(powers) == 1:
+                other = {tuple([q - max(powers) if j == i else 0 for j in range(len(m))]): 1
+                         for m in unit}
+            elif q == 2 and len(bottom) <= most:
+                other = {m: -c if m[i] else c for m, c in bottom.items()}
+                square = _p_reduce(_p_mul(bottom, other), rules)
+                if isinstance(square, int):
+                    return square
+                if not square[0]:
+                    stuck.add(i)
+                    continue
+            else:
+                stuck.add(i)
+                continue
+            top, bottom = _p_mul(top, other), _p_mul(bottom, other)
+            break
+        else:
+            break
+    g = _p_gcd(top, bottom)
+    if g != unit:
+        top, bottom = _p_divide(top, g), _p_divide(bottom, g)
+    if _p_leading(bottom) < 0:
+        top, bottom = _p_times(top, -1), _p_times(bottom, -1)
+    return top, bottom
+
+
+if _native:
+    from .._native import (
+        p_add as _p_add, p_constant as _p_constant, p_degree as _p_degree, p_divide as _p_divide,
+        p_gcd as _p_gcd, p_key as _p_key, p_leading as _p_leading, p_lowest as _p_lowest,
+        p_make as _p_make, p_mul as _p_mul, p_positive as _p_positive, p_pow as _p_pow,
+        p_reduce as _p_reduce, p_repeats as _p_repeats, p_shift as _p_shift, p_slope as _p_slope,
+        p_strip as _p_strip, p_terms as _p_terms, p_times as _p_times)

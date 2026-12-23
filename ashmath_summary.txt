@@ -10,7 +10,7 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 13). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 305 public names in about 26,400 lines of Python and 8,200 of C++.
+It has 305 public names in about 26,500 lines of Python and 12,200 of C++.
 It began as one file, num.py, and is now a package of 86 Python files in
 9 folders (section 17).
 
@@ -377,6 +377,9 @@ same answers as the Python version and is used for:
     zeros of zeta  siegelz_rs, theta_prime, gram_point, find_zeta_zeros and
                    Riemann_von_Mangoldt(exact=True), all in C++; the exact count
                    uses Turing's method, so it needs only the zeros near T
+    tensors        the exact algebra that simplifies the formulas of Metric and
+                   TensorField, and large sums in einsum. Writing very long
+                   formulas out as text is still Python
 
 Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
 installs as Python only. To see which one you have:
@@ -442,7 +445,7 @@ functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
-test_matrix, test_primes and test_special check the C++ core, mostly against
+test_matrix, test_primes, test_special and test_polynomials check the C++ core, mostly against
 the Python version. README.md lists the commands.
 
 GitHub runs all of them on Windows and Linux for every pull request and
