@@ -150,6 +150,98 @@ def test_no_minimum():
     raises(TypeError, minimize, 5, 1)
 
 
+# constraints.py
+
+def test_minimum_with_constraints():
+    assert minimize(lambda x, y: x**2 + y**2, [1, 1], zero=lambda x, y: x + y - 1) == (Vector(0.5, 0.5), 0.5)
+    assert minimize(lambda x, y: y - x, [0, 0], nonnegative=lambda x, y: [3 - x, y - 1]) == (Vector(3, 1), -2)
+    assert maximize(lambda x, y, z: x * y * z, [1, 1, 2],
+                    zero=lambda x, y, z: x * y + y * z + x * z - 3) == (Vector(1, 1, 1), 1)
+    # one variable: a rule that matters, one that doesn't, and one right at the lowest point
+    for rule, x in ((lambda x: x - 1, 1), (lambda x: x + 1, 0), (lambda x: x, 0)):
+        assert minimize(lambda x: x**2, 3, nonnegative=rule) == (x, x)
+    # linear, with more rules at the corner than it takes to hold it
+    rules = lambda x, y: [1 - x, 1 - y, 2 - x - y, x, y]
+    assert maximize(lambda x, y: x + y, [0, 0], nonnegative=rules) == (Vector(1, 1), 2)
+    # start is not allowed, and is a saddle of f
+    x, value = minimize(lambda x, y: x * y, [0, 0], zero=lambda x, y: x**2 + y**2 - 1)
+    assert value == -0.5
+    close(abs(x[0]), 1 / sqrt(Num(2)))
+    # both kinds at once: problem 71 of Hock and Schittkowski
+    x, value = minimize(lambda x, y, z, w: x * w * (x + y + z) + z, [1, 5, 5, 1],
+                        zero=lambda x, y, z, w: x**2 + y**2 + z**2 + w**2 - 40,
+                        nonnegative=[lambda x, y, z, w: x * y * z * w - 25,
+                                     lambda *x: [c - 1 for c in x], lambda *x: [5 - c for c in x]])
+    close(value, "17.0140172891563015510151914270838", 30)
+    close([x[0], x[1] * x[2] * x[3]], [1, 25])
+    close(minimize(lambda x, y: gamma(x) + y**2, [2, 1], zero=lambda x, y: x - y - 1, precision=20).value,
+          "0.95540173851391901981", 19)
+
+
+def test_impossible_constraints():
+    f = lambda x, y: x**2 + y**2
+    raises(ArithmeticError, minimize, f, [1, 1], zero=[lambda x, y: x - 1, lambda x, y: x - 2])
+    raises(ArithmeticError, minimize, lambda x, y: x + y, [1, 1], nonnegative=lambda x, y: x)
+    raises(ArithmeticError, minimize, lambda x, y: abs(x) + y, [1, 1], nonnegative=lambda x, y: y)
+    raises(ValueError, minimize, sin, (1, 2), zero=cos)
+    raises(ValueError, minimize, f, [1, 1], zero=lambda x: x)
+    raises(TypeError, minimize, f, [1, 1], zero=3)
+
+
+# systems.py
+
+def test_systems_of_equations():
+    assert find_root(lambda x, y: [x + y - 3, x * y - 2], [0, 5]) == Vector(1, 2)
+    assert find_root([lambda x, y: x**2 + y - 11, lambda x, y: x + y**2 - 7], [1, 1]) == Vector(3, 2)
+    assert find_root(VectorField(lambda x, y: x - y, lambda x, y: x + y - 2), [5, 1]) == Vector(1, 1)
+    half = sqrt(Num("0.5"))
+    circle_and_line = lambda x, y: Vector(x**2 + y**2 - 1, x - y)
+    close(find_root(circle_and_line, [1, 1]), Vector(half, half))
+    close(find_root(lambda x, y: [x**2 + y**2 + 1, x - y], [I, 1]), Vector(half * I, half * I))
+    assert find_root(lambda x, y: [(x - 1)**2, y - x], [3, 1]) == Vector(1, 1)      # a double root
+    # sizes very far apart: each part has all its digits
+    x, y = find_root(lambda x, y: [10**4 * x * y - 1, exp(-x) + exp(-y) - Num("1.0001")], [0, 1])
+    close(x * 10**5, 10 / y)
+    close(exp(-x) + exp(-y), "1.0001", 48)
+    assert find_root(lambda x, y: [x - Num("1e-70"), y * x], [1, 2]) == Vector("1e-70", 0)
+    assert find_root(lambda x, y: [gamma(x) - 2, y - x], [2.5, 1]) == Vector(3, 3)
+    assert find_root(lambda x, y: [(x if x > 0 else -x) - 2, y - x], [1, 2]) == Vector(2, 2)
+    assert find_root(lambda x, k=2: x**k - 4, (1, 3)) == 2      # still one unknown
+    raises(ArithmeticError, find_root, lambda x, y: [x**2 + y**2 + 1, x - y], [1, 1])
+    raises(ArithmeticError, find_root, lambda x, y: [x - 1, x - 2], [0, 0])
+    raises(ValueError, find_root, lambda x, y: x + y, [0, 0])
+    raises(ValueError, find_root, lambda x, y: [x, y], [0, 0, 0])
+
+
+# taylor_series.py
+
+def test_taylor():
+    assert str(taylor(sin)) == "lambda x: x - x**3/6 + x**5/120"
+    assert str(taylor(ln, 1, 3)) == "lambda x: (x - 1) - (x - 1)**2/2 + (x - 1)**3/3"
+    assert str(taylor(lambda x: sin(x) / x)) == "lambda x: 1 - x**2/6 + x**4/120"
+    assert str(taylor(lambda x: 0 * x + 7)) == "lambda x: 7"
+    assert taylor(abs, -2, 1).coefficients == [2, -1]           # no complex numbers allowed
+    t = taylor(exp, 0, 45)
+    close(t(1), e())
+    close(t[3], Num(1) / 6)
+    close(taylor(exp, I, 2).coefficients, [exp(I), exp(I), exp(I) / 2])
+    close(taylor(gamma, 1, 1)[1], -euler_gamma())
+    close(taylor(normal_cdf, 0, 3).coefficients, [Num("0.5"), normal_pdf(0), 0, -normal_pdf(0) / 6], 40)
+    close(derivative(taylor(sin))(0), 1)
+    for f in (sqrt, ln, abs, lambda x: 1 / x, lambda x: x ** Num("3.5")):
+        raises(ValueError, taylor, f, 0, 4)
+    raises(ValueError, taylor, sin, 0, -1)
+    raises(TypeError, taylor, 5)
+
+
+def test_hessian():
+    H = hessian(lambda x, y: x**2 * y + y**3)
+    assert str(H) == "lambda x, y: Matrix([[2*y, 2*x], [2*x, 6*y]])"
+    assert H(1, 2) == Matrix([[4, 2], [2, 12]]) and H(1, 2).is_positive_definite()
+    assert hessian(lambda x, y: x * y if x > 0 else 0)(1, 2) == Matrix([[0, 1], [1, 0]])
+    raises(TypeError, hessian, 3)
+
+
 # contours.py
 
 def test_contour_integrals():

@@ -30,6 +30,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('1.4142135623730950488016887242096980785696718753769')
     >>> minimize(lambda x: x**2 - 4*x, 1)         # the lowest point
     Extremum(x=Num('2'), value=Num('-4'))
+    >>> find_root(lambda x, y: [x + y - 3, x*y - 2], [0, 5])   # several equations
+    Vector(1, 2)
+    >>> taylor(sin)                               # Taylor polynomials
+    lambda x: x - x**3/6 + x**5/120
     >>> cross(Vector(1, 2, 3), Vector(4, 5, 6))
     Vector(-3, 6, -3)
     >>> derivative(Vector(cos, sin, lambda t: t))  # vector functions
@@ -146,6 +150,7 @@ for _module in (
     calculus.vector_calculus,
     calculus.series,
     calculus.limits,
+    calculus.taylor_series,
     calculus.optimization,
     calculus.quadrature,
     calculus.proofs,
