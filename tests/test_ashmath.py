@@ -96,10 +96,14 @@ def test_combinatorics():
     # Nums work when they are whole; anything else is a clear error
     assert factorial(Num(5)) == 120 and binomial(Num(5), Num(2)) == 10
     for f in (factorial, permutations, fibonacci, catalan):
-        assert raises(ValueError, f, -1) and raises(ValueError, f, Num("2.5"))
-        assert raises(TypeError, f, True)
-    for f in (binomial, permutations):
-        assert raises(ValueError, f, -1, 2) and raises(ValueError, f, 5, -1)
+        assert raises(ValueError, f, -1) and raises(TypeError, f, True)
+    for f in (permutations, fibonacci, catalan):
+        assert raises(ValueError, f, Num("2.5"))
+    assert raises(ValueError, permutations, -1, 2) and raises(ValueError, permutations, 5, -1)
+
+    # factorial and binomial also take other numbers
+    close(factorial(Num("0.5")), sqrt(pi()) / 2)
+    assert binomial(-2, 3) == -4 and binomial(5, -1) == 0 and binomial(Num("0.5"), 2) == Num("-0.125")
 
 
 def test_special():

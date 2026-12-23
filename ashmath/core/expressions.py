@@ -950,8 +950,8 @@ def _trace(f):
         if tree is None:
             raise TypeError("the function must return a number")
         return tree, var
-    except _CantWrite:
-        _trace.why = "it uses an if statement or a comparison on its variables"
+    except _CantWrite as problem:
+        _trace.why = str(problem) or "it uses an if statement or a comparison on its variables"
     except Exception as problem:
         _trace.why = f"writing it out gave {type(problem).__name__}: {problem}"
     finally:

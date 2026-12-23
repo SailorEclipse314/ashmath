@@ -71,6 +71,58 @@ def test_elementary_functions():
     raises(ValueError, ln, 0)
 
 
+def test_reciprocal_functions():
+    for z in SOME:
+        close([sech(z), csch(z), coth(z)], [1 / cosh(z), 1 / sinh(z), cosh(z) / sinh(z)])
+        close([sec(asec(z)), csc(acsc(z)), cot(acot(z))], [z] * 3)
+    close([asec(2), asec(-2), acsc(-2), acot(1), acot(-1), acot(0)],
+          [pi() / 3, 2 * pi() / 3, -pi() / 6, pi() / 4, -pi() / 4, pi() / 2])
+    raises(ZeroDivisionError, coth, 0)
+    tiny = Num(10) ** -40                                  # sec(y) is about 1 + y**2/2
+    close(asec(1 + tiny) / sqrt(2 * tiny), 1 - 5 * tiny / 12, 48)
+    close(asec(1 + tiny) + acsc(1 + tiny), pi() / 2, 49)
+    for f in (sech, csch, coth, asec, acsc, acot):
+        for x in ("1.5", "-2.5"):
+            h, x = Num(10) ** -20, Num(x)
+            close(derivative(f)(x), (f(x + h) - f(x - h)) / (2 * h), 28)
+            box = f(Interval(x, x + Num("0.1")))
+            assert all(f(x + Num(k) / 100) in box for k in range(1, 10))
+    assert derivative(acot)(0) == -1 and str(derivative(sech)) == "lambda x: -sinh(x)/cosh(x)**2"
+
+
+def test_atan2():
+    for k in range(-7, 9):
+        t = k * pi() / 8
+        close(atan2(3 * sin(t), 3 * cos(t)), t)
+    assert atan2(0, 1) == atan2(0, 0) == 0 and atan2(0, -1) == pi()
+    raises(ValueError, atan2, 1, I)
+    f = lambda t: atan2(t**2, 1 - t)
+    close(derivative(f)(3), (6 * (1 - 3) + 9) / Num(4 + 81))
+    for y, x in ((1, 2), (1, -2), (-1, 2), (-1, -2), (2, 0), (-2, 0)):
+        box = atan2(Interval(y, y + Num("0.5")), Interval(x, x + Num("0.5")))
+        assert box.width < 1
+        for i in range(1, 5):
+            for j in range(1, 5):
+                assert atan2(y + Num(i) / 10, x + Num(j) / 10) in box
+    raises(ValueError, atan2, Interval(-1, 1), Interval(-2, -1))
+    raises(ValueError, atan2, Interval(-1, 1), Interval(-1, 1))
+    f = lambda t: atan2(1, t)
+    close(proven_integral(-1, 1, f).midpoint, pi(), 14)
+
+
+def test_steps():
+    for x, low, high in [("2.7", 2, 3), ("-2.7", -3, -2), (4, 4, 4), (0, 0, 0), ("-0.5", -1, 0),
+                         ("1e-200000", 0, 1), ("-1e-200000", -1, 0), ("1e200000", Num("1e200000"), Num("1e200000"))]:
+        assert (floor(x), ceil(x)) == (low, high), x
+    assert [sign(x) for x in (7, "-0.1", 0, Num(3, 4))] == [1, -1, 0, Num("0.6+0.8i")]
+    raises(ValueError, floor, I)
+    assert floor(Interval("1.5", "3.2")) == Interval(1, 3) and ceil(Interval(1, "1.5")) == Interval(1, 2)
+    assert sign(Interval(-1, 2)) == Interval(-1, 1)
+    assert derivative(lambda x: floor(x) * x)("2.5") == 2 and derivative(sign)(3) == 0
+    raises(ValueError, antiderivative, floor)              # floor's slope is 0, but it isn't constant
+    assert 3 in proven_integral(0, 3, floor)
+
+
 def test_parts_of_numbers():
     z = Num("3-4i")
     assert (real(z), imag(z), conjugate(z)) == (3, -4, Num("3+4i"))
@@ -207,6 +259,19 @@ def test_polynomials():
     for _ in range(20):
         q = q * Polynomial([-1, 1])
     assert abs(q(Num("1.01")) / Num("1e-40") - 1) < TINY
+
+
+def test_dividing_polynomials():
+    p, q = Polynomial([1, -4, 0, 7, 2, "0.5"]), Polynomial([3, 0, -2])
+    for a, b in ((p, q), (q, p), (p, Polynomial([5])), (Polynomial([0]), q), (p * q, q)):
+        quotient, rest = divmod(a, b)
+        assert quotient * b + rest == a and (rest.degree < b.degree or rest == 0)
+        assert a // b == quotient and a % b == rest
+    assert p * q / q == p and p / 2 == p * Num("0.5") and 6 / Polynomial([2]) == Polynomial([3])
+    assert Polynomial([-1, 0, 0, 1]) / Polynomial([-1, 1]) == Polynomial([1, 1, 1])
+    raises(ValueError, lambda: p / q)
+    raises(ZeroDivisionError, lambda: p / Polynomial([0]))
+    raises(ZeroDivisionError, lambda: p % 0)
 
 
 def test_every_folder_exports_its_names():

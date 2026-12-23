@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 15). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 430 public names in about 38,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 114 Python files in
+It has 450 public names in about 38,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 115 Python files in
 11 folders (section 19).
 
     from ashmath import *
@@ -36,8 +36,11 @@ Use quotes for decimals: Num("0.1"), so no digits are lost.
 
 Functions (all take real or complex numbers):
     powers, logs   sqrt  root(z, n)  exp  ln  log(z, base=10)
-    trig           sin  cos  tan  sec  csc  cot  asin  acos  atan
-    hyperbolic     sinh  cosh  tanh  asinh  acosh  atanh
+    trig           sin  cos  tan  sec  csc  cot
+                   asin  acos  atan  asec  acsc  acot
+                   atan2(y, x), the angle of the point (x, y), for real numbers
+    hyperbolic     sinh  cosh  tanh  sech  csch  coth  asinh  acosh  atanh
+    steps          floor  ceil  (for real numbers)  sign
     parts          real  imag  arg  conjugate  is_real  is_integer
     constants      pi()  e()
 
@@ -207,14 +210,24 @@ Solution objects: ODESolution  BVPSolution  PDESolution
 ================
 
 primes         sieve  isprime  factorint  primepi  nextprime  prevprime
+               nthprime
 divisors       gcd  lcm  divisors  divisor_sigma  radical
 functions      totient  carmichael  mobius  liouville  mangoldt
                primeomega  primenu  partition
 Chebyshev      chebyshev_theta  chebyshev_psi
 number lists   bernoulli  bernfrac  eulernum  stirling1  stirling2
-               ramanujan_tau  fibonacci  catalan
-counting       factorial  binomial  permutations
+               ramanujan_tau  fibonacci  lucas  catalan  bell  harmonic
+counting       factorial  double_factorial  binomial  multinomial
+               permutations  derangements
+               factorial and binomial take any number: binomial(-2, 3) is -4
+roots          integer_root(n, k=2)    the k-th root, rounded down, exactly
+fractions      continued_fraction(x, terms)    convergents(terms)
 polynomials    bernpoly  eulerpoly
+
+    nthprime(10**6)                               15485863
+    harmonic(4, exact=True)                       (25, 12), meaning 25/12
+    continued_fraction(pi(), 5)                   [3, 7, 15, 1, 292]
+    convergents([3, 7, 15, 1])                    (3, 1), (22, 7), (333, 106), (355, 113)
 
 
 8. SPECIAL FUNCTIONS
@@ -250,6 +263,8 @@ polynomials    legendre  chebyt  chebyu  hermite  laguerre  jacobi
                legendre(4, x)    its value at x
 Polynomial     exact fraction coefficients; printing, +, -, *,
                derivative, antiderivative, roots
+               divmod(p, q), p // q, p % q     quotient and remainder
+               p / q                           if there is no remainder
 related        legenp  legenq  spherharm
 quadrature     gauss_rule  gauss_quadrature
 
@@ -733,7 +748,8 @@ ashmath_project/
             primes.py           sieve, isprime, factorint, primepi
             arithmetic_functions.py   totient, mobius, divisor_sigma
             sequences.py        Bernoulli, Euler, Stirling, ramanujan_tau
-            combinatorics.py    factorial, binomial, fibonacci
+            combinatorics.py    factorial, binomial, fibonacci, bell
+            roots_and_fractions.py    integer_root, continued_fraction
 
         special/
             __init__.py
@@ -807,6 +823,6 @@ ashmath_project/
 20. IDEAS NOT DONE YET
 ======================
 
-- Riemann's R(x), continued fractions
+- Riemann's R(x)
 - Optimization with constraints
 - Elliptic curve groups

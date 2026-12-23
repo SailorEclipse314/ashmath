@@ -9,8 +9,9 @@ from . import text
 from . import number
 from .num import I, Num
 from .functions import (
-    acos, acosh, arg, asin, asinh, atan, atanh, conjugate, cos, cosh, cot, csc, e, exp, imag,
-    is_integer, is_real, ln, log, pi, real, root, sec, sin, sinh, sqrt, tan, tanh)
+    acos, acosh, acot, acsc, arg, asec, asin, asinh, atan, atan2, atanh, ceil, conjugate, cos, cosh,
+    cot, coth, csc, csch, e, exp, floor, imag, is_integer, is_real, ln, log, pi, real, root, sec, sech,
+    sign, sin, sinh, sqrt, tan, tanh)
 from .interval import Interval
 from .complex_interval import ComplexInterval
 from . import taylor
@@ -25,6 +26,7 @@ from .matrix import det, inverse, Matrix, solve
 from .polynomial import Polynomial
 
 __all__ = ["Num", "I", "Interval", "ComplexInterval", "sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc",
-           "cot", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+           "cot", "asin", "acos", "atan", "asec", "acsc", "acot", "atan2", "sinh", "cosh", "tanh",
+           "sech", "csch", "coth", "asinh", "acosh", "atanh", "floor", "ceil", "sign",
            "arg", "conjugate", "real", "imag", "is_real", "is_integer", "pi", "e", "Vector",
            "VectorFunction", "dot", "cross", "Matrix", "det", "solve", "inverse", "Polynomial"]

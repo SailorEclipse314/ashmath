@@ -90,7 +90,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
 | `calculus` | derivatives, definite and indefinite integrals, roots, minimum and maximum, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
-| `number_theory` | primes, number theory functions, number sequences, counting |
+| `number_theory` | primes, number theory functions, number sequences, counting, continued fractions |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
