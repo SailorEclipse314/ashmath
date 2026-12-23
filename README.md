@@ -111,9 +111,9 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
-| `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
+| `tensors` | Tensor, multilinear algebra (exterior and symmetric powers, tensor rank, CP and Tucker decompositions), tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
-| `geometry` | curves, surfaces, differential forms; spheres, hyperbolic space and other ready-made spaces |
+| `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 

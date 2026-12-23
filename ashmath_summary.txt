@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 18). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 626 public names in about 46,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 141 Python files in
+It has 644 public names in about 47,500 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 145 Python files in
 15 folders (section 22).
 
     from ashmath import *
@@ -431,8 +431,8 @@ and 1/cosh. No formula is found for functions with an if statement in them.
 help(fourier_transform) and so on give the exact definitions.
 
 
-13. TENSOR CALCULUS
-===================
+13. TENSOR CALCULUS AND MULTILINEAR ALGEBRA
+===========================================
 
 numbers         Tensor  tensor_product  contract  einsum  levi_civita
                 a Tensor is a box of numbers with any number of indices
@@ -479,6 +479,22 @@ Variables after the coordinates are constants, like the mass M:
 
     einsum("ij,jk->ik", A, B)                     the matrix product
 
+Multilinear algebra, with tensors of numbers:
+
+    maps           T(u, v, w)  T(None, v, w)      a Tensor as a map of vectors
+                   Tensor.from_map(f, 3, 3)       the tensor of such a map
+                   T.unfold(0)                    its entries as a Matrix
+    powers         exterior_power(A, k)           the k by k minors of a matrix
+                   symmetric_power(A, k)
+    products       wedge(u, v)  wedge_factors(T)  symmetric_product(u, v)
+                   polarization(f)                the symmetric tensor of a polynomial
+    rank           tensor_rank  tensor_rank_bounds  multilinear_rank  hyperdeterminant
+    sums           cp_decomposition(T, terms)     a sum of products of vectors
+                   tucker(T, ranks)               the SVD for tensors
+
+    tensor_rank(Tensor([[[0, 1], [1, 0]], [[1, 0], [0, 0]]]))         3
+    polarization(lambda x, y: x**2 + 3*x*y)       [[1, 1.5], [1.5, 0]]
+
 
 14. DIFFERENTIAL AND RIEMANNIAN GEOMETRY
 ========================================
@@ -495,6 +511,14 @@ forms           differentials("x, y, z")   the forms dx, dy and dz
                 DifferentialForm  wedge (or *)  exterior_derivative
                 interior_product  hodge_star  volume_form
                 w.integral  w.pullback  w.lie_derivative  w.is_closed
+                codifferential  hodge_laplacian  w.is_coclosed  w.is_harmonic
+                potential(w)        a form whose derivative is w
+on a mesh       Mesh(points, pieces)   Mesh.rectangle(2, 1, columns=8, rows=6)
+                mesh.refine()  mesh.volumes(k)  mesh.dual_volumes(k)
+                mesh.sample(w)      a DiscreteForm: a number for each piece
+                v + w  v * w  w.d()  w.codifferential()  w.laplacian()
+                w.inner(v)  w.decompose()  w.integral(pieces)
+                mesh.harmonic_forms(k)  mesh.laplacian_matrix(k)
 spaces          sphere(n, radius)   hyperbolic_space(n, radius, model)
                 flat_space(n, time) product_space(g, h)
                 each is a Metric, and all but flat_space(n, time=True) know
@@ -510,6 +534,9 @@ spaces          sphere(n, radius)   hyperbolic_space(n, radius, model)
 
     dx, dy = differentials("x, y")
     (dx * dy).pullback(lambda r, phi: [r*cos(phi), r*sin(phi)])        r*dr*dphi
+
+    potential(DifferentialForm(lambda x, y: [2*x*y, x**2]))            x**2*y
+    hodge_laplacian(lambda theta, phi: cos(theta), sphere())           2*cos(theta)
 
     sphere().distance([0, 0], [pi()/2, 1])        pi/2
     sphere(3).killing_fields()                    the 6 ways to turn it
@@ -815,6 +842,10 @@ installs as Python only. To see which one you have:
   towards normal(), so they are negative for a ball with its normal pointing out.
 - dx*dy is the wedge product of two forms, so dy*dx is -dx*dy. A form of degree 0
   is just a function.
+- hodge_laplacian, and laplacian() of forms, have the sign that is never negative on a
+  closed space. For functions that is minus laplacian(f) and g.laplacian(f).
+- potential(w) has w as its derivative, without the minus sign that physics puts there.
+- wedge(u, v) is u*v - v*u, without 1/2, but symmetric_product(u, v) is the average.
 - volume_form, hodge_star and the normal of a Surface take the root of x**2 as x,
   not abs(x), so that they change smoothly.
 - In tensor fields the coordinates and constants are taken to be real.
@@ -936,6 +967,12 @@ separate scripts that are not part of the package.
   sqrt(x*y), aren't seen as the same, so a 0 with both may not show as 0.
 - distance, for a Metric that isn't ready-made, follows one straightest path, found
   from the line between the points in the coordinates. It may not be the shortest.
+- No quick way to find the rank of a tensor is known. tensor_rank only answers if it is
+  certain. cp_decomposition looks from random starts, so it can miss an answer.
+- potential integrates by one coordinate after another, and doesn't find every formula.
+  What it returns is checked exactly. It can have jumps, as an angle does.
+- A Mesh works with whole matrices, so thousands of pieces are slow. Harmonic forms and
+  decompose need triangles whose corners aren't too wide.
 - killing_fields tries products of simple functions of the coordinates. What it
   returns is checked exactly, but it can miss some.
 - legenp raises an error at z = 1 or -1 where the function is infinite.
@@ -1096,6 +1133,8 @@ ashmath_project/
         tensors/
             __init__.py
             tensor.py           Tensor, einsum, contract, levi_civita
+            multilinear.py      exterior and symmetric powers, polarization
+            ranks.py            tensor_rank, cp_decomposition, tucker
             fields.py           TensorField, lie_derivative
             metric.py           Metric: curvature, derivatives, geodesics, distances
             killing.py          the search for Killing fields
@@ -1112,7 +1151,9 @@ ashmath_project/
             __init__.py
             curves.py           Curve
             surfaces.py         Surface
-            forms.py            DifferentialForm, wedge, hodge_star
+            forms.py            DifferentialForm, wedge, hodge_star, codifferential
+            potentials.py       finds potentials of closed forms
+            meshes.py           Mesh, DiscreteForm
             spaces.py           sphere, hyperbolic_space, product_space
 
         abstract_algebra/

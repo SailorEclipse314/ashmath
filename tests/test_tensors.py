@@ -3,6 +3,8 @@
 Run: python tests/test_tensors.py [names of tests] [--python]
 """
 
+import sys
+
 from checks import close, raises, run
 
 from ashmath import *
@@ -294,6 +296,137 @@ def test_killing_fields():
     assert [str(V) for V in Metric(lambda x, y: [1, 1]).killing_fields()] == [
         "lambda x, y: Tensor([0, 1])", "lambda x, y: Tensor([1, 0])", "lambda x, y: Tensor([-y, x])"]
     assert not POLAR.is_killing(TensorField(lambda r, phi: [1, 0]))
+
+
+
+# multilinear.py
+
+A3, B3 = Matrix([[2, 1, 0], [1, 3, 4], [0, 1, 5]]), Matrix([[1, 2, 3], [0, 1, 4], [5, 6, 0]])
+
+
+def test_tensors_as_maps():
+    u, v = Vector(1, 2, 0), Vector(0, 1, 1)
+    T = Tensor.from_map(cross, 3, 3)
+    assert T == levi_civita(3) and T(None, u, v) == cross(u, v)
+    assert levi_civita(3)(*A3.T) == det(A3) and T(None, None, v).shape == (3, 3)
+    assert Tensor.from_map(lambda v: A3 * v, 3) == A3
+    S = Tensor([[[1, 2], [3, 4], [5, 6]]])
+    assert S.unfold(1) == Matrix([[1, 2], [3, 4], [5, 6]]) and S.unfold(0, 2) == Matrix([[1, 3, 5], [2, 4, 6]])
+    raises(ValueError, Tensor.from_map, lambda u, v: u[0] * v[0] + 1, 3, 3)
+    raises(ValueError, Tensor.from_map, lambda u, v: u[0] * u[0] * v[0], 3, 3)
+    raises(TypeError, T, u, v)
+
+
+def test_powers():
+    for power in (exterior_power, symmetric_power):
+        for k in (0, 1, 2, 3):
+            assert power(A3 * B3, k) == power(A3, k) * power(B3, k)
+        assert power(A3, 1) == A3 and power(A3, 0) == Matrix([[1]])
+    assert exterior_power(A3, 3)[0, 0] == det(A3)
+    assert exterior_power(Matrix([[1, 2, 3], [4, 5, 6]]), 2) == Matrix([[-3, -6, -3]])
+    assert symmetric_power(Matrix([[1, 2], [3, 4]]), 2) == Matrix([[1, 2, 4], [6, 10, 16], [9, 12, 16]])
+    values = [Num(2), Num(3), Num(5)]
+    D = Matrix.diagonal(values)
+    assert exterior_power(D, 2) == Matrix.diagonal([6, 10, 15])
+    assert symmetric_power(D, 2) == Matrix.diagonal([4, 6, 10, 9, 15, 25])
+    # det(1 + A) is the sum of the traces
+    assert sum(exterior_power(A3, k).trace() for k in range(4)) == det(Matrix.identity(3) + A3)
+    raises(ValueError, exterior_power, A3, 4)
+    raises(ValueError, symmetric_power, A3, -1)
+
+
+def test_wedge_of_vectors():
+    u, v, w = Vector(1, 2, 0), Vector(0, 1, 1), Vector(2, 0, 5)
+    assert wedge(u, v) == tensor_product(u, v) - tensor_product(v, u) == -wedge(v, u)
+    assert wedge(wedge(u, v), w) == wedge(u, wedge(v, w)) == levi_civita(3) * det(Matrix([u, v, w]))
+    dx, dy, dz = differentials("x, y, z")                       # the same as for forms
+    assert wedge(Vector(1, 0, 0), Vector(0, 1, 0)) == (dx * dy)(0, 0, 0)
+    assert wedge(*wedge_factors(wedge(u, v))) == wedge(u, v)
+    a, b = Vector(sqrt(2), 1, 3, Num(1) / 3), Vector(1, sqrt(3), 0, 7)
+    for x, y in zip(wedge(*wedge_factors(wedge(a, b))), wedge(a, b)):
+        close(Vector(*x), Vector(*y))
+    e = [Vector([1 if i == k else 0 for i in range(4)]) for k in range(4)]
+    raises(ValueError, wedge_factors, wedge(e[0], e[1]) + wedge(e[2], e[3]))
+    raises(ValueError, wedge_factors, Matrix([[1, 0], [0, 1]]))
+    raises(ValueError, wedge, u, Vector(1, 2))
+    raises(ValueError, wedge, u, Matrix.identity(3))
+
+
+def test_symmetric_tensors():
+    u, v = Vector(1, 2, 0), Vector(0, 1, 1)
+    assert symmetric_product(u, v) == symmetric_product(v, u) and symmetric_product(u, u) == tensor_product(u, u)
+    assert polarization(lambda x, y: x**2 + 3*x*y) == Tensor([[1, "1.5"], ["1.5", 0]])
+    f = lambda x, y, z: x**3 - x*y*z / 7 + 2*y*z**2
+    T = polarization(f)
+    assert T.rank == 3 and all(T.transpose(*order) == T for order in ((1, 0, 2), (1, 2, 0)))
+    close(T(Vector(2, 3, 5), Vector(2, 3, 5), Vector(2, 3, 5)), f(Num(2), 3, 5))
+    close(T(u, v, v), polarization(lambda x, y, z: x*0 + f(x, y, z))(v, u, v))
+    raises(ValueError, polarization, lambda x, y: x**2 + y)
+    raises(ValueError, polarization, lambda x, y: x - x)
+
+
+# ranks.py
+
+W = Tensor([[[0, 1], [1, 0]], [[1, 0], [0, 0]]])
+COMPLEX = Tensor([[[1, 0], [0, -1]], [[0, 1], [1, 0]]])            # products of complex numbers
+
+
+def test_tucker():
+    u, v, w = Vector(1, 2, 0), Vector(0, 1, 1), Vector(2, 0, 5)
+    T = tensor_product(u, v, w) + 2 * tensor_product(v, w, u)
+    assert multilinear_rank(T) == (2, 2, 2) and multilinear_rank(A3) == (3, 3)
+    D = tucker(T)
+    assert D.core.shape == (2, 2, 2) and D.error == 0
+    for U in D.factors:
+        close(U.T @ U, Matrix.identity(2))
+    one = tucker(T, (1, 1, 1))
+    assert one.core.shape == (1, 1, 1) and 0 < one.error
+    close(sum(c * c for c in T._entries) - one.error**2, one.core[0, 0, 0]**2, 40)
+    close([abs(tucker(A3).core[i, i]) for i in range(3)], svd(A3)[1], 40)            # for a matrix, the SVD
+    raises(ValueError, tucker, T, (1, 1))
+    raises(ValueError, tucker, Tensor.zeros(2, 2))
+
+
+def test_cp_decomposition():
+    u, v, w = Vector(1, 2, 0), Vector(0, 1, 1), Vector(2, 0, 5)
+    T = tensor_product(u, v, w) + 2 * tensor_product(v, w, u) - tensor_product(w, u, v)
+    D = cp_decomposition(T)
+    assert len(D) == 3 and D.error == 0
+    # with 3 terms there is only one way, so the first vectors are along u, v and w
+    assert all(any(rank([a, b]) == 1 for a, _, _ in D) for b in (u, v, w))
+    assert len(cp_decomposition(A3)) == 3 and len(cp_decomposition(Tensor.zeros(2, 2, 2))) == 0
+    four = tensor_product(u, v, w, u) + tensor_product(v, u, u, w)
+    assert len(cp_decomposition(four)) == 2 == tensor_rank(four)
+    # the closest matrix of rank 1 leaves out the smaller singular values
+    s = svd(A3)[1]
+    close(cp_decomposition(A3, 1, approximate=True).error, sqrt(s[1]**2 + s[2]**2), 7)
+    raises(ValueError, cp_decomposition, COMPLEX, 2, tries=2)
+    D = cp_decomposition(COMPLEX, 2, allow_complex=True)
+    assert D.error == 0 and len(D) == 2
+
+
+def test_tensor_rank():
+    u, v, w = Vector(1, 2, 0), Vector(0, 1, 1), Vector(2, 0, 5)
+    assert tensor_rank(tensor_product(u, v, w)) == 1 and tensor_rank(A3) == 3 and tensor_rank(Tensor.zeros(2, 3)) == 0
+    assert tensor_rank(W) == 3 and hyperdeterminant(W) == 0
+    assert tensor_rank(COMPLEX) == 3 and hyperdeterminant(COMPLEX) == -4
+    assert tensor_rank(COMPLEX, allow_complex=True) == 2
+    split = Tensor([[[1, 0], [0, 1]], [[0, 1], [1, 0]]])              # (a + b)(c + d), (a - b)(c - d)
+    assert tensor_rank(split) == 2 and hyperdeterminant(split) == 4
+    raises(ValueError, hyperdeterminant, A3)
+    if "--python" not in sys.argv:                                    # slower without C++
+        assert tensor_rank_bounds(levi_civita(3), tries=3) == (4, 5)
+        raises(ValueError, tensor_rank, levi_civita(3), tries=1)
+
+
+def test_strassen():
+    """Two 2 x 2 matrices can be multiplied with 7 products instead of 8."""
+    if "--python" in sys.argv:
+        return
+    T = Tensor.from_map(lambda a, b: Matrix([a[:2], a[2:]]) * Matrix([b[:2], b[2:]]), 4, 4)
+    T = Tensor([row for part in T for row in part])
+    D = cp_decomposition(T, 7)
+    assert len(D) == 7 and D.error == 0
 
 
 if __name__ == "__main__":

@@ -3,19 +3,21 @@
 from ..core.state import _tracing
 from ..core.num import Num
 from ..core.expressions import Expr, _as_expr, _evaluate, _Formula
-from ..core.vector import _is_function
+from ..core.matrix import Matrix
+from ..core.vector import _is_function, Vector
 from ..calculus.integrals import integral
 from ..calculus.vector_calculus import VectorField
 from ..tensors.fields import (
     TensorField, _add_to, _as_field, _constant_values, _joined_names, _plain, _scalar, _slopes,
     _together, _written_out)
 from ..tensors.metric import Metric
+from ..tensors.multilinear import _wedge_of_tensors
 from ..tensors.quotients import _Ring
-from ..tensors.tensor import _indices
+from ..tensors.tensor import _indices, _sorted_sign, _wedged, Tensor
 from .curves import _points
 
 __all__ = ["DifferentialForm", "differentials", "wedge", "exterior_derivative", "interior_product",
-           "hodge_star", "volume_form"]
+           "hodge_star", "volume_form", "codifferential", "hodge_laplacian", "potential"]
 
 
 # ---------------------------------------------------------------------------
@@ -23,14 +25,6 @@ __all__ = ["DifferentialForm", "differentials", "wedge", "exterior_derivative", 
 # components whose indices go up, like [0, 2] and not [2, 0] or [1, 1]. The
 # others follow from these. A form of degree 0 is just a function.
 # ---------------------------------------------------------------------------
-
-def _sorted_sign(index):
-    """(the index in order, 1 or -1 for how), or (None, 0) if one appears twice."""
-    if len(set(index)) < len(index):
-        return None, 0
-    swaps = sum(a > b for k, a in enumerate(index) for b in index[k + 1:])
-    return tuple(sorted(index)), -1 if swaps % 2 else 1
-
 
 class DifferentialForm:
     """A differential form: something to integrate along curves, over surfaces and so on.
@@ -53,6 +47,8 @@ class DifferentialForm:
         w.integral(path, 0, 1)                    # along a curve, or over a surface
         w.pullback(map)                           # the form in other coordinates
         w.lie_derivative(V), interior_product(V, w), hodge_star(w, g)
+        w.potential()                             # a form whose derivative is w
+        w.codifferential(g), w.laplacian(g), w.is_harmonic(g)      # in the metric g
         w["x", "y"]                               # one component, a formula
         w.degree, w.dimension, w.tensor()
     """
@@ -208,6 +204,27 @@ class DifferentialForm:
         """Is the exterior derivative 0?"""
         return self.d().is_zero()
 
+    def potential(self):
+        """A form of one degree less whose derivative is this one, see potential()."""
+        return potential(self)
+
+    def codifferential(self, g):
+        """The codifferential in the metric g, see codifferential()."""
+        return codifferential(self, g)
+
+    def laplacian(self, g):
+        """The Hodge Laplacian in the metric g, see hodge_laplacian()."""
+        return hodge_laplacian(self, g)
+
+    def is_coclosed(self, g):
+        """Is the codifferential in the metric g 0?"""
+        out = codifferential(self, g)
+        return out.is_zero() if isinstance(out, DifferentialForm) else out.text == "0"
+
+    def is_harmonic(self, g):
+        """Is the Hodge Laplacian in the metric g 0?"""
+        return self.laplacian(g).is_zero()
+
     def lie_derivative(self, V):
         """How the form changes when it is carried along by the vector field V."""
         inside = exterior_derivative(_padded(interior_product(V, self), self))
@@ -285,17 +302,6 @@ def _full(parts, field):
     return _plain(field, out, field.positions)
 
 
-def _wedged(a, b):
-    """The wedge product of {index: quotient} and another."""
-    out = {}
-    for i, p in a.items():
-        for j, q in b.items():
-            key, sign = _sorted_sign(i + j)
-            if key is not None and p and q:
-                _add_to(out, key, p * q if sign == 1 else -(p * q))
-    return out
-
-
 def _same_coordinates(a, b):
     if a.coordinates != b.coordinates:
         raise ValueError(f"these forms have different coordinates: {', '.join(a.coordinates)} "
@@ -333,9 +339,15 @@ def wedge(*forms):
     """The wedge product of differential forms. Functions and numbers just multiply.
 
         wedge(dx, dy, dz)                         # the same as dx * dy * dz
+
+    For Vectors and antisymmetric Tensors of numbers it is an antisymmetric Tensor:
+
+        wedge(u, v)                               # tensor_product(u, v) - tensor_product(v, u)
     """
     if not any(isinstance(w, DifferentialForm) for w in forms):
-        raise TypeError("wedge needs a DifferentialForm")
+        if any(isinstance(w, (Vector, Tensor, Matrix)) for w in forms):
+            return _wedge_of_tensors(forms)
+        raise TypeError("wedge needs a DifferentialForm, or Vectors")
     first = next(w for w in forms if isinstance(w, DifferentialForm))
     out = None
     for w in forms:
@@ -437,3 +449,99 @@ def hodge_star(w, g):
     # the names of the coordinates are those of the metric or the form
     names = (w.coordinates if isinstance(w, DifferentialForm) else g.coordinates) + T.names[n:]
     return DifferentialForm._of(TensorField._make(n, names, "d" * (n - T.rank), T._ring, out))
+
+
+def codifferential(w, g):
+    """The codifferential of a form in the metric g: a form of one degree less.
+
+        codifferential(w, g)              # for degree 1, minus the divergence
+        codifferential(codifferential(w, g), g)                   # always 0
+
+    It is to the Hodge star what the exterior derivative is to the form itself:
+    hodge_star(exterior_derivative(hodge_star(w, g)), g), times 1 or -1. For a
+    function it is 0. Maxwell's equations in empty space are F.d() = 0 and
+    codifferential(F, g) = 0.
+    """
+    if not isinstance(g, Metric):
+        raise TypeError("codifferential needs a Metric second")
+    if not isinstance(w, DifferentialForm):
+        w = _as_field(w, g.dimension)
+        if w.rank:
+            raise TypeError("make it a DifferentialForm first")
+        return DifferentialForm._of(_plain(w, {}, ""))
+    field, k = w._field, w.degree
+    if field.dimension != g.dimension:
+        raise ValueError(f"the form has {field.dimension} coordinates, but the metric has {g.dimension}")
+    field, metric = _together([_full(field._parts, field), g._g], room=True)
+    if metric is not g._g:
+        g = Metric(metric)
+        field, metric = _together([field, g._g], room=True)
+    T = field
+    for place in range(k):
+        T = g.raise_index(T, place)
+    # The divergence: the derivative of T[a, ...] by a, plus T[a, ...] times that of
+    # ln(sqrt(det)). For antisymmetric T no Christoffel symbols are needed.
+    T, size = _together([T, _plain(g._g, {(): g._det}, "")], room=True)
+    ring, det = T._ring, size._parts[()]
+    grow = {a: (ring.slope(det, a) / det).times(1, 2) for a in range(g.dimension)}
+    out = {}
+    for index, q in _slopes(T).items():
+        if index[0] == index[-1]:
+            _add_to(out, index[1:-1], -q)
+    for index, q in T._parts.items():
+        if grow[index[0]]:
+            _add_to(out, index[1:], -(q * grow[index[0]]))
+    D = _plain(T, out, "u" * (k - 1))
+    for place in range(k - 1):
+        D = g.lower_index(D, place)
+    parts = {i: q for i, q in D._parts.items() if i == tuple(sorted(i))}
+    names = w.coordinates + D.names[g.dimension:]
+    return DifferentialForm._of(D._like(parts, names=names))
+
+
+def hodge_laplacian(w, g):
+    """The Hodge Laplacian (Laplace-de Rham operator) of a form or function in the
+    metric g: the derivative of the codifferential plus the codifferential of the
+    derivative.
+
+        hodge_laplacian(f, g)             # for a function, minus g.laplacian(f)
+
+    With this sign it is never negative on a closed space. Forms where it is 0 are
+    called harmonic.
+    """
+    if not isinstance(w, DifferentialForm):
+        return codifferential(exterior_derivative(_as_function(w, g)), g)
+    inside = codifferential(w, g)
+    first = exterior_derivative(_padded(inside, w))
+    if w.degree == w.dimension:
+        return first
+    return first + codifferential(w.d(), g)
+
+
+def _as_function(f, g):
+    """A function as a field without indices, so that its constants stay constants."""
+    f = _as_field(f, g.dimension)
+    if f.rank:
+        raise TypeError("make it a DifferentialForm first")
+    return f
+
+
+def potential(w):
+    """A form whose exterior derivative is w, of one degree less. For degree 1 it is a
+    function. w can also be a VectorField, and then its gradient is that field.
+
+        potential(DifferentialForm(lambda x, y: [2*x*y, x**2]))   # lambda x, y: x**2*y
+        potential(VectorField(lambda x, y: x, lambda x, y: y))    # x**2/2 + y**2/2
+
+    Only a closed form has one, and others give a ValueError. There are many: you can
+    add any closed form to it. The answer is checked, but not every formula that
+    exists is found. It may have jumps, or places where it isn't defined. Some have
+    to be there: for (x*dy - y*dx)/(x**2 + y**2) it is the angle around 0, which
+    can't be the same again after a full turn.
+    """
+    from .potentials import _potential
+    if isinstance(w, VectorField):
+        w = DifferentialForm(w)
+    if not _form(w).is_closed():
+        raise ValueError("this form isn't closed (its exterior derivative isn't 0), so it has no potential")
+    return DifferentialForm._of(_potential(w._field))
