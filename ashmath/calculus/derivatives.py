@@ -1,13 +1,58 @@
 """Derivatives and partial derivatives that print as formulas."""
 
 from ..core.state import _tracing
+from ..core.functions import _SLOPES
 from ..core.num import Num
 from ..core.dual import _Dual, _split
-from ..core.expressions import Expr, _arity, _CantWrite, _diff, _Formula, _simplify, _trace, _var_names
+from ..core.expressions import Expr, _arity, _SPECIAL_SLOPES, _unknown_value, _NAMES, _CantWrite, _diff, _Formula, _simplify, _trace, _var_names
 from ..core.vector import Vector, _is_function, _vector_function_of
 from ..core.matrix import Matrix
 
-__all__ = ["derivative", "formula", "partial", "jacobian", "hessian"]
+__all__ = ["UnknownFunction", "derivative", "formula", "partial", "jacobian", "hessian"]
+
+
+class UnknownFunction:
+    """A function that hasn't been chosen yet, to use inside formulas.
+
+        a = UnknownFunction("a")
+        f = derivative(lambda t: a(t)**2)
+        f                                    # lambda t: 2*a(t)*derivative(a)(t)
+        f.replace(a=lambda t: t**3)          # lambda t: 6*t**5
+
+    derivative(a)(t) is its derivative at t, and derivative(a, 2)(t) the second one.
+    With several variables, name them:
+
+        u = UnknownFunction("u", "x, t")
+        partial(u, "x")                      # lambda x, t: partial(u, "x")(x, t)
+        partial(lambda x, t: u(x - 3*t, 0), "t")
+                                             # lambda x, t: -3*partial(u, "x")(x - 3*t, 0)
+
+    It works in derivative, partial, formula, gradient and so on, and in Metric,
+    TensorField, Curve, Surface and differential forms. It has no values until you
+    replace it: a(2) raises a ValueError, and so do integral, find_root and others
+    that need numbers. Unknown functions with the same name are the same function.
+    """
+
+    def __init__(self, name, variables="x"):
+        names = variables.replace(",", " ").split() if isinstance(variables, str) else list(variables)
+        for word in [name] + names:
+            if not isinstance(word, str) or not word.isidentifier():
+                raise ValueError(f"{word!r} can't be a name, use something like 'a'")
+        if name in _NAMES or name in _SLOPES or name in _SPECIAL_SLOPES:
+            raise ValueError(f"{name} already means something in ashmath, so choose another name")
+        if not names or len(set(names)) != len(names):
+            raise ValueError("the variables need different names, like 'x, t'")
+        self.name, self._names = name, names
+
+    def __call__(self, *x):
+        if len(x) != len(self._names):
+            raise TypeError(f"{self.name} takes {len(self._names)} "
+                            f"number{'s' if len(self._names) > 1 else ''}, not {len(x)}")
+        x = [v if isinstance(v, (_Dual, Expr)) else Num(v) for v in x]
+        return _unknown_value(self.name, tuple(self._names), (0,) * len(x), x)
+
+    def __repr__(self):
+        return f"UnknownFunction({self.name!r}, {', '.join(self._names)!r})"
 
 
 def derivative(f, n=1):

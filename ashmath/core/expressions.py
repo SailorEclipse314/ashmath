@@ -355,6 +355,8 @@ def _diff(t, memo, k=0):
             raise _CantWrite(f"there is no formula for the derivative of {name}")
         else:
             d = _s_mul(_as_expr(rule(a, t)), da)
+    elif op == "u":
+        d = _unknown_slope(t, memo, k)
     elif op == "root":
         a, n = args
         d = _s_mul(_s_div(t, _s_mul(_K(n), a)), _diff(a, memo, k))
@@ -381,6 +383,16 @@ def _diff(t, memo, k=0):
             d = _s_mul(t, _s_add(_s_mul(db, _call("ln", a)),
                                  _s_div(_s_mul(b, da), a)))
     memo[id(t)] = (t, d)          # keep t alive so its id isn't reused
+    return d
+
+
+def _unknown_slope(t, memo, k):
+    """The derivative of an unknown function, by the chain rule."""
+    name, names, orders, *inside = t.args
+    d = _K(0)
+    for i, a in enumerate(inside):
+        more = orders[:i] + (orders[i] + 1,) + orders[i + 1:]
+        d = _s_add(d, _s_mul(Expr("u", name, names, more, *inside), _diff(a, memo, k)))
     return d
 
 
@@ -503,6 +515,8 @@ def _terms(t, memo):
         inner = _simplify(args[1])
         r = _call(args[0], inner)
         s = _single(_fraction(r.args[0]), {}) if r.op == "c" else _atom(r)
+    elif op == "u":
+        s = _atom(Expr("u", *args[:3], *[_simplify(a) for a in args[3:]]))
     elif op == "root":
         s = _atom(Expr("root", _simplify(args[0]), args[1]))
     elif op == "neg":
@@ -835,6 +849,8 @@ def _evaluate(t, x, memo):
     elif op == "f":
         a = _evaluate(args[1], x, memo)
         v = abs(a) if args[0] == "abs" else _named(args[0])(a)
+    elif op == "u":
+        v = _unknown_value(args[0], args[1], args[2], [_evaluate(a, x, memo) for a in args[3:]])
     elif op == "root":
         v = root(_evaluate(args[0], x, memo), args[1])
     else:
@@ -851,6 +867,73 @@ def _evaluate(t, x, memo):
             v = a ** b
     memo[id(t)] = (t, v)
     return v
+
+
+def _unknown_value(name, names, orders, x):
+    """The unknown function of that name, differentiated orders[i] times by its
+    input number i, at x. Only another formula can hold it."""
+    if any(isinstance(v, _Dual) for v in x) or not (_tracing[0] or any(isinstance(v, Expr) for v in x)):
+        raise ValueError(f"{name} is an unknown function, so it has no values. To choose what it "
+                         f"is, use replace: formula(f).replace({name}=lambda {', '.join(names)}: ...)")
+    return Expr("u", name, names, orders, *[_as_expr(v) for v in x])
+
+
+def _unknown_names(trees):
+    """The names of the unknown functions in these formulas."""
+    found, seen, waiting = set(), set(), list(trees)
+    while waiting:
+        t = waiting.pop()
+        if id(t) not in seen:
+            seen.add(id(t))
+            if t.op == "u":
+                found.add(t.args[0])
+            waiting.extend(a for a in t.args if isinstance(a, Expr))
+    return found
+
+
+def _replaced(t, functions, memo):
+    """Formula t with {name: (formula, how many inputs)} in place of unknown functions."""
+    if id(t) in memo:
+        return memo[id(t)][1]
+    args = [_replaced(a, functions, memo) if isinstance(a, Expr) else a for a in t.args]
+    if t.op == "u" and t.args[0] in functions:
+        tree, count = functions[t.args[0]]
+        name, names, orders, *inside = args
+        if count != len(names):
+            raise ValueError(f"{name} takes {len(names)} number{'s' if len(names) > 1 else ''}, "
+                             f"but the function given for it takes {count}")
+        for i, n in enumerate(orders):
+            for _ in range(n):
+                tree = _simplify(_diff(tree, {}, i))
+        new = _as_expr(_evaluate(tree, inside, {}))
+    elif t.op == "f":                                      # sin(0) becomes 0
+        new = _call(*args)
+    elif t.op in _REBUILD:
+        new = _REBUILD[t.op](*args)
+    else:
+        new = Expr(t.op, *args)
+    memo[id(t)] = t, new
+    return new
+
+
+_REBUILD = {"+": _s_add, "-": _s_sub, "*": _s_mul, "/": _s_div, "**": _s_pow, "neg": _s_neg}
+
+
+def _choices(functions, trees):
+    """{name: function} from replace(), checked and written out, for _replaced."""
+    there = _unknown_names(trees)
+    out = {}
+    for name, f in functions.items():
+        if name not in there:
+            raise ValueError(f"there is no unknown function {name} here"
+                             + (f", only {', '.join(sorted(there))}" if there else ""))
+        if not callable(f) or isinstance(f, Num):
+            raise TypeError(f"give a function for {name}, like {name}=lambda t: t**2")
+        tree, var = _trace(f)
+        if tree is None:
+            raise ValueError(f"the function for {name} can't be written as a formula: {_trace.why}")
+        out[name] = tree, len(var)
+    return out
 
 
 def _number_text(v):
@@ -885,6 +968,14 @@ def _text(t, var):
         return op + "()", 5
     if op == "f":
         return f"{args[0]}({_text(args[1], var)[0]})", 5
+    if op == "u":                           # derivative(a, 2)(t), partial(u, "x")(x, y)
+        name, names, orders, *inside = args
+        if len(names) == 1 and orders[0]:
+            name = f"derivative({name}{'' if orders[0] == 1 else f', {orders[0]}'})"
+        elif any(orders):
+            by = [f'"{v}"' for v, n in zip(names, orders) for _ in range(n)]
+            name = f"partial({', '.join([name] + by)})"
+        return f"{name}({', '.join(_text(a, var)[0] for a in inside)})", 5
     if op == "root":
         return f"root({_text(args[0], var)[0]}, {args[1]})", 5
 
@@ -984,6 +1075,14 @@ class _Formula:
         return f"lambda {', '.join(self.vars)}: {self.text}"
 
     __str__ = __repr__
+
+    def replace(self, **functions):
+        """The formula with real functions in place of unknown ones, see UnknownFunction:
+
+            f = derivative(lambda t: a(t)**2)       # lambda t: 2*a(t)*derivative(a)(t)
+            f.replace(a=sin)                        # lambda t: 2*sin(t)*cos(t)
+        """
+        return _Formula(_simplify(_replaced(self.tree, _choices(functions, [self.tree]), {})), self.vars)
 
 
 def _arity(f):

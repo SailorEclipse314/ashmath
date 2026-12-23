@@ -1,6 +1,6 @@
 """Derivatives, integrals, roots, vector calculus, sums and limits."""
 
-from .derivatives import derivative, formula, hessian, jacobian, partial
+from .derivatives import derivative, formula, hessian, jacobian, partial, UnknownFunction
 from .integrals import integral
 from .antiderivatives import antiderivative
 from .roots import find_root, polyroots
@@ -10,6 +10,7 @@ from .vector_calculus import (
 from .series import inf, levin, nprod, nsum, richardson, shanks
 from .limits import limit
 from .taylor_series import taylor, Taylor
+from .power_series import power_series, PowerSeries
 from .optimization import maximize, minimize
 from .quadrature import gauss_quadrature, gauss_rule
 from .proofs import proven_integral, proven_maximum, proven_minimum, proven_roots
@@ -17,12 +18,12 @@ from .complex_analysis import (
     count_poles, count_zeros, proven_contour_integral, proven_laurent, proven_poles,
     proven_residue, proven_taylor, proven_zeros)
 
-__all__ = ["derivative", "formula", "partial", "jacobian", "hessian", "integral",
+__all__ = ["UnknownFunction", "derivative", "formula", "partial", "jacobian", "hessian", "integral",
            "antiderivative", "find_root",
            "polyroots", "contour_integral", "circle", "arc", "line", "curve", "Path",
            "VectorField", "gradient", "divergence", "curl", "line_integral", "laplacian",
            "directional_derivative", "inf", "nsum", "nprod", "shanks", "richardson", "levin",
-           "limit", "taylor", "Taylor", "minimize", "maximize", "gauss_rule", "gauss_quadrature",
+           "limit", "taylor", "Taylor", "power_series", "PowerSeries", "minimize", "maximize", "gauss_rule", "gauss_quadrature",
            "proven_roots", "proven_integral", "proven_minimum", "proven_maximum",
            "proven_zeros", "proven_poles", "count_zeros", "count_poles", "proven_residue",
            "proven_taylor", "proven_laurent", "proven_contour_integral"]

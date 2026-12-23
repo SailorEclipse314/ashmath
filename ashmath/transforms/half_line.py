@@ -57,25 +57,34 @@ class _working:
         Num.precision, _wanted[0], _tracing[0] = self.old
 
 
+_places = {}               # (precision, 256*u): (t, weight), as they are needed again and again
+
+
 def _die_away(g, digits):
     """Method 1: (integral of g from 0 to infinity, integral of |g|)."""
     quarter_turn = Num.pi() / 2
     tiny = Num(10) ** -(digits + 3)
 
-    def term(u):
-        """What u adds to the sums."""
-        a = exp(u)
-        t = exp(quarter_turn * (a - 1 / a) / 2)
-        return Num(g(t)) * (t * quarter_turn * (a + 1 / a) / 2)
+    def term(place):
+        """What u = place/256 adds to the sums."""
+        key = Num.precision, place
+        if key not in _places:
+            if len(_places) > 50000:
+                _places.clear()
+            a = exp(Num(place) / 256)
+            t = exp(quarter_turn * (a - 1 / a) / 2)
+            _places[key] = t, t * quarter_turn * (a + 1 / a) / 2
+        t, weight = _places[key]
+        return Num(g(t)) * weight
 
     def add(v):
         nonlocal total, size
         total += v
         size += abs(v)
 
-    h = Num(1) / 8
+    step = 32
     total, size = Num(0), Num(0)
-    add(term(Num(0)))
+    add(term(0))
     ends = []
     for side in (1, -1):                       # how far out does it matter?
         k = quiet = 0
@@ -83,22 +92,24 @@ def _die_away(g, digits):
             k += 1
             if k > 64:                         # t is past 10**1000
                 raise _NoConvergence
-            v = term(side * k * h)
+            v = term(side * k * step)
             add(v)
             quiet = quiet + 1 if abs(v) <= tiny * size else 0
         ends.append(k)
     right, left = ends
     before = None
     for _ in range(6):
-        now = total * h, size * h
+        now = total * step / 256, size * step / 256
         if before is not None and abs(now[0] - before[0]) <= tiny * 10 * now[1] \
                 and abs(now[1] - before[1]) <= now[1] / 100:
             return now
         before = now
-        h /= 2
+        step //= 2
+        if not step:
+            break
         right, left = 2 * right, 2 * left
         for k in range(1 - left, right, 2):
-            add(term(k * h))
+            add(term(k * step))
     raise _NoConvergence
 
 

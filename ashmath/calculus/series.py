@@ -1,6 +1,6 @@
 """Infinite sums and products, and series acceleration."""
 
-from ..core.num import Num
+from ..core.num import I, Num
 from ..core.functions import exp, ln
 from ..core.precision import _log10_size, _special_guard, _whole_number
 from ..core.compiled import _compiled
@@ -9,26 +9,83 @@ __all__ = ["inf", "nsum", "nprod", "shanks", "richardson", "levin"]
 
 
 class _Infinity:
-    """inf and -inf, as end points for nsum, nprod and limit (not a number)."""
-    __slots__ = ("sign",)
+    """inf and -inf, as end points for integral, nsum, nprod and limit (not a number).
 
-    def __init__(self, sign):
-        self.sign = sign
+    I*inf and -I*inf are the ends of the imaginary axis, for integral. 2 + I*inf
+    is the end of the line straight up through 2, and inf + 3*I that of the line
+    to the right through 3i. shift is that 2 or 3i, or None if nothing was added.
+    """
+    __slots__ = ("sign", "imaginary", "shift")
+
+    def __init__(self, sign, imaginary=False, shift=None):
+        self.sign, self.imaginary, self.shift = sign, imaginary, shift
+
+    @property
+    def direction(self):
+        """1, -1, I or -I."""
+        return Num(0, self.sign) if self.imaginary else Num(self.sign)
 
     def __neg__(self):
-        return _Infinity(-self.sign)
+        return _Infinity(-self.sign, self.imaginary, None if self.shift is None else -self.shift)
 
     def __pos__(self):
         return self
 
+    def __mul__(self, other):
+        if isinstance(other, _Infinity):
+            raise ValueError(f"{self} * {other} has no meaning here")
+        try:
+            z = Num(other)
+        except (TypeError, ValueError):
+            return NotImplemented
+        if not z or z.real and z.imag or self.shift is not None:
+            raise ValueError(f"({self}) * ({z}) isn't one of inf, -inf, I*inf and -I*inf")
+        turned = self.direction * z
+        if turned.is_real():
+            return _Infinity(1 if turned > 0 else -1)
+        return _Infinity(1 if turned.imag > 0 else -1, True)
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, other):
+        return self * (1 / Num(other))
+
+    def __add__(self, other):
+        if isinstance(other, _Infinity):
+            if other == self:
+                return self
+            raise ValueError(f"{self} + {other} has no meaning here")
+        try:
+            z = Num(other)
+        except (TypeError, ValueError):
+            return NotImplemented
+        across = z.real if self.imaginary else I * z.imag  # inf + 5 is still inf
+        if self.shift is None and not across and not (self.imaginary and z == 0):
+            return self
+        return _Infinity(self.sign, self.imaginary, (self.shift or Num(0)) + across)
+
+    __radd__ = __add__
+
+    def __sub__(self, other):
+        return self + -other
+
+    def __rsub__(self, other):
+        return -self + other
+
     def __eq__(self, other):
-        return isinstance(other, _Infinity) and other.sign == self.sign
+        return isinstance(other, _Infinity) and (other.sign, other.imaginary) == (self.sign, self.imaginary) \
+            and (other.shift or 0) == (self.shift or 0)
 
     def __hash__(self):
-        return hash(("inf", self.sign))
+        return hash(("inf", self.sign, self.imaginary, str(self.shift or 0)))
 
     def __repr__(self):
-        return "inf" if self.sign > 0 else "-inf"
+        text = ("-" if self.sign < 0 else "") + ("I*inf" if self.imaginary else "inf")
+        if not self.shift:
+            return text
+        if self.imaginary:
+            return f"{self.shift} {'-' if self.sign < 0 else '+'} I*inf"
+        return f"{text} {'-' if self.shift.imag < 0 else '+'} {abs(self.shift.imag)}*I"
 
 
 inf = _Infinity(1)
@@ -37,6 +94,8 @@ inf = _Infinity(1)
 def _infinite(x):
     """1 or -1 for inf or -inf (also Python's float ones), otherwise 0."""
     if isinstance(x, _Infinity):
+        if x.imaginary or x.shift:
+            raise ValueError(f"only inf and -inf work here, not {x}")
         return x.sign
     if isinstance(x, float) and x in (float("inf"), float("-inf")):
         return 1 if x > 0 else -1

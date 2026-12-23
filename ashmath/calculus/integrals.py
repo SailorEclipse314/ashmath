@@ -183,6 +183,18 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
         integral(0, pi(), sin)                         # 2
         integral(0, 1, lambda x: exp(-x**2), precision=40)
 
+    The limits can be inf and -inf, and I*inf and -I*inf for the ends of the
+    imaginary axis:
+
+        integral(-inf, inf, lambda x: exp(-x**2))      # sqrt(pi)
+        integral(0, inf, lambda x: sin(x)/x)           # pi/2
+        integral(-I*inf, I*inf, lambda z: exp(z**2))   # i*sqrt(pi)
+        integral(2 - I*inf, 2 + I*inf, lambda s: exp(s)/s**2)   # 2*pi*i, on the line through 2
+
+    From a finite limit the path goes straight in that direction, so from 1 to
+    I*inf is the line up from 1. If the integral has no finite value, as for 1/x
+    or sin(x), you get an ArithmeticError.
+
     Multiple integrals: n says how many. f takes n variables, outermost
     first. lower and upper are either one number used for every variable,
     or a list with one limit per variable, outermost first. An inner
@@ -220,6 +232,8 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
             return list(given)
         return [given] * n
 
+    from .series import _Infinity
+    from .to_infinity import _as_infinity, _integrate_to_infinity, _one_integral
     if n == 1:
         try:
             middle = (Num(lower) + Num(upper)) / 2
@@ -235,7 +249,7 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
 
     def limit(given, outside):
         value = given(*outside) if callable(given) else given
-        return Num(value)
+        return _as_infinity(value) or Num(value)
 
     def inside(level, outside):
         """The integrals from `level` inward, with the outer variables fixed."""
@@ -248,7 +262,12 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
         else:
             def g(x):
                 return inside(level + 1, outside + [x])
-        value, size = _integrate_1d(g, a, b, digits)
+        if isinstance(a, _Infinity) or isinstance(b, _Infinity):
+            if n == 1:
+                return _one_integral(g, a, b, precision), None
+            value, size = _integrate_to_infinity(g, a, b, digits, careful=False)
+        else:
+            value, size = _integrate_1d(g, a, b, digits)
         return value if level else (value, size)
 
     wanted_before = _wanted[0]
@@ -258,7 +277,14 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
     try:
         fast = _compiled(f, n)
         value, size = inside(0, [])
+        if size is None:                              # already rounded
+            size = abs(value)
     except (_NoConvergence, ZeroDivisionError):
+        if any(_as_infinity(x) for x in lows + highs):
+            raise ArithmeticError(
+                f"couldn't get the integral to {precision} digits. It may be infinite or have no "
+                f"limit. If f jumps, has a corner or blows up somewhere, or has a narrow peak far "
+                f"out, split the integral there: integral(0, a, f) + integral(a, inf, f).") from None
         raise ArithmeticError(
             f"couldn't get the integral to {precision} digits: the function may "
             f"jump, have a sharp corner, or blow up between the limits. If it "
