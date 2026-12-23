@@ -1,7 +1,6 @@
 IDEAS TODO
 ======================
 
-- continued fractions
 - Optimization with constraints
 - Symbolic mathematics
 - Complete calculus
