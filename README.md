@@ -15,6 +15,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     euler_lagrange(lambda t: derivative(a)(t)**2 - a(t)**2)     # lambda t: -2*(derivative(a, 2)(t) + a(t))
     noether(lambda t: derivative(a)(t)**2 - a(t)**2, t=1)       # what stays the same: the energy
     extremal(lambda x: sqrt(1 + derivative(a)(x)**2), 0, 1, 0, 2)   # the shortest path from (0, 0) to (1, 2)
+    continued_fraction(tan)                      # x/(1 - x**2/(3 - x**2/(5 - ...)))
+    pell(61)                                     # (1766319049, 226153980): x**2 - 61*y**2 = 1
+    partition(100, distinct=True)                # 444793 ways to write 100 as a sum of different numbers
     t_test(xs, ys).p_value                       # hypothesis tests
     curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])    # the best a and b
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
@@ -103,9 +106,9 @@ installs, but as Python only. After changing a file in `cpp/`, run
 |---|---|
 | `core` | Num, Interval, ComplexInterval, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
-| `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, limits |
+| `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
-| `number_theory` | primes, number theory functions, number sequences, counting, continued fractions |
+| `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants in SI units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
@@ -146,6 +149,8 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_complex_analysis.py   # proven zeros, poles and contour integrals (needs the C++ core)
     python tests/test_proven_special.py     # special functions in proofs (needs the C++ core)
     python tests/test_number_theory.py
+    python tests/test_continued_fractions.py
+    python tests/test_partitions.py
     python tests/test_linear_algebra.py
     python tests/test_calculus.py
     python tests/test_infinite_integrals.py

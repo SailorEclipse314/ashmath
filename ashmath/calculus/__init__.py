@@ -11,6 +11,7 @@ from .series import inf, levin, nprod, nsum, richardson, shanks
 from .limits import limit
 from .taylor_series import taylor, Taylor
 from .power_series import power_series, PowerSeries
+from .function_fractions import FunctionFraction, generalized_continued_fraction
 from .optimization import maximize, minimize
 from .quadrature import gauss_quadrature, gauss_rule
 from .proofs import proven_integral, proven_maximum, proven_minimum, proven_roots
@@ -23,7 +24,8 @@ __all__ = ["UnknownFunction", "derivative", "formula", "partial", "jacobian", "h
            "polyroots", "contour_integral", "circle", "arc", "line", "curve", "Path",
            "VectorField", "gradient", "divergence", "curl", "line_integral", "laplacian",
            "directional_derivative", "inf", "nsum", "nprod", "shanks", "richardson", "levin",
-           "limit", "taylor", "Taylor", "power_series", "PowerSeries", "minimize", "maximize", "gauss_rule", "gauss_quadrature",
+           "limit", "taylor", "Taylor", "power_series", "PowerSeries",
+           "generalized_continued_fraction", "FunctionFraction", "minimize", "maximize", "gauss_rule", "gauss_quadrature",
            "proven_roots", "proven_integral", "proven_minimum", "proven_maximum",
            "proven_zeros", "proven_poles", "count_zeros", "count_poles", "proven_residue",
            "proven_taylor", "proven_laurent", "proven_contour_integral"]
