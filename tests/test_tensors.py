@@ -244,5 +244,57 @@ def test_paths():
     raises(ValueError, ball.geodesic, [1], [0, 1])
 
 
+def test_sectional_curvature():
+    assert SPHERE.sectional_curvature().text == "1/R**2"
+    half = Metric(lambda x, y, z: [1/z**2] * 3)
+    turn = TensorField(lambda x, y, z: [-y, x, z])
+    assert half.sectional_curvature("x", "z").text == "-1"
+    assert half.sectional_curvature([1, 2, 3], turn).text == "-1"
+    # a sphere times a line: curved only along the sphere
+    g = Metric(lambda theta, phi, z: [1, sin(theta)**2, 1])
+    assert g.sectional_curvature("theta", "phi").text == "1" and g.sectional_curvature("theta", "z").text == "0"
+    assert g.sectional_curvature([1, 0, 0], [0, 1, 1])(1, 0, 0) == sin(1)**2 / (sin(1)**2 + 1)
+    # the sum over the planes through one direction is the Ricci curvature of it
+    g = Metric(lambda x, y, z: [1 + x**2, 1 + z**2, 2 + x*y])
+    total = g.sectional_curvature("x", "y")(1, 2, 3) + g.sectional_curvature("x", "z")(1, 2, 3)
+    close(total, g.ricci()["x", "x"](1, 2, 3) / 2)
+    raises(TypeError, g.sectional_curvature)
+    raises(ValueError, g.sectional_curvature, "x", "x")
+    raises(ValueError, g.sectional_curvature, "x", "w")
+
+
+def test_distances():
+    half = Metric(lambda x, y: [1/y**2, 1/y**2])
+    close(half.distance([0, 1], [0, 2]), ln(2), 14)
+    close(half.distance([0, 1], [3, 2]), acosh(1 + Num(3**2 + 1) / 4), 13)
+    close(SPHERE.distance([1, 0], [2, 1], constants={"R": 3}),
+          3 * acos(cos(1) * cos(2) + sin(1) * sin(2) * cos(1)), 13)
+    assert half.distance([1, 1], [1, 1]) == 0
+    path = half.geodesic_between([-1, 1], [1, 1])                               # on x^2 + y^2 = 2
+    close(path(Num("0.5")), [0, sqrt(2)], 13)
+    close(half.length(lambda t: Vector(t, 1), -1, 1), 2, 14)
+    close(SPHERE.length(lambda t: Vector(1, t), 0, 2*pi(), constants=3), 6 * pi() * sin(1), 13)
+    close(SPHERE.volume([0, 0], [pi(), 2*pi()], constants=3), 36 * pi(), 13)
+    raises(ValueError, BLACK_HOLE.distance, [0, 8, 1, 0], [1, 9, 1, 0], 1)      # it has a time
+    raises(ValueError, half.distance, [0, 1], [0])
+    raises(TypeError, half.length, lambda t: t, 0, 1)
+
+
+# killing.py
+
+def test_killing_fields():
+    for g, count in ((POLAR, 3), (SPHERE, 3), (BLACK_HOLE, 4), (Metric(lambda x, y: [1/y**2, 1/y**2]), 3),
+                     (Metric(lambda t, x: [-x**2, 1]), 3), (Metric(lambda x, y: [1, exp(2*x)]), 3),
+                     (Metric(lambda x, y, z: [1, 1, 1]), 6),
+                     (Metric(lambda a, theta, phi: [1, sin(a)**2, sin(a)**2 * sin(theta)**2]), 6),
+                     (Metric(lambda x, y: [1 + x**2, 1 + x**2 * y**4]), 0)):
+        fields = g.killing_fields()
+        assert len(fields) == count, (g, len(fields))
+        assert all(g.is_killing(V) for V in fields)
+    assert [str(V) for V in Metric(lambda x, y: [1, 1]).killing_fields()] == [
+        "lambda x, y: Tensor([0, 1])", "lambda x, y: Tensor([1, 0])", "lambda x, y: Tensor([-y, x])"]
+    assert not POLAR.is_killing(TensorField(lambda r, phi: [1, 0]))
+
+
 if __name__ == "__main__":
     run(globals())

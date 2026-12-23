@@ -4,7 +4,7 @@ Curvature is a long sum in which nearly everything cancels, so the usual
 tidying of formulas isn't enough: it has to notice that the sum is 0.
 """
 
-from ..core.integers import _digits, _gcd
+from ..core.integers import _digits, _gcd, _isqrt
 from ..core.num import Num
 from ..core.expressions import (
     Expr, _build_sum, _build_term, _call, _CantWrite, _diff, _K, _simplify, _terms)
@@ -531,6 +531,31 @@ class _Ring:
         """The formula with these factors."""
         return self._term(n, d, self.product(powers, sums))
 
+    def root(self, q, positive=False, signed=False):
+        """The formula sqrt(abs(q)). With positive, q is known never to be negative.
+        With signed, sqrt(x**2) is x instead of abs(x): one of the two roots."""
+        if not q.top:
+            return _K(0)
+        n, d, powers, sums = self.factors(q)
+        whole = lambda k: abs(k) // 2 * (1 if k > 0 else -1)       # the pairs of factors
+        outside = []
+        n = n if positive else abs(n)
+        for number in (n, d):                              # sqrt(4*x/9) is 2*sqrt(x)/3
+            r = _isqrt(number) if number > 0 else 0
+            outside.append(r if r * r == number else 1)
+        root = self.written(n // outside[0] ** 2, d // outside[1] ** 2, [k - 2 * whole(k) for k in powers],
+                            [(p, k - 2 * whole(k)) for p, k in sums])
+        if not positive and not _never_negative(root):
+            root = Expr("f", "abs", root)
+        factors = {}
+        for base, power in self.product([whole(k) for k in powers],
+                                        [(p, whole(k)) for p, k in sums]).values():
+            if not signed and not (power / 2).is_integer() and not _never_negative(base):
+                base = Expr("f", "abs", base)
+            _put(factors, base, power)
+        _put(factors, _call("sqrt", root), Num(1))
+        return _build_term((Num(outside[0]), Num(outside[1])), factors)
+
     def product(self, powers, sums):
         """These factors, for _build_term."""
         factors = self._factors_of(powers)
@@ -597,6 +622,18 @@ class _Ring:
 
 
 _ONE = Num(1), Num(1)
+
+
+def _never_negative(t):
+    """Can we see at a glance that this formula is never negative?"""
+    op, args = t.op, t.args
+    if op == "c":
+        return args[0].is_real() and args[0] >= 0
+    if op == "f":
+        return args[0] in ("exp", "cosh", "abs", "sqrt")
+    if op == "**" and args[1].op == "c" and (args[1].args[0] / 2).is_integer():
+        return True
+    return op in ("pi", "e", "euler_gamma") or op in ("+", "*", "/") and all(map(_never_negative, args))
 
 # Clearing atoms from the bottom squares its length, so it's only done for up to this
 # many terms. (Without it, terms that share a factor may not be made shorter.)

@@ -7,12 +7,12 @@ As of December 23, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 15). Without a C++
+parts also come in C++, written from scratch (section 16). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 457 public names in about 39,000 lines of Python and 13,500 of C++.
-It began as one file, num.py, and is now a package of 120 Python files in
-11 folders (section 19).
+It has 470 public names in about 41,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 126 Python files in
+12 folders (section 20).
 
     from ashmath import *
 
@@ -68,7 +68,7 @@ Interval(lower, upper)
                    ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
                    li  si  ci  shi  chi  and the polynomials: legendre  chebyt
                    chebyu  hermite  laguerre  jacobi  gegenbauer
-                   (section 18 has the limits)
+                   (section 19 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -403,6 +403,8 @@ With a metric g, all of these give formulas:
                    g.weyl()  g.scalar_curvature()  g.kretschmann()
     derivatives    g.covariant_derivative(T)  g.gradient(f)  g.divergence(V)
                    g.laplacian(f)
+    directions     g.sectional_curvature(V, W)     the curvature of one plane
+    symmetries     g.killing_fields()  g.is_killing(V)
     indices        g.raise_index(T, 0)  g.lower_index(T, 0)
     the metric     g.tensor()  g.inverse()  g.det()  g.volume_element()
 
@@ -410,6 +412,8 @@ and these give numbers, with solve_ode:
 
     g.geodesic(start, velocity)          the straightest path
     g.parallel_transport(vector, path)   a vector carried along without turning
+    g.distance(p, q)                     and g.geodesic_between(p, q), the path
+    g.length(path, start, end)           and g.volume(lower, upper)
 
 Variables after the coordinates are constants, like the mass M:
 
@@ -426,7 +430,42 @@ Variables after the coordinates are constants, like the mass M:
     einsum("ij,jk->ik", A, B)                     the matrix product
 
 
-14. ABSTRACT ALGEBRA
+14. DIFFERENTIAL AND RIEMANNIAN GEOMETRY
+========================================
+
+curves          Curve(f)            in the plane, in space or in more dimensions
+                speed  curvature  signed_curvature  torsion  tangent  normal
+                binormal  evolute  length
+surfaces        Surface(f)          from its points
+                Surface.graph(f)    z = f(x, y)
+                gaussian_curvature  mean_curvature  principal_curvatures
+                normal  first_form  second_form  shape_operator  is_minimal
+                area  total_curvature  metric
+forms           differentials("x, y, z")   the forms dx, dy and dz
+                DifferentialForm  wedge (or *)  exterior_derivative
+                interior_product  hodge_star  volume_form
+                w.integral  w.pullback  w.lie_derivative  w.is_closed
+spaces          sphere(n, radius)   hyperbolic_space(n, radius, model)
+                flat_space(n, time) product_space(g, h)
+                each is a Metric, and all but flat_space(n, time=True) know
+                their exact distances. A radius "R" is a constant
+
+    helix = Curve(lambda t, a, b: [a*cos(t), a*sin(t), b*t])
+    helix.torsion()                               b/(a**2 + b**2)
+
+    torus = Surface(lambda u, v, R, r: [(R + r*cos(v))*cos(u),
+                                        (R + r*cos(v))*sin(u), r*sin(v)])
+    torus.gaussian_curvature()                    cos(v)/(r*(R + r*cos(v)))
+    torus.area([0, 0], [2*pi(), 2*pi()], constants={"R": 2, "r": 1})   8*pi**2
+
+    dx, dy = differentials("x, y")
+    (dx * dy).pullback(lambda r, phi: [r*cos(phi), r*sin(phi)])        r*dr*dphi
+
+    sphere().distance([0, 0], [pi()/2, 1])        pi/2
+    sphere(3).killing_fields()                    the 6 ways to turn it
+
+
+15. ABSTRACT ALGEBRA
 ====================
 
 All of it is exact, except functions such as exp and sqrt of quaternions.
@@ -498,7 +537,7 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     RootSystem("G2").representation_dimension(1, 0)       7
 
 
-15. THE C++ CORE
+16. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -534,7 +573,7 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-16. CONVENTIONS TO REMEMBER
+17. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -579,6 +618,12 @@ installs as Python only. To see which one you have:
 - covariant_derivative puts the new index last: [i, k] is the derivative of
   V[i] along coordinate k.
 - A Metric's scalar_curvature is twice the Gaussian curvature of a surface.
+- The mean and principal curvatures of a Surface are positive where it bends
+  towards normal(), so they are negative for a ball with its normal pointing out.
+- dx*dy is the wedge product of two forms, so dy*dx is -dx*dy. A form of degree 0
+  is just a function.
+- volume_form, hodge_star and the normal of a Surface take the root of x**2 as x,
+  not abs(x), so that they change smoothly.
 - In tensor fields the coordinates and constants are taken to be real.
 - a*b for permutations does b first and then a. Points are numbered from 1.
 - dihedral_group(n) is the symmetries of a polygon with n corners, of order 2n.
@@ -589,7 +634,7 @@ installs as Python only. To see which one you have:
 - quaternion(1, 2, 3, 4) is 1 + 2i + 3j + 4k.
 
 
-17. TESTING
+18. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy, scipy or exact known answers. The
@@ -611,7 +656,7 @@ every push to main. The larger comparisons with those packages are
 separate scripts that are not part of the package.
 
 
-18. KNOWN LIMITS
+19. KNOWN LIMITS
 ================
 
 - With constraints, minimize and maximize find a lowest or highest point near the
@@ -674,6 +719,10 @@ separate scripts that are not part of the package.
 - Curvature formulas can get very long for metrics that aren't diagonal and mix
   many functions. Roots of different things, such as sqrt(x)*sqrt(y) and
   sqrt(x*y), aren't seen as the same, so a 0 with both may not show as 0.
+- distance, for a Metric that isn't ready-made, follows one straightest path, found
+  from the line between the points in the coordinates. It may not be the shortest.
+- killing_fields tries products of simple functions of the coordinates. What it
+  returns is checked exactly, but it can miss some.
 - legenp raises an error at z = 1 or -1 where the function is infinite.
 - Groups are worked out element by element, so most methods need one of up to
   about a million elements, and subgroups() far fewer. Orders, membership,
@@ -686,7 +735,7 @@ separate scripts that are not part of the package.
   fundamental_unit are only for quadratic fields.
 
 
-19. PACKAGE LAYOUT
+20. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -819,9 +868,17 @@ ashmath_project/
             __init__.py
             tensor.py           Tensor, einsum, contract, levi_civita
             fields.py           TensorField, lie_derivative
-            metric.py           Metric: curvature, derivatives, geodesics
+            metric.py           Metric: curvature, derivatives, geodesics, distances
+            killing.py          the search for Killing fields
             quotients.py        exact simplifying, so that what is 0 shows as 0
             polynomials.py      polynomials in several variables behind that
+
+        geometry/
+            __init__.py
+            curves.py           Curve
+            surfaces.py         Surface
+            forms.py            DifferentialForm, wedge, hodge_star
+            spaces.py           sphere, hyperbolic_space, product_space
 
         abstract_algebra/
             __init__.py
@@ -847,7 +904,7 @@ ashmath_project/
             lie_algebras.py     LieAlgebra, sl, so, sp, simple_lie_algebra
 
 
-20. IDEAS NOT DONE YET
+21. IDEAS NOT DONE YET
 ======================
 
 - Riemann's R(x)

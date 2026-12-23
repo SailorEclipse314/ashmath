@@ -17,6 +17,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     proven_zeros(lambda z: exp(z) - z, circle(0, 10))   # all 4 complex zeros, with proof
     proven_zeros(zeta, ComplexInterval(Interval(0, 1), Interval(1, 30)))   # its first 3 zeros there
     Metric(lambda u, v: [1, sin(u)**2]).scalar_curvature()   # lambda u, v: 2, the curvature of a sphere
+    Curve(lambda t, a: [a*cos(t), a*sin(t), t]).torsion()    # lambda t, a: 1/(a**2 + 1)
+    hyperbolic_space().distance([0, 1], [0, 2])  # ln(2), and spheres, surfaces, differential forms
     symmetric_group(4).character_table()         # groups, their subgroups and representations
     galois_group(lambda x: x**4 - 2)             # D4
     factor(lambda x: x**4 + 1, GF(5))            # (x**2 + 2)*(x**2 + 3), modulo 5
@@ -95,7 +97,8 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
-| `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics |
+| `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
+| `geometry` | curves, surfaces, differential forms; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions |
 
 `ashmath_summary.txt` lists every function.
@@ -132,6 +135,7 @@ Quick checks, then one file for each folder:
     python tests/test_differential_equations.py
     python tests/test_transforms.py
     python tests/test_tensors.py
+    python tests/test_geometry.py
     python tests/test_abstract_algebra.py
 
 Add `--python` to test the Python version of `Num` instead of the C++ core

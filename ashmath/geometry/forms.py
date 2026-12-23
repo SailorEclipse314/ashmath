@@ -1,0 +1,433 @@
+"""Differential forms: wedge products, exterior derivatives, integrals and the Hodge star."""
+
+from ..core.state import _tracing
+from ..core.num import Num
+from ..core.expressions import Expr, _as_expr, _evaluate, _Formula
+from ..core.vector import _is_function
+from ..calculus.integrals import integral
+from ..calculus.vector_calculus import VectorField
+from ..tensors.fields import (
+    TensorField, _add_to, _as_field, _constant_values, _joined_names, _plain, _scalar, _slopes,
+    _together, _written_out)
+from ..tensors.metric import Metric
+from ..tensors.quotients import _Ring
+from ..tensors.tensor import _indices
+from .curves import _points
+
+__all__ = ["DifferentialForm", "differentials", "wedge", "exterior_derivative", "interior_product",
+           "hodge_star", "volume_form"]
+
+
+# ---------------------------------------------------------------------------
+# A form of degree k is kept as a TensorField with k indices down, but only the
+# components whose indices go up, like [0, 2] and not [2, 0] or [1, 1]. The
+# others follow from these. A form of degree 0 is just a function.
+# ---------------------------------------------------------------------------
+
+def _sorted_sign(index):
+    """(the index in order, 1 or -1 for how), or (None, 0) if one appears twice."""
+    if len(set(index)) < len(index):
+        return None, 0
+    swaps = sum(a > b for k, a in enumerate(index) for b in index[k + 1:])
+    return tuple(sorted(index)), -1 if swaps % 2 else 1
+
+
+class DifferentialForm:
+    """A differential form: something to integrate along curves, over surfaces and so on.
+
+    Make them from the forms dx, dy, ... and functions of all the coordinates:
+
+        dx, dy, dz = differentials("x, y, z")
+        w = (lambda x, y, z: x*y) * dz + 3 * dx
+        w * dy                                    # the wedge product, or wedge(w, dy)
+
+    A list of functions' values also makes one of degree 1, and an antisymmetric
+    matrix one of degree 2:
+
+        DifferentialForm(lambda x, y: [-y, x])                    # x*dy - y*dx
+
+    Variables after the coordinates are constants. dy*dx is -dx*dy, and dx*dx is 0.
+
+        exterior_derivative(w) or w.d()           # its derivative, of one degree more
+        w.is_closed()                             # is that 0?
+        w.integral(path, 0, 1)                    # along a curve, or over a surface
+        w.pullback(map)                           # the form in other coordinates
+        w.lie_derivative(V), interior_product(V, w), hodge_star(w, g)
+        w["x", "y"]                               # one component, a formula
+        w.degree, w.dimension, w.tensor()
+    """
+
+    def __init__(self, f):
+        T = f if isinstance(f, TensorField) else None
+        if T is None:
+            if isinstance(f, VectorField):
+                f = TensorField(f)._as_function()
+            shape, _, _ = _written_out(f, "DifferentialForm")
+            if not shape:
+                raise ValueError("a form of degree 0 is just a function, so use the function itself")
+            T = TensorField(f, "d" * len(shape))
+        if set(T._tensor().positions) != {"d"}:
+            raise ValueError("the indices of a differential form are all down")
+        parts = {}
+        for index, q in T._parts.items():
+            key, sign = _sorted_sign(index)
+            if key is None or T._parts.get(index[1:2] + index[:1] + index[2:], q) != -q and T.rank > 1:
+                raise ValueError("a differential form must change sign when two indices are swapped")
+            if index == key:
+                parts[key] = q
+        if T.rank > 2 and _full(parts, T) != T:
+            raise ValueError("a differential form must change sign when two indices are swapped")
+        self._field = _plain(T, parts, T.positions)
+
+    @staticmethod
+    def _of(field):
+        """The form with this field, or a function if it has no indices."""
+        if not field.positions:
+            return _Formula(field._trees().get((), _as_expr(0)), field.names)
+        w = object.__new__(DifferentialForm)
+        w._field = field
+        return w
+
+    @property
+    def degree(self):
+        """1 to integrate along curves, 2 over surfaces, and so on."""
+        return self._field.rank
+
+    @property
+    def dimension(self):
+        return self._field.dimension
+
+    @property
+    def names(self):
+        """The names of all the variables: the coordinates, then the constants."""
+        return self._field.names
+
+    @property
+    def coordinates(self):
+        """The names of the coordinates."""
+        return self._field.coordinates
+
+    @property
+    def constants(self):
+        """The names of the variables that are constants."""
+        return self._field.constants
+
+    def tensor(self):
+        """The form as an antisymmetric TensorField, with all its indices down."""
+        return _full(self._field._parts, self._field)
+
+    def __getitem__(self, index):
+        key, sign = _sorted_sign(self._field._index(index))
+        if key is None:
+            return _Formula(_as_expr(0), self.names)
+        f = self._field[key]
+        return f if sign == 1 else (-self._field)[key]
+
+    def __call__(self, *x):
+        """Its value at a point: an antisymmetric Tensor."""
+        return self.tensor()(*x)
+
+    def is_zero(self):
+        return self._field.is_zero()
+
+    def __repr__(self):
+        out = ""
+        for index, f in self._field.nonzero().items():
+            text = f.text
+            minus = text.startswith("-") and f.tree.op not in ("+", "-")
+            if minus:
+                text = text[1:]
+            if f.tree.op in ("+", "-"):
+                text = f"({text})"
+            text = "*".join([text] * (text != "1") + ["d" + self.names[k] for k in index])
+            out += (" - " if minus else " + ") + text if out else "-" * minus + text
+        return f"lambda {', '.join(self.names)}: {out or 0}"
+
+    __str__ = __repr__
+
+    # ---- arithmetic ----
+
+    def __add__(self, other):
+        return self._combine(other, 1)
+
+    def __sub__(self, other):
+        return self._combine(other, -1)
+
+    def _combine(self, other, sign):
+        if not isinstance(other, DifferentialForm):
+            return NotImplemented
+        if other.degree != self.degree:
+            raise ValueError(f"can't add forms of degree {self.degree} and {other.degree}")
+        _same_coordinates(self, other)
+        return DifferentialForm._of(self._field + other._field if sign == 1 else
+                                    self._field - other._field)
+
+    def __neg__(self):
+        return DifferentialForm._of(-self._field)
+
+    def __pos__(self):
+        return self
+
+    def __eq__(self, other):
+        return self._field == other._field if isinstance(other, DifferentialForm) else NotImplemented
+
+    __hash__ = None
+
+    def __mul__(self, other):
+        if isinstance(other, DifferentialForm):
+            return wedge(self, other)
+        out = self._field * other
+        return out if out is NotImplemented else DifferentialForm._of(out)
+
+    def __rmul__(self, other):
+        return self * other                                # a number or a function
+
+    def __truediv__(self, other):
+        if isinstance(other, DifferentialForm):
+            raise TypeError("can't divide by a differential form")
+        out = self._field / other
+        return out if out is NotImplemented else DifferentialForm._of(out)
+
+    # ---- calculus ----
+
+    def d(self):
+        """The exterior derivative. Taking it twice always gives 0."""
+        out = {}
+        for index, q in _slopes(self._field).items():
+            key, sign = _sorted_sign(index[-1:] + index[:-1])
+            if key is not None:
+                _add_to(out, key, q if sign == 1 else -q)
+        return DifferentialForm._of(_plain(self._field, out, self._field.positions + "d"))
+
+    def is_closed(self):
+        """Is the exterior derivative 0?"""
+        return self.d().is_zero()
+
+    def lie_derivative(self, V):
+        """How the form changes when it is carried along by the vector field V."""
+        inside = exterior_derivative(_padded(interior_product(V, self), self))
+        return inside + interior_product(V, self.d())
+
+    def pullback(self, f, coordinates=None):
+        """The form in other coordinates, or on a curve or surface. f gives the old
+        coordinates as functions of the new ones:
+
+            dx, dy = differentials("x, y")
+            (dx * dy).pullback(lambda r, phi: [r*cos(phi), r*sin(phi)])      # r*dr*dphi
+
+        All variables of f are coordinates, unless you say how many are.
+        """
+        trees, names = _points(f, "pullback")
+        if len(trees) != self.dimension:
+            raise ValueError(f"the form has {self.dimension} coordinates, but the function "
+                             f"returns {len(trees)}")
+        n = len(names) if coordinates is None else coordinates
+        if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= len(names):
+            raise ValueError(f"coordinates must be a whole number from 1 to {len(names)}")
+        names = _joined_names(n, [names, names[:n] + list(self.constants)])
+        x = trees + [Expr("x", names.index(c)) for c in self.constants]
+        memo = {}
+        _tracing[0] += 1
+        try:
+            parts = {i: _as_expr(_evaluate(t, x, memo)) for i, t in self._field._trees().items()}
+        finally:
+            _tracing[0] -= 1
+        ring = _Ring(len(names), trees + list(parts.values()))
+        slopes = [{(k,): ring.slope(ring.quotient(t), k) for k in range(n)} for t in trees]
+        out = {}
+        for index, t in parts.items():
+            piece = {(): ring.quotient(t)}
+            for i in index:
+                piece = _wedged(piece, slopes[i])
+            for key, q in piece.items():
+                _add_to(out, key, q)
+        return DifferentialForm._of(TensorField._make(n, names, self._field.positions, ring, out))
+
+    def integral(self, f, lower, upper, constants=(), precision=15):
+        """The integral over a curve, a surface and so on: over the points f(u, ...)
+        with u, ... between these limits, written as for integral(). f takes as
+        many variables as the degree of the form.
+
+            w = DifferentialForm(lambda x, y: [-y, x])
+            w.integral(lambda t: [cos(t), sin(t)], 0, 2*pi())        # 2*pi
+
+        If f or the form has constants, give their values, like constants={"a": 1}.
+        """
+        k = self.degree
+        _, names = _points(f, "integral")
+        if len(names) < k:
+            raise ValueError(f"a form of degree {k} needs a function of {k} "
+                             f"variable{'s' if k > 1 else ''}, not {len(names)}")
+        w = self.pullback(f, k)
+        constants = _constant_values(w.constants, constants, "integral")
+        value = w._field[tuple(range(k))]
+        if value.text == "0":
+            return Num(0)
+
+        def g(*x):
+            return value(*x, *constants)
+        g._names = list(w.coordinates)
+        return integral(lower, upper, g, n=k, precision=precision)
+
+
+def _full(parts, field):
+    """The TensorField with every order of the indices of these components."""
+    out = {}
+    for index in _indices((field.dimension,) * field.rank):
+        key, sign = _sorted_sign(index)
+        if key in parts:
+            out[index] = parts[key] if sign == 1 else -parts[key]
+    return _plain(field, out, field.positions)
+
+
+def _wedged(a, b):
+    """The wedge product of {index: quotient} and another."""
+    out = {}
+    for i, p in a.items():
+        for j, q in b.items():
+            key, sign = _sorted_sign(i + j)
+            if key is not None and p and q:
+                _add_to(out, key, p * q if sign == 1 else -(p * q))
+    return out
+
+
+def _same_coordinates(a, b):
+    if a.coordinates != b.coordinates:
+        raise ValueError(f"these forms have different coordinates: {', '.join(a.coordinates)} "
+                         f"and {', '.join(b.coordinates)}")
+
+
+def _padded(w, like):
+    """w, or if it's a function (a form of degree 0), a field with the coordinates of `like`."""
+    return w if isinstance(w, DifferentialForm) else _scalar(w, like.dimension)
+
+
+def _form(w):
+    if not isinstance(w, DifferentialForm):
+        raise TypeError("this needs a DifferentialForm, like DifferentialForm(lambda x, y: [-y, x])")
+    return w
+
+
+def differentials(names):
+    """The forms dx, dy, ... for these coordinates.
+
+        dx, dy = differentials("x, y")
+        (lambda x, y: x**2) * dx * dy
+    """
+    names = names.replace(",", " ").split() if isinstance(names, str) else list(names)
+    if not names or not all(isinstance(c, str) and c.isidentifier() for c in names):
+        raise ValueError('give the names of the coordinates, like differentials("x, y, z")')
+    if len(set(names)) != len(names):
+        raise ValueError("the coordinates need different names")
+    ring = _Ring(len(names), [])
+    return tuple(DifferentialForm._of(TensorField._make(len(names), names, "d", ring, {(k,): ring.one}))
+                 for k in range(len(names)))
+
+
+def wedge(*forms):
+    """The wedge product of differential forms. Functions and numbers just multiply.
+
+        wedge(dx, dy, dz)                         # the same as dx * dy * dz
+    """
+    if not any(isinstance(w, DifferentialForm) for w in forms):
+        raise TypeError("wedge needs a DifferentialForm")
+    first = next(w for w in forms if isinstance(w, DifferentialForm))
+    out = None
+    for w in forms:
+        if not isinstance(w, DifferentialForm):
+            if not _is_function(w):
+                w = Num(w)
+            field = _scalar(w, first.dimension)
+        else:
+            _same_coordinates(first, w)
+            field = w._field
+        if out is None:
+            out = field
+        else:
+            out, field = _together([out, field])
+            out = _plain(out, _wedged(out._parts, field._parts), out.positions + field.positions)
+    names = first.coordinates + out.names[first.dimension:]
+    return DifferentialForm._of(out._like(out._parts, names=names))
+
+
+def exterior_derivative(w):
+    """The exterior derivative of a differential form, or of a function.
+
+        exterior_derivative(lambda x, y: x**2 * y)        # 2*x*y*dx + x**2*dy
+
+    In space it is the gradient, the curl and the divergence in one: they are the
+    derivatives of forms of degree 0, 1 and 2. All variables of a function are
+    coordinates here.
+    """
+    if isinstance(w, DifferentialForm):
+        return w.d()
+    if not isinstance(w, TensorField):
+        shape, _, names = _written_out(w, "exterior_derivative")
+        if shape:
+            raise TypeError("exterior_derivative needs a DifferentialForm or a function that "
+                            "returns one number")
+        w = _scalar(w, len(names))
+    elif w.rank:
+        raise TypeError("make it a DifferentialForm first")
+    return DifferentialForm._of(_plain(w, _slopes(w), "d"))
+
+
+def interior_product(V, w):
+    """The form w with the vector field V put in its first place. It has one degree
+    less, and for a form of degree 1 it is a function."""
+    if isinstance(V, VectorField):
+        V = TensorField(V)
+    if not isinstance(V, TensorField) or V.positions != "u":
+        raise TypeError("interior_product needs a vector field first")
+    V, w = _together([V, _form(w)._field])
+    out = {}
+    for index, q in w._parts.items():
+        for place, k in enumerate(index):
+            if (k,) in V._parts:
+                part = V._parts[k,] * q
+                _add_to(out, index[:place] + index[place + 1:], -part if place % 2 else part)
+    return DifferentialForm._of(_plain(w, out, w.positions[1:]))
+
+
+def volume_form(g):
+    """The form whose integral is the area or volume in the metric g.
+
+        volume_form(Metric(lambda r, phi: [1, r**2]))             # r*dr*dphi
+
+    Where it needs the root of something like r**2 that is taken as r, not abs(r).
+    """
+    return hodge_star(1, g)
+
+
+def hodge_star(w, g):
+    """The Hodge star of a form (or function) in the metric g: the form of degree
+    n - k for the directions at right angles to those of w, where n is the
+    dimension and k the degree of w.
+
+        flat = flat_space(3)
+        hodge_star(dx, flat)                                      # dy*dz
+        hodge_star(exterior_derivative(hodge_star(exterior_derivative(f), flat)), flat)
+                                                                  # the Laplace operator
+
+    Where it needs the root of something like r**2 that is taken as r, not abs(r).
+    """
+    if not isinstance(g, Metric):
+        raise TypeError("hodge_star needs a Metric second")
+    if isinstance(w, DifferentialForm):
+        T = w.tensor()
+    else:
+        T = _as_field(w, g.dimension)
+        if T.rank:
+            raise TypeError("make it a DifferentialForm first")
+    for place in range(T.rank):
+        T = g.raise_index(T, place)
+    size = _Formula(g._g._ring.root(g._det, signed=True), g.names)
+    T, n = T * size, g.dimension
+    out = {}
+    for index, q in T._parts.items():
+        if index == tuple(sorted(index)):
+            rest = tuple(k for k in range(n) if k not in index)
+            out[rest] = q if _sorted_sign(index + rest)[1] == 1 else -q
+    # the names of the coordinates are those of the metric or the form
+    names = (w.coordinates if isinstance(w, DifferentialForm) else g.coordinates) + T.names[n:]
+    return DifferentialForm._of(TensorField._make(n, names, "d" * (n - T.rank), T._ring, out))

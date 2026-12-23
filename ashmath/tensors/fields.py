@@ -441,6 +441,21 @@ def _field_einsum(spec, tensors):
     return _answer(_plain(fields[0], parts, "".join(seen[c] for c in right)))
 
 
+def _constant_values(names, constants, what):
+    """The values for these constants, from {name: value}, a list, or one number."""
+    if isinstance(constants, dict):
+        if set(constants) != set(names):
+            raise ValueError(f"give a value for each of the constants {', '.join(names) or '(none)'}")
+        constants = [constants[c] for c in names]
+    elif not isinstance(constants, (list, tuple, Vector)):
+        constants = [constants]
+    if len(constants) != len(names):
+        raise ValueError(f"this {what} has the constants {', '.join(names) or '(none)'}, so give "
+                         f"{len(names)} value{'' if len(names) == 1 else 's'} for them, "
+                         f"like constants={{'{names[0] if names else 'M'}': 1}}")
+    return [Num(c) for c in constants]
+
+
 def _slopes(field):
     """{index + (k,): derivative of that component by coordinate k}."""
     ring, out = field._ring, {}
@@ -464,7 +479,11 @@ def lie_derivative(V, T):
         lie_derivative(V, lambda x, y: x**2 + y**2)      # 0: it stays the same
         lie_derivative(V, W)                             # for vectors, [V, W]
         lie_derivative(V, g).is_zero()                   # does V leave metric g alone?
+
+    A DifferentialForm gives a form again.
     """
+    if hasattr(T, "lie_derivative"):
+        return T.lie_derivative(V)
     if isinstance(V, VectorField):
         V = TensorField(V)
     if not isinstance(V, TensorField) or V.positions != "u":
