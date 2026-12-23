@@ -50,6 +50,7 @@ jobs:
       - run: python tests/test_geometry.py
       - run: python tests/test_abstract_algebra.py
       - run: python tests/test_topology.py
+      - run: python tests/test_constants.py
       - run: python tests/test_core.py --python
       - run: python tests/test_interval.py --python
       - run: python tests/test_complex_interval.py --python
@@ -65,6 +66,7 @@ jobs:
       - run: python tests/test_geometry.py --python
       - run: python tests/test_abstract_algebra.py --python
       - run: python tests/test_topology.py --python
+      - run: python tests/test_constants.py --python
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist
         if: matrix.python == '3.14'

@@ -204,5 +204,29 @@ def test_continued_fractions():
     raises(ZeroDivisionError, continued_fraction, (1, 0))
 
 
+# sequences.py
+
+def test_gregory():
+    assert [gregory(n, exact=True) for n in range(8)] == [
+        (1, 1), (1, 2), (-1, 12), (1, 24), (-19, 720), (3, 160), (-863, 60480), (275, 24192)]
+    for x in (Num("0.1"), Num("-0.05")):
+        close(sum(gregory(n) * x**n for n in range(60)), x / ln(1 + x), 40)
+    close(sum(abs(gregory(n)) / n for n in range(1, 400)), euler_gamma(), 3)
+    raises(ValueError, gregory, -1)
+
+
+def test_roots_of_unity():
+    assert roots_of_unity(1) == [1] and roots_of_unity(2) == [1, -1] and roots_of_unity(4) == [1, I, -1, -I]
+    for n in range(1, 40):
+        roots, some = roots_of_unity(n), roots_of_unity(n, primitive=True)
+        assert len(roots) == n and len(some) == totient(n)
+        for k, z in enumerate(roots):
+            close(z, exp(2 * pi() * I * k / n))
+            close(z**n, 1)
+            assert (z in some) == (gcd(k, n) == 1)
+        close(sum(some), mobius(n))
+    raises(ValueError, roots_of_unity, 0)
+
+
 if __name__ == "__main__":
     run(globals())

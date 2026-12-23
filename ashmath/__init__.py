@@ -3,8 +3,8 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, number theory, special functions,
-statistics, curve fitting, integral transforms, tensor calculus, abstract algebra
-and topology.
+statistics, curve fitting, integral transforms, tensor calculus, abstract algebra,
+topology, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -55,6 +55,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('1.7724538509055160272981674833411451827975494561224')
     >>> hyper([1, 1], [2], Num("0.5"))                    # 2F1 = 2 ln 2
     Num('1.3862943611198906188344642429163531361510002687205')
+    >>> golden_ratio()                                     # constants
+    Num('1.6180339887498948482045868343656381177203091798058')
+    >>> electron_mass                                      # physical ones in SI units
+    <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     >>> t_test([5, 6, 7, 9], mean=4).p_value               # statistics
     Num('0.048566856559801038684899754819433772876404414901101')
     >>> interpolate([0, 1, 2], [1, 3, 7])                 # the curve through points
@@ -96,12 +100,13 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, fitting, transforms, tensors, geometry, abstract_algebra, topology
+from . import core, number_theory, linear_algebra, calculus, special, constants, differential_equations, statistics, fitting, transforms, tensors, geometry, abstract_algebra, topology
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
 from .calculus import *
 from .special import *
+from .constants import *
 from .differential_equations import *
 from .statistics import *
 from .fitting import *
@@ -113,7 +118,7 @@ from .topology import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__
 
 for _module in (
     core.integers,
@@ -174,6 +179,8 @@ for _module in (
     special.theta_modular,
     special.elliptic,
     special.orthogonal,
+    constants.mathematical,
+    constants.physical,
     differential_equations.chebyshev,
     differential_equations.ode_engines,
     differential_equations.ode_exact,
