@@ -9,7 +9,7 @@ from .primes import factorint, sieve
 
 __all__ = ["gcd", "lcm", "divisors", "divisor_sigma", "totient", "carmichael", "mobius",
            "primeomega", "primenu", "liouville", "radical", "mangoldt", "chebyshev_theta",
-           "chebyshev_psi", "partition"]
+           "chebyshev_psi"]
 
 
 def _positive(n, what):
@@ -179,32 +179,3 @@ def chebyshev_psi(x):
     finally:
         Num.precision = old
     return result + 0
-
-
-_partitions = [1]
-
-
-def partition(n):
-    """The partition function p(n): the number of ways to write n as a sum
-    of positive whole numbers, ignoring order (p(4) = 5: 4, 3+1, 2+2,
-    2+1+1, 1+1+1+1). Uses Euler's pentagonal number recurrence; fast up to
-    n of about 10**5."""
-    n = _whole_number(n, "partition")
-    if n < 0:
-        return 0
-    p = _partitions
-    while len(p) <= n:
-        m = len(p)
-        total, k = 0, 1
-        while True:
-            g1 = k * (3 * k - 1) // 2          # generalized pentagonal numbers
-            if g1 > m:
-                break
-            sign = 1 if k % 2 else -1
-            total += sign * p[m - g1]
-            g2 = k * (3 * k + 1) // 2
-            if g2 <= m:
-                total += sign * p[m - g2]
-            k += 1
-        p.append(total)
-    return p[n]
