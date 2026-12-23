@@ -3,7 +3,7 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, number theory, special functions,
-statistics, integral transforms and tensor calculus.
+statistics, integral transforms, tensor calculus and abstract algebra.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -61,6 +61,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> sphere = Metric(lambda theta, phi, r: [r**2, r**2 * sin(theta)**2])   # tensor calculus
     >>> sphere.scalar_curvature()
     lambda theta, phi, r: 2/r**2
+    >>> galois_group(lambda x: x**4 - 2).describe()       # abstract algebra
+    'D4'
+    >>> factor(lambda x: x**4 + 1, GF(5))
+    (1, [(x**2 + 2, 1), (x**2 + 3, 1)])
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -77,7 +81,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, transforms, tensors
+from . import core, number_theory, linear_algebra, calculus, special, differential_equations, statistics, transforms, tensors, abstract_algebra
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -87,10 +91,11 @@ from .differential_equations import *
 from .statistics import *
 from .transforms import *
 from .tensors import *
+from .abstract_algebra import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + transforms.__all__ + tensors.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + differential_equations.__all__ + statistics.__all__ + transforms.__all__ + tensors.__all__ + abstract_algebra.__all__
 
 for _module in (
     core.integers,
@@ -168,6 +173,26 @@ for _module in (
     tensors.tensor,
     tensors.fields,
     tensors.metric,
+    abstract_algebra.modular,
+    abstract_algebra.rings,
+    abstract_algebra.polynomial_rings,
+    abstract_algebra.factoring,
+    abstract_algebra.many_variables,
+    abstract_algebra.ideals,
+    abstract_algebra.fields,
+    abstract_algebra.quadratic,
+    abstract_algebra.integer_matrices,
+    abstract_algebra.permutations,
+    abstract_algebra.groups,
+    abstract_algebra.permutation_groups,
+    abstract_algebra.named_groups,
+    abstract_algebra.presentations,
+    abstract_algebra.characters,
+    abstract_algebra.galois,
+    abstract_algebra.young,
+    abstract_algebra.cayley_dickson,
+    abstract_algebra.root_systems,
+    abstract_algebra.lie_algebras,
 ):
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):

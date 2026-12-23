@@ -7,12 +7,12 @@ As of December 23, 2026
 
 ashmath is a math library with its own arbitrary-precision number class.
 It uses no outside packages, not even Python's own math module. The slowest
-parts also come in C++, written from scratch (section 13). Without a C++
+parts also come in C++, written from scratch (section 14). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 305 public names in about 26,500 lines of Python and 12,200 of C++.
-It began as one file, num.py, and is now a package of 86 Python files in
-9 folders (section 17).
+It has 386 public names in about 36,000 lines of Python and 13,500 of C++.
+It began as one file, num.py, and is now a package of 107 Python files in
+10 folders (section 18).
 
     from ashmath import *
 
@@ -65,7 +65,7 @@ Interval(lower, upper)
                    ellipe  erf  erfc  erfi  dawson  fresnels  fresnelc  ei  e1
                    li  si  ci  shi  chi  and the polynomials: legendre  chebyt
                    chebyu  hermite  laguerre  jacobi  gegenbauer
-                   (section 16 has the limits)
+                   (section 17 has the limits)
     parts          .lower  .upper  .midpoint  .width
     as a set       y in x    x & y (what both have)    x | y (holds both)
     constants      Interval.pi()  Interval.e()
@@ -355,7 +355,79 @@ Variables after the coordinates are constants, like the mass M:
     einsum("ij,jk->ik", A, B)                     the matrix product
 
 
-13. THE C++ CORE
+13. ABSTRACT ALGEBRA
+====================
+
+All of it is exact, except functions such as exp and sqrt of quaternions.
+help(Group), help(GF) and so on list all the methods.
+
+groups          Permutation  Group  PermutationGroup  Homomorphism
+ready-made      symmetric_group  alternating_group  cyclic_group  dihedral_group
+                dicyclic_group  quaternion_group  klein_four_group
+                abelian_group  units_group  general_linear_group
+                special_linear_group  projective_special_linear_group
+                heisenberg_group  mathieu_group  rubiks_cube_group
+from others     direct_product  semidirect_product  G / N  G.quotient(N)
+from relations  presented_group  coset_table
+
+With a group G:
+
+    its parts      G.subgroups()  G.normal_subgroups()  G.maximal_subgroups()
+                   G.sylow_subgroups(p)  G.center()  G.derived_subgroup()
+                   G.conjugacy_classes()  G.cosets(H)  G.normalizer(H)
+    checks         G.is_abelian()  is_simple  is_solvable  is_nilpotent  ...
+    series         G.composition_factors()  derived_series  upper_central_series
+    maps           G.homomorphisms(H)  G.isomorphism(H)  G.automorphism_group()
+    what it is     G.describe()  G.order()  G.cayley_table()
+    on points      G.orbits()  G.stabilizer(1)  G.count_colorings(3)
+    representations
+                   G.character_table(), a CharacterTable of Characters, with
+                   inner, decompose, indicator, induced, restricted
+
+rings           ZZ  QQ  IntegersMod(n)  MatrixRing(R, n)  ProductRing(R, S)
+                PolynomialRing(R, "x", "y")  QuotientRing(R, I)
+                QuadraticIntegers(d)     (Ring and RingElement are behind them)
+                units, zero divisors, nilpotents, idempotents, ideals, gcd
+ideals          Ideal, from R.ideal(...): Groebner bases, sums, products,
+                intersections, quotients, elimination, dimension, radicals
+polynomials     factor  cyclotomic_polynomial, and methods such as gcd, xgcd,
+                resultant, discriminant, is_irreducible
+fields          GF(q)  NumberField  QuadraticField  CyclotomicField
+                splitting_field  minimal_polynomial
+Galois theory   galois_group  is_solvable_by_radicals  K.galois_group()
+whole numbers   xgcd  chinese_remainder  multiplicative_order  primitive_root
+modulo n        discrete_log  legendre_symbol  jacobi_symbol  sqrt_mod
+quadratic       class_number  fundamental_unit
+matrices of     smith_normal_form  hermite_normal_form
+whole numbers   abelian_group_from_relations
+Young diagrams  partitions  standard_tableaux  specht_dimension
+                symmetric_character  robinson_schensted
+Cayley-Dickson  CayleyDickson  quaternion  octonion  sedenion
+                rotation_quaternion  slerp
+                also the split versions, and any 2**n parts
+Lie algebras    LieAlgebra  commutator  gl  sl  so  sp  su  heisenberg_algebra
+                upper_triangular_algebra  simple_lie_algebra
+                killing_form, radical, center, cartan_subalgebra, derivations,
+                casimir, quotient, is_semisimple, is_solvable, ...
+root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
+                representation_dimension, weights, tensor_product
+
+    symmetric_group(4).character_table()          prints it
+    len(symmetric_group(5).subgroups())           156
+    presented_group(lambda a, b: [a**4, b**2, (a*b)**2]).describe()     D4
+    rubiks_cube_group().order()                   43252003274489856000
+    galois_group(lambda x: x**5 - x - 1).describe()       S5
+    factor(lambda x: x**4 + 1, GF(5))             (x**2 + 2)(x**2 + 3)
+    K, roots = splitting_field(lambda x: x**3 - 2)        K.degree is 6
+    R = PolynomialRing(QQ, "x", "y")
+    R.ideal(R.x**2 + R.y**2 - 1, R.x - R.y).groebner_basis()    y**2 - 1/2, x - y
+    quaternion(0, 1) * quaternion(0, 0, 1)        k
+    rotation_quaternion([0, 0, 1], pi()/2).rotate([1, 0, 0])    Vector(0, 1, 0)
+    e, f, h = sl(2).basis();  e.bracket(f)        h
+    RootSystem("G2").representation_dimension(1, 0)       7
+
+
+14. THE C++ CORE
 ================
 
 pip install -e . builds ashmath._native from the files in cpp/. It gives the
@@ -380,6 +452,9 @@ same answers as the Python version and is used for:
     tensors        the exact algebra that simplifies the formulas of Metric and
                    TensorField, and large sums in einsum. Writing very long
                    formulas out as text is still Python
+    algebra        factoring polynomials modulo a prime, Groebner bases, finding
+                   all subgroups, groups given by relations, and the gcd of
+                   large numbers
 
 Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
 installs as Python only. To see which one you have:
@@ -388,7 +463,7 @@ installs as Python only. To see which one you have:
     print(Number)                 ashmath._native.Number is the C++ one
 
 
-14. CONVENTIONS TO REMEMBER
+15. CONVENTIONS TO REMEMBER
 ===========================
 
 - log(x) is base 10. ln(x) is the natural log.
@@ -429,9 +504,16 @@ installs as Python only. To see which one you have:
   V[i] along coordinate k.
 - A Metric's scalar_curvature is twice the Gaussian curvature of a surface.
 - In tensor fields the coordinates and constants are taken to be real.
+- a*b for permutations does b first and then a. Points are numbered from 1.
+- dihedral_group(n) is the symmetries of a polygon with n corners, of order 2n.
+- NumberField.discriminant is that of the polynomial, which can be a square
+  times that of the field.
+- In RootSystem and simple_lie_algebra the simple roots are numbered as
+  Bourbaki does. sp(n) has n by n matrices, so n is even.
+- quaternion(1, 2, 3, 4) is 1 + 2i + 3j + 4k.
 
 
-15. TESTING
+16. TESTING
 ===========
 
 Each feature was compared with mpmath, sympy or exact known answers. The
@@ -453,7 +535,7 @@ every push to main. The larger comparisons with mpmath and sympy are
 separate scripts that are not part of the package.
 
 
-16. KNOWN LIMITS
+17. KNOWN LIMITS
 ================
 
 - Intervals can come out wider than they need to be, because they don't
@@ -511,9 +593,18 @@ separate scripts that are not part of the package.
   many functions. Roots of different things, such as sqrt(x)*sqrt(y) and
   sqrt(x*y), aren't seen as the same, so a 0 with both may not show as 0.
 - legenp raises an error at z = 1 or -1 where the function is infinite.
+- Groups are worked out element by element, so most methods need one of up to
+  about a million elements, and subgroups() far fewer. Orders, membership,
+  orbits and stabilizers of permutation groups have no such limit.
+- galois_group takes polynomials whose factors have up to 7 roots in all.
+  splitting_field gets slow for number fields of a degree above about 20.
+- Groebner bases can take very long: small changes make a big difference.
+  grevlex is the quickest order.
+- NumberField has no ideals or class groups. class_number and
+  fundamental_unit are only for quadratic fields.
 
 
-17. PACKAGE LAYOUT
+18. PACKAGE LAYOUT
 ==================
 
 ashmath_project/
@@ -635,12 +726,35 @@ ashmath_project/
             quotients.py        exact simplifying, so that what is 0 shows as 0
             polynomials.py      polynomials in several variables behind that
 
+        abstract_algebra/
+            __init__.py
+            modular.py          whole numbers modulo n
+            rings.py            Ring, ZZ, QQ, IntegersMod, MatrixRing
+            polynomial_rings.py PolynomialRing, factor
+            factoring.py        how polynomials are factored
+            many_variables.py   several variables, Groebner bases
+            ideals.py           Ideal, QuotientRing
+            fields.py           GF, NumberField, splitting_field
+            quadratic.py        QuadraticIntegers, class_number
+            integer_matrices.py smith_normal_form, hermite_normal_form
+            permutations.py     Permutation
+            groups.py           Group, Homomorphism
+            permutation_groups.py   PermutationGroup
+            named_groups.py     symmetric_group, dihedral_group, mathieu_group
+            presentations.py    presented_group, coset_table
+            characters.py       CharacterTable, Character
+            galois.py           galois_group, is_solvable_by_radicals
+            young.py            partitions, tableaux
+            cayley_dickson.py   CayleyDickson, quaternion, octonion
+            root_systems.py     RootSystem
+            lie_algebras.py     LieAlgebra, sl, so, sp, simple_lie_algebra
 
-18. IDEAS NOT DONE YET
+
+19. IDEAS NOT DONE YET
 ======================
 
 - Riemann's R(x), continued fractions
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization with constraints
-- Quaternions
+- Elliptic curve groups

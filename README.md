@@ -15,6 +15,10 @@ Arbitrary-precision math in pure Python, with no dependencies.
     proven_zeros(lambda z: exp(z) - z, circle(0, 10))   # all 4 complex zeros, with proof
     proven_zeros(zeta, ComplexInterval(Interval(0, 1), Interval(1, 30)))   # its first 3 zeros there
     Metric(lambda u, v: [1, sin(u)**2]).scalar_curvature()   # lambda u, v: 2, the curvature of a sphere
+    symmetric_group(4).character_table()         # groups, their subgroups and representations
+    galois_group(lambda x: x**4 - 2)             # D4
+    factor(lambda x: x**4 + 1, GF(5))            # (x**2 + 2)*(x**2 + 3), modulo 5
+    simple_lie_algebra("G2").killing_form()      # Lie algebras, root systems, octonions, ...
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -43,7 +47,9 @@ zeta (`find_zeta_zeros`, `gram_point`, `siegelz_rs`, `theta_prime` and
 lists all 138,069 zeros below 100,000 in under a second, and
 `Riemann_von_Mangoldt(10**10, exact=True)` counts the 32,130,158,315 zeros
 below 10<sup>10</sup> by Turing's method in a fraction of a second.
-The exact algebra that simplifies the formulas of `Metric` and `TensorField` is in C++ as well.
+The exact algebra that simplifies the formulas of `Metric` and `TensorField` is in C++ as well,
+and so are the slow parts of abstract algebra: factoring polynomials modulo a prime,
+Groebner bases, finding all subgroups, and groups given by relations.
 Everything else is Python code built on `Num`.
 
 The proofs about complex functions are only in C++ and need the core:
@@ -87,6 +93,7 @@ installs, but as Python only. After changing a file in `cpp/`, run
 | `statistics` | mean, variance, correlation; normal, gamma, beta and t distributions |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
 | `tensors` | Tensor, tensor fields; metrics, covariant derivatives, curvature, geodesics |
+| `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions |
 
 `ashmath_summary.txt` lists every function.
 
@@ -121,6 +128,7 @@ Quick checks, then one file for each folder:
     python tests/test_differential_equations.py
     python tests/test_transforms.py
     python tests/test_tensors.py
+    python tests/test_abstract_algebra.py
 
 Add `--python` to test the Python version of `Num` instead of the C++ core
 (all but the first and `test_statistics.py`), or names of tests to run only those.

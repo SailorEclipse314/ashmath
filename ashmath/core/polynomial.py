@@ -64,6 +64,9 @@ class _Q:
         o = _Q.of(o)
         return self.p == o.p and self.q == o.q
 
+    def __hash__(self):
+        return hash((self.p, self.q))
+
     def __bool__(self):
         return self.p != 0
 

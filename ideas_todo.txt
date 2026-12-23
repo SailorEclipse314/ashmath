@@ -5,7 +5,6 @@ IDEAS TODO
 - More distributions (binomial, Poisson, F, ...), random samples, hypothesis tests
 - Interpolation, splines, Pade approximants
 - Optimization with constraints
-- Quaternions
 - Symbolic mathematics
 - Complete calculus
 - scientific computing
@@ -14,7 +13,6 @@ IDEAS TODO
 - topology
 - Stochastic processes
 - large numbers 
-- Abstract algebra
 - Differential geometry
 - logic and set theory
 - combinatorics
