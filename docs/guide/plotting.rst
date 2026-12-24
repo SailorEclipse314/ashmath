@@ -40,6 +40,16 @@ What you can add
      - a solution of a differential equation against t
    * - ``p.trajectory(f, start)``
      - the path of a system
+   * - ``p.polar(f)``
+     - r = f(theta), or in 3D the surface z = f(r, theta)
+   * - ``p.cylindrical(f)``, ``p.spherical(f)``
+     - surfaces r = f(theta, z) and r = f(theta, phi) in 3D
+   * - ``p.in_coordinates(c, f)``
+     - a graph in other coordinates, also your own
+   * - ``p.grid_lines(c)``
+     - the lines of a coordinate system
+   * - ``p.domain_coloring(f)``
+     - a complex function in colors
 
 Each of them returns what it added, so that you can change it later with ``.style(...)`` or take it
 out with ``p.remove(...)``.
@@ -69,6 +79,49 @@ so that exponential growth becomes a straight line:
    p.scale(y=log)
    p.function(exp)
    p.show()
+
+Other coordinates
+-----------------
+
+``coordinates="polar"`` also works for ``implicit``, ``contours``, ``heatmap``, ``field``,
+``parametric`` and ``points``, and so do the other systems that `Coordinates` lists:
+
+.. code-block:: python
+
+   p = Plot()
+   p.implicit(lambda r, theta: r**2, lambda r, theta: 4*cos(2*theta), coordinates="polar")
+   p.field(lambda r, theta: [0, 1/r], coordinates="polar")      # nothing outward, 1/r around
+   p.show()
+
+In 3D there are "cylindrical", "spherical" and others. In "spherical", theta is the angle from the z
+axis. If you know it the other way around, use "spherical-math", or ``p.spherical(f, swap=True)``.
+For a system of your own, give a function, or a `Coordinates` with the way back too:
+
+.. code-block:: python
+
+   skew = Coordinates(lambda u, v: [u + v/2, v], find=lambda x, y: [x - y/2, y])
+   p = Plot()
+   p.grid_lines(skew)
+   p.heatmap(lambda u, v: sin(u)*sin(v), coordinates=skew)
+   p.show()
+
+Complex functions
+-----------------
+
+``p.domain_coloring(f)`` gives each place z = x + i*y a color for the angle of f(z): red for positive
+numbers, cyan for negative ones. ``coloring`` chooses what else to show: "phase" (nothing more),
+"rings", "tiles", "lines", "checkerboard", "brightness", or a function of your own that gives
+[red, green, blue].
+
+.. code-block:: python
+
+   p = Plot(dimensions=3)
+   p.domain_coloring(zeta, x=(-10, 10), y=(-10, 10), surface="log", coloring="tiles")
+   p.show()
+
+In 3D, ``surface`` is what the height shows: "size", "log", "real", "imag" or "flat". Or "sphere", for
+all complex numbers on a ball. A function t -> complex number in ``p.parametric`` is a complex curve,
+and ``p.grid_lines(lambda z: z**2)`` shows what a complex function does to a square grid.
 
 In the page
 -----------

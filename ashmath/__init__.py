@@ -270,10 +270,12 @@ for _module in (
     topology.real_sets,
     plotting.sliders,
     plotting.drawing,
+    plotting.coordinates,
     plotting.axes,
     plotting.layers,
     plotting.levels,
     plotting.flows,
+    plotting.complex_plane,
     plotting.plot,
 ):
     for _name, _value in vars(_module).items():

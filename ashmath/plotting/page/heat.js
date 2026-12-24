@@ -1,6 +1,7 @@
 // Colours for values: heat maps, contours and the bars that explain them.
 
 import { themes } from "./colors.js";
+import * as domain from "./domain.js";
 import { ticks, write } from "./ticks.js";
 
 // The values for the first and the last colour. Without limits from the user a few values that
@@ -52,6 +53,7 @@ export function toneOf(layer, part) {
 }
 
 export const lookOf = layer => {
+  if (layer.kind === "domain") return domain.lookOf(layer);
   const { colors, limits, scale, filled } = layer.style;
   return `${colors} ${limits} ${scale} ${filled}`;
 };
@@ -68,6 +70,7 @@ export function lengthsOf(layer, part) {
 
 // The bytes of a picture, from the lowest row to the highest, or the other way up.
 export function pictureBytes(layer, part, picture, down = false) {
+  if (layer.kind === "domain") return domain.domainBytes(layer, part, picture, down);
   const tone = toneOf(layer, part), [columns, rows] = picture.counts, { values } = picture;
   const colors = new Uint32Array(layer.ramp.slice().buffer);
   const bytes = new Uint8ClampedArray(columns * rows * 4), pixels = new Uint32Array(bytes.buffer);
@@ -103,8 +106,12 @@ export function levelColor(layer, part, k, single) {
 
 // The bars at the right that say which colour is which value.
 export function drawBars(c, width, height, top, { settings, layers }, data, paper, outlined) {
-  const look = themes[settings.theme], size = settings.text_size, tall = Math.min(200, height - top - 60);
+  const look = themes[settings.theme];
+  let tall = Math.min(200, height - top - 60);
   if (!settings.legend || tall < 60) return;
+  top = domain.drawWheels(c, width, height, top, { settings, layers }, data, paper, outlined);
+  tall = Math.min(200, height - top - 60);
+  if (tall < 60) return;
   let right = width - 12;
   layers.forEach((layer, k) => {
     const part = data[k], { style } = layer;

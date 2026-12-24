@@ -100,3 +100,41 @@ p.show()
 p = Plot(dimensions=3, title="A field in space")
 p.field(lambda x, y, z: [-y, x, sin(z)])
 p.show()
+
+# Polar curves, and a field that turns around the origin.
+p = Plot(title="Polar")
+n = p.slider("n", 4, low=1, high=9, step=1)
+p.polar(lambda theta: 2*cos(n*theta))
+p.implicit(lambda r, theta: r - 2, coordinates="polar", dash="dashed")
+p.field(lambda r, theta: [0, 1/r], coordinates="polar")
+p.show()
+
+# Surfaces in cylindrical and spherical coordinates, and a coil.
+p = Plot(dimensions=3, title="A vase")
+p.cylindrical(lambda theta, z: 2 + sin(z), opacity=0.6)
+p.parametric(lambda t: [3.5, t, t/3], t=(-15, 15), coordinates="cylindrical")
+p.show()
+
+p = Plot(dimensions=3, title="A star")
+m = p.slider("m", 5, low=0, high=12, step=1)
+p.spherical(lambda theta, phi: 1 + sin(m*phi)*sin(theta)**5/3)
+p.show()
+
+# Complex functions: in the plane, as a landscape and on a ball. Try the choices under Style.
+p = Plot(title="Three zeros and two poles")
+p.domain_coloring(lambda z: (z**2 - 1)*(z - 2 - I)**2/(z**2 + 2 + 2*I), coloring="tiles")
+p.show()
+
+p = Plot(dimensions=3, title="The gamma function", x=(-4, 4), y=(-3, 3), z=(0, 6))
+p.domain_coloring(gamma)
+p.show()
+
+p = Plot(dimensions=3, title="The Riemann sphere")
+p.domain_coloring(lambda z: z**3 - 1, surface="sphere")
+p.show()
+
+# What z**2 does to a square grid, and a complex curve.
+p = Plot(title="z^2")
+p.grid_lines(lambda z: z**2, x=(0, 2), y=(0, 2))
+p.parametric(lambda t: exp(I*t) + exp(-3*I*t)/2)
+p.show()

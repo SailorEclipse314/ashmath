@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 669 public names in about 51,800 lines of Python and 15,300 of C++.
-It began as one file, num.py, and is now a package of 159 Python files in
+It has 670 public names in about 52,400 lines of Python and 15,400 of C++.
+It began as one file, num.py, and is now a package of 161 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -727,6 +727,14 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   .add(x, y) on these four starts another solution, and so
                                   does a double click in a 2D plot
     points(xs, ys)                data points, or points([(x, y), ...])
+    polar(f)                      r = f(theta), or in 3D the surface z = f(r, theta)
+    cylindrical(f), spherical(f)  surfaces r = f(theta, z) and r = f(theta, phi). theta is the
+                                  angle from the z axis in spherical, or around with swap=True
+    in_coordinates("elliptic", f) one coordinate as a function of the others
+    grid_lines("bipolar")         the lines of a system, or of a complex function like z**2
+    domain_coloring(f)            colors for a complex function: coloring="phase", "rings",
+                                  "tiles", "lines", "checkerboard", "brightness" or your own.
+                                  In 3D surface="size", "log", "real", "imag", "flat", "sphere"
     scale(x=log, y=2)             show log(x) and 2*y along the axes. The numbers on them
                                   change too: 100 is where it says 2
     settings(grid=False, x_axis=False, theme="dark")
@@ -745,9 +753,16 @@ color_by=g colors a surface by another function. For functions made of pieces:
 The first piece that holds is used, on a <= x < b, a RealSet or where a condition is
 True. It works like any other function, not only in plots.
 
+coordinates="polar" makes implicit, contours, heatmap, field, parametric and points take those
+coordinates. Coordinates(name) has 13 systems (help(Coordinates) lists them), and your own:
+
+    skew = Coordinates(lambda u, v: [u + v/2, v], find=lambda x, y: [x - y/2, y])
+
+parametric(f) draws a complex curve if f(t) is one complex number, with t as the height in 3D.
+
 A line is broken at jumps and poles, with a filled dot for the value at a jump, and stops where the function has no real
 value. Your functions run in C++ with ordinary 16-digit floats. Those with an if,
-or with special functions such as gamma, are called in Python for every point,
+or with special functions other than gamma and zeta, are called in Python for every point,
 which gives the same picture but slower.
 
 
@@ -1094,7 +1109,7 @@ separate scripts that are not part of the package.
 - FiniteSpace is for finitely many points, and open_sets can have 2**n sets.
   RealSet is for finitely many intervals, so not for all the fractions 1/n, and
   its end points are rounded numbers.
-- Plots: other coordinates and PDEs aren't there yet. The solutions of ODEs have
+- Plots: PDEs and distributions aren't there yet. The solutions of ODEs have
   about 9 digits, and less in chaotic systems, where only the shape is right after
   a while. Stiff equations can take too many steps, and then the page says so.
   2D zooming stops at about 11 digits. The picture comes from many points, not from a
@@ -1102,7 +1117,7 @@ separate scripts that are not part of the package.
   part of an equation that is smaller than a few pixels, such as a single point.
   See-through surfaces show only their nearest side, except those of contours.
   A cloud is drawn over what is inside it. Equations and heat maps of functions
-  that only run in Python, like gamma, are slow, in 3D up to a few seconds.
+  that only run in Python, like erf, are slow, in 3D up to a few seconds.
 
 
 23. PACKAGE LAYOUT
@@ -1315,6 +1330,8 @@ ashmath_project/
             layers.py           curves, surfaces and points, and their styles
             levels.py           equations, contours and heat maps
             flows.py            vector fields and solutions of ODEs
+            coordinates.py      polar, spherical and other coordinates
+            complex_plane.py    domain coloring, and the lines of coordinates
             axes.py             axes that show a function of the numbers
             sliders.py          the sliders
             drawing.py          turns your functions into something C++ can draw

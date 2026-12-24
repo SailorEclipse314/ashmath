@@ -25,7 +25,9 @@ export function drawFlat(c, width, height, view, plot, data) {
     for (let k = Math.ceil(low / t.small); k * t.small <= high && all.length < 2000; k++) all.push(k * t.small);
     return all;
   };
-  if (settings.grid) {
+  const round = settings.polar_grid && settings.grid;
+  if (round) drawPolar(c, width, height, X, Y, across, up, view, settings, look);
+  else if (settings.grid) {
     if (settings.small_grid) lines(look.small, between(across, [x0, x1]), between(up, [y0, y1]));
     lines(look.grid, across.values, up.values);
   }
@@ -141,6 +143,46 @@ export function drawFlat(c, width, height, view, plot, data) {
   drawWords(c, width, height, plot, data, paper);
 }
 
+// Circles around the origin, and lines for the angles, every 15 or 30 degrees.
+function drawPolar(c, width, height, X, Y, across, up, view, settings, look) {
+  const [[x0, x1], [y0, y1]] = view.ranges, step = Math.max(across.size, up.size);
+  const kx = width / (x1 - x0), ky = height / (y1 - y0), ox = X(0), oy = Y(0);
+  const corners = [[x0, y0], [x0, y1], [x1, y0], [x1, y1]].map(([x, y]) => Math.hypot(x, y));
+  const inside = x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0;
+  const far = Math.max(...corners), nearest = inside ? 0 : Math.hypot(Math.max(x0, -x1, 0), Math.max(y0, -y1, 0));
+  const circles = (color, by) => {
+    if ((far - nearest) / by > 400) return;
+    c.beginPath();
+    for (let k = Math.max(1, Math.floor(nearest / by)); k * by <= far; k++) {
+      c.moveTo(ox + k * by * kx, oy);
+      c.ellipse(ox, oy, k * by * kx, k * by * ky, 0, 0, 2 * Math.PI);
+    }
+    c.strokeStyle = color; c.lineWidth = 1; c.stroke();
+  };
+  const spokes = (color, count, from) => {
+    c.beginPath();
+    for (let k = 0; k < count; k++) {
+      const a = 2 * Math.PI * k / count;
+      c.moveTo(ox + Math.cos(a) * from * kx, oy - Math.sin(a) * from * ky);
+      c.lineTo(ox + Math.cos(a) * far * kx, oy - Math.sin(a) * far * ky);
+    }
+    c.strokeStyle = color; c.lineWidth = 1; c.stroke();
+  };
+  if (settings.small_grid) { circles(look.small, step / 2); spokes(look.small, 24, step); }
+  circles(look.grid, step);
+  spokes(look.grid, 12, 0);
+  if (!settings.numbers || !inside) return;
+  c.font = `${settings.text_size}px ${FONT}`;
+  // At the largest circle that fits.
+  const room = 16, fits = Math.min((width - ox) / kx, ox / kx, (height - oy) / ky, oy / ky) - room / Math.min(kx, ky);
+  const r = Math.max(1, Math.floor(fits / step)) * step;
+  if (r > fits * 1.02) return;
+  ["", "\u03c0/6", "\u03c0/3", "", "2\u03c0/3", "5\u03c0/6", "", "7\u03c0/6", "4\u03c0/3", "", "5\u03c0/3", "11\u03c0/6"].forEach((text, k) => {
+    const a = Math.PI * k / 6;
+    if (text) outlined(c, text, ox + Math.cos(a) * r * kx, oy - Math.sin(a) * r * ky, "center", "middle", look.soft, settings.background || look.paper);
+  });
+}
+
 // The middle of each long line that is on the screen, for its number.
 function middles(p, dx, dy, kx, ky, width, height) {
   const found = [];
@@ -244,8 +286,8 @@ function drawLegend(c, width, { settings, layers }, paper) {
     } else if (style.head !== undefined) {
       if (style.colors) c.strokeStyle = c.fillStyle = `rgb(${layer.ramp.slice(600, 603).join()})`;
       arrow(c, style.head ? x + 8 : x + 18, y, 20, 0, Math.min(style.width, 4), style.head && size * 0.6);
-    } else if (style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors) {
-      if (style.colors) {
+    } else if (style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors || style.wheel) {
+      if (style.colors || style.wheel) {
         const ramp = c.createLinearGradient(x + 8, 0, x + 28, 0), map = layer.ramp;
         for (let s = 0; s <= 8; s++) ramp.addColorStop(s / 8, `rgb(${map.slice(Math.round(s * 31.875) * 4).slice(0, 3).join()})`);
         c.fillStyle = ramp;

@@ -153,6 +153,17 @@ The points are worked out in C++, so plots need the C++ core. The page comes fro
 server that only your own computer can reach. `python examples/plots.py` shows a few plots,
 and `help(Plot)` has the rest.
 
+Other coordinates and complex functions work too:
+
+    p = Plot()
+    p.polar(lambda theta: 1 + cos(theta))                       # also cylindrical and spherical in 3D
+    p.implicit(lambda r, theta: r - 2, coordinates="polar")     # and 12 other systems, or your own
+    p.show()
+
+    p = Plot()
+    p.domain_coloring(gamma, coloring="tiles")                  # in 3D also as a surface or on a ball
+    p.show()
+
 ## Folders
 
 | Folder | Contents |
@@ -171,7 +182,7 @@ and `help(Plot)` has the rest.
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
-| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, points and sliders |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, other coordinates, complex functions, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.

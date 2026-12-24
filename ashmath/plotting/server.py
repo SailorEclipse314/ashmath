@@ -20,7 +20,7 @@ __all__ = []
 _PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
 _FILES = {"": ("index.html", "text/html"), "style.css": ("style.css", "text/css")}
 _FILES.update((name, (name, "text/javascript"))
-              for name in ("main.js", "flat.js", "space.js", "heat.js", "ticks.js", "colors.js"))
+              for name in ("main.js", "flat.js", "space.js", "heat.js", "domain.js", "ticks.js", "colors.js"))
 _RULES = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
           "img-src 'self' data: blob:; base-uri 'none'; form-action 'none'")
 _MOST = 1 << 20            # bytes that the page may send at once
@@ -174,7 +174,7 @@ class _Server(ThreadingHTTPServer):
             if 0 <= int(k) < len(self.plot.layers):
                 layer = self.plot.layers[int(k)]
                 layer._set({name: value for name, value in style.items()
-                            if name in ("filled", "show", "scale", "density") and name in layer._defaults})
+                            if name in ("filled", "show", "scale", "density", "coloring", "surface", "lines") and name in layer._defaults})
 
     def about(self, asked):
         """Everything but the points."""
@@ -187,6 +187,16 @@ class _Server(ThreadingHTTPServer):
                 label = "xyz"[d] + "_label"
                 if axis and settings[label] == "xyz"[d]:
                     settings[label] = axis.name("xyz"[d])
+            seen = [l for l in plot.layers if l._style["visible"]]
+            if seen and all(l.complex for l in seen):
+                for name, usual in (("Re", "x"), ("Im", "y")) + ((("t", "z"),) if any(
+                        l.kind == "curve" for l in seen) else ()):
+                    if settings.get(usual + "_label") == usual:
+                        settings[usual + "_label"] = name
+            round_ = settings["polar_grid"]
+            if round_ is None:
+                round_ = bool(seen) and all(l.system in ("polar", "log-polar") for l in seen)
+            settings["polar_grid"] = round_ and plot.dimensions == 2 and not any(plot._scales)
             data = {"version": version, "dimensions": plot.dimensions, "ranges": ranges,
                     "equal": equal, "angle": plot._angle, "settings": settings,
                     "layers": [l.about() for l in plot.layers], "maps": COLOR_MAPS,
@@ -225,8 +235,9 @@ class _Server(ThreadingHTTPServer):
     def fit(self, asked):
         with self.lock:
             self._use(asked.get("sliders", {}))
-            ranges = self.plot._fitted([(float(a), float(b)) for a, b in asked["ranges"]])
-            return "application/json", json.dumps(ranges).encode()
+            self._restyle(asked.get("styles", {}))
+            ranges, equal = self.plot._fitted([(float(a), float(b)) for a, b in asked["ranges"]])
+            return "application/json", json.dumps({"ranges": ranges, "equal": equal}).encode()
 
     def scale(self, asked):
         """Another scale for an axis, chosen in the page: its factor and maybe a function."""

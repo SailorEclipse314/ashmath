@@ -24,7 +24,7 @@ using Points = std::function<void(std::size_t count, const double* in, double* o
 struct FloatStep {
     enum Kind {
         variable, constant, negate, add, subtract, multiply, divide, power, whole_power, root,
-        real, imaginary, conjugate, absolute, argument, floor, ceil, sign,
+        real, imaginary, conjugate, absolute, argument, atan2, gamma, zeta, floor, ceil, sign,
         sqrt, exp, ln, sin, cos, tan, sec, csc, cot, asin, acos, atan,
         sinh, cosh, tanh, asinh, acosh, atanh
     };
@@ -53,8 +53,8 @@ public:
 private:
     void some(std::size_t count, const double* in, const std::vector<double>& more,
               double* out) const;
-    std::complex<double> with_complex(std::size_t output, const double* in,
-                                      const std::vector<double>& more) const;
+    const std::complex<double>* with_complex(const double* in,
+                                             const std::vector<double>& more) const;
 
     std::vector<FloatStep> steps_;
     std::vector<std::size_t> outputs_;
@@ -149,8 +149,8 @@ Solution solve(const Points& f, bool timed, std::size_t unknowns, const std::vec
                double time, double from, double to, double accuracy, std::size_t most);
 
 // The values of f on a grid: counts[d] of them from range[2d] to range[2d + 1], where the
-// first input goes fastest.
+// first input goes fastest. If f has several outputs, those of a place stay together.
 std::vector<float> grid_values(const Points& f, const std::vector<double>& range,
-                               const std::vector<std::size_t>& counts);
+                               const std::vector<std::size_t>& counts, std::size_t outputs = 1);
 
 }  // namespace ash

@@ -7,6 +7,7 @@ from ..calculus.piecewise import _Piecewise
 from ..core.num import Num
 from ..core.state import _Live
 from .axes import ORDINARY
+from .coordinates import _moved
 from .drawing import _Function
 from .sliders import _real
 
@@ -27,13 +28,19 @@ _CONTOURS = {"color": None, "colors": "viridis", "limits": None, "width": 2, "op
              "visible": True}
 _FIELD = {"color": None, "colors": "viridis", "limits": None, "density": 20, "length": 1, "width": 1.5,
           "head": 8, "normalize": False, "opacity": 1, "label": None, "visible": True}
+_DOMAIN = {"coloring": "rings", "wheel": "rainbow", "surface": "size", "opacity": 1, "mesh": 0,
+           "light": True, "detail": 1, "label": None, "visible": True}
 _POINTS = {"color": None, "size": 8, "opacity": 1, "shape": "circle", "line": False, "width": 2,
            "label": None, "visible": True}
 
 _CHOICES = {"dash": ("solid", "dashed", "dotted"), "shape": ("circle", "square", "cross"),
-            "colors": COLOR_MAPS, "scale": ("normal", "log"), "show": ("slices", "cloud")}
+            "colors": COLOR_MAPS, "scale": ("normal", "log"), "show": ("slices", "cloud"),
+            "coloring": ("phase", "rings", "tiles", "lines", "checkerboard", "brightness", "custom"),
+            "wheel": ("rainbow", "soft", "blue-orange"),
+            "surface": ("size", "log", "real", "imag", "flat", "sphere")}
 _LIMITS = {"width": (0.1, 50), "size": (0.5, 200), "opacity": (0, 1), "mesh": (0, 200),
-           "detail": (0.1, 4), "density": (1, 100), "length": (0.01, 20), "head": (0, 100)}
+           "detail": (0.1, 4), "density": (1, 100), "length": (0.01, 20), "head": (0, 100),
+           "lines": (1, 100)}
 
 
 def _pair(range_, what):
@@ -74,6 +81,9 @@ class Layer:
     """
 
     kind, _defaults = "", {}
+    _written = None             # the text for the legend, if it isn't that of the function
+    system = None               # the name of its coordinates
+    complex = False             # are x and y the parts of a complex number?
 
     def __init__(self, changed, style):
         self._changed, self._style = changed, dict(self._defaults)
@@ -91,7 +101,7 @@ class Layer:
                 value = _real(value, name)
                 if not low <= value <= high:
                     raise ValueError(f"{name} must be from {low} to {high}")
-                value = int(value) if name == "mesh" else value
+                value = int(value) if name in ("mesh", "lines") else value
             elif name in ("color", "label"):
                 if value is not None and not isinstance(value, str):
                     raise ValueError(f"{name} must be text, like {name}=\"red\"")
@@ -117,7 +127,10 @@ class Layer:
         return False
 
     def text(self):
-        return self._style["label"] or self.function.text()
+        return self._style["label"] or self._written or self._usual_text()
+
+    def _usual_text(self):
+        return self.function.text()
 
     def about(self):
         """What the page needs to know, apart from the points."""
@@ -256,8 +269,9 @@ class _CurveLayer(Layer):
             a, b = max(a, ranges[0][0]), min(b, ranges[0][1])
         inputs = array("d", [a + (b - a) * k / 400 for k in range(401)])
         f = self.function
-        return _listed(f.drawer.values(inputs.tobytes(), 1, f.slider_values(), axes.data,
-                                       1 if self.graph else 0, True), self.dimensions)
+        found = _listed(f.drawer.values(inputs.tobytes(), 1, f.slider_values(), axes.data,
+                                        1 if self.graph else 0, True), self.dimensions)
+        return found if self.graph else _near(found)
 
 
 class _SurfaceLayer(Layer):
@@ -274,7 +288,8 @@ class _SurfaceLayer(Layer):
         if None not in ranges:
             self.function.try_at(*[sum(_ends(r)) / 2 for r in ranges])
 
-    def points(self, view, out):
+    def shape(self, view, out):
+        """(what to send, the inputs of each corner, the ranges of the inputs or None if out of sight)."""
         shown, axes = view["ranges"], view.get("axes", ORDINARY)
         frame = {"center": [(a + b) / 2 for a, b in shown],
                  "scale": [2 / (b - a) for a, b in shown]}
@@ -286,16 +301,21 @@ class _SurfaceLayer(Layer):
             low, high = (axes.shown(d, v) for v in _ends(given)) if given is not None else seen
             ranges.append((max(low, seen[0]), min(high, seen[1])))
             if not ranges[-1][0] < ranges[-1][1]:
-                return dict(frame, vertices=out.add(b""), corners=out.add(b""), lines=out.add(b""))
+                return dict(frame, vertices=out.add(b""), corners=out.add(b""),
+                            lines=out.add(b"")), b"", None
         size = (80 if view["rough"] else 240) if self.function.fast else (16 if view["rough"] else 48)
         cells = max(4, int(size * self._style["detail"]))
         vertices, corners, lines, inputs = self.function.drawer.surface(
             ranges[0] + ranges[1], cells, cells, self._style["mesh"], self.graph,
             self.function.slider_values(), axes.data, frame["center"], frame["scale"], [1, 1, 1])
         frame.update(vertices=out.add(vertices), corners=out.add(corners), lines=out.add(lines))
-        if self.color_by is not None:
+        return frame, inputs, ranges
+
+    def points(self, view, out):
+        frame, inputs, box = self.shape(view, out)
+        if self.color_by is not None and box is not None:
             values = _listed_all(self.color_by.drawer.values(
-                inputs, 2, self.color_by.slider_values(), axes.data, 2 if self.graph else 0, False))
+                inputs, 2, self.color_by.slider_values(), view.get("axes", ORDINARY).data, 2 if self.graph else 0, False))
             frame["values"] = out.add(_small_floats(values))
         return frame
 
@@ -309,8 +329,9 @@ class _SurfaceLayer(Layer):
             ends.append(given or seen or axes.usual(d, -5.0, 5.0))
         inputs = _grid(ends, 40 if self.function.fast else 12)
         f = self.function
-        return _listed(f.drawer.values(inputs, 2, f.slider_values(), axes.data,
-                                       2 if self.graph else 0, True), 3)
+        found = _listed(f.drawer.values(inputs, 2, f.slider_values(), axes.data,
+                                        2 if self.graph else 0, True), 3)
+        return found if self.graph else _near(found)
 
 
 class _PointsLayer(Layer):
@@ -318,9 +339,9 @@ class _PointsLayer(Layer):
 
     kind, _defaults, graph = "points", _POINTS, False
 
-    def __init__(self, coordinates, changed, style):
+    def __init__(self, coordinates, changed, style, system=None):
         super().__init__(changed, style)
-        self.dimensions = len(coordinates)
+        self.dimensions, self._system = len(coordinates), system
         lists = [list(c) for c in coordinates]
         if len({len(c) for c in lists}) != 1:
             raise ValueError("there must be as many " + ", as many ".join("xyz"[:len(lists)]))
@@ -330,12 +351,15 @@ class _PointsLayer(Layer):
         self.numbers = [[v if isinstance(v, _Live) else _real(v, "a coordinate") for v in c]
                         for c in lists]
 
-    def text(self):
+    def _usual_text(self):
         n = len(self.numbers[0])
-        return self._style["label"] or f"{n} point{'s' if n > 1 else ''}"
+        return f"{n} point{'s' if n > 1 else ''}"
 
     def _places(self, axes):
-        return [axes.places(d, [float(v) for v in c]) for d, c in enumerate(self.numbers)]
+        numbers = [[float(v) for v in c] for c in self.numbers]
+        if self._system is not None:
+            numbers = _moved(self._system, numbers)
+        return [axes.places(d, c) for d, c in enumerate(numbers)]
 
     def points(self, view, out):
         center = [(a + b) / 2 for a, b in view["ranges"]]
@@ -349,6 +373,19 @@ class _PointsLayer(Layer):
     def some_points(self, ranges, axes):
         points = [p for p in zip(*self._places(axes)) if all(v == v for v in p)]
         return [[p[d] for p in points] for d in range(self.dimensions)]
+
+
+def _near(found):
+    """These points, a list for each coordinate, without the few that are far away, as near a pole."""
+    limits = []
+    for values in found:
+        values = sorted(values)
+        if len(values) < 20:
+            return found
+        a, b = values[len(values) // 20], values[-1 - len(values) // 20]
+        limits.append((a - (b - a), b + (b - a)) if b > a else (values[0], values[-1]))
+    points = [p for p in zip(*found) if all(a <= v <= b for v, (a, b) in zip(p, limits))]
+    return [[p[d] for p in points] for d in range(len(found))]
 
 
 def _simplest(a, b):

@@ -1,9 +1,13 @@
 """Plot: functions, curves, surfaces, equations, heat maps and points in one picture."""
 
+from ..calculus.contours import Path
+from ..core.functions import floor
 from ..core.num import Num
 from ..core.vector import Vector
 from .axes import _Axes, _Axis
-from .drawing import _names_of, _need_core
+from .complex_plane import _DomainLayer, _LinesLayer
+from .coordinates import _coordinates, _two
+from .drawing import _Function, _is_complex_path, _names_of, _need_core, _parts
 from .flows import _ArrowLayer, _PathLayer
 from .layers import _CurveLayer, _ends, _pair, _PointsLayer, _spread, _SurfaceLayer
 from .levels import _ContourLayer, _EquationLayer, _HeatLayer
@@ -13,6 +17,7 @@ __all__ = ["Plot"]
 
 _SETTINGS = {
     "title": None, "theme": "light", "background": None, "grid": True, "small_grid": True,
+    "polar_grid": None,
     "x_axis": True, "y_axis": True, "z_axis": True, "x_label": "x", "y_label": "y", "z_label": "z",
     "numbers": True, "text_size": 13, "legend": True, "box": True, "perspective": True,
     "equal": None,
@@ -44,6 +49,7 @@ class Plot:
     See Also
     --------
     derivative, solve_ode, VectorField : Things to draw.
+    Coordinates : The coordinate systems, such as polar ones.
 
     Notes
     -----
@@ -63,6 +69,10 @@ class Plot:
         p.solution(f, (0, 1))      a solution of a differential equation, against t
         p.trajectory(f, (1, 1, 1)) the path of a system, such as the Lorenz attractor
         p.points(xs, ys)           data points
+        p.polar(f)                 r = f(theta). Also p.cylindrical and p.spherical in 3D
+        p.in_coordinates(c, f)     a graph in other coordinates, also your own
+        p.grid_lines(c)            the lines of a coordinate system or of a complex function
+        p.domain_coloring(f)       a complex function in colors
 
     Each of them returns what it added. .style(color="red") on that changes how it looks, and
     p.remove takes it out again. p.scale(x=log) shows log(x) along the x axis.
@@ -75,8 +85,10 @@ class Plot:
     <function sin(a*x)>
     >>> p.points([0, 1, 2], [0, 1, 0])
     <points 3 points>
+    >>> p.polar(lambda theta: 1 + cos(theta))
+    <curve r = 1 + cos(theta)>
     >>> p
-    <2D plot of 2 things>
+    <2D plot of 3 things>
 
     Now p.show() opens it in your browser. In 3D:
 
@@ -159,34 +171,210 @@ class Plot:
         return self._add(_SurfaceLayer(f, (x, y), True, self._colorer(color_by), self.sliders,
                                        self._changed, style))
 
-    def parametric(self, f, t=None, u=None, v=None, color_by=None, **style):
-        """The points f(t), or the surface f(u, v) in 3D.
+    def parametric(self, f, t=None, u=None, v=None, color_by=None, coordinates=None, **style):
+        """The points f(t), or the surface f(u, v) in 3D. Or the complex numbers f(t).
 
             p.parametric(lambda t: [cos(t), sin(2*t)], t=(0, 2*pi()))
             p.parametric(Vector(cos, sin, lambda t: t/5), t=(0, 30))            # in 3D
             p.parametric(lambda u, v: [cos(u)*sin(v), sin(u)*sin(v), cos(v)],
                          u=(0, 2*pi()), v=(0, pi()))                            # a ball
+            p.parametric(lambda t: exp(I*t) + exp(3*I*t)/2)                     # complex
 
         f returns a list or a Vector. A Curve or a Surface works too. t, u and v go from 0
         to 2*pi if you don't say. The styles are those of function(), and color_by=g colors a
-        surface by g(u, v)."""
+        surface by g(u, v).
+
+        If f(t) is one complex number, its real part is x and its imaginary part is y. In 3D, t
+        is the height. A path for contour_integral, such as circle(0, 1), works too.
+
+        With coordinates="polar", "spherical" or another system, f returns those coordinates.
+        Coordinates() lists them."""
+        path = f if isinstance(f, Path) else None
+        if path is not None:
+            f, t = _along(f), t or (0, len(f.pieces))
         self._function_check(f)
-        n = len(_names_of(f))
+        n, system = len(_names_of(f)), None
+        given = f
+        if coordinates is not None:
+            system = _coordinates(coordinates, self.dimensions)
+
+            def f(*x):
+                return _parts(system.place(*_parts(given(*x))))
+            f._names = _names_of(given)
+        is_complex = False
+        if n == 1 and system is None:
+            a, b = _ends(self._turn(t, "t"))
+            is_complex = _is_complex_path(f, [a + (b - a) * part for part in (0.37, 0.61, 0.83)])
+        if is_complex:
+            flat = self.dimensions == 2
+
+            def f(t):
+                return _two(given(t)) + ([] if flat else [t])
+            f._names = _names_of(given)
         if n == 1:
             if u is not None or v is not None:
                 raise ValueError("this function has one variable, so give its range as t=(0, 1)")
             if color_by is not None:
                 raise ValueError("color_by is only for surfaces")
-            return self._add(_CurveLayer(f, self.dimensions, self._turn(t, "t"), False, self.sliders,
-                                         self._changed, style))
+            layer = _CurveLayer(f, self.dimensions, self._turn(t, "t"), False, self.sliders,
+                                self._changed, style)
+            if is_complex:
+                layer._written = path.label if path else _Function(given, 1, 1, self.sliders).text()
+                layer.complex = True
+            return self._add(self._in(system, layer, given, self.dimensions))
         if n != 2 or self.dimensions == 2:
             raise ValueError(f"parametric needs a function of 1 variable"
                              f"{' or 2' if self.dimensions == 3 else ''} here, not {n}. "
                              f"Give constants their values first")
         if t is not None:
             raise ValueError("this function has two variables, so give their ranges as u= and v=")
-        return self._add(_SurfaceLayer(f, (self._turn(u, "u"), self._turn(v, "v")), False,
-                                       self._colorer(color_by), self.sliders, self._changed, style))
+        layer = _SurfaceLayer(f, (self._turn(u, "u"), self._turn(v, "v")), False,
+                              self._colorer(color_by), self.sliders, self._changed, style)
+        return self._add(self._in(system, layer, given, 3))
+
+    # ---- in other coordinates ----
+
+    def _in(self, system, layer, f, outputs, before="", after=""):
+        """The layer, with f as the user wrote it in its label, if it's in other coordinates."""
+        if system is not None:
+            layer.system = system.name
+            layer._written = before + _Function(f, len(_names_of(f)), outputs, self.sliders).text() + after
+        return layer
+
+    def _find_in(self, coordinates, f, what="f"):
+        """(system, f as a function of x, y (and z)), both for these coordinates of f."""
+        if coordinates is None:
+            return None, f
+        if not callable(f):
+            raise ValueError(f"with coordinates, {what} must be a function")
+        n = len(_names_of(f))
+        system = _coordinates(coordinates, n)
+        return system, system._of_places(f)
+
+    def in_coordinates(self, coordinates, f, gives=None, color_by=None, **ranges_and_style):
+        """The graph of a function in other coordinates, where one coordinate depends on the others.
+
+            p.in_coordinates("elliptic", lambda v: 1 + sin(5*v)/9)             # u = f(v), in 2D
+            p.in_coordinates("toroidal", lambda sigma, phi: 1 + sin(3*phi)/5, gives="tau")   # 3D
+            p.in_coordinates(lambda u, v: [u + v, v], sin, v=(0, 10))          # your own system
+
+        coordinates is one of the names that help(Coordinates) lists, a Coordinates, or a function.
+        gives is the name of the coordinate that f gives, which is the first one if you don't say. f
+        gets the others, in their order. Say from where to where they go by their names, like
+        v=(0, 1). The styles and color_by are those of function()."""
+        self._function_check(f)
+        system = _coordinates(coordinates, self.dimensions)
+        names = list(system.names)
+        gives = names[0] if gives is None else gives
+        if gives not in names:
+            raise ValueError(f"gives must be one of {', '.join(names)}")
+        free = [name for name in names if name != gives]
+        ranges = {k: v for k, v in ranges_and_style.items() if k in names and v is not None}
+        style = {k: v for k, v in ranges_and_style.items() if k not in names}
+        if gives in ranges:
+            raise ValueError(f"f gives {gives}, so it can't have a range")
+        if len(_names_of(f)) != len(free):
+            raise ValueError(f"here f must be a function of {' and '.join(free)}")
+        ranges = [_pair(ranges.get(name, system.ranges[name]), name) for name in free]
+        k = names.index(gives)
+
+        def whole(*x):
+            return _parts(system.place(*x[:k], f(*x), *x[k:]))
+        whole._names = _names_of(f)
+        if self.dimensions == 2:
+            if color_by is not None:
+                raise ValueError("color_by is only for surfaces")
+            layer = _CurveLayer(whole, 2, ranges[0], False, self.sliders, self._changed, style)
+        else:
+            layer = _SurfaceLayer(whole, ranges, False, self._colorer(color_by), self.sliders,
+                                  self._changed, style)
+        return self._add(self._in(system, layer, f, 1, f"{gives} = "))
+
+    def polar(self, f, theta=None, r=None, **style):
+        """The curve r = f(theta) in polar coordinates. In 3D, the surface z = f(r, theta).
+
+            p.polar(lambda theta: 1 + cos(theta))
+            p.polar(lambda theta: theta/3, theta=(0, 6*pi()), color="green")     # a spiral
+            p.polar(lambda r, theta: r*cos(3*theta), r=(0, 2))                   # in 3D
+
+        theta goes from 0 to 2*pi if you don't say, and r from 0 to 5. Where r is below 0, the point
+        is on the other side of the origin. The styles are those of function(). For equations, heat
+        maps and vector fields, use implicit() and the others with coordinates="polar"."""
+        if self.dimensions == 2:
+            return self.in_coordinates("polar", f, r=r, theta=theta, **style)
+        return self.in_coordinates("cylindrical", f, gives="z", r=r, theta=theta, **style)
+
+    def cylindrical(self, f, theta=None, z=None, r=None, gives="r", **style):
+        """The surface r = f(theta, z) in cylindrical coordinates, in 3D.
+
+            p.cylindrical(lambda theta, z: 2 + sin(z), z=(-6, 6))
+            p.cylindrical(lambda r, theta: r**2, gives="z", r=(0, 2))           # z = f(r, theta)
+
+        theta goes from 0 to 2*pi if you don't say, z from -5 to 5 and r from 0 to 5. The styles and
+        color_by are those of function(). For a curve, use parametric(..., coordinates="cylindrical")."""
+        return self.in_coordinates("cylindrical", f, gives=gives, theta=theta, z=z, r=r, **style)
+
+    def spherical(self, f, theta=None, phi=None, r=None, gives="r", swap=False, **style):
+        """The surface r = f(theta, phi) in spherical coordinates, in 3D.
+
+            p.spherical(lambda theta, phi: 2)                                    # a ball
+            p.spherical(lambda theta, phi: abs(cos(theta)))
+            p.spherical(lambda theta, phi: 1 + sin(3*theta)/5, swap=True)
+
+        theta is the angle from the z axis, from 0 to pi, and phi goes around it from 0 to 2*pi, as in
+        physics and in spherical_harmonic. With swap=True it's as in most calculus books: theta goes
+        around and phi is the angle from the z axis. f always gets theta first. The styles and
+        color_by are those of function()."""
+        return self.in_coordinates("spherical-math" if swap else "spherical", f, gives=gives,
+                                   theta=theta, phi=phi, r=r, **style)
+
+    def grid_lines(self, coordinates, **ranges_and_style):
+        """The lines of a coordinate system, where all coordinates but one stay the same.
+
+            p.grid_lines("elliptic")
+            p.grid_lines(lambda z: z**2, x=(0, 2), y=(0, 2))       # where z**2 takes a square grid
+            p.grid_lines("spherical", r=(0, 2), lines=6)           # in 3D
+
+        coordinates is as for in_coordinates(). A function of one number is a complex function, and
+        this shows what it does to the lines of a grid. Give the ranges by the names of the
+        coordinates. Styles: lines (how many each way), color, width, opacity, dash, label, visible."""
+        system = _coordinates(coordinates, self.dimensions)
+        ranges = {k: v for k, v in ranges_and_style.items() if k in system.names}
+        style = {k: v for k, v in ranges_and_style.items() if k not in system.names}
+        return self._add(_LinesLayer(system, ranges, self.dimensions, self.sliders, self._changed, style))
+
+    # ---- complex functions ----
+
+    def domain_coloring(self, f, x=None, y=None, **style):
+        """A complex function f(z): each place z = x + i*y has a color for the angle of f(z).
+
+            p.domain_coloring(lambda z: (z**2 - 1)/(z**2 + 1))
+            p.domain_coloring(gamma, coloring="tiles", x=(-5, 5))
+            p.domain_coloring(zeta, surface="log")                               # in 3D
+            p.domain_coloring(lambda z: z**3 - 1, surface="sphere")
+
+        With the usual colors, red is for positive numbers and cyan for negative ones. All colors
+        meet at a zero, and at a pole they do so the other way around. x and y are the intervals to
+        color, if not everywhere.
+
+        coloring says what else to show:
+            "phase"         only the angle
+            "rings"         also rings, from each of which |f| doubles to the next
+            "tiles"         also lines of the same angle, so that there are small squares
+            "lines"         also where the real and the imaginary part are whole numbers
+            "checkerboard"  black and white squares for the whole numbers, without the angle
+            "brightness"    dark near zeros, bright near poles
+            a function      your own: g(w) gives [red, green, blue] from 0 to 1 for w = f(z)
+
+        In 3D, surface is the height: "size" for |f|, "log" for ln(1 + |f|), "real", "imag" or
+        "flat". With "sphere", the colors are on a ball that has all complex numbers: 0 is at the
+        bottom, infinity at the top, and 1 where x is 1.
+
+        Other styles: wheel (the colors for the angles: "rainbow", "soft" with equally bright ones,
+        or "blue-orange" that is good for color blindness), opacity, detail, label, visible, and in 3D
+        mesh and light."""
+        return self._add(_DomainLayer(f, self._intervals(x, y, None) + [None] * (self.dimensions - 2),
+                                      self.dimensions, self.sliders, self._changed, style))
 
     @staticmethod
     def _colorer(f):
@@ -194,22 +382,31 @@ class Plot:
             raise ValueError("color_by must be a function of the surface's two variables")
         return f
 
-    def implicit(self, f, equals=0, x=None, y=None, z=None, **style):
+    def implicit(self, f, equals=0, x=None, y=None, z=None, coordinates=None, **style):
         """The points where f(x, y) = equals: a curve, or in 3D a surface where f(x, y, z) = equals.
 
             p.implicit(lambda x, y: x**2 + y**2, 9)                    # x**2 + y**2 = 9
             p.implicit(lambda x, y: sin(x*y), lambda x, y: cos(x))     # sin(x*y) = cos(x)
             p.implicit(lambda x, y, z: x**2 + y**2 - z**2, 1)          # in 3D
+            p.implicit(lambda r, theta: r**2 - cos(2*theta), coordinates="polar")
 
         x, y and z are the intervals to draw it in, if not everywhere. It's found on a fine
         grid, so parts that are smaller than a few pixels, such as a single point, can be
         missed. To use a slider, put it in the function, or give the slider itself as equals.
-        The styles are those of function(), without mesh."""
+        With coordinates, f is a function of those, like "polar", and so is equals. The styles are
+        those of function(), without mesh."""
         self._function_check(f)
-        return self._add(_EquationLayer(f, self._intervals(x, y, z), equals, self.dimensions,
-                                        self.sliders, self._changed, style))
+        system, whole = self._find_in(coordinates, f)
+        right = self._find_in(coordinates, equals)[1] if callable(equals) else equals
+        layer = _EquationLayer(whole, self._intervals(x, y, z), right, self.dimensions, self.sliders,
+                               self._changed, style)
+        text = ""
+        if system is not None:
+            text = _Function(equals, len(_names_of(equals)), 1, self.sliders).text() if callable(equals) \
+                else getattr(equals, "name", None) or str(equals)
+        return self._add(self._in(system, layer, f, 1, after=f" = {text}"))
 
-    def contours(self, f, levels=None, x=None, y=None, z=None, **style):
+    def contours(self, f, levels=None, x=None, y=None, z=None, coordinates=None, **style):
         """Lines where f(x, y) has the same value, like heights on a map.
 
             p.contours(lambda x, y: x**2 - y**2)
@@ -217,15 +414,18 @@ class Plot:
             p.contours(lambda x, y, z: x**2 + y**2 + z**2, levels=[1, 4])     # in 3D: surfaces
 
         levels is about how many to show, or a list of them. In 3D the lines of a function of
-        x and y are at their heights. f can also be rows of data, as in heatmap().
+        x and y are at their heights. f can also be rows of data, as in heatmap(). With
+        coordinates="polar" or another system, it's a function of those coordinates.
 
         Styles: color (one for all), colors, limits (the values for the first and last
         color), width, opacity, filled (color between the lines), labels (their values),
         light, detail, label, visible."""
-        return self._add(_ContourLayer(f, self._intervals(x, y, z), levels, self.dimensions,
-                                       self.sliders, self._changed, style))
+        system, whole = self._find_in(coordinates, f)
+        layer = _ContourLayer(whole, self._intervals(x, y, z), levels, self.dimensions, self.sliders,
+                              self._changed, style)
+        return self._add(self._in(system, layer, f, 1))
 
-    def heatmap(self, f, x=None, y=None, z=None, at=None, **style):
+    def heatmap(self, f, x=None, y=None, z=None, at=None, coordinates=None, **style):
         """Colors for the values of a function, or of data.
 
             p.heatmap(lambda x, y: sin(x)*cos(y), colors="turbo")
@@ -234,24 +434,29 @@ class Plot:
         In 3D, f(x, y, z) is shown on cuts through the box, which at=(1, None, 2) puts at
         x = 1 and z = 2. A slider works there too. show="cloud" gives a see-through cloud,
         with more color where the values are high. A function of x and y, or data, is shown
-        flat at the height `at`.
+        flat at the height `at`. With coordinates="polar" or another system, f is a function of
+        those coordinates.
 
         Styles: colors ("viridis", "plasma", "turbo", "coolwarm" or "gray"), limits (the
         values for the first and last color, or else the plot chooses), scale ("normal" or
         "log"), opacity, smooth (blend between data?), detail, label, visible."""
-        return self._add(_HeatLayer(f, self._intervals(x, y, z), at, self.dimensions, self.sliders,
-                                    self._changed, style))
+        system, whole = self._find_in(coordinates, f)
+        layer = _HeatLayer(whole, self._intervals(x, y, z), at, self.dimensions, self.sliders,
+                           self._changed, style)
+        return self._add(self._in(system, layer, f, 1))
 
-    def field(self, f, x=None, y=None, z=None, **style):
+    def field(self, f, x=None, y=None, z=None, coordinates=None, **style):
         """Arrows for a vector field: a VectorField, or a function that returns a list.
 
             p.field(lambda x, y: [-y, x])
             p.field(VectorField(lambda x, y, z: y, lambda x, y, z: -x, lambda x, y, z: 1/5))
             p.field(gradient(f), colors="plasma", density=30)
+            p.field(lambda r, theta: [0, 1/r], coordinates="polar")
 
         An arrow starts at the place that it belongs to. In 2D, double-click in the page to
         draw the path of something that moves along the arrows, or use .add(x, y) on what this
-        returns. x, y and z are the intervals to fill, if not everywhere.
+        returns. x, y and z are the intervals to fill, if not everywhere. With coordinates, f gives
+        how far each arrow goes along each coordinate, such as outward and around for "polar".
 
         Styles: density (how many arrows across), length (1 fills the space between them),
         normalize (make them all equally long), width, head (its size), colors (by magnitude),
@@ -259,8 +464,13 @@ class Plot:
         label, visible. The longest 2% are drawn equally long, so that one place where the field
         is huge doesn't make the others too small to see."""
         self._function_check(f)
-        return self._add(_ArrowLayer(f, self._intervals(x, y, z), False, self.dimensions, self.sliders,
-                                     self._changed, self._follow, style))
+        system = whole = None
+        if coordinates is not None:
+            system = _coordinates(coordinates, self.dimensions)
+            whole = system._field(f)
+        layer = _ArrowLayer(whole or f, self._intervals(x, y, z), False, self.dimensions, self.sliders,
+                            self._changed, self._follow, style)
+        return self._add(self._in(system, layer, f, self.dimensions))
 
     def slopes(self, f, x=None, y=None, z=None, **style):
         """The slope field of y' = f(x, y): short lines that the solutions follow.
@@ -349,23 +559,27 @@ class Plot:
         return [None if r is None else _pair(r, name)
                 for r, name in zip((x, y, z)[:self.dimensions], "xyz")]
 
-    def points(self, *coordinates, **style):
+    def points(self, *numbers, coordinates=None, **style):
         """Data points: a list for each coordinate, or one list of points.
 
             p.points([1, 2, 3], [2, 4, 8])
             p.points([(1, 2), (2, 4), (3, 8)], shape="cross", line=True)
+            p.points([1, 2, 3], [0, pi()/2, pi()], coordinates="polar")
 
         Styles: color, size, opacity, shape ("circle", "square" or "cross"), line (join
         them?), width (of that line), label, visible."""
-        if len(coordinates) == 1:
-            points = [tuple(p) for p in coordinates[0]]
+        if len(numbers) == 1:
+            points = [tuple(p) for p in numbers[0]]
             if any(len(p) != self.dimensions for p in points):
                 raise ValueError(f"each point needs {self.dimensions} coordinates")
-            coordinates = list(zip(*points)) or [()] * self.dimensions
-        if len(coordinates) != self.dimensions:
+            numbers = list(zip(*points)) or [()] * self.dimensions
+        if len(numbers) != self.dimensions:
             raise ValueError(f"a {self.dimensions}D plot needs {self.dimensions} coordinates, "
-                             f"not {len(coordinates)}")
-        return self._add(_PointsLayer(coordinates, self._changed, style))
+                             f"not {len(numbers)}")
+        system = None if coordinates is None else _coordinates(coordinates, self.dimensions)
+        layer = _PointsLayer(numbers, self._changed, style, system)
+        layer.system = system and system.name
+        return self._add(layer)
 
     def remove(self, layer):
         """Take something out of the plot again."""
@@ -397,6 +611,8 @@ class Plot:
         theme               "light" or "dark"
         background          a color of your own, like "white" or "#ffeedd"
         grid, small_grid    the lines behind it, and the thinner ones between them
+        polar_grid          circles and angles as the grid, only in 2D. The plot does that by
+                            itself if everything in it is in polar coordinates
         x_axis, y_axis, z_axis      each axis, with its numbers and its label
         axes                all of them at once
         x_label, y_label, z_label   their names
@@ -421,7 +637,7 @@ class Plot:
             elif name in ("title", "background") or name.endswith("_label"):
                 if value is not None and not isinstance(value, str):
                     raise ValueError(f"{name} must be text")
-            elif name != "theme" and not (name == "equal" and value is None):
+            elif name != "theme" and not (name in ("equal", "polar_grid") and value is None):
                 value = bool(value)
             self._settings[name] = value
         self._changed()
@@ -479,7 +695,7 @@ class Plot:
         axes, ranges = self._axes_now(), list(self._ranges)
         shown = [l for l in self.layers if l._style["visible"]]
         graphs, others = [l for l in shown if l.graph], [l for l in shown if not l.graph]
-        filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer))]
+        filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer, _DomainLayer))]
         equal = self._settings["equal"]
         if equal is None:
             equal = not any(l.kind == "points" for l in shown) and (self.dimensions == 2 or not graphs)
@@ -487,7 +703,9 @@ class Plot:
             equal = equal and not any(l.kind == "solution" and not l.graph for l in shown)
             equal = equal and not any(l.kind in ("field", "slopes") and l.ranges.count(None) == 0
                                       for l in shown)
-            equal = equal and not any(r is not None for l in filled for r in l.ranges)
+            equal = equal and not any(r is not None for l in filled if l.kind != "domain" for r in l.ranges)
+            equal = equal and not any(self.dimensions == 3 and l.complex
+                                      and l._style.get("surface") != "sphere" for l in shown)
         if None not in ranges:
             return ranges, equal
         found = [l.some_points(ranges, axes) for l in others]
@@ -520,19 +738,19 @@ class Plot:
         return ranges, equal
 
     def _fitted(self, ranges):
-        """Ranges that show everything. Functions keep the x (and y) that are given."""
+        """(ranges, equal), so that everything can be seen. Functions keep the x (and y) that are given."""
         saved, self._ranges = self._ranges, [None] * self.dimensions
         try:
             others = [l for l in self.layers if l._style["visible"] and not l.graph]
             graphs = [l for l in self.layers if l._style["visible"] and l.graph]
             if graphs and not others:
                 self._ranges[:-1] = ranges[:-1]
-            fitted = self._start(ranges)[0]
+            fitted, equal = self._start(ranges)
             if fitted[-1] is None:
                 axes = self._axes_now()
                 values = [v for l in graphs for v in l.some_points(fitted, axes)[-1]]
                 fitted[-1] = _spread(values, True)
-            return fitted
+            return fitted, equal
         finally:
             self._ranges = saved
 
@@ -560,3 +778,17 @@ class Plot:
         if self._server is not None:
             self._server.stop()
             self._server = None
+
+
+def _along(path):
+    """A Path of a contour integral as one function of t, which goes up by 1 on each piece."""
+    pieces = path.pieces
+    if len(pieces) == 1:
+        z, a, b = pieces[0]
+        return lambda t: z(a + (b - a) * t)
+
+    def whole(t):
+        k = max(0, min(len(pieces) - 1, int(floor(t))))
+        z, a, b = pieces[k]
+        return z(a + (b - a) * (t - k))
+    return whole
