@@ -8,13 +8,15 @@ import json
 import os
 import struct
 import tempfile
+import threading
+import time
 from array import array
 from math import cos as fcos, isclose, pi as PI, sin as fsin, sqrt as fsqrt
 
 from checks import raises, run
 from test_plotting import ask, drawn, FLAT, open_pages
 
-from ashmath import cos, exp, log, pi, Plot, sin, sqrt
+from ashmath import cos, exp, log, Num, pi, Plot, sin, sqrt
 from ashmath.plotting.layers import _Bytes
 
 SPACE = {"ranges": [(-5.0, 5.0)] * 3, "size": [900, 600], "rough": False}
@@ -371,6 +373,35 @@ def test_cuts_and_numbers_of_the_axes():
     assert all(isclose(10**place, number, rel_tol=1e-9) for place, number in x)
     p.settings(x_ticks="pi", y_ticks=None)
     raises(ValueError, p.settings, x_ticks="e")
+
+
+def test_close_waits_for_the_answer():
+    """Work for a page changes Num.precision for a while, so nothing may still run after close()."""
+    p, started, done = Plot(), threading.Event(), []
+
+    @p.on("click")
+    def slow(x, y):
+        old, Num.precision = Num.precision, 60
+        started.set()
+        time.sleep(0.3)
+        Num.precision = old
+        done.append(x)
+    p.show(wait=False, browser=False)
+
+    def click(x):
+        try:
+            ask(p._server.address + "event", {"event": "click", "place": [x, 0], "sliders": {}})
+        except OSError:                      # the plot is closed
+            pass
+    pages = [threading.Thread(target=click, args=(x,)) for x in (1, 2)]
+    for page in pages:
+        page.start()
+    assert started.wait(10)
+    p.close()
+    assert Num.precision == 50 and len(done) == 1
+    for page in pages:
+        page.join(10)
+    assert len(done) == 1                    # the second one came too late
 
 
 def test_in_a_browser():

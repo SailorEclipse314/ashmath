@@ -116,7 +116,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, "text/plain", b"bad request")
             return
         try:
-            kind, data = work(json.loads(self.rfile.read(length) or b"{}"))
+            asked = json.loads(self.rfile.read(length) or b"{}")
+            with self.server.answers.lock:
+                if self.server.done.is_set():
+                    raise RuntimeError("the plot is closed")
+                kind, data = work(asked)
         except Exception as problem:          # shown in the page
             self._send(500, "text/plain", f"{type(problem).__name__}: {problem}".encode())
             return
@@ -431,6 +435,9 @@ class _Server(ThreadingHTTPServer):
         self.done.set()
         self.shutdown()
         self.server_close()
+        # An answer that is still being worked out has changed Num.precision for a while.
+        if self.answers.lock.acquire(timeout=30):
+            self.answers.lock.release()
 
     def shown(self, news):
         """The page says how many layers it drew, or what went wrong."""
