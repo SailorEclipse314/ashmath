@@ -41,13 +41,18 @@ async function getPoints(rough) {
   for (const part of parts) {
     if (part.problem || part.note) problems.push(`${plot.layers[part.layer].label}: ${part.problem || part.note}`);
     const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
-    for (const name of ["points", "vertices", "values", "spots"]) if (part[name]) part[name] = numbers(part[name]);
+    for (const name of ["points", "vertices", "values", "spots", "fill", "sticks"]) if (part[name]) part[name] = numbers(part[name]);
     for (const name of ["corners", "lines"]) if (part[name]) part[name] = numbers(part[name], Uint32Array);
     for (const one of [...part.pictures || [], ...part.cloud ? [part.cloud] : [], ...part.paint ? [part.paint] : []]) one.values = numbers(one.values);
     if (part.arrows) {
       const one = plot.dimensions * 2 + 1;
       part.arrows = numbers(part.arrows);
       part.values = Float32Array.from({ length: part.arrows.length / one }, (_, k) => part.arrows[one * k + one - 1]);
+    }
+    if (part.label) {                       // it has a number that changes with the sliders
+      const name = $("layers").children[part.layer]?.querySelector(".name");
+      plot.layers[part.layer].label = part.label;
+      if (name) name.textContent = part.label;
     }
     if (part.curves) part.curves = part.curves.map(curve => numbers(curve));
     data[part.layer] = part.problem ? null : part;
@@ -374,14 +379,15 @@ function buildSliders() {
       range.value = value;
       set(value);
     };
-    // Playing takes 8 seconds from one end to the other, and then goes back.
+    // Playing takes 8 seconds from one end to the other. Then it goes back or starts again.
     const play = make("button", { textContent: "Play", ariaLabel: `Play ${slider.name}` });
     const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
     const go = before => now => {
       const way = playing.get(slider.name);
       if (!way || plot.sliders.every(s => s !== slider)) return;
       let value = slider.value + way * (slider.high - slider.low) * Math.min(now - before, 100) / 8000;
-      if (value >= slider.high || value <= slider.low) {
+      if (slider.loop && value >= slider.high) value = slider.value >= slider.high ? slider.low : slider.high;
+      else if (value >= slider.high || value <= slider.low) {
         value = Math.max(slider.low, Math.min(slider.high, value));
         playing.set(slider.name, -way);
       }
@@ -447,11 +453,12 @@ function buildLayers() {
       number("Head", "head", 0, 100, 1);
       more.push(control("All equally long", style.normalize, change("normalize")));
     }
+    if (style.fill !== undefined) number("Fill", "fill", 0, 1, 0.05);
     if (style.size !== undefined) number("Size", "size", 0.5, 200, 1);
     if (style.width !== undefined) number("Width", "width", 0.1, 50, 0.5);
     number("Opacity", "opacity", 0, 1, 0.1);
     if (style.dash !== undefined) more.push(control("Line", style.dash, change("dash"), { choices: ["solid", "dashed", "dotted"].map(v => [v, v]) }));
-    if (style.dots !== undefined && !space) more.push(control(layer.kind === "function" ? "Dots at jumps" : "Dots at the start", style.dots, change("dots")));
+    if (style.dots !== undefined && !space) more.push(control(["function", "distribution", "curve"].includes(layer.kind) ? "Dots at jumps" : "Dots at the start", style.dots, change("dots")));
     if (style.shape !== undefined) more.push(control("Shape", style.shape, change("shape"), { choices: ["circle", "square", "cross"].map(v => [v, v]) }));
     if (style.line !== undefined) more.push(control("Join with a line", style.line, change("line")));
     if (style.mesh !== undefined) {

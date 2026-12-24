@@ -11,7 +11,11 @@ from .drawing import _Function, _is_complex_path, _names_of, _need_core, _parts
 from .flows import _ArrowLayer, _PathLayer
 from .layers import _CurveLayer, _ends, _pair, _PointsLayer, _spread, _SurfaceLayer
 from .levels import _ContourLayer, _EquationLayer, _HeatLayer
+from .pdes import _Moving, _SolutionCurve, _SolutionHeat, _SolutionSurface, _Solver
 from .sliders import _real, Slider
+from .statistics import (
+    _AreaLayer, _BoxLayer, _CountLayer, _Distribution, _DistributionLayer, _fit, _GivenBars,
+    _HistogramLayer, _joint, _JointLayer)
 
 __all__ = ["Plot"]
 
@@ -68,7 +72,13 @@ class Plot:
         p.slopes(f)                short lines for the slopes y' = f(x, y)
         p.solution(f, (0, 1))      a solution of a differential equation, against t
         p.trajectory(f, (1, 1, 1)) the path of a system, such as the Lorenz attractor
-        p.points(xs, ys)           data points
+        p.points(xs, ys)           data points, also with error bars
+        p.fit(xs, ys, 1)           the line, or another curve, that fits points best
+        p.histogram(data)          how many numbers are in each interval
+        p.bars(names, heights)     bars, and p.box(data) makes a box plot
+        p.distribution("normal")   a probability distribution
+        p.area(f, x=(0, 1))        the area under a curve, with its integral
+        p.pde(F, (0, 1), ...)      a partial differential equation, solved as it moves
         p.polar(f)                 r = f(theta). Also p.cylindrical and p.spherical in 3D
         p.in_coordinates(c, f)     a graph in other coordinates, also your own
         p.grid_lines(c)            the lines of a coordinate system or of a complex function
@@ -120,7 +130,7 @@ class Plot:
 
     # ---- what is in it ----
 
-    def slider(self, name, value=1, low=None, high=None, step=None):
+    def slider(self, name, value=1, low=None, high=None, step=None, loop=False):
         """A number that you can change in the page. Use it in functions like any other:
 
             a = p.slider("a", 1, low=0, high=5)
@@ -128,10 +138,13 @@ class Plot:
 
         Make the slider before the functions that use it. It also works in ranges, such as
         t=(0, a), and as a coordinate of a point. Don't use it in an if statement if you
-        can avoid it: that is slower."""
+        can avoid it: that is slower.
+
+        Its Play button moves it from low to high and then back. With loop=True it starts again
+        at low instead."""
         if name in self.sliders:
             raise ValueError(f"there is already a slider {name}")
-        made = Slider(name, value, low, high, step, self._changed)
+        made = Slider(name, value, low, high, step, self._changed, loop)
         self.sliders[name] = made
         self._changed()
         return made
@@ -559,15 +572,21 @@ class Plot:
         return [None if r is None else _pair(r, name)
                 for r, name in zip((x, y, z)[:self.dimensions], "xyz")]
 
-    def points(self, *numbers, coordinates=None, **style):
+    def points(self, *numbers, coordinates=None, error=None, x_error=None, y_error=None, **style):
         """Data points: a list for each coordinate, or one list of points.
 
             p.points([1, 2, 3], [2, 4, 8])
             p.points([(1, 2), (2, 4), (3, 8)], shape="cross", line=True)
             p.points([1, 2, 3], [0, pi()/2, pi()], coordinates="polar")
+            p.points([1, 2, 3], [2, 4, 8], error=0.5)                 # error bars
+            p.points([1, 2, 3], [2, 4, 8], error=[0.5, (0.2, 1), 1], x_error=0.1)
+
+        error draws error bars for the last coordinate, y in 2D and z in 3D. It's one number for
+        all points, or a list with one for each, where (down, up) has two different ones. x_error
+        and y_error do the same for the other coordinates.
 
         Styles: color, size, opacity, shape ("circle", "square" or "cross"), line (join
-        them?), width (of that line), label, visible."""
+        them?), width (of that line and of error bars), label, visible."""
         if len(numbers) == 1:
             points = [tuple(p) for p in numbers[0]]
             if any(len(p) != self.dimensions for p in points):
@@ -577,8 +596,255 @@ class Plot:
             raise ValueError(f"a {self.dimensions}D plot needs {self.dimensions} coordinates, "
                              f"not {len(numbers)}")
         system = None if coordinates is None else _coordinates(coordinates, self.dimensions)
-        layer = _PointsLayer(numbers, self._changed, style, system)
+        errors = [x_error, y_error, None][:self.dimensions]
+        if error is not None:
+            if errors[-1] is not None:
+                raise ValueError("give error or y_error, not both")
+            errors[-1] = error
+        if system is not None and any(e is not None for e in errors):
+            raise ValueError("error bars need ordinary coordinates")
+        layer = _PointsLayer(numbers, self._changed, style, system, errors)
         layer.system = system and system.name
+        return self._add(layer)
+
+    # ---- statistics ----
+
+    def fit(self, *numbers, start=None, x=None, y=None, **style):
+        """The curve that fits points best, by least squares. In 3D, the surface.
+
+            p.points(xs, ys)
+            p.fit(xs, ys, 1)                                             # a line
+            p.fit(xs, ys, 3, dash="dashed")                              # a polynomial of degree 3
+            p.fit(xs, ys, lambda x, a, b: a*exp(b*x), start=[1, 1])      # any curve
+            p.fit(xs, ys, zs, 2)                                         # in 3D: a polynomial in x and y
+
+        After the points comes the degree of a polynomial, or a function of x (and y in 3D) and
+        then its parameters. start is a guess for those, or 1 for each if you leave it out. The
+        legend shows R², the part of the variance that the curve explains. What found the curve is
+        in .found: a Polynomial, a LinearRegression in 3D, or a CurveFit with its .parameters.
+
+        This draws only the curve. x and y are the intervals to draw it on, if not everywhere. The
+        styles are those of function()."""
+        if len(numbers) != self.dimensions + 1:
+            raise ValueError(f"fit needs {self.dimensions} lists of numbers, and then the degree of a "
+                             "polynomial or a function")
+        *numbers, by = numbers
+        f, found, good = _fit([list(c) for c in numbers], by, start)
+        layer = self.function(f, x, y, **style) if self.dimensions == 3 else self.function(f, x, **style)
+        layer._written, layer.found, layer.uneven = layer._usual_text() + good, found, True
+        return layer
+
+    def distribution(self, name, *parameters, show="density", area=None, correlation=None, **style):
+        """A probability distribution.
+
+            p.distribution("normal")                          # mean 0 and standard deviation 1
+            p.distribution("normal", 100, 15, area=(85, 115))      # with the chance of that
+            p.distribution("binomial", 10, 0.3)                    # bars, because it's for counts
+            p.distribution("gamma", 2, 1, show="cumulative")       # the chance to be at most x
+            p.distribution("normal", (0, 1), (1, 2), correlation=0.7)      # in 3D
+
+        The names and parameters are those of normal_pdf and so on: "normal" (mean, sd), "gamma"
+        (shape, scale), "beta" (a, b), "t" (df), "chi_square" (df), "f" (df1, df2), "exponential"
+        (scale), "uniform" (from, to), "binomial" (n, p) and "poisson" (mean). Sliders work as
+        parameters. For something like a slider divided by 2, use function() with
+        lambda x: normal_pdf(x, a/2).
+
+        area=(a, b) also shades the part from a to b, and the legend says how likely that is. Then
+        you get a list of two things, the curve and the area.
+
+        In 3D this is the density of two variables x and y that both have the distribution. A pair
+        as a parameter has the one for x and the one for y. They are independent, except that
+        "normal" can have a correlation.
+
+        The styles are those of function(), and for counts those of bars()."""
+        if show not in ("density", "cumulative"):
+            raise ValueError('show must be "density" or "cumulative"')
+        if self.dimensions == 2:
+            if correlation is not None:
+                raise ValueError("correlation is only for 3D plots")
+            given = _Distribution(name, parameters)
+            if given.counts and show == "density":
+                made = _CountLayer([given], self._changed, style, given.text())
+            else:
+                made = _DistributionLayer(given, show, self.sliders, self._changed, style)
+            self._know(given)
+            if area is None:
+                return self._add(made)
+            if given.counts:
+                raise ValueError("area is only for distributions that have a density")
+            if show != "density":
+                raise ValueError('area needs show="density"')
+
+            def chance(ends):
+                a, b = ends
+                return f"P({a:.4g} < x < {b:.4g}) = {given.chance(a, b):.4g}"
+            shaded = _AreaLayer(given.density, [_pair(area, "area")], 0, 2, self.sliders, self._changed,
+                                {"color": style["color"]} if style.get("color") else {}, chance)
+            return [self._add(made), self._add(shaded)]
+        if area is not None:
+            raise ValueError("area is only for 2D plots. In 3D, area() works for any function")
+        pairs = [q if isinstance(q, (tuple, list)) else (q, q) for q in parameters]
+        if any(len(q) != 2 for q in pairs):
+            raise ValueError("a pair has the parameter for x and the one for y")
+        given = [_Distribution(name, [q[side] for q in pairs]) for side in (0, 1)]
+        for one in given:
+            self._know(one)
+        text = given[0].text() if given[0].text() == given[1].text() else " and ".join(d.text() for d in given)
+        if correlation is not None:
+            text += f", correlation {getattr(correlation, 'name', None) or f'{_real(correlation):g}'}"
+        f = _joint(*given, show, correlation)
+        if given[0].counts and show == "density":
+            return self._add(_CountLayer(given, self._changed, style, text))
+        return self._add(_JointLayer(f, given, text, self.sliders, self._changed, style))
+
+    def _know(self, given):
+        """The sliders of a distribution must be those of this plot."""
+        for p in given.parameters:
+            if isinstance(p, Slider) and self.sliders.get(p.name) is not p:
+                raise ValueError(f"the slider {p.name} belongs to another plot")
+
+    def area(self, f, x, y=None, to=0, **style):
+        """The area between a curve and the x axis, with its integral. In 3D, the volume.
+
+            p.area(lambda x: x**2, x=(0, 2))
+            p.area(sin, x=(0, pi()), to=cos)                          # between two curves
+            p.area(lambda x, y: 4 - x**2 - y**2, x=(-1, 1), y=(-1, 1))      # in 3D: below a surface
+
+        to is the other side, a number or a function. The legend shows the integral of f - to, so
+        parts where f is lower count as negative. Sliders work in the functions and in the ranges.
+        This draws only the area, so use function() for the curve.
+
+        Styles: color, fill (how solid the inside is, from 0 to 1), width (of the two ends), opacity,
+        label, visible. In 3D: color, colors, opacity, mesh, light, label, visible."""
+        self._function_check(f)
+        if len(_names_of(f)) != self.dimensions - 1:
+            raise ValueError(f"a {self.dimensions}D plot needs a function of {'x' if self.dimensions == 2 else 'x and y'}")
+        if (y is None) != (self.dimensions == 2):
+            raise ValueError("y is only for 3D plots" if y is not None else "in 3D this also needs the range of y")
+        ranges = [_pair(x, "x")] + ([] if y is None else [_pair(y, "y")])
+        return self._add(_AreaLayer(f, ranges, to, self.dimensions, self.sliders, self._changed, style))
+
+    def histogram(self, *data, bins=None, density=False, cumulative=False, **style):
+        """How many of the numbers are in each interval.
+
+            p.histogram(normal_sample(1000))
+            p.histogram(data, bins=20, density=True)
+            p.histogram(data, bins=[0, 1, 2, 5, 10])
+            p.histogram(xs, ys)                                    # in 3D
+
+        bins is how many intervals, or a list of their ends. Without it the plot chooses. A number at
+        the end of an interval counts for the next one. In 3D, bins can be a pair with one for x and one
+        for y.
+
+        With density=True all bars together have the area 1 (or the volume 1), so that a distribution
+        fits on top. With cumulative=True each bar also counts all numbers before it. The styles are
+        those of bars()."""
+        if len(data) != self.dimensions - 1:
+            raise ValueError(f"a {self.dimensions}D histogram needs "
+                             f"{'one list of numbers' if self.dimensions == 2 else 'a list of x and one of y'}")
+        return self._add(_HistogramLayer([list(c) for c in data], bins, bool(density), bool(cumulative),
+                                         self._changed, style))
+
+    def bars(self, *places_and_heights, thick=0.8, **style):
+        """Bars with the heights that you give.
+
+            p.bars(["red", "green", "blue"], [3, 5, 2])
+            p.bars([1, 2, 3], [3, 5, 2], color="green")
+            p.bars([1, 1, 2, 2], [1, 2, 1, 2], [3, 5, 2, 4])           # in 3D: x, y and the height
+
+        In 2D, names in place of numbers put the bars at 1, 2, 3, ... with the names below them. thick
+        is the part of the room between two places that a bar fills. A slider works as a height.
+
+        Styles: color, fill (how solid the inside is, from 0 to 1), width (of the edges), opacity,
+        label, visible. In 3D: color, colors (by height), limits, opacity, light, label, visible."""
+        if len(places_and_heights) != self.dimensions:
+            raise ValueError(f"a {self.dimensions}D plot needs {'the places' if self.dimensions == 2 else 'x, y'}"
+                             " and the heights of the bars")
+        *places, heights = [list(c) for c in places_and_heights]
+        return self._add(_GivenBars(places, heights, thick, self._changed, style))
+
+    def box(self, data, names=None, **style):
+        """A box plot of a list of numbers, or of several lists. Only in 2D.
+
+            p.box([2, 3, 3, 4, 5, 9])
+            p.box([first, second], names=["first", "second"])
+
+        The box is the middle half of the numbers, and the line in it is the median. The whiskers
+        go to the last numbers that are at most 1.5 times the height of the box away from it. Dots
+        are the ones further out. The quartiles are those of quantile().
+
+        Styles: color, fill (how solid the box is, from 0 to 1), width, size (of the dots), opacity,
+        label, visible."""
+        if self.dimensions != 2:
+            raise ValueError("a box plot needs a 2D plot")
+        data = list(data)
+        groups = data if data and isinstance(data[0], (list, tuple, Vector)) else [data]
+        return self._add(_BoxLayer(groups, names, self._changed, style))
+
+    # ---- partial differential equations ----
+
+    def pde(self, equation, domain=None, boundary=None, initial=None, t=(0, 1), show=None, **style):
+        """The solution of a partial differential equation, with a slider for the time.
+
+            heat = lambda t, x, u, D: D("x", "x")
+            p.pde(heat, (0, 1), {"all": 0}, lambda x: sin(pi()*x), t=(0, 0.3))
+            p.pde(heat, (0, 1), {"all": 0}, lambda x: sin(pi()*x), show="curve")
+            p.pde(lambda t, x, y, u, D: D("x", "x") + D("y", "y"), [(0, 1), (0, 1)],
+                  {"all": 0}, [lambda x, y: x*y*(1 - x)*(1 - y), 0])           # a wave
+            p.pde(solve_pde(...))
+
+        The equation, domain, boundary and initial are written as for solve_pde, and what solve_pde
+        returns works too. t has the times from the start to the end. Sliders work in all of them
+        but the domain.
+
+        With x alone, 2D shows u(x, t) as a heat map, or with show="curve" as a curve that moves,
+        and 3D shows it as a surface. With x and y, 2D shows a heat map and 3D a surface, which both
+        move. A slider with the name of the time appears for what moves, and Play in the page shows
+        it from start to end. Several solutions share it. .time on the result is that slider. An
+        equation without a time gives a curve, a heat map or a surface that stays.
+
+        This solves the equation in ordinary floats, on a grid of 200 places for x, or 80 by 80 for
+        x and y. That is right to about 3 digits where the solution is smooth. detail=2 takes twice as
+        many places each way. It says so if the solution gets infinite. solve_pde gives values with
+        digits that are checked.
+
+        Styles: those of heatmap(), function() or a surface, and detail."""
+        solver = _Solver(equation, domain, boundary, initial, self.sliders)
+        flat, one = self.dimensions == 2, solver.dims == 1
+        if show not in (None, "heat", "curve"):
+            raise ValueError('show must be "heat" or "curve"')
+        if show == "curve" and not (flat and one):
+            raise ValueError('show="curve" needs a 2D plot and an equation with one space variable')
+        if show == "heat" and not (flat and (solver.timed or not one)):
+            raise ValueError('show="heat" needs a 2D plot, and x and y or x and a time')
+        if one and not solver.timed and not flat:
+            raise ValueError("this solution is a curve, so it needs a 2D plot")
+        times = _pair(t, "t") if solver.timed else None
+        way = "plane" if not one else "line" if show == "curve" or not solver.timed else "history"
+        time = None
+        if solver.timed and way != "history":
+            name = _names_of(solver.F)[0]
+            time = self.sliders.get(name)
+            if time is None:
+                time = self.slider(name, _ends(times)[0], *_ends(times), loop=True)
+            else:
+                time.low, time.high = min(time.low, _ends(times)[0]), max(time.high, _ends(times)[1])
+        solver.time = time
+        curve = flat and way == "line"
+        kind = _SolutionCurve if curve else _SolutionHeat if flat else _SolutionSurface
+        detail = [1.0]
+        if curve:
+            detail[0] = _real(style.pop("detail", 1), "detail")
+            if not 0.1 <= detail[0] <= 4:
+                raise ValueError("detail must be from 0.1 to 4")
+        moving = _Moving(solver, way, times, time, not flat or curve, lambda: detail[0])
+        places = list(solver.domain) + ([times] if way == "history" else [])
+        layer = kind(moving, places, self._changed, style)
+        if not curve:
+            moving.detail = lambda: layer._style["detail"]
+        frames = moving.frames()                 # to see mistakes now
+        if not frames.count:
+            raise ArithmeticError(frames.problem())
         return self._add(layer)
 
     def remove(self, layer):
@@ -703,24 +969,27 @@ class Plot:
             equal = equal and not any(l.kind == "solution" and not l.graph for l in shown)
             equal = equal and not any(l.kind in ("field", "slopes") and l.ranges.count(None) == 0
                                       for l in shown)
-            equal = equal and not any(r is not None for l in filled if l.kind != "domain" for r in l.ranges)
+            equal = equal and not any(r is not None for l in filled if l.kind != "domain" and not l.even
+                                      for r in l.ranges)
+            equal = equal and not any(l.uneven for l in shown)
             equal = equal and not any(self.dimensions == 3 and l.complex
                                       and l._style.get("surface") != "sphere" for l in shown)
         if None not in ranges:
             return ranges, equal
         found = [l.some_points(ranges, axes) for l in others]
         inputs = self.dimensions - 1
+        wanted = [[axes.sight(d, *r) for d, r in enumerate(l.wanted())] for l in graphs if l.wanted()]
         for d in range(inputs):
             if ranges[d] is None:
-                values = [v for points in found for v in points[d]]
+                values = [v for points in found + wanted for v in points[d]]
                 size = 10.0 if self.dimensions == 2 else 5.0
                 if values:                    # a heat map alone fills the whole plot
-                    exact = len(filled) == len(shown)
+                    exact = len(filled) == len(shown) or not found and len(wanted) == len(graphs)
                     ranges[d] = (min(values), max(values)) if exact else _spread(values, False)
                 else:
                     ranges[d] = usual[d] if usual else axes.usual(d, -size, size)
         if ranges[inputs] is None and (any(points[inputs] for points in found) or usual
-                                       or self.dimensions == 3):
+                                       or self.dimensions == 3 or any(l.uneven for l in graphs)):
             values = [v for points in found for v in points[inputs]]
             around = [v for l in graphs for v in l.some_points(ranges, axes)[inputs]]
             if not values and not around:
@@ -734,6 +1003,8 @@ class Plot:
             if values and around:
                 other = _spread(values, False)
                 low, high = min(low, other[0]), max(high, other[1])
+            if any(l.uneven for l in shown) and self.dimensions == 2:     # room for the text
+                low, high = low - (high - low) * 0.05, high + (high - low) * 0.05
             ranges[inputs] = low, high
         return ranges, equal
 

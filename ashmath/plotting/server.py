@@ -188,11 +188,12 @@ class _Server(ThreadingHTTPServer):
                 if axis and settings[label] == "xyz"[d]:
                     settings[label] = axis.name("xyz"[d])
             seen = [l for l in plot.layers if l._style["visible"]]
-            if seen and all(l.complex for l in seen):
-                for name, usual in (("Re", "x"), ("Im", "y")) + ((("t", "z"),) if any(
-                        l.kind == "curve" for l in seen) else ()):
-                    if settings.get(usual + "_label") == usual:
-                        settings[usual + "_label"] = name
+            names = [("Re", "Im") + ("t",) * (l.kind == "curve") if l.complex else l.axis_names for l in seen]
+            if names and None not in names:
+                for d, usual in enumerate("xyz"[:plot.dimensions]):
+                    found = {n[d] for n in names if len(n) > d}
+                    if len(found) == 1 and settings[usual + "_label"] == usual:
+                        settings[usual + "_label"] = found.pop()
             round_ = settings["polar_grid"]
             if round_ is None:
                 round_ = bool(seen) and all(l.system in ("polar", "log-polar") for l in seen)
@@ -203,7 +204,7 @@ class _Server(ThreadingHTTPServer):
                     "scales": [a.about() if a else {"factor": 1, "f": None} for a in plot._scales],
                     "functions": AXIS_FUNCTIONS,
                     "sliders": [{"name": s.name, "value": s.value, "low": s.low, "high": s.high,
-                                 "step": s.step} for s in plot.sliders.values()]}
+                                 "step": s.step, "loop": s.loop} for s in plot.sliders.values()]}
             return "application/json", json.dumps(data).encode()
 
     def points(self, view):

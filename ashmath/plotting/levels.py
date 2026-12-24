@@ -6,7 +6,7 @@ from math import floor, log10
 from ..core.num import Num
 from ..core.state import _Live
 from .axes import ORDINARY
-from .drawing import _Data, _Function, _names_of
+from .drawing import _Data, _Function, _names_of, _Solution
 from .layers import _CONTOURS, _CURVE, _ends, _EQUATION, _HEAT, Layer
 from .sliders import _real
 
@@ -65,7 +65,7 @@ class _FieldLayer(Layer):
         """Values for a flat picture: where it is, how many each way, and the numbers.
         fixed is (d, place) for a slice at that place on axis d."""
         rough = view["rough"]
-        if isinstance(self.function, _Data):
+        if isinstance(self.function, (_Data, _Solution)):
             step = 3 if rough else 1
         elif self.function.fast:
             step = 5 if rough else self._step

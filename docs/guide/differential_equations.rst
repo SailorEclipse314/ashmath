@@ -70,4 +70,5 @@ Num('0.372708')
 
 `dirichlet`, `neumann`, `robin` and `periodic` are other things that can happen at a side.
 
-To see a solution, draw it: :doc:`plotting`.
+To see a solution, draw it: :doc:`plotting`. For a partial differential equation, that is
+``Plot().pde(u)``, or ``Plot().pde(...)`` with the equation itself.

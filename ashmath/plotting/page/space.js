@@ -338,7 +338,8 @@ export class Space {
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
       gl.bindVertexArray(null);
-      this.shapes[k] = { array, buffers, line: this.lineShape(), points: part.points };
+      const both = [this.lineShape(), this.lineShape()];
+      this.shapes[k] = { array, buffers, line: both[0], bars: both[1], lines3: both, points: part.points, sticks: part.sticks };
     } else {
       const array = gl.createVertexArray();
       gl.bindVertexArray(array);
@@ -465,6 +466,11 @@ export class Space {
           this.strokes(shape.line, upload ? cut(shape.points, stretch, shift) : null, scene, color, style.width,
             { dash: isDots ? "solid" : style.dash, opacity: style.opacity, lift: 0.0005, upload });
           shape.key = dashed ? null : key;
+        }
+        if (shape.sticks) {                   // error bars
+          const all = [];
+          for (let i = 0; i < shape.sticks.length; i += 6) all.push(...shape.sticks.subarray(i, i + 6), NaN, NaN, NaN);
+          this.strokes(shape.bars, cut(all, stretch, shift), scene, color, style.width, { opacity: style.opacity, lift: 0.0005 });
         }
         if (isDots) {
           gl.depthMask(solid);

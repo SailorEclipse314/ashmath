@@ -2,7 +2,7 @@
 
 A function is called once with symbols in place of numbers, as in
 core/compiled.py, and the steps it takes then run in C++ with ordinary floats. If
-that can't be done, because it has an if statement or uses gamma, C++ calls back
+that can't be done, because it has an if statement or uses lambertw, C++ calls back
 to Python for every point. That gives the same picture, only slower.
 """
 
@@ -14,6 +14,7 @@ from ..core.expressions import Expr, _as_expr, _evaluate, _text, _var_names
 from ..core.num import Num
 from ..core.state import LIBRARY, _drawing, _naming, _tracing
 from ..core.vector import Vector, VectorFunction
+from ..statistics.drawn import _written
 
 try:
     from .._native import Drawer
@@ -188,6 +189,7 @@ class _Function:
         for name in self.sliders:
             text = text.replace(f"{name}()", name)
         text = re.sub(r"Num\('([^']*)'\)", _short, text)
+        text = re.sub(r"(\d+\.\d{6,}(?:[eE][-+]?\d+)?)", _short, text)
         text = text.replace("pi()", "pi").replace("**", "^")
         return text if len(text) <= 60 else text[:57] + "..."
 
@@ -198,6 +200,10 @@ def _short(found):
         return f"{float(found[1]):.6g}"
     except ValueError:                          # a complex one
         return f"({found[1]})"
+
+
+class _Solution:
+    """The base of pdes._Moving: values on a grid that change with time."""
 
 
 class _Data:
@@ -234,22 +240,28 @@ def _float_steps(trees, order, n):
             return "c", None, None, complex(t.args[0])
         return None
     memo = {}
-    steps, ends = _steps([_with_atan2(t, memo) for t in trees], special)
+    steps, ends = _steps([_ready(t, memo) for t in trees], special)
     # The names of the functions are steps themselves here.
     return [(name, a, b, None) if kind == "call" else (kind, a, b, name)
             for kind, a, b, name in steps], ends
 
 
-def _with_atan2(t, memo):
-    """Formula t with atan2(y, x) in place of arg(x + i*y), which needs slower complex numbers."""
+def _ready(t, memo):
+    """Formula t with atan2(y, x) in place of arg(x + i*y), which needs slower complex numbers,
+    and with the distributions written out."""
     if id(t) not in memo:
+        start = t                     # memo keeps it, because the id could be used again
+        while t.op == "of":
+            t = _written(t)
         op, args = t.op, t.args
         if op == "f" and args[0] == "arg" and args[1].op == "+":
             x, y = args[1].args
             if y.op == "*" and y.args[0].op == "c" and y.args[0].args[0] == Num(0, 1):
                 op, args = "atan2", (y.args[1], x)
-        memo[id(t)] = Expr(op, *[_with_atan2(a, memo) if isinstance(a, Expr) else a for a in args])
-    return memo[id(t)]
+        new = Expr(op, *[_ready(a, memo) if isinstance(a, Expr) else a for a in args])
+        memo[id(start)] = start, new
+        return new
+    return memo[id(t)][1]
 
 
 def _filled(t, sliders, memo):

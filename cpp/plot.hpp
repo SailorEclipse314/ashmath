@@ -24,13 +24,14 @@ using Points = std::function<void(std::size_t count, const double* in, double* o
 struct FloatStep {
     enum Kind {
         variable, constant, negate, add, subtract, multiply, divide, power, whole_power, root,
-        real, imaginary, conjugate, absolute, argument, atan2, gamma, zeta, floor, ceil, sign,
+        real, imaginary, conjugate, absolute, argument, atan2, gamma, zeta, log_gamma,
+        erf, erfc, gamma_part, beta_part, floor, ceil, sign,
         sqrt, exp, ln, sin, cos, tan, sec, csc, cot, asin, acos, atan,
         sinh, cosh, tanh, asinh, acosh, atanh
     };
     Kind kind;
     std::size_t a = 0, b = 0;      // which earlier steps to use, or which variable
-    long long n = 0;               // for root and whole_power
+    long long n = 0;               // for root and whole_power, and the third step of beta_part
     std::complex<double> value;    // of a constant
 };
 
@@ -68,6 +69,8 @@ struct Table {
     std::array<double, 4> range;   // x from and to, y from and to
     bool smooth;                   // blend between the values, or a flat cell for each
     std::vector<double> values;    // row by row, from the lowest y
+    std::size_t inputs = 2;        // 1 for a single row, where only x counts
+    bool graph = false;            // give the inputs too, before the value
 
     void operator()(std::size_t count, const double* in, double* out) const;
 };

@@ -15,6 +15,7 @@ from ..core.functions import exp, ln, sqrt
 from ..core.precision import _special, _whole_number
 from ..special.error_functions import erfc
 from ..special.gamma_family import _beta_fraction, loggamma, lower_gamma, upper_gamma
+from .drawn import _drawn
 
 __all__ = ["normal_pdf", "normal_cdf", "normal_quantile", "gamma_pdf", "gamma_cdf",
            "gamma_quantile", "beta_pdf", "beta_cdf", "beta_quantile", "t_pdf", "t_cdf",
@@ -135,6 +136,7 @@ def _standard(x, mean, sd):
     return (x - mean) / sd
 
 
+@_drawn
 @_special
 def normal_pdf(x, mean=0, sd=1):
     """The density of the normal distribution.
@@ -178,6 +180,7 @@ def normal_pdf(x, mean=0, sd=1):
     return exp(-z * z / 2) / (Num(sd) * sqrt(2 * Num.pi()))
 
 
+@_drawn
 @_special
 def normal_cdf(x, mean=0, sd=1, upper=False):
     """The chance that a variable with the normal distribution is at most x.
@@ -267,6 +270,7 @@ def normal_quantile(p, mean=0, sd=1, upper=False):
 
 
 # ---- gamma ----
+@_drawn
 @_special
 def gamma_pdf(x, shape, scale=1):
     """The density of the gamma distribution.
@@ -318,6 +322,7 @@ def gamma_pdf(x, shape, scale=1):
     return exp((k - 1) * ln(x) - x - loggamma(k)) / scale
 
 
+@_drawn
 @_special
 def gamma_cdf(x, shape, scale=1, upper=False):
     """The chance that a variable with the gamma distribution is at most x.
@@ -405,6 +410,7 @@ def gamma_quantile(p, shape, scale=1, upper=False):
 
 
 # ---- beta ----
+@_drawn
 @_special
 def beta_pdf(x, a, b):
     """The density of the beta distribution.
@@ -454,6 +460,7 @@ def beta_pdf(x, a, b):
     return exp((a - 1) * ln(x) + (b - 1) * ln(1 - x) - _log_beta(a, b))
 
 
+@_drawn
 @_special
 def beta_cdf(x, a, b, upper=False):
     """The chance that a variable with the beta distribution is at most x.
@@ -537,6 +544,7 @@ def beta_quantile(p, a, b, upper=False):
 
 
 # ---- Student's t ----
+@_drawn
 @_special
 def t_pdf(x, df):
     """The density of Student's t distribution.
@@ -578,6 +586,7 @@ def t_pdf(x, df):
     return exp(-(df + 1) / 2 * ln(1 + x * x / df) - _log_beta(df / 2, half)) / sqrt(df)
 
 
+@_drawn
 @_special
 def t_cdf(x, df, upper=False):
     """The chance that a variable with Student's t distribution is at most x.
@@ -672,6 +681,7 @@ def t_quantile(p, df, upper=False):
 
 
 # ---- chi-square ----
+@_drawn
 @_special
 def chi_square_pdf(x, df):
     """The density of the chi-square distribution.
@@ -712,6 +722,7 @@ def chi_square_pdf(x, df):
     return gamma_pdf(x, _positive(df, "df") / 2, 2)
 
 
+@_drawn
 @_special
 def chi_square_cdf(x, df, upper=False):
     """The chance that a variable with the chi-square distribution is at most x.
@@ -785,6 +796,7 @@ def chi_square_quantile(p, df, upper=False):
 
 
 # ---- F ----
+@_drawn
 @_special
 def f_pdf(x, df1, df2):
     """The density of the F distribution.
@@ -833,6 +845,7 @@ def f_pdf(x, df1, df2):
     return exp(a * ln(ratio) - (a + b) * ln(1 + ratio) - _log_beta(a, b)) / x
 
 
+@_drawn
 @_special
 def f_cdf(x, df1, df2, upper=False):
     """The chance that a variable with the F distribution is at most x.
@@ -922,6 +935,7 @@ def f_quantile(p, df1, df2, upper=False):
 
 
 # ---- exponential ----
+@_drawn
 @_special
 def exponential_pdf(x, scale=1):
     """The density of the exponential distribution.
@@ -961,6 +975,7 @@ def exponential_pdf(x, scale=1):
     return gamma_pdf(x, 1, scale)
 
 
+@_drawn
 @_special
 def exponential_cdf(x, scale=1, upper=False):
     """The chance that a variable with the exponential distribution is at most x.
@@ -1048,6 +1063,7 @@ def _ends(a, b):
     return a, b
 
 
+@_drawn
 @_special
 def uniform_pdf(x, a=0, b=1):
     """The density of the uniform distribution.
@@ -1087,6 +1103,7 @@ def uniform_pdf(x, a=0, b=1):
     return 1 / (b - a) if a <= x <= b else Num(0)
 
 
+@_drawn
 @_special
 def uniform_cdf(x, a=0, b=1, upper=False):
     """The chance that a variable with the uniform distribution is at most x.
@@ -1217,6 +1234,7 @@ def _trials(n, p):
     return n, p
 
 
+@_drawn
 @_special
 def binomial_pmf(k, n, p):
     """The chance of exactly k successes in n tries.
@@ -1269,6 +1287,7 @@ def binomial_pmf(k, n, p):
     return exp(ways + k * ln(p) + (n - k) * ln(q))
 
 
+@_drawn
 @_special
 def binomial_cdf(k, n, p, upper=False):
     """The chance of at most k successes in n tries.
@@ -1366,6 +1385,7 @@ def binomial_quantile(p_value, n, p, upper=False):
 
 
 # ---- Poisson ----
+@_drawn
 @_special
 def poisson_pmf(k, mean):
     """The chance of exactly k events when you know the mean.
@@ -1411,6 +1431,7 @@ def poisson_pmf(k, mean):
     return exp(k * ln(mean) - mean - loggamma(k + 1))
 
 
+@_drawn
 @_special
 def poisson_cdf(k, mean, upper=False):
     """The chance of at most k events when you know the mean.

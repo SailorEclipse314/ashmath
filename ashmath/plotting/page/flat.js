@@ -48,7 +48,7 @@ export function drawFlat(c, width, height, view, plot, data) {
 
   layers.forEach((layer, k) => {
     const part = data[k];
-    if (!layer.style.visible || !part || !(part.points || part.curves || part.arrows)) return;
+    if (!layer.style.visible || !part || !(part.fill || part.points || part.curves || part.arrows)) return;
     // From the view that the points were made for to this one.
     const [sx, sy] = part.scale, kx = width / (x1 - x0) / sx, ky = height / (y1 - y0) / sy;
     const dx = X(part.center[0]), dy = Y(part.center[1]), p = part.points;
@@ -66,8 +66,20 @@ export function drawFlat(c, width, height, view, plot, data) {
       c.stroke();
     };
     c.save();
-    c.globalAlpha = layer.style.opacity;
     c.strokeStyle = c.fillStyle = colorOf(layer, k, settings.theme);
+    if (part.fill) {                          // shapes with a NaN after each
+      c.globalAlpha = layer.style.opacity * layer.style.fill;
+      c.beginPath();
+      for (let i = 0, open = false; i < part.fill.length; i += 2) {
+        const x = part.fill[i], y = part.fill[i + 1];
+        if (x !== x) { c.closePath(); open = false; continue; }
+        const px = near(dx + x * kx, width), py = near(dy - y * ky, height);
+        if (open) c.lineTo(px, py); else c.moveTo(px, py);
+        open = true;
+      }
+      c.fill();
+    }
+    c.globalAlpha = layer.style.opacity;
     c.lineWidth = layer.style.width;
     const { dash, width: w } = layer.style;
     if (dash === "dashed") c.setLineDash([w * 3.5, w * 2.5]);
@@ -104,6 +116,22 @@ export function drawFlat(c, width, height, view, plot, data) {
         c.stroke();
       }
     }
+    if (part.sticks) {                        // error bars, with a short line across each end
+      const s = part.sticks, end = Math.max(3, layer.style.size * 0.5);
+      c.beginPath();
+      for (let i = 0; i < s.length; i += 4) {
+        const [x, u] = [s[i], s[i + 2]].map(v => near(dx + v * kx, width)), [y, v] = [s[i + 1], s[i + 3]].map(v => near(dy - v * ky, height));
+        const long = Math.hypot(u - x, v - y) || 1, ax = (v - y) / long * end, ay = (u - x) / long * end;
+        c.moveTo(x, y); c.lineTo(u, v);
+        for (const [p, q] of [[x, y], [u, v]]) { c.moveTo(p - ax, q - ay); c.lineTo(p + ax, q + ay); }
+      }
+      c.stroke();
+    }
+    if (part.marks) {
+      c.beginPath();
+      for (const [x, y] of part.marks) mark(c, dx + x * kx, dy - y * ky, { shape: "circle", size: layer.style.size });
+      c.fill();
+    }
     if (layer.kind === "points") {
       c.beginPath();
       for (let i = 0; i < p.length; i += 2) {
@@ -120,14 +148,16 @@ export function drawFlat(c, width, height, view, plot, data) {
   const size = settings.text_size;
   c.font = `${size}px ${FONT}`;
   const paper = settings.background || look.paper;
+  const names = layers.flatMap((layer, k) => layer.style.visible && data[k]?.names || []);
   if (settings.x_axis) {
     const y = Math.min(Math.max(Y(0) + 5, 4), height - size - 6);
-    if (settings.numbers) for (const x of across.values) {
+    for (const [x, text] of names) outlined(c, text, X(x), y, "center", "top", look.soft, paper);
+    if (settings.numbers && !names.length) for (const x of across.values) {
       if (Math.abs(x) < across.size / 2 && settings.y_axis && y0 < 0 && y1 > 0) continue;
       const text = write(x, across), half = c.measureText(text).width / 2;
       if (X(x) > half && X(x) < width - half) outlined(c, text, X(x), y, "center", "top", look.soft, paper);
     }
-    if (settings.x_label) outlined(c, settings.x_label, width - 8, Math.max(y - size - 14, 4), "right", "top", look.ink, paper, "italic ");
+    if (settings.x_label && !(names.length && settings.x_label === "x")) outlined(c, settings.x_label, width - 8, Math.max(y - size - 14, 4), "right", "top", look.ink, paper, "italic ");
   }
   if (settings.y_axis) {
     const widest = Math.max(...up.values.map(y => c.measureText(write(y, up)).width), 0);
@@ -286,6 +316,12 @@ function drawLegend(c, width, { settings, layers }, paper) {
     } else if (style.head !== undefined) {
       if (style.colors) c.strokeStyle = c.fillStyle = `rgb(${layer.ramp.slice(600, 603).join()})`;
       arrow(c, style.head ? x + 8 : x + 18, y, 20, 0, Math.min(style.width, 4), style.head && size * 0.6);
+    } else if (style.fill !== undefined) {
+      c.globalAlpha *= Math.max(style.fill, 0.1);
+      c.fillRect(x + 8, y - size * 0.35, 20, size * 0.7);
+      c.globalAlpha = Math.max(style.opacity, 0.25);
+      c.lineWidth = Math.min(style.width, 2);
+      c.strokeRect(x + 8, y - size * 0.35, 20, size * 0.7);
     } else if (style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors || style.wheel) {
       if (style.colors || style.wheel) {
         const ramp = c.createLinearGradient(x + 8, 0, x + 28, 0), map = layer.ramp;

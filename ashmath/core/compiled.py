@@ -20,7 +20,7 @@ __all__ = []
 
 
 _OPERATIONS = {"+": "add", "-": "sub", "*": "mul", "/": "div", "**": "power",
-               "atan2": "atan2"}               # only for plots
+               "atan2": "atan2", "gamma_part": "gamma_part", "beta_part": "beta_part"}  # only for plots
 _PARTS = ("real", "imag", "conjugate", "abs")
 
 
@@ -52,7 +52,8 @@ def _steps(trees, special=None):
         elif op == "f":
             step = ("call", place(args[1]), None, args[0])
         else:
-            step = (_OPERATIONS[op], place(args[0]), place(args[1]), None)
+            step = (_OPERATIONS[op], place(args[0]), place(args[1]),
+                    place(args[2]) if len(args) > 2 else None)
         steps.append(step)
         places[t.key] = len(steps) - 1
         return places[t.key]

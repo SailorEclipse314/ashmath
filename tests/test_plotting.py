@@ -18,7 +18,7 @@ from array import array
 from checks import raises, run
 
 from ashmath import (arc, arg, asin, asinh, acos, acosh, atan, atan2, atanh, ceil, circle, conjugate,
-                     Coordinates, cos, cosh, cot, csc, Curve, derivative, erf, exp, floor, gamma, gradient, I, imag, integral, Interval, lambertw,
+                     Coordinates, cos, cosh, cot, csc, Curve, derivative, digamma, exp, floor, gamma, gradient, I, imag, integral, Interval, lambertw,
                      line, ln, log, Num, pi,
                      piecewise, Plot, primepi, real, RealSet, root, sec, sign, sin, sinh, solve_ode, sqrt, Surface, tan, tanh, UnknownFunction,
                      Vector, VectorField, zeta)
@@ -313,9 +313,9 @@ def test_equations():
     moved = p.implicit(lambda x, y: x**2 + y**2, r, x=(0, 5))
     assert moved.text() == "x^2 + y^2 = r"
     assert all(abs(x * x + y * y - 2) < 1e-3 and x > -1e-6 for x, y in filter(None, drawn(moved, FLAT)))
-    slow = p.implicit(lambda x, y: erf(x) - y, x=(1, 4))
+    slow = p.implicit(lambda x, y: lambertw(x) - y, x=(1, 4))
     assert not slow.function.fast
-    assert all(abs(y - float(erf(x))) < 0.01 for x, y in filter(None, drawn(slow, dict(FLAT, rough=True))))
+    assert all(abs(y - float(lambertw(x))) < 0.01 for x, y in filter(None, drawn(slow, dict(FLAT, rough=True))))
 
     s = Plot(3)
     ball = s.implicit(lambda x, y, z: x**2 + y**2 + z**2, 9)
@@ -568,18 +568,18 @@ def test_sliders():
     assert Num(a) == 2 and float(a) == 2 and Vector(a, 1)[0] == 2 and round(a) == 2
     f = p.function(lambda x: sin(a * x) + b)
     slope = p.function(derivative(lambda x: sin(a * x) + b))
-    special = p.function(lambda x: erf(a * x))
+    special = p.function(lambda x: digamma(a * x))
     choice = p.function(lambda x: a * x if x > b else b)
     assert f.function.fast and slope.function.fast
     assert not special.function.fast and not choice.function.fast
-    assert f.text() == "sin(a*x) + b" and special.text() == "erf(a*x)"
+    assert f.text() == "sin(a*x) + b" and special.text() == "digamma(a*x)"
     for value in (2, 3.5):
         a.value = value
         at = lambda layer, x: floats(layer.function.drawer.values(
             array("d", [x]).tobytes(), 1, layer.function.slider_values()), "d")[1]
         assert abs(at(f, 0.3) - float(sin(value * 0.3) + 0.5)) < 1e-12
         assert abs(at(slope, 0.3) - float(value * cos(value * 0.3))) < 1e-12
-        assert abs(at(special, 0.3) - float(erf(value * 0.3))) < 1e-9
+        assert abs(at(special, 0.3) - float(digamma(value * 0.3))) < 1e-9
         assert abs(at(choice, 0.7) - value * 0.7) < 1e-12 and at(choice, 0.2) == 0.5
     late = p.slider("c", 1)                          # doesn't upset the functions before it
     assert abs(at(f, 0.3) - float(sin(3.5 * 0.3) + 0.5)) < 1e-12
@@ -979,12 +979,34 @@ def find_browser():
     return next((p for p in places if p and os.path.isfile(p)), None)
 
 
-def test_page_in_a_browser():
-    """Opens both kinds of plot in Chrome, if there is one, and asks the page how it went."""
+def open_pages(*plots):
+    """Open these plots in Chrome, if there is one, and ask each page how it went."""
     browser = find_browser()
     if browser is None:
         print("   (no Chrome here, so the page isn't tested)")
         return
+    for p in plots:
+        p.show(wait=False, browser=False)
+        folder = tempfile.mkdtemp()
+        chrome = subprocess.Popen(
+            [browser, "--headless=new", "--no-sandbox", "--no-first-run", "--no-proxy-server",
+             "--enable-unsafe-swiftshader", "--remote-debugging-port=0", f"--user-data-dir={folder}",
+             p._server.address], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            end = time.monotonic() + 60
+            while (p._server.news is None or not p._server.open_pages) and time.monotonic() < end:
+                time.sleep(0.1)
+            assert p._server.news == {"layers": len(p.layers)}, p._server.news
+            assert p._server.open_pages == 1
+        finally:
+            chrome.terminate()
+            chrome.wait(30)
+            p.close()
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+def test_page_in_a_browser():
+    """Both kinds of plot, with everything in them."""
     flat, space = Plot(), Plot(3)
     a = flat.slider("a", 2)
     flat.function(lambda x: sin(a * x))
@@ -1011,24 +1033,7 @@ def test_page_in_a_browser():
     for coloring in ("phase", "rings", "tiles", "lines", "checkerboard", "brightness", lambda w: [abs(w), 0, 1]):
         plane.domain_coloring(lambda z: (z**2 - 1)/(z**2 + 1), coloring=coloring)
     plane.grid_lines(lambda z: z**2)
-    for p in (flat, space, round_, plane):
-        p.show(wait=False, browser=False)
-        folder = tempfile.mkdtemp()
-        chrome = subprocess.Popen(
-            [browser, "--headless=new", "--no-sandbox", "--no-first-run", "--no-proxy-server",
-             "--enable-unsafe-swiftshader", "--remote-debugging-port=0", f"--user-data-dir={folder}",
-             p._server.address], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        try:
-            end = time.monotonic() + 60
-            while (p._server.news is None or not p._server.open_pages) and time.monotonic() < end:
-                time.sleep(0.1)
-            assert p._server.news == {"layers": len(p.layers)}, p._server.news
-            assert p._server.open_pages == 1
-        finally:
-            chrome.terminate()
-            chrome.wait(30)
-            p.close()
-            shutil.rmtree(folder, ignore_errors=True)
+    open_pages(flat, space, round_, plane)
 
 
 if __name__ == "__main__":
