@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 672 public names in about 55,500 lines of Python and 16,200 of C++.
-It began as one file, num.py, and is now a package of 174 Python files in
+It has 680 public names in about 55,500 lines of Python and 16,200 of C++.
+It began as one file, num.py, and is now a package of 175 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -616,6 +616,10 @@ Young tableaux  standard_tableaux  specht_dimension
                 symmetric_character  robinson_schensted
 Cayley-Dickson  CayleyDickson  quaternion  octonion  sedenion
                 also the split versions, and any 2**n parts
+other units     split_complex  dual_number  dual_complex  bicomplex
+                split_quaternion  split_octonion, all Hypercomplex numbers:
+                inverse, conjugate, norm, exp, ln, sqrt, is_zero_divisor
+                HypercomplexSystem(units, products) for your own units
 your own rules  NumberSystem(add, multiply, elements)   functions or tables
 for + and *     laws()  describe()  counterexample(law)  ring()
                 for infinitely many elements: samples=  zero=  one=
@@ -649,6 +653,7 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     i, j = quaternion(0, 1), quaternion(0, 0, 1)
     QuaternionMatrix([[1, i], [j, i*j]]).study_determinant()    4
     e, f, h = sl(2).basis();  e.bracket(f)        h
+    split_complex(1, 2) * split_complex(3, 4)     11 + 10j
     NumberSystem(max, min, range(4)).describe()   commutative semiring
     RootSystem("G2").representation_dimension(1, 0)       7
 
@@ -1031,6 +1036,10 @@ installs as Python only. To see which one you have:
 - dihedral_group(n) is the symmetries of a polygon with n corners, of order 2n.
 - NumberSystem.laws() proves its answers if it has the list of elements. With samples
   "no" is certain only if the rules don't round, and "seems so" is not a proof.
+- Two kinds of numbers are called dual complex. dual_complex(a, b, c, d) is the one for
+  motions in the plane, where the order of a product matters. commutative=True gives
+  complex numbers with a dual part.
+- ln and sqrt of Hypercomplex numbers are the principal ones, or a ValueError.
 - In S.ring() a plain 2 means 1 + 1. The element 2 of S is R(S(2)).
 - NumberField.discriminant is that of the polynomial, which can be a square
   times that of the field.
@@ -1396,6 +1405,7 @@ ashmath_project/
             galois.py           galois_group, is_solvable_by_radicals
             young.py            tableaux, characters of S_n
             cayley_dickson.py   CayleyDickson, quaternion, octonion
+            hypercomplex.py     HypercomplexSystem, split_complex, dual_number
             number_systems.py   NumberSystem
             quaternion_matrices.py  QuaternionMatrix
             dual_quaternions.py DualQuaternion, rigid_motion, screw_motion
