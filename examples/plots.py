@@ -67,6 +67,16 @@ def mark(x, y):
 
 p.show()
 
+# Drag the points. The tangent, the polynomial and the disk follow.
+p = Plot(title="Points to drag", x=(-7, 7), y=(-3, 3), x_ticks="pi")
+A, B = p.point("A", 1, on=sin), p.point("B", (3, -2))
+p.function(sin)
+p.tangent(sin, A)
+p.taylor(sin, A, degree=4, dash="dashed")
+p.region(lambda x, y: (x - B.x)**2 + (y - B.y)**2 < 1)
+p.riemann(sin, x=(-6, -3), n=12)
+p.show()
+
 # A log scale: exp(x) becomes a straight line.
 p = Plot(title="A log axis", x=(-5, 5), y=(-3, 3))
 p.scale(y=log)
@@ -89,6 +99,27 @@ p.show()
 p = Plot(dimensions=3, title="The Lorenz attractor")
 s, r, b = p.slider("s", 10, 0, 30), p.slider("r", 28, 0, 60), p.slider("b", Num(8)/3, 0, 6)
 p.trajectory(lambda x, y, z: [s*(y - x), x*(r - z) - y, x*y - b*z], (1, 1, 1), width=1.5, label="Lorenz")
+p.show()
+
+# The attractor and a slice through it, beside each other with the same slider.
+p = Plot(dimensions=3, title="An attractor")
+r = p.slider("r", 28, 0, 60)
+lorenz = lambda x, y, z: [10*(y - x), x*(r - z) - y, x*y - 8*z/3]
+p.trajectory(lorenz, (1, 1, 1), width=1)
+q = p.beside(title="Where it goes up through z = 27")
+q.section(lorenz, (1, 1, 1), z=27)
+p.show()
+
+# A pendulum: flow lines, and where it can stand still. Then the way into chaos.
+p = Plot(title="A pendulum", x=(-7, 7), y=(-4, 4), x_ticks="pi")
+f = p.slider("f", 0.2, low=0, high=2)
+pendulum = lambda x, y: [y, -sin(x) - f*y]
+p.flow(pendulum)
+p.resting_points(pendulum)
+p.show()
+
+p = Plot(title="From order to chaos", x_label="r")
+p.bifurcation(lambda r, x: r*x*(1 - x), r=(2.5, 4))
 p.show()
 
 # Rabbits and foxes against time, and against each other.

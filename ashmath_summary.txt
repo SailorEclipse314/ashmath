@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 670 public names in about 54,500 lines of Python and 16,200 of C++.
-It began as one file, num.py, and is now a package of 166 Python files in
+It has 670 public names in about 55,500 lines of Python and 16,200 of C++.
+It began as one file, num.py, and is now a package of 170 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -754,16 +754,34 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     key_points(f, g)              marks for the roots, highest and lowest points and crossings in
                                   the part you see. Filled ones are proven. In 3D the peaks, pits
                                   and saddles, not proven. .found has the points
+    region(lambda x, y: (y > x) & (y < 2))
+                                  where a condition holds. & is and, | is or, ~ is not. A dashed
+                                  edge doesn't belong to it. In 3D a solid shape
+    point("A", (1, 2))            a point that you can drag. A.x and A.y work in functions like
+                                  sliders. point("A", 1, on=f) stays on the graph of f
+    tangent(f, 1)                 the tangent at x = 1, a number, a slider or a point, with its
+                                  slope. In 3D the tangent plane
+    taylor(f, 0, degree=5)        a Taylor polynomial. The degree can be a slider too
+    riemann(f, x=(0, 1), n=10)    a Riemann sum with rule="left", "right", "middle" or "trapezoid".
+                                  In 3D boxes. .sum() is the number in the legend
+    flow(F)                       lines along a vector field that fill the plot evenly
+    resting_points(F)             where F is 0, filled if stable: node, spiral, saddle or center
+    section(F, (1, 1, 1), z=27)   where a path in space goes up through a plane, up=False for down
+    bifurcation(f, r=(2.5, 4))    where x ends up when it becomes f(r, x) again and again
     text("words", 1, 2)           words at a place. A click in the page pins the values there
-    on("click", f)                runs f(x, y) for a click, f(name, value) for "slider", and
+    on("click", f)                runs f(x, y) for a click, f(name, value) for "slider"
+                                  (with a point's name and place when you drag it), and
                                   f(seconds) again and again for "frame"
     save("a.py"), save("a.html")  a program that makes the plot again, and p = Plot.open("a.py")
                                   gets it back. Or one file that works without Python, with
                                   each slider at steps=20 places
     scale(x=log, y=2)             show log(x) and 2*y along the axes. The numbers on them
-                                  change too: 100 is where it says 2
-    settings(grid=False, x_axis=False, theme="dark")
-    view(x=(-5, 5), angle=(30, 20))
+                                  change too: 100 is where it says 2, or with
+                                  settings(true_numbers=True) it says 100
+    settings(grid=False, x_axis=False, theme="dark", x_ticks="pi")
+    cut(z=1), cut(x=(-1, 1))      a 3D plot without what is outside of that, to look inside
+    beside(3)                     another plot in the same window, with the same sliders and points
+    view(x=(-5, 5), angle=(30, 20))       or angle="z" to look along the z axis
                                   a 2D view can be too small for floats: x=("0.1", "0.1000000000000000000001")
     show(wait=False), close()     go on with your program while it is shown
 
@@ -1144,8 +1162,9 @@ separate scripts that are not part of the package.
   a while. Stiff equations can take too many steps, and then the page says so.
   Beyond about 11 digits, 2D zooming works for functions, equations, heat maps and domain
   coloring, but not for the rest. Key points take at most about a second, and say when
-  they aren't proven. A saved web page has only the part around what you saw, and its
-  sliders have a few places. The picture comes from many points, not from a
+  they aren't proven. Resting points are found from many starts, so one can be missed. A saved
+  web page has only the part around what you saw, its sliders have a few places, and its
+  points can't be dragged. The picture comes from many points, not from a
   proof: a very narrow spike or a jump that is tiny can be missed, and so can a
   part of an equation that is smaller than a few pixels, such as a single point.
   See-through surfaces show only their nearest side, except those of contours.
@@ -1369,6 +1388,10 @@ ashmath_project/
             statistics.py       distributions, areas, histograms, bars, box plots and fits
             pdes.py             solves PDEs for plots, and shows the solutions
             key_points.py       roots, turning points and crossings
+            slopes.py           tangents, Taylor polynomials and Riemann sums
+            regions.py          inequalities
+            systems.py          resting points, flow lines, slices and bifurcation diagrams
+            movable.py          points that can be dragged
             saving.py           saves plots as Python and as one HTML file
             axes.py             axes that show a function of the numbers
             sliders.py          the sliders

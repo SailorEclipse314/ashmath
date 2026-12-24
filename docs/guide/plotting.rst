@@ -64,6 +64,24 @@ What you can add
      - a complex function in colors
    * - ``p.key_points(f, g)``
      - marks for roots, highest and lowest points, and where the graphs cross
+   * - ``p.region(lambda x, y: x < y)``
+     - where an inequality holds, or a solid shape in 3D
+   * - ``p.point("A", (1, 2))``
+     - a point that you can drag, for use in functions
+   * - ``p.tangent(f, 1)``
+     - the tangent line there, or in 3D the plane
+   * - ``p.taylor(f, 0, degree=5)``
+     - a Taylor polynomial
+   * - ``p.riemann(f, x=(0, 1), n=10)``
+     - the bars of a Riemann sum, or boxes in 3D
+   * - ``p.resting_points(F)``
+     - where a system stands still, and whether that is stable
+   * - ``p.flow(F)``
+     - lines along a vector field that fill the plot
+   * - ``p.section(F, start, z=27)``
+     - a slice through an attractor
+   * - ``p.bifurcation(f, r=(2.5, 4))``
+     - where x ends up when it becomes f(r, x) again and again
    * - ``p.text("words", 1, 2)``
      - words at a place
 
@@ -83,6 +101,40 @@ uses it is worked out again, also solutions of differential equations:
    p.function(lambda x, y: sin(a*x) * cos(y), colors="plasma")
    p.show()
 
+Points that you can drag
+------------------------
+
+``p.point`` adds a point that you can move with the mouse. Its coordinates work in your functions like
+sliders, so everything that uses them follows. With ``on=f`` the point stays on the graph of f:
+
+.. code-block:: python
+
+   p = Plot(x=(-6, 6), y=(-3, 3))
+   A = p.point("A", 1, on=sin)
+   p.function(sin)
+   p.tangent(sin, A)
+   p.taylor(sin, A, degree=4, dash="dashed")
+
+   B = p.point("B", (3, -2))
+   p.region(lambda x, y: (x - B.x)**2 + (y - B.y)**2 < 1)
+   p.show()
+
+In your program, ``B.value`` has the coordinates, and ``B.value = 0, 1`` moves the point.
+
+Inequalities
+------------
+
+``p.region`` shades the part of the plot where a condition holds. Join several with ``&`` (and), ``|``
+(or) and ``~`` (not), and put each one in parentheses. The edge is dashed if it doesn't belong to the region:
+
+.. code-block:: python
+
+   p = Plot(x=(-4, 4), y=(-2, 6))
+   p.region(lambda x, y: (y >= x**2) & (y < x + 2))
+   p.show()
+
+In 3D this makes a solid shape.
+
 Axes
 ----
 
@@ -95,6 +147,12 @@ so that exponential growth becomes a straight line:
    p.scale(y=log)
    p.function(exp)
    p.show()
+
+The numbers along the axis are then those of log(y), so 100 is where it says 2. With
+``true_numbers=True`` it says 100 there. ``x_ticks="pi"`` counts in multiples of π.
+
+``p.cut(z=1)`` takes away what is above z = 1 in a 3D plot, so that you can look inside, and
+``p.view(angle="z")`` looks along an axis. The page has sliders and buttons for both.
 
 Other coordinates
 -----------------
@@ -187,6 +245,40 @@ moves has a slider t, and its Play button plays it.
 The plot solves the equation in ordinary floats, on a grid, so it's right to about 3 digits. For values
 with checked digits, use `solve_pde`. What that returns can go into ``p.pde`` too.
 
+Systems in the long run
+-----------------------
+
+These show what a system of differential equations does without solving it for one start. Resting
+points are filled if they are stable, which means that what starts close to them comes closer. The label at
+the mouse says which kind each one is:
+
+.. code-block:: python
+
+   pendulum = lambda x, y: [y, -sin(x) - y/5]
+   p = Plot(x=(-7, 7), y=(-4, 4), x_ticks="pi")
+   p.flow(pendulum)
+   p.resting_points(pendulum)
+   p.show()
+
+``p.section`` marks where a path in space goes through a plane, and ``p.bifurcation`` shows how steps
+like x → r x (1 - x) go from order to chaos.
+
+Plots beside each other
+-----------------------
+
+``p.beside()`` makes another plot in the same window. It has the same sliders and points, so both
+change together:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3)
+   r = p.slider("r", 28, low=0, high=60)
+   lorenz = lambda x, y, z: [10*(y - x), x*(r - z) - y, x*y - 8*z/3]
+   p.trajectory(lorenz, (1, 1, 1), width=1)
+   q = p.beside()
+   q.section(lorenz, (1, 1, 1), z=27)
+   p.show()
+
 Key points
 ----------
 
@@ -262,7 +354,8 @@ or where a 3D plot turns around. It also saves these two, and so does your progr
    p = Plot.open("waves.py")
 
 The .html file works without Python. It can be moved, turned and zoomed, and its sliders have
-20 places each, or as many as ``steps`` says. It has only the part of the plot around what you saw.
+20 places each, or as many as ``steps`` says. Points can't be dragged in it. The .py file has all plots
+beside each other, and the .html file only the one that you save. It has only the part of the plot around what you saw.
 
 In the page
 -----------

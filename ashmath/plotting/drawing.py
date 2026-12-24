@@ -215,12 +215,17 @@ class _Function:
             return f"{name}({', '.join(self.names)})" if name.isidentifier() else "function"
         texts = [_text(t, self.names)[0] for t in self.trees]
         text = texts[0] if len(texts) == 1 else f"({', '.join(texts)})"
-        for name in self.sliders:
-            text = text.replace(f"{name}()", name)
-        text = re.sub(r"Num\('([^']*)'\)", _short, text)
-        text = re.sub(r"(\d+\.\d{6,}(?:[eE][-+]?\d+)?)", _short, text)
-        text = text.replace("pi()", "pi").replace("**", "^")
-        return text if len(text) <= 60 else text[:57] + "..."
+        return _tidy(text, self.sliders)
+
+
+def _tidy(text, sliders):
+    """A formula as the legend shows it."""
+    for name in sliders:
+        text = text.replace(f"{name}()", name)
+    text = re.sub(r"Num\('([^']*)'\)", _short, text)
+    text = re.sub(r"(\d+\.\d{6,}(?:[eE][-+]?\d+)?)", _short, text)
+    text = text.replace("pi()", "pi").replace("**", "^")
+    return text if len(text) <= 60 else text[:57] + "..."
 
 
 def _short(found):

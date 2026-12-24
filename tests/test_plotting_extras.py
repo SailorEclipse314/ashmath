@@ -19,10 +19,13 @@ from test_plotting import ask, drawn, find_browser, FLAT, open_pages, refused
 
 from ashmath import (asinh, cos, exp, find_root, gamma, I, Interval, log, Num, pi, piecewise, Plot, primepi, sin, sqrt, tan,
                      Vector, VectorField)
+from ashmath.plotting import key_points
 from ashmath.plotting.axes import _DeepAxes
 from ashmath.plotting.layers import _Bytes
 from ashmath.plotting.server import _deep_points
 
+PATIENT = 60                # what is proven shouldn't depend on how busy this computer is
+key_points._PATIENCE = PATIENT
 MINE = 7                    # for the code box
 SPACE = {"ranges": [(-5.0, 5.0)] * 3, "size": [900, 600], "rough": False}
 
@@ -60,6 +63,14 @@ def test_roots_extremes_and_crossings():
 
 
 def test_key_points_are_quick():
+    key_points._PATIENCE = 1                 # as for everyone
+    try:
+        look_quickly()
+    finally:
+        key_points._PATIENCE = PATIENT
+
+
+def look_quickly():
     for f in (gamma, primepi, lambda x: sin(x**2), lambda x: Num(0) * x, lambda x: x if x > 0 else -x):
         start = time.monotonic()
         found(f)

@@ -1,8 +1,8 @@
 // Drawing 2D plots, and the text that both kinds share.
 
 import { colorOf, themes } from "./colors.js";
-import { drawBars, lengthsOf, levelColor, pictureCanvas, toneOf } from "./heat.js";
-import { ticks, write } from "./ticks.js";
+import { covers, drawBars, lengthsOf, levelColor, pictureCanvas, toneOf } from "./heat.js";
+import { marksOf, nameOf, write } from "./ticks.js";
 import { drawNotes } from "./values.js";
 
 export const FONT = "system-ui, sans-serif";
@@ -12,7 +12,7 @@ export function drawFlat(c, width, height, view, plot, data) {
   const [[x0, x1], [y0, y1]] = view.ranges;
   const X = x => (x - x0) / (x1 - x0) * width, Y = y => (y1 - y) / (y1 - y0) * height;
   const sharp = v => Math.round(v) + 0.5;
-  const across = ticks([x0, x1], width), up = ticks([y0, y1], height, 70);
+  const across = marksOf(plot, 0, [x0, x1], width), up = marksOf(plot, 1, [y0, y1], height, 70);
 
   c.lineCap = c.lineJoin = "round";
   const lines = (color, xs, ys, thick = 1) => {
@@ -37,9 +37,10 @@ export function drawFlat(c, width, height, view, plot, data) {
   }
   layers.forEach((layer, k) => {
     const part = data[k];
-    if (!layer.style.visible || !part?.pictures || !layer.ramp) return;
+    if (!layer.style.visible || !part?.pictures || !(layer.ramp || covers(layer))) return;
+    if (covers(layer)) layer.shade = colorOf(layer, k, settings.theme);
     c.save();
-    c.globalAlpha = layer.style.opacity;
+    c.globalAlpha = layer.style.opacity * (layer.style.fill ?? 1);
     c.imageSmoothingEnabled = layer.style.smooth !== false;
     for (const picture of part.pictures) {
       const [[a, b], [low, high]] = picture.box;
@@ -50,8 +51,10 @@ export function drawFlat(c, width, height, view, plot, data) {
   if (settings.y_axis) lines(look.axis, x0 <= ox && x1 >= ox ? [ox] : [], [], 1.5);
   if (settings.x_axis) lines(look.axis, [], y0 <= oy && y1 >= oy ? [oy] : [], 1.5);
 
-  layers.forEach((layer, k) => {
-    const part = data[k];
+  // What can be dragged comes last, on top of the rest.
+  const order = [...layers.keys()].sort((a, b) => !!layers[a].drag - !!layers[b].drag);
+  order.forEach(k => {
+    const layer = layers[k], part = data[k];
     if (!layer.style.visible || !part || !(part.fill || part.points || part.curves || part.arrows)) return;
     // From the view that the points were made for to this one.
     const [sx, sy] = part.scale, kx = width / (x1 - x0) / sx, ky = height / (y1 - y0) / sy;
@@ -137,6 +140,20 @@ export function drawFlat(c, width, height, view, plot, data) {
       for (const [x, y] of part.marks) mark(c, dx + x * kx, dy - y * ky, { shape: "circle", size: layer.style.size });
       c.fill();
     }
+    if (layer.drag) {                         // a ring around what can be dragged
+      const x = dx + p[0] * kx, y = dy - p[1] * ky;
+      if (x > -99 && x < width + 99 && y > -99 && y < height + 99) {
+        c.beginPath();
+        c.arc(x, y, layer.style.size * 0.5 + 5, 0, 2 * Math.PI);
+        c.globalAlpha = layer.style.opacity * 0.25;
+        c.fill();
+        c.globalAlpha = layer.style.opacity;
+        c.font = `600 ${settings.text_size}px ${FONT}`;
+        const color = c.fillStyle;
+        outlined(c, layer.name, x + layer.style.size * 0.5 + 6, y - layer.style.size * 0.5 - 4, "left", "bottom", color, settings.background || look.paper);
+        c.strokeStyle = c.fillStyle = color;
+      }
+    }
     if (layer.kind === "points") {
       c.beginPath();
       for (let i = 0; i < p.length; i += 2) {
@@ -168,7 +185,7 @@ export function drawFlat(c, width, height, view, plot, data) {
       const text = write(x, across), half = c.measureText(text).width / 2;
       if (X(x) > half && X(x) < width - half) outlined(c, text, X(x), y, "center", "top", look.soft, paper);
     }
-    if (settings.x_label && !(names.length && settings.x_label === "x")) outlined(c, label(settings.x_label, 0), far[0] ? width / 2 : width - 8, Math.max(y - size - 14, 4), far[0] ? "center" : "right", "top", look.ink, paper, "italic ");
+    if (nameOf(plot, 0) && !(names.length && nameOf(plot, 0) === "x")) outlined(c, label(nameOf(plot, 0), 0), far[0] ? width / 2 : width - 8, Math.max(y - size - 14, 4), far[0] ? "center" : "right", "top", look.ink, paper, "italic ");
   }
   if (settings.y_axis) {
     const widest = Math.max(...up.values.map(y => c.measureText(write(y, up)).width), 0);
@@ -177,8 +194,8 @@ export function drawFlat(c, width, height, view, plot, data) {
       if (Math.abs(y) < up.size / 2 && settings.x_axis && x0 < 0 && x1 > 0 && !view.base) continue;
       if (Y(y) > size && Y(y) < height - size) outlined(c, write(y, up), x, Y(y), "right", "middle", look.soft, paper);
     }
-    if (settings.y_label) outlined(c, label(settings.y_label, 1), Math.min(Math.max(X(ox) + 10, 10), width - 20), settings.title ? size * 2 + 10 : 6, "left", "top", look.ink, paper, "italic ");
-    if (settings.numbers && settings.x_axis && !view.base && x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0)
+    if (nameOf(plot, 1)) outlined(c, label(nameOf(plot, 1), 1), Math.min(Math.max(X(ox) + 10, 10), width - 20), settings.title ? size * 2 + 10 : 6, "left", "top", look.ink, paper, "italic ");
+    if (settings.numbers && settings.x_axis && !view.base && across.size && up.size && x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0)
       outlined(c, "0", X(0) - 6, Y(0) + 5, "right", "top", look.soft, paper);
   }
   if (!view.base || !plot.pins?.length) drawNotes(c, plot, data, ([x, y]) => X(x) > -99 && X(x) < width + 99 && Y(y) > -99 && Y(y) < height + 99 ? [X(x), Y(y)] : null, paper, FONT, outlined);
@@ -337,7 +354,7 @@ function drawLegend(c, width, { settings, layers }, paper) {
       c.globalAlpha = Math.max(style.opacity, 0.25);
       c.lineWidth = Math.min(style.width, 2);
       c.strokeRect(x + 8, y - size * 0.35, 20, size * 0.7);
-    } else if (style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors || style.wheel) {
+    } else if (layer.kind === "bifurcation" || style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors || style.wheel) {
       if (style.colors || style.wheel) {
         const ramp = c.createLinearGradient(x + 8, 0, x + 28, 0), map = layer.ramp;
         for (let s = 0; s <= 8; s++) ramp.addColorStop(s / 8, `rgb(${map.slice(Math.round(s * 31.875) * 4).slice(0, 3).join()})`);

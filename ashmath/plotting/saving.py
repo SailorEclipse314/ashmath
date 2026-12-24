@@ -11,15 +11,16 @@ import textwrap
 import zlib
 
 from ..calculus.piecewise import _Piecewise
-from ..core.expressions import _as_expr, _text, Expr
+from ..core.expressions import _as_expr, _Condition, _text, Expr
 from ..core.num import Num
-from ..core.state import _drawing, _Live, _naming, _tracing, LIBRARY
+from ..core.state import _comparing, _drawing, _Live, _naming, _tracing, LIBRARY
 from ..core.vector import Vector
 from ..topology.real_sets import RealSet
 from .coordinates import Coordinates
 from .drawing import _parts
 from .flows import _names
 from .layers import Layer
+from .movable import _MovablePoint
 
 __all__ = []
 
@@ -39,16 +40,17 @@ def _kept(method):
             self._depth -= 1
         if not self._depth:
             layers = made if isinstance(made, list) else [made]
-            self._calls.append((method.__name__, args, kwargs, layers, [dict(l._style) for l in layers]))
+            self._group.calls.append((self, method.__name__, args, kwargs, layers, [dict(l._style) for l in layers]))
         return made
     return keeping
 
 
 class _Writer:
-    """Writes the values that a plot was given as Python. self.before has definitions to put first."""
+    """Writes the values that a plot was given as Python. self.before has definitions to put first, and
+    self.me the name of the plot."""
 
     def __init__(self):
-        self.before = []
+        self.before, self.me = [], "p"
 
     def value(self, v):
         if isinstance(v, _Live):
@@ -61,6 +63,8 @@ class _Writer:
             return repr(v)
         if isinstance(v, Num):
             return repr(int(v)) if v.is_integer() and abs(v) < 1e15 else repr(v)
+        if isinstance(v, _MovablePoint):
+            return v.name
         if isinstance(v, Layer):
             return self.function(v.f)
         if isinstance(v, _Piecewise):
@@ -94,21 +98,22 @@ class _Writer:
                 shown.append(f"{names[-1]}({', '.join(map(repr, key))})")
                 return Expr("x", len(shown) - 1)
             inputs[-1] = D
-        for switch in (_tracing, _naming, _drawing):
+        for switch in (_tracing, _naming, _drawing, _comparing):
             switch[0] += 1
         try:
             result = f(*inputs)
-            trees = [_as_expr(v) for v in _parts(result)]
+            trees = [v if isinstance(v, _Condition) else _as_expr(v) for v in _parts(result)]
             if any(t is None for t in trees):
                 raise TypeError
+            texts = [t._text(shown) if isinstance(t, _Condition) else _text(t, shown)[0] for t in trees]
         except Exception:
             return self.source(f)
         finally:
-            for switch in (_tracing, _naming, _drawing):
+            for switch in (_tracing, _naming, _drawing, _comparing):
                 switch[0] -= 1
         # A slider is a function without inputs here.
         texts = [re.sub(r"\b([^\W\d]\w*)\(\)", lambda m: m[1] if m[1] not in LIBRARY else m[0],
-                        _text(t, shown)[0]) for t in trees]
+                        t) for t in texts]
         # Whole numbers don't need Num, but 1/3 would be a float.
         text = texts[0] if len(texts) == 1 and not isinstance(result, (list, tuple, Vector)) else \
             f"[{', '.join(texts)}]"
@@ -138,47 +143,70 @@ class _Writer:
         words = [self.function(args[0], True) if name == "pde" and k == 0 and callable(v) else self.value(v)
                  for k, v in enumerate(args)]
         words += [f"{k}={self.value(v)}" for k, v in kwargs.items()]
-        return f"p.{name}({', '.join(words)})"
+        return f"{self.me}.{name}({', '.join(words)})"
 
 
-def _program(plot, usual):
-    """The Python that makes this plot. usual has the settings of a new plot."""
-    write, lines = _Writer(), []
-    lines.append("p = Plot()" if plot.dimensions == 2 else f"p = Plot(dimensions={plot.dimensions})")
+def _program(group, usual):
+    """The Python that makes these plots. usual has the settings of a new plot."""
+    write, lines, plots = _Writer(), [], group.plots
+    names = ["p" if k == 0 else f"p{k + 1}" for k in range(len(plots))]
+    for name, plot in zip(names, plots):
+        three = "" if plot.dimensions == 2 else f"dimensions={plot.dimensions}"
+        lines.append(f"{name} = {'Plot' if name == 'p' else 'p.beside'}({three})")
     made = set()
-    for name, slider in plot.sliders.items():
-        if slider.how is None:               # p.pde made it, and does so again
+    for name, slider in group.sliders.items():
+        if slider.how != "slider":           # p.pde or p.point made it, and does so again
             continue
         lines.append(f'{name} = p.slider("{name}", {slider.value!r}, low={slider.low!r}, high={slider.high!r}, '
                      f"step={slider.step!r}{', loop=True' if slider.loop else ''})")
         made.add(name)
-    changes = {k: v for k, v in plot._settings.items() if v != usual[k]}
-    if changes:
-        lines.append(write.call("settings", (), changes))
-    scales = {"xyz"[d]: axis.factor if axis.f is None else axis.f if not isinstance(axis.factor, _Live)
-              and axis.factor == 1 else (axis.factor, axis.f) for d, axis in enumerate(plot._scales) if axis}
-    if scales:
-        lines.append(write.call("scale", (), scales))
-    place = 0
-    for name, args, kwargs, layers, styles in plot._calls:
+    for write.me, plot in zip(names, plots):
+        changes = {k: v for k, v in plot._settings.items() if v != usual[k]}
+        if changes:
+            lines.append(write.call("settings", (), changes))
+        scales = {"xyz"[d]: axis.factor if axis.f is None else axis.f if not isinstance(axis.factor, _Live)
+                  and axis.factor == 1 else (axis.factor, axis.f) for d, axis in enumerate(plot._scales) if axis}
+        if scales:
+            lines.append(write.call("scale", (), scales))
+    places = dict.fromkeys(names, 0)
+    for plot, name, args, kwargs, layers, styles in group.calls:
         left = [l in plot.layers for l in layers]
-        if not any(left):
+        if not any(left) and name != "point":            # others may still use that point
             continue
-        lines.append(write.call(name, args, kwargs))
+        me = write.me = names[plots.index(plot)]
+        if name == "point":
+            point = layers[0]
+            now = [s.value for s in point.numbers_of]
+            kwargs = {k: v for k, v in kwargs.items() if k not in ("name", "place")}
+            args = (point.name, now[0] if len(now) == 1 else tuple(now)) + args[2:]
+            lines.append(f"{point.name} = {write.call(name, args, kwargs)}")
+            # Formulas have the names of its coordinates, like A_x.
+            lines += [f"{s.name} = {point.name}.{s.name[-1]}" for s in point.numbers_of]
+        else:
+            lines.append(write.call(name, args, kwargs))
         for k, (layer, style) in enumerate(zip(layers, styles)):
+            place = places[me]
             if not left[k]:                          # one of several was removed
-                lines.append(f"p.remove(p.layers[{place}])")
+                lines.append(f"{me}.remove({me}.layers[{place}])")
                 continue
             for start in layer.more:
-                lines.append(f"p.layers[{place}].add({', '.join(map(write.value, start))})")
+                lines.append(f"{me}.layers[{place}].add({', '.join(map(write.value, start))})")
             new = {k: v for k, v in layer._style.items() if style.get(k) != v}
             if new:
                 lines.append(write.call(f"layers[{place}].style", (), new))
-            place += 1
-    for name, slider in plot.sliders.items():
-        if name not in made and slider.value != slider.low:
+            places[me] += 1
+    for name, slider in group.sliders.items():
+        if name not in made and slider.how != "point" and slider.value != slider.low:
             lines.append(f'p.sliders["{name}"].value = {slider.value!r}')
-    ranges = {}
+    for write.me, plot in zip(names, plots):
+        lines += _view(plot, write)
+    before = "".join(f"\n\n{text}\n" for text in write.before)
+    return "from ashmath import *\n" + before + "\n" + ("\n" if before else "") + "\n".join(lines) + "\n"
+
+
+def _view(plot, write):
+    """The lines for what is seen of a plot."""
+    lines = []
     if plot._base is not None:
         ranges = {"xyz"[d]: tuple(str(Num(b) + Num(v)) for v in r)
                   for d, (b, r) in enumerate(zip(plot._base, plot._ranges))}
@@ -188,8 +216,10 @@ def _program(plot, usual):
         ranges["angle"] = plot._angle
     if ranges:
         lines.append(write.call("view", (), ranges))
-    before = "".join(f"\n\n{text}\n" for text in write.before)
-    return "from ashmath import *\n" + before + "\n" + ("\n" if before else "") + "\n".join(lines) + "\n"
+    cuts = {"xyz"[d]: c[1] if c[0] is None else c for d, c in enumerate(plot._cuts) if c is not None}
+    if cuts:
+        lines.append(write.call("cut", (), cuts))
+    return lines
 
 
 # ---------------------------------------------------------------------------
@@ -242,6 +272,8 @@ def _standalone(about, points, view, steps):
     frames, total = {"": packed(first)}, len(first)
     sliders = about["sliders"] = about["sliders"] if steps else []
     for slider in sliders:
+        if slider.get("point"):             # that would take a lot of numbers, so it stays where it is
+            continue
         low, high = slider["low"], slider["high"]
         frames[slider["name"]] = []
         for k in range(steps):

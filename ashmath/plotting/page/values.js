@@ -67,12 +67,12 @@ function inPlane(x, y, width, height, view, layer, part, k) {
 function inSpace(x, y, width, height, view, layer, part, k, scene) {
   const p = part.vertices || part.points, step = part.vertices ? 6 : 3;
   if (!p || !part.scale) return null;
-  const { camera: m, sides } = scene.uniforms, to = scene.toEye, near = [];
+  const { camera: m, sides, low, high } = scene.uniforms, to = scene.toEye, near = [];
   const stretch = [0, 1, 2].map(d => 2 / (view.ranges[d][1] - view.ranges[d][0]) / part.scale[d]);
   const shift = [0, 1, 2].map(d => (2 * part.center[d] - view.ranges[d][0] - view.ranges[d][1]) / (view.ranges[d][1] - view.ranges[d][0]));
   for (let i = 0; i < p.length; i += step) {
     const a = p[i] * stretch[0] + shift[0], b = p[i + 1] * stretch[1] + shift[1], c = p[i + 2] * stretch[2] + shift[2];
-    if (!(Math.abs(a) <= 1.0001 && Math.abs(b) <= 1.0001 && Math.abs(c) <= 1.0001)) continue;
+    if (![a, b, c].every((v, d) => v >= low[d] && v <= high[d])) continue;
     const u = a * sides[0], v = b * sides[1], w = c * sides[2], deep = m[3] * u + m[7] * v + m[11] * w + m[15];
     const px = ((m[0] * u + m[4] * v + m[8] * w + m[12]) / deep * 0.5 + 0.5) * width;
     const py = (0.5 - (m[1] * u + m[5] * v + m[9] * w + m[13]) / deep * 0.5) * height;
@@ -106,8 +106,9 @@ export function drawNotes(c, plot, data, where, paper, font, outlined) {
   };
   plot.layers.forEach((layer, k) => {
     const part = data[k], { style } = layer;
-    if (layer.kind !== "text" || !style.visible || !part) return;
+    if (!(layer.kind === "text" || (layer.drag && part?.points && plot.dimensions === 3)) || !style.visible || !part) return;
     const place = part.center.map((v, d) => v + part.points[d] / part.scale[d]);
+    if (layer.drag) { note(place, layer.name, text, colorOf(layer, k, plot.settings.theme), true); return; }
     note(place, layer.label, style.size, style.color || look.ink, style.dot, style.opacity);
   });
   for (const pin of plot.pins || []) {

@@ -3,6 +3,7 @@
 import json
 import runpy
 import sys
+import threading
 from math import floor, log10
 
 from ..calculus.contours import Path
@@ -13,16 +14,20 @@ from .axes import _Axes, _Axis
 from .complex_plane import _DomainLayer, _LinesLayer
 from .coordinates import _coordinates, _two
 from .drawing import _Function, _is_complex_path, _names_of, _need_core, _parts
-from .flows import _ArrowLayer, _PathLayer
+from .flows import _ArrowLayer, _names, _PathLayer
 from .key_points import _KeyLayer, _WHAT
 from .layers import _CurveLayer, _ends, _pair, Layer, _PointsLayer, _spread, _SurfaceLayer, _TextLayer
 from .levels import _ContourLayer, _EquationLayer, _HeatLayer
+from .movable import _MovablePoint
 from .pdes import _Moving, _SolutionCurve, _SolutionHeat, _SolutionSurface, _Solver
+from .regions import _RegionLayer
 from .saving import _kept, _program, _standalone
 from .sliders import _real, Slider
+from .slopes import _RiemannLayer, _RULES, _tangent_line, _tangent_plane, _TaylorLayer, _Touching
 from .statistics import (
     _AreaLayer, _BoxLayer, _CountLayer, _Distribution, _DistributionLayer, _fit, _GivenBars,
     _HistogramLayer, _joint, _JointLayer)
+from .systems import _BifurcationLayer, _FlowLayer, _RestingLayer, _SectionLayer
 
 __all__ = ["Plot"]
 
@@ -31,9 +36,18 @@ _SETTINGS = {
     "polar_grid": None,
     "x_axis": True, "y_axis": True, "z_axis": True, "x_label": "x", "y_label": "y", "z_label": "z",
     "numbers": True, "text_size": 13, "legend": True, "box": True, "perspective": True,
-    "equal": None, "code_box": True,
+    "equal": None, "code_box": True, "x_ticks": None, "y_ticks": None, "z_ticks": None, "true_numbers": False,
 }
+_ALONG = {"x": (0.0, 0.0), "y": (-90.0, 0.0), "z": (-90.0, 90.0)}      # the angles for looking along an axis
 _THEMES = ("light", "dark")
+
+
+class _Group:
+    """The plots that are shown together. They share their sliders."""
+
+    def __init__(self):
+        self.plots, self.sliders, self.calls = [], {}, []     # calls: what was added and how, for save()
+        self.lock = threading.RLock()        # one at a time, because they share Num.precision too
 
 
 class Plot:
@@ -92,10 +106,20 @@ class Plot:
         p.in_coordinates(c, f)     a graph in other coordinates, also your own
         p.grid_lines(c)            the lines of a coordinate system or of a complex function
         p.domain_coloring(f)       a complex function in colors
+        p.region(lambda x, y: x < y)       where an inequality holds, or a solid shape in 3D
+        p.point("A", (1, 2))       a point that you can drag, for use in functions
+        p.tangent(f, 1)            the tangent there, or in 3D the plane
+        p.taylor(f, 0, degree=5)   a Taylor polynomial
+        p.riemann(f, x=(0, 1), n=10)       the bars of a Riemann sum
+        p.resting_points(F)        where a system stands still, and whether that is stable
+        p.flow(F)                  lines along a vector field that fill the plot
+        p.section(F, start, z=27)  a slice through an attractor
+        p.bifurcation(f, r=(2, 4)) where x ends up when it becomes f(r, x) again and again
 
     Each of them returns what it added. .style(color="red") on that changes how it looks, and
     p.remove takes it out again. p.scale(x=log) shows log(x) along the x axis. p.save("plot.html")
-    makes a file that works without Python, and p.on("click", f) runs f when you click.
+    makes a file that works without Python, and p.on("click", f) runs f when you click. p.beside() makes
+    a second plot next to this one, with the same sliders.
 
     Examples
     --------
@@ -123,9 +147,11 @@ class Plot:
             raise ValueError("dimensions must be 2 or 3")
         if z is not None and dimensions == 2:
             raise ValueError("a 2D plot has no z, use Plot(dimensions=3)")
-        self.dimensions, self.layers, self.sliders = dimensions, [], {}
+        self._join(_Group())
+        self.dimensions, self.layers = dimensions, []
         self._version = self._shape = 0      # they go up when something changes, _shape not for sliders
-        self._calls, self._depth = [], 0     # what was added and how, for save()
+        self._depth = 0                      # above 0 while one method uses another, for save()
+        self._cuts = [None] * dimensions     # from where to where each axis is shown in 3D
         self._events, self._running = {}, False
         self._scales = [None] * dimensions   # an _Axis for each axis that isn't ordinary
         self._base = None                    # what the ranges count from, in a very small view
@@ -138,13 +164,18 @@ class Plot:
         n = len(self.layers)
         return f"<{self.dimensions}D plot of {n} thing{'' if n == 1 else 's'}>"
 
+    def _join(self, group):
+        self._group, self.sliders = group, group.sliders
+        group.plots.append(self)
+
     def _changed(self):
         self._version += 1
         self._shape += 1
 
     def _moved(self):
-        """A slider has another value. The page can show that without asking for everything again."""
-        self._version += 1
+        """A slider has another value. The pages can show that without asking for everything again."""
+        for plot in self._group.plots:
+            plot._version += 1
 
     # ---- what is in it ----
 
@@ -164,7 +195,62 @@ class Plot:
             raise ValueError(f"there is already a slider {name}")
         made = Slider(name, value, low, high, step, self._moved, loop)
         self.sliders[name] = made
-        self._changed()
+        for plot in self._group.plots:
+            plot._changed()
+        return made
+
+    @_kept
+    def point(self, name, place, on=None, **style):
+        """A point that you can drag in the page. Its coordinates are numbers for your functions.
+
+            A = p.point("A", (1, 2))
+            B = p.point("B", (3, 1))
+            p.function(lambda x: A.y + (B.y - A.y)/(B.x - A.x)*(x - A.x))       # the line through both
+            C = p.point("C", 1, on=sin)                                         # it stays on the graph
+            p.tangent(sin, C)
+
+        A.x and A.y (and A.z in 3D) work like sliders, and x, y = A does too. A.value has the place as
+        it is now, and A.value = (2, 3) moves the point. With on=f the point stays on the graph of f, so
+        its place is only x, or (x, y) in 3D. In 3D a point moves across the screen, so turn the plot to
+        move it another way.
+
+        The styles are those of points()."""
+        if not isinstance(name, str) or not name.isidentifier():
+            raise ValueError(f"{name!r} can't be a name, use something like 'A'")
+        place = list(place) if isinstance(place, (list, tuple, Vector)) else [place]
+        if on is not None:
+            on = getattr(on, "f", on) if isinstance(on, Layer) else on
+            self._function_check(on)
+            if len(_names_of(on)) != self.dimensions - 1:
+                raise ValueError(f"on must be a function of {'x' if self.dimensions == 2 else 'x and y'}")
+        need = self.dimensions - (on is not None)
+        if len(place) != need:
+            raise ValueError(f"this point needs {need} coordinate{'' if need == 1 else 's'}, not {len(place)}")
+        layer = _MovablePoint(name, place, on, self.sliders, self._changed, self._moved, style)
+        taken = [s.name for s in layer.numbers_of if s.name in self.sliders]
+        if taken:
+            raise ValueError(f"there is already a point or a slider with the name {taken[0]}")
+        for slider in layer.numbers_of:
+            self.sliders[slider.name] = slider
+        for plot in self._group.plots:
+            plot._changed()
+        return self._add(layer)
+
+    def beside(self, dimensions=2, x=None, y=None, z=None, **settings):
+        """A new plot that is shown next to this one, and has the same sliders and points.
+
+            p = Plot(dimensions=3)
+            r = p.slider("r", 28, low=0, high=60)
+            lorenz = lambda x, y, z: [10*(y - x), x*(r - z) - y, x*y - 8*z/3]
+            p.trajectory(lorenz, (1, 1, 1))
+            q = p.beside()
+            q.section(lorenz, (1, 1, 1), z=27)
+            p.show()                                   # shows both
+
+        It takes what Plot() does. You can put several beside each other. p.save("both.py") has all of
+        them, and an .html file has one."""
+        made = Plot(dimensions, x, y, z, **settings)
+        made._join(self._group)
         return made
 
     @_kept
@@ -698,6 +784,192 @@ class Plot:
         return self._add(_KeyLayer(made, show, self._intervals(x, y, None)[:self.dimensions - 1],
                                    self.dimensions, self.sliders, self._changed, style))
 
+    # ---- inequalities and calculus ----
+
+    @_kept
+    def region(self, condition, x=None, y=None, z=None, **style):
+        """The places where a condition holds: a shaded region, or in 3D a solid shape.
+
+            p.region(lambda x, y: x**2 + y**2 < 4)
+            p.region(lambda x, y: (y >= x**2) & (y < 4))           # both
+            p.region(lambda x, y: (x < 0) | (y < 0))               # at least one of them
+            p.region(lambda x, y, z: x**2 + y**2 + z**2 <= 9)      # in 3D
+
+        Join conditions with & and |, and turn one around with ~. Each needs brackets, because & comes
+        before < in Python. "and", "or" and a < x < b work too, but then Python is called for every
+        place, which is slow. x, y and z are the intervals to look in, if not everywhere.
+
+        In 2D the edge has dashes if it doesn't belong to the region, as for <. With several
+        conditions that's only so if none of them has its edge.
+
+        Styles: color, fill (how solid the inside is, from 0 to 1), width and dash (of the edge),
+        opacity, detail, label, visible. In 3D: color, colors, opacity, light, detail, label, visible."""
+        self._function_check(condition)
+        return self._add(_RegionLayer(condition, self._intervals(x, y, z), self.dimensions, self.sliders,
+                                      self._changed, style))
+
+    @_kept
+    def tangent(self, f, at, x=None, y=None, **style):
+        """The tangent of y = f(x) at a place. In 3D, the plane that touches z = f(x, y).
+
+            a = p.slider("a", 1, low=-3, high=3)
+            p.function(sin)
+            p.tangent(sin, a)                                      # it moves with the slider
+            p.tangent(lambda x, y: x*y, (1, 2), x=(0, 2), y=(1, 3))      # in 3D
+
+        at can also be a point from point(). The legend has the slope as it is now. x and y are the
+        intervals to draw it on, if not everywhere. The styles are those of function()."""
+        f = getattr(f, "f", f) if isinstance(f, Layer) else f
+        self._function_check(f)
+        n = self.dimensions - 1
+        if len(_names_of(f)) != n:
+            raise ValueError(f"a {self.dimensions}D plot needs a function of {'x' if n == 1 else 'x and y'}")
+        place = list(at)[:n] if isinstance(at, _MovablePoint) else \
+            list(at) if isinstance(at, (tuple, list, Vector)) else [at]
+        if len(place) != n:
+            raise ValueError(f"at must be {'one number' if n == 1 else 'two numbers, like (1, 2)'}")
+        place = [v if isinstance(v, Slider) else Num(v) for v in place]
+        if n == 1:
+            if y is not None:
+                raise ValueError("y is only for 3D plots")
+            return self._add(_tangent_line(f, place, None if x is None else _pair(x, "x"), self.sliders,
+                                           self._changed, style))
+        return self._add(_tangent_plane(f, place, tuple(self._intervals(x, y, None)[:2]), self.sliders,
+                                        self._changed, dict({"opacity": 0.7}, **style)))
+
+    @_kept
+    def taylor(self, f, at=0, degree=3, x=None, **style):
+        """The Taylor polynomial of f around a place, in 2D.
+
+            n = p.slider("n", 3, low=0, high=15, step=1)
+            p.function(sin)
+            p.taylor(sin, 0, n)                                    # it gets better as n goes up
+
+        at and degree can be sliders, or at a point from point(). x is the interval to draw it on, if
+        not everywhere. The styles are those of function(). taylor(f, at, degree) without a plot gives
+        the polynomial itself."""
+        f = getattr(f, "f", f) if isinstance(f, Layer) else f
+        self._function_check(f)
+        if self.dimensions != 2 or len(_names_of(f)) != 1:
+            raise ValueError("taylor needs a 2D plot and a function of x")
+        at = at.x if isinstance(at, _MovablePoint) else at
+        for end in (degree.low, degree.high) if isinstance(degree, Slider) else (degree,):
+            if not 0 <= _real(end, "degree") <= 40:
+                raise ValueError("degree must be from 0 to 40")
+        return self._add(_TaylorLayer(f, at, degree, None if x is None else _pair(x, "x"), self.sliders,
+                                      self._changed, style))
+
+    @_kept
+    def riemann(self, f, x, y=None, n=10, rule="left", **style):
+        """The bars of a Riemann sum, which come close to the integral.
+
+            n = p.slider("n", 5, low=1, high=100, step=1)
+            p.riemann(sin, x=(0, pi()), n=n)
+            p.riemann(sin, x=(0, pi()), n=n, rule="trapezoid")
+            p.riemann(lambda x, y: x*y, x=(0, 1), y=(0, 1), n=8)         # in 3D: boxes, 8 each way
+
+        rule says where a bar gets its height: at its "left" side, its "right" side or in the
+        "middle". "trapezoid" has slanted tops, only in 2D. The legend has the sum. .sum() gives it, and
+        area() shows the integral. The styles are those of bars()."""
+        f = getattr(f, "f", f) if isinstance(f, Layer) else f
+        self._function_check(f)
+        if len(_names_of(f)) != self.dimensions - 1:
+            raise ValueError(f"a {self.dimensions}D plot needs a function of {'x' if self.dimensions == 2 else 'x and y'}")
+        if (y is None) != (self.dimensions == 2):
+            raise ValueError("y is only for 3D plots" if y is not None else "in 3D this also needs the range of y")
+        if rule not in _RULES or rule == "trapezoid" and self.dimensions == 3:
+            raise ValueError(f"rule must be one of {', '.join(_RULES[:6 - self.dimensions])}")
+        ranges = [_pair(x, "x")] + ([] if y is None else [_pair(y, "y")])
+        return self._add(_RiemannLayer(f, ranges, n, rule, self.sliders, self._changed, style))
+
+    # ---- systems in the long run ----
+
+    @_kept
+    def resting_points(self, f, x=None, y=None, z=None, **style):
+        """The places where a system of differential equations stands still, in what you see.
+
+            rabbits = lambda x, y: [x - x*y, x*y - y]
+            p.flow(rabbits)
+            p.resting_points(rabbits)
+
+        f is written as for trajectory(), without a time. A filled mark is stable: what starts
+        close to it comes closer. A hollow one isn't. The label at the mouse says which kind it is: a
+        node, a spiral, a saddle or a center. That comes from the derivatives there, and is "undecided"
+        where they don't tell. The search uses ordinary floats and starts from many places, so it can miss
+        some. .found has the points that were drawn last. x, y and z are the intervals to look in.
+        The styles are those of points()."""
+        self._function_check(f)
+        self._system_check(f)
+        return self._add(_RestingLayer(f, self._intervals(x, y, z), self.dimensions, self.sliders,
+                                       self._changed, style))
+
+    def _system_check(self, f):
+        if len(_names(f)) != self.dimensions:
+            raise ValueError(f"this needs a function of {self.dimensions} variables, not {len(_names(f))}")
+
+    @_kept
+    def flow(self, f, x=None, y=None, z=None, **style):
+        """Lines along a vector field that fill the plot evenly, with arrows on them.
+
+            p.flow(lambda x, y: [y, -sin(x)])
+            p.flow(VectorField(lambda x, y, z: y, lambda x, y, z: -x, lambda x, y, z: 1/5))
+
+        field() has arrows for how strong the field is, and this shows only where it goes. x, y and z
+        are the intervals to fill, if not everywhere.
+
+        Styles: density (how many lines across), head (the size of the arrows), color, width, opacity,
+        dash, label, visible."""
+        self._function_check(f)
+        self._system_check(f)
+        return self._add(_FlowLayer(f, self._intervals(x, y, z), self.dimensions, self.sliders,
+                                    self._changed, style))
+
+    @_kept
+    def section(self, f, start, t=(0, 500), up=True, **at_and_style):
+        """A slice through an attractor: where a path in space goes through a plane.
+
+            lorenz = lambda x, y, z: [10*(y - x), x*(28 - z) - y, x*y - 8*z/3]
+            p.section(lorenz, (1, 1, 1), z=27)
+
+        f and start are those of trajectory(), for three unknowns. Say where to cut with the name of
+        one of them. In 2D the plot shows the other two, and in 3D the points are in their places. Only
+        the times when it goes up through the plane count, or with up=False down. t has the times. Give
+        it a later start to leave out how the path gets to the attractor. Sliders work in all of them.
+
+        The styles are those of points()."""
+        self._function_check(f)
+        names = _names(f)
+        given = [name for name in names if name in at_and_style]
+        if len(names) != 3 or len(given) != 1:
+            raise ValueError("section needs a function of three variables, and where to cut one of them, like z=27")
+        start = list(start)
+        if len(start) != 3:
+            raise ValueError("start needs three numbers")
+        style = {k: v for k, v in at_and_style.items() if k not in given}
+        times = _pair(t, "t")
+        if _ends(times)[0] < 0:
+            raise ValueError("t must start at 0 or later")
+        return self._add(_SectionLayer(f, start, names.index(given[0]), at_and_style[given[0]], times, bool(up),
+                                       self.dimensions, self.sliders, self._changed, style))
+
+    @_kept
+    def bifurcation(self, f, r, start=0.5, skip=500, **style):
+        """Where x ends up for each r, when x becomes f(r, x) again and again. In 2D.
+
+            p.bifurcation(lambda r, x: r*x*(1 - x), r=(2.5, 4))
+
+        r has the numbers to go through, and start is the first x. The first `skip` steps aren't
+        shown, because x may still be on its way. Places that x comes back to often are darker. Zoom in
+        to see more: it's worked out again for what you see.
+
+        Styles: color, opacity, detail, label, visible."""
+        self._function_check(f)
+        if self.dimensions != 2 or len(_names_of(f)) != 2:
+            raise ValueError("bifurcation needs a 2D plot and a function of r and x")
+        if not isinstance(skip, int) or not 0 <= skip <= 100000:
+            raise ValueError("skip must be a whole number from 0 to 100000")
+        return self._add(_BifurcationLayer(f, _pair(r, "r"), start, skip, self.sliders, self._changed, style))
+
     # ---- statistics ----
 
     @_kept
@@ -987,6 +1259,8 @@ class Plot:
         equal               is 1 as long on each axis? Without it the plot chooses
         box, perspective    only in 3D: the edges around it, and whether far away is smaller
         code_box            may the page run Python? See show()
+        x_ticks, y_ticks, z_ticks   "pi" for numbers like pi/2 along that axis, or None
+        true_numbers        on an axis with a scale(), show the numbers themselves: 100 and not 2
         """
         if "axes" in changes:
             shown = changes.pop("axes")
@@ -1003,6 +1277,9 @@ class Plot:
             elif name in ("title", "background") or name.endswith("_label"):
                 if value is not None and not isinstance(value, str):
                     raise ValueError(f"{name} must be text")
+            elif name.endswith("_ticks"):
+                if value not in (None, "pi"):
+                    raise ValueError(f'{name} must be "pi" or None')
             elif name != "theme" and not (name in ("equal", "polar_grid") and value is None):
                 value = bool(value)
             self._settings[name] = value
@@ -1037,7 +1314,8 @@ class Plot:
 
     def view(self, x=None, y=None, z=None, angle=None):
         """Choose the ranges of the axes, like x=(-10, 10), and in 3D the angle that you look
-        from, in degrees: angle=(around, up). The page's reset button goes back to this.
+        from, in degrees: angle=(around, up). angle="z" looks along the z axis, and so on. The
+        page's reset button goes back to this.
 
         A 2D view can be too small for floats. Then give x and y as text or Num, so that no digits are
         lost: x=("0.73908513321516064165", "0.73908513321516064166")."""
@@ -1054,12 +1332,38 @@ class Plot:
                 raise ValueError("a 2D plot has no z")
             self._ranges[d] = _ends(_pair(given, "xyz"[d]))
         if angle is not None:
-            around, up = (_real(a, "angle") for a in angle)
+            around, up = _ALONG[angle] if angle in list(_ALONG) else (_real(a, "angle") for a in angle)
             if not -90 <= up <= 90:
                 raise ValueError("the second angle must be from -90 to 90")
             self._angle = around, up
         self._changed()
         return self
+
+    def cut(self, x=None, y=None, z=None):
+        """Cut a part of a 3D plot away, to look inside.
+
+            p.cut(z=1)                   # only what is below z = 1
+            p.cut(x=(-1, 1), z=a)        # between two planes, and below a slider a
+            p.cut()                      # everything again
+
+        What it cuts through is hollow, also the shapes of region(). To see the inside of one of those,
+        put the plane into its condition, like (x**2 + y**2 + z**2 < 4) & (z < 1).
+
+        Like the ranges in view(), these are the numbers along the axes. The page has sliders for
+        this too, in its settings."""
+        if self.dimensions != 3:
+            raise ValueError("cut needs a 3D plot")
+        for d, given in enumerate((x, y, z)):
+            pair = isinstance(given, (tuple, list))
+            self._cuts[d] = None if given is None else _pair(given, "xyz"[d]) if pair else (None, given)
+            if given is not None:
+                _real(self._cuts[d][1], "xyz"[d])
+        self._changed()
+        return self
+
+    def _cuts_now(self):
+        """The places where each axis is cut, with None where it isn't."""
+        return [None if c is None else [None if v is None else _real(v) for v in c] for c in self._cuts]
 
     @staticmethod
     def _deep_view(x, y):
@@ -1091,7 +1395,12 @@ class Plot:
         """(ranges, equal): the view that the page starts with. In 2D the range of y may be
         None, for as much as fits in the window. usual has ranges for where nothing says more."""
         axes, ranges = self._axes_now(), list(self._ranges)
+        near = 8 if self.dimensions == 2 else 4       # a point that can be dragged is seen anyway
         shown = [l for l in self.layers if l._style["visible"] and not l.follows]
+        dragged = [l for l in shown if isinstance(l, _MovablePoint) and all(abs(v) <= near for v in l.value)]
+        shown = [l for l in shown if l not in dragged]
+        # A polynomial or a line that gets far away doesn't choose the view.
+        shown = [l for l in shown if not isinstance(l, (_TaylorLayer, _Touching))] or shown
         graphs, others = [l for l in shown if l.graph], [l for l in shown if not l.graph]
         filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer, _DomainLayer))]
         equal = self._settings["equal"]
@@ -1111,6 +1420,8 @@ class Plot:
         found = [l.some_points(ranges, axes) for l in others]
         inputs = self.dimensions - 1
         wanted = [[axes.sight(d, *r) for d, r in enumerate(l.wanted())] for l in graphs if l.wanted()]
+        if found or wanted:
+            found += [l.some_points(ranges, axes) for l in dragged]
         for d in range(inputs):
             if ranges[d] is None:
                 values = [v for points in found + wanted for v in points[d]]
@@ -1171,7 +1482,8 @@ class Plot:
                 a.value = sin(seconds)
 
         "click" gets the place, in the numbers of the plot. In 3D it only counts on something that is
-        drawn. "slider" gets the slider's name and its new value. "frame" gets the time since the page
+        drawn. "slider" gets the slider's name and its new value,
+        or the name of a point from point() and its place. "frame" gets the time since the page
         was opened, and the page has a button to pause it. What f does to the plot shows up right away.
         Changing sliders is quicker than adding things. Each event has one function, and None takes
         it away.
@@ -1218,7 +1530,7 @@ class Plot:
             file.write(text)
 
     def _written(self):
-        return _program(self, _SETTINGS) + '\nif __name__ == "__main__":\n    p.show()\n'
+        return _program(self._group, _SETTINGS) + '\nif __name__ == "__main__":\n    p.show()\n'
 
     @staticmethod
     def open(path):
@@ -1238,7 +1550,7 @@ class Plot:
         view = {"size": [1000, 700], "layers": list(range(len(self.layers))), "styles": {},
                 "sliders": {s.name: s.value for s in self.sliders.values()}, "ranges": about["ranges"]}
         if asked is not None:
-            about.update({k: asked[k] for k in ("settings", "equal", "angle", "pins") if k in asked})
+            about.update({k: asked[k] for k in ("settings", "equal", "angle", "pins", "cuts") if k in asked})
             for layer, style in zip(about["layers"], asked["styles"]):
                 layer["style"] = style
             view.update({k: asked[k] for k in ("size", "ranges", "sliders") if k in asked})
@@ -1277,19 +1589,22 @@ class Plot:
         from .server import _Server
         if self._running:
             raise RuntimeError("the plot is already shown, and code in its page can't show it again")
-        self._program = sys._getframe(1).f_globals
-        if self._server is None:
-            self._server = _Server(self)
-        self._server.open(browser)
+        plots = self._group.plots
+        for plot in plots:
+            plot._program = sys._getframe(1).f_globals
+            if plot._server is None:
+                plot._server = _Server(plot)
+        plots[0]._server.open(browser)
         if wait:
-            self._server.wait()
-            self._server = None
+            plots[0]._server.wait([plot._server for plot in plots])
+            self.close()
 
     def close(self):
-        """Stop a plot that was shown with wait=False."""
-        if self._server is not None:
-            self._server.stop()
-            self._server = None
+        """Stop a plot that was shown with wait=False, and those beside it."""
+        for plot in self._group.plots:
+            if plot._server is not None:
+                plot._server.stop()
+                plot._server = None
 
 
 def _along(path):

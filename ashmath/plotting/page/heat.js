@@ -1,6 +1,6 @@
 // Colours for values: heat maps, contours and the bars that explain them.
 
-import { themes } from "./colors.js";
+import { rgb, themes } from "./colors.js";
 import * as domain from "./domain.js";
 import { ticks, write } from "./ticks.js";
 
@@ -55,6 +55,7 @@ export function toneOf(layer, part) {
 
 export const lookOf = layer => {
   if (layer.kind === "domain") return domain.lookOf(layer);
+  if (covers(layer)) return layer.shade;
   const { colors, limits, scale, filled } = layer.style;
   return `${colors} ${limits} ${scale} ${filled}`;
 };
@@ -69,9 +70,29 @@ export function lengthsOf(layer, part) {
   return k => apart * 0.9 * length * (normalize ? 1 : Math.min(1, values[k] / part.longest));
 }
 
+// Pictures in one colour: where an inequality holds, or how often a place is visited.
+export const covers = layer => layer.kind === "region" || layer.kind === "bifurcation";
+
+function coverBytes(layer, { counts: [columns, rows], values }, down) {
+  const [r, g, b] = rgb(layer.shade), bytes = new Uint8ClampedArray(columns * rows * 4), region = layer.kind === "region";
+  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
+    const at = j * columns + i, to = ((down ? rows - 1 - j : j) * columns + i) * 4;
+    let v = values[at];
+    if (region) {                           // above 0 inside, and the edge is a pixel wide
+      const across = values[at + (i < columns - 1 ? 1 : -1)] - v, up = values[at + (j < rows - 1 ? columns : -columns)] - v;
+      const steep = Math.hypot(across, up);
+      v = steep > 0 && steep < Infinity ? 0.5 + v / steep : v > 0 ? 1 : 0;
+    }
+    bytes[to] = r; bytes[to + 1] = g; bytes[to + 2] = b;
+    bytes[to + 3] = v !== v ? 0 : 255 * v;
+  }
+  return bytes;
+}
+
 // The bytes of a picture, from the lowest row to the highest, or the other way up.
 export function pictureBytes(layer, part, picture, down = false) {
   if (layer.kind === "domain") return domain.domainBytes(layer, part, picture, down);
+  if (covers(layer)) return coverBytes(layer, picture, down);
   const tone = toneOf(layer, part), [columns, rows] = picture.counts, { values } = picture;
   const colors = new Uint32Array(layer.ramp.slice().buffer);
   const bytes = new Uint8ClampedArray(columns * rows * 4), pixels = new Uint32Array(bytes.buffer);

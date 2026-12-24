@@ -50,6 +50,23 @@ Roots, highest and lowest points, and crossings. All of them are proven, and tha
    p.key_points(wave, line)
    p.show()
 
+.. image:: _static/gallery/tangent.png
+   :alt: A curve with a tangent line, a dashed parabola-like curve and bars under it
+
+A tangent, a Taylor polynomial and a Riemann sum. The point A can be dragged along the curve, and the
+others follow:
+
+.. code-block:: python
+
+   f = lambda x: sin(x) + x/4 + 1
+   p = Plot(x=(-4, 7), y=(-1, 4))
+   p.riemann(f, x=(3, 6), n=12, rule="middle")
+   A = p.point("A", 1, on=f)
+   p.function(f)
+   p.tangent(f, A)
+   p.taylor(f, A, degree=3, dash="dashed")
+   p.show()
+
 .. image:: _static/gallery/primes.png
    :alt: The number of primes up to x, with the logarithmic integral just above it
 
@@ -117,6 +134,19 @@ Elliptic curves ``y**2 = x**3 - 3*x + c``. At c = 2 the two pieces meet:
 
    p = Plot(title="y^2 = x^3 - 3x + c", x=(-3, 4), y=(-5, 5))
    p.contours(lambda x, y: y**2 - x**3 + 3*x, levels=[-1, 0, 1, 2, 4])
+   p.show()
+
+.. image:: _static/gallery/regions.png
+   :alt: A shaded lens between a parabola and a line, and a disk with a dashed edge
+
+Inequalities. Each condition goes in parentheses, with ``&`` for "and":
+
+.. code-block:: python
+
+   p = Plot(x=(-5, 5), y=(-2, 5))
+   a = p.slider("a", 2, low=0, high=4)
+   p.region(lambda x, y: (y >= x**2) & (y <= x + a))
+   p.region(lambda x, y: (x - 3)**2 + y**2 < 2)
    p.show()
 
 Polar and other coordinates
@@ -360,6 +390,30 @@ The Lorenz attractor:
    p.trajectory(lambda x, y, z: [s*(y - x), x*(r - z) - y, x*y - b*z], (1, 1, 1), width=1.5)
    p.show()
 
+.. image:: _static/gallery/pendulum.png
+   :alt: Lines that swirl into three black dots, with two rings between them
+
+A pendulum with friction. The filled points are stable, and the hollow ones are the pendulum upside down:
+
+.. code-block:: python
+
+   pendulum = lambda x, y: [y, -sin(x) - y/5]
+   p = Plot(x=(-8, 8), y=(-4, 4), x_ticks="pi", title="A pendulum")
+   p.flow(pendulum)
+   p.resting_points(pendulum, size=12)
+   p.show()
+
+.. image:: _static/gallery/bifurcation.png
+   :alt: A line that splits in two, again and again, until it fills a whole part of the plot
+
+The numbers that ``x = r*x*(1 - x)`` comes back to, for each r. Zoom in to see small copies of the whole:
+
+.. code-block:: python
+
+   p = Plot(x=(2.8, 4), y=(0, 1), x_label="r")
+   p.bifurcation(lambda r, x: r*x*(1 - x), r=(2.8, 4))
+   p.show()
+
 Surfaces
 --------
 
@@ -396,4 +450,16 @@ Surfaces where ``x**2 + y**2 - z**2`` has the values -2, 1 and 6:
 
    p = Plot(dimensions=3, title="x^2 + y^2 - z^2")
    p.contours(lambda x, y, z: x**2 + y**2 - z**2, levels=[-2, 1, 6])
+   p.show()
+
+.. image:: _static/gallery/solid.png
+   :alt: A ball without the piece in front, and with a small red ball inside
+
+A solid shape from an inequality: a ball without one of its eight parts, and another one inside it:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, x=(-3, 3), y=(-3, 3), z=(-3, 3))
+   p.region(lambda x, y, z: (x**2 + y**2 + z**2 < 8) & ~((x > 0) & (y < 0) & (z > 0)))
+   p.region(lambda x, y, z: x**2 + y**2 + z**2 < 1.5)
    p.show()

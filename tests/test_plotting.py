@@ -700,14 +700,14 @@ def test_server():
         data = ask(address + "points", view)
         length = struct.unpack("<I", data[:4])[0]
         parts = json.loads(data[4:4 + length])
-        assert [part["layer"] for part in parts] == [0, 1] and length % 4 == 0
+        assert [part["layer"] for part in parts] == [0, 1, -1] and length % 4 == 0
         start, size = parts[0]["points"]
         points = floats(data[4 + length + start:][:size])
         assert abs((points[-1] - points[1]) / (points[-2] - points[0]) - 3) < 1e-4
         assert a.value == 3
         ask(address + "scale", {"axis": 0, "f": "log", "factor": 2})
         about = json.loads(ask(address + "about", {}))
-        assert about["scales"][0] == {"factor": 2, "f": "log"} and about["settings"]["x_label"] == "2*log(x)"
+        assert about["scales"][0] == {"factor": 2, "f": "log", "plain": "x", "name": "2*log(x)"} and about["settings"]["x_label"] == "2*log(x)"
         assert refused(address + "scale", {"axis": 0, "f": "exec", "factor": 2}) == 500
         ask(address + "scale", {"axis": 0, "f": None, "factor": 1})
         p.slopes(lambda x, y: x - y)

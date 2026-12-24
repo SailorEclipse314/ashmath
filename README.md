@@ -143,6 +143,17 @@ The page saves pictures (PNG, SVG), videos (GIF, WebM), and the plot itself, and
     p.save("waves.html")                         # one file that works without Python
     p.save("waves.py")                           # and p = Plot.open("waves.py") gets it back
 
+Points can be dragged, and what uses them follows. There are tangents, Taylor polynomials, Riemann sums
+and inequalities:
+
+    p = Plot(x_ticks="pi")                       # multiples of pi along the x axis
+    p.function(sin)
+    A = p.point("A", 1, on=sin)                  # drag it along the curve
+    p.tangent(sin, A)
+    p.taylor(sin, A, degree=5)
+    p.region(lambda x, y: (y > x) & (x**2 + y**2 <= 9))
+    p.show()
+
 Differential equations are solved while you watch, so a slider changes the solution at once:
 
     p = Plot(dimensions=3)                       # the Lorenz attractor
@@ -151,11 +162,14 @@ Differential equations are solved while you watch, so a slider changes the solut
     p.show()
 
 `p.solution` shows a solution against t, `p.field` draws a vector field and `p.slopes` a slope
-field. Double-click in a 2D field to start a solution there.
+field. Double-click in a 2D field to start a solution there. `p.flow` fills the plot with lines
+along a field, `p.resting_points` finds where a system stands still and whether that is stable,
+`p.section` cuts through an attractor, and `p.bifurcation` shows the way into chaos. `q = p.beside()` is
+a second plot in the same window, with the same sliders.
 
 The heat maps, equations and contours work in 3D too: as cuts or a cloud, and as surfaces.
 `p.scale(x=log)` shows log(x) along an axis, so that 100 is where it says 2, and
-`p.scale(x=3)` makes it three times as long.
+`p.scale(x=3)` makes it three times as long. `p.cut(z=1)` cuts a 3D plot open.
 
 Partial differential equations move, with a slider for the time and a button to play it.
 There are histograms, distributions and fitted curves too:
@@ -204,7 +218,7 @@ Other coordinates and complex functions work too:
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
-| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, other coordinates, complex functions, points and sliders |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, other coordinates, complex functions, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.
@@ -273,3 +287,4 @@ These need the C++ core. Most check that it agrees with the Python version:
     python tests/test_plotting.py           # also opens the page in Chrome, if you have it
     python tests/test_plotting_data.py      # so does this one: statistics and PDEs
     python tests/test_plotting_extras.py    # and this one: key points, saving, code in the page
+    python tests/test_plotting_more.py      # and this one: dragging, inequalities, dynamical systems
