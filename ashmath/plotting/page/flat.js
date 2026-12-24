@@ -354,7 +354,7 @@ function drawLegend(c, width, { settings, layers }, paper) {
       c.globalAlpha = Math.max(style.opacity, 0.25);
       c.lineWidth = Math.min(style.width, 2);
       c.strokeRect(x + 8, y - size * 0.35, 20, size * 0.7);
-    } else if (layer.kind === "bifurcation" || style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors || style.wheel) {
+    } else if (layer.kind === "bifurcation" || layer.kind === "copies" || style.light !== undefined || style.filled || layer.kind === "heatmap" || style.colors || style.wheel) {
       if (style.colors || style.wheel) {
         const ramp = c.createLinearGradient(x + 8, 0, x + 28, 0), map = layer.ramp;
         for (let s = 0; s <= 8; s++) ramp.addColorStop(s / 8, `rgb(${map.slice(Math.round(s * 31.875) * 4).slice(0, 3).join()})`);

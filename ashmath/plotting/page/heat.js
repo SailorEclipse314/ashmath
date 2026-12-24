@@ -56,6 +56,7 @@ export function toneOf(layer, part) {
 
 export const lookOf = (layer, part) => {
   if (layer.kind === "fractal") return fractal.lookOf(layer, part);
+  if (layer.kind === "copies") return fractal.copiesLook(layer);
   if (layer.kind === "domain") return domain.lookOf(layer);
   if (covers(layer)) return layer.shade;
   const { colors, limits, scale, filled } = layer.style;
@@ -73,7 +74,7 @@ export function lengthsOf(layer, part) {
 }
 
 // Pictures in one colour: where an inequality holds, or how often a place is visited.
-export const covers = layer => layer.kind === "region" || layer.kind === "bifurcation";
+export const covers = layer => layer.kind === "region" || layer.kind === "bifurcation" || layer.kind === "copies";
 
 function coverBytes(layer, { counts: [columns, rows], values }, down) {
   const [r, g, b] = rgb(layer.shade), bytes = new Uint8ClampedArray(columns * rows * 4), region = layer.kind === "region";
@@ -95,6 +96,7 @@ function coverBytes(layer, { counts: [columns, rows], values }, down) {
 export function pictureBytes(layer, part, picture, down = false) {
   if (layer.kind === "domain") return domain.domainBytes(layer, part, picture, down);
   if (layer.kind === "fractal") return fractal.fractalBytes(layer, part, picture, down);
+  if (layer.kind === "copies") return fractal.copiesBytes(layer, part, picture, down);
   if (covers(layer)) return coverBytes(layer, picture, down);
   const tone = toneOf(layer, part), [columns, rows] = picture.counts, { values } = picture;
   const colors = new Uint32Array(layer.ramp.slice().buffer);
@@ -140,7 +142,7 @@ export function drawBars(c, width, height, top, { settings, layers }, data, pape
   let right = width - 12;
   layers.forEach((layer, k) => {
     const part = data[k], { style } = layer;
-    const has = part && style.visible && style.colors && layer.kind !== "fractal" &&
+    const has = part && style.visible && style.colors && !["fractal", "copies"].includes(layer.kind) &&
       (part.pictures?.length || part.cloud || (part.values && part.values.length));
     if (!has) return;
     const [low, high] = limitsOf(layer, part), log = style.scale === "log", marks = ticks([low, high], tall, 38);

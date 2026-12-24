@@ -4,6 +4,7 @@
 #include <cstring>
 #include <memory>
 
+#include "copies.hpp"
 #include "fractal.hpp"
 #include "pde.hpp"
 #include "plot.hpp"
@@ -440,11 +441,12 @@ PyObject* grid(PyObject* self, PyObject* args) {   // range, how many each way, 
 }
 
 // (Drawer, more), a function of `inputs` numbers and then the sliders.
-Points given_function(PyObject* o, std::size_t inputs) {
+Points given_function(PyObject* o, std::size_t inputs, std::size_t outputs = 1) {
     if (!PyTuple_Check(o) || PyTuple_Size(o) != 2 || Py_TYPE(PyTuple_GetItem(o, 0)) != drawer_type)
         wrong_type("a function is a tuple of 2");
     PyObject* drawer = PyTuple_GetItem(o, 0);
-    if (object(drawer).outputs != 1) throw std::invalid_argument("the function must give a number");
+    if (object(drawer).outputs != outputs)
+        throw std::invalid_argument(outputs == 1 ? "the function must give a number" : "the function must give a point");
     return points_of(drawer, inputs, doubles(PyTuple_GetItem(o, 1)));
 }
 
@@ -594,6 +596,35 @@ PyObject* complex_values(PyObject*, PyObject* args) {
     });
 }
 
+// functions, weights or None, xs, ys (as bytes, with the edges of the columns and rows), how many of
+// those, how many dots: (as bytes a 32-bit float for each place, the range, the usual count, the largest)
+PyObject* run_copies(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *functions, *weights, *xs, *ys;
+        Py_ssize_t columns, rows, dots;
+        if (!PyArg_ParseTuple(args, "OOOOnnn", &functions, &weights, &xs, &ys, &columns, &rows, &dots)) return nullptr;
+        Copies c;
+        Ref all(PySequence_Tuple(functions));
+        for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) {
+            PyObject* one = PyTuple_GetItem(all.get(), i);
+            c.functions.push_back(given_function(one, 2, 2));
+            c.alone = c.alone || object(PyTuple_GetItem(one, 0)).function;
+        }
+        if (weights != Py_None) c.weights = doubles(weights);
+        c.xs = from_bytes(xs), c.ys = from_bytes(ys);
+        if (columns < 0 || rows < 0 || (double)columns * (double)rows > 2e7 || dots < 0 || dots > 1000000000)
+            throw std::invalid_argument("wrong size of the picture");
+        c.columns = (std::size_t)columns, c.rows = (std::size_t)rows, c.dots = (std::size_t)dots;
+        auto wrong = [](const std::vector<double>& edges, std::size_t count) {
+            return count && ((edges.size() != 2 && edges.size() != count + 1) || !(edges.front() < edges.back()));
+        };
+        if (wrong(c.xs, c.columns) || wrong(c.ys, c.rows)) throw std::invalid_argument("wrong edges");
+        CopiesPicture r = copies(c);
+        Ref values(bytes_of(r.values));
+        return Py_BuildValue("O(dddd)dd", values.get(), r.range[0], r.range[1], r.range[2], r.range[3], r.usual, r.most);
+    });
+}
+
 PyMethodDef methods[] = {
     {"values", values, METH_VARARGS, "The values at many points."},
     {"curve", curve, METH_VARARGS, "(points of a curve, the places of its jumps)."},
@@ -610,6 +641,7 @@ PyMethodDef methods[] = {
      "How many steps the numbers of a picture take to get large."},
     {"repeat", run_repeat, METH_VARARGS | METH_STATIC,
      "The same as escape for a formula, which may also settle."},
+    {"copies", run_copies, METH_VARARGS | METH_STATIC, "How many dots of a shape made of copies are where."},
     {"complex_values", complex_values, METH_VARARGS | METH_STATIC, "The values of a function of complex numbers."},
     {"inverse", inverse, METH_VARARGS | METH_STATIC, "The number at a place on a scaled axis."},
     {"table", table, METH_VARARGS | METH_STATIC, "A Drawer for data on a grid."},

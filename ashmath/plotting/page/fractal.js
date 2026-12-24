@@ -78,3 +78,36 @@ export function stepsAt(part, x, y) {
   }
   return "";
 }
+
+// Shapes made of copies. The value of a place is the number of the copy that most of its dots are in, from 0,
+// plus sqrt(dots / (most + 1)), or -1 without dots.
+export const copiesLook = ({ style, shade }) => `${style.colors} ${shade}`;
+
+export function copiesBytes(layer, part, { counts: [columns, rows], values }, down = false) {
+  const bytes = new Uint8ClampedArray(columns * rows * 4), { style: { colors }, ramp } = layer, one = !colors && rgb(layer.shade);
+  const each = ROOTS.map(rgb), most = Math.log1p(part.most);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
+    const value = values[j * columns + i], to = ((down ? rows - 1 - j : j) * columns + i) * 4;
+    if (value < 0) continue;
+    const copy = Math.floor(value), dots = (value - copy) ** 2 * (part.most + 1);
+    let color = one;
+    if (colors === "copies") color = each[copy % each.length];
+    else if (colors) {
+      const at = Math.round(Math.min(1, Math.log1p(dots) / most) * 255) * 4;
+      color = [ramp[at], ramp[at + 1], ramp[at + 2]];
+    }
+    for (let c = 0; c < 3; c++) bytes[to + c] = color[c];
+    bytes[to + 3] = 255 * (1 - Math.exp(-3 * dots / part.usual));      // fainter where there are few
+  }
+  return bytes;
+}
+
+export function copyAt(part, x, y) {
+  for (const { box: [[x0, x1], [y0, y1]], counts: [columns, rows], values } of part?.pictures || []) {
+    const i = Math.floor((x - x0) / (x1 - x0) * columns), j = Math.floor((y - y0) / (y1 - y0) * rows);
+    if (i < 0 || j < 0 || i >= columns || j >= rows) continue;
+    const value = values[j * columns + i];
+    if (value >= 0) return `in copy ${Math.floor(value) + 1}`;
+  }
+  return "";
+}
