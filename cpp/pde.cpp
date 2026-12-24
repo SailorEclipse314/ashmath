@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 #include "parallel.hpp"
 
@@ -305,16 +306,17 @@ bool chebyshev_step(Motion& m, double t, double h, double stiff, const Values& y
 // The Bogacki-Shampine method of order 3, for waves and other motion.
 bool wave_step(Motion& m, double t, double h, const Values& y, const Values& f0, Values& next,
                Values& off) {
-    auto stage = [&](double part, std::initializer_list<std::pair<const Values*, double>> sum) {
+    using Part = std::pair<const Values*, double>;
+    auto stage = [&](double part, const std::vector<Part>& sum) {
         Values r = y;
         for (auto [f, w] : sum)
             for (std::size_t k = 0; k < r.size(); k++) r[k] += h * w * (*f)[k];
         m.hold(t + part * h, r);
         return r;
     };
-    Values f1 = m.speed(t + h / 2, stage(0.5, {{&f0, 0.5}}));
-    Values f2 = m.speed(t + 0.75 * h, stage(0.75, {{&f1, 0.75}}));
-    next = stage(1, {{&f0, 2.0 / 9}, {&f1, 1.0 / 3}, {&f2, 4.0 / 9}});
+    Values f1 = m.speed(t + h / 2, stage(0.5, {Part(&f0, 0.5)}));
+    Values f2 = m.speed(t + 0.75 * h, stage(0.75, {Part(&f1, 0.75)}));
+    next = stage(1, {Part(&f0, 2.0 / 9), Part(&f1, 1.0 / 3), Part(&f2, 4.0 / 9)});
     if (!is_finite(next)) return false;
     Values f3 = m.speed(t + h, next);
     off.resize(y.size());

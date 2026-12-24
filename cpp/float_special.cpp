@@ -97,9 +97,10 @@ C complex_log_gamma(C z) {
 
 namespace {
 
+constexpr int N = 48;       // out here, because in a function MSVC wants the lambda to capture it
+
 // exp(-z^2) erfc(-i z) for Im z >= 0, by Weideman's rational approximation.
 C faddeeva(C z) {
-    constexpr int N = 48;
     static const double L = std::sqrt(N / std::sqrt(2.0));
     static const std::array<double, N> parts = [] {
         std::array<double, N> r{};
