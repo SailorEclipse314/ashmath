@@ -131,6 +131,17 @@ q = p.beside(title="Its Julia set")
 q.julia(c)
 p.show()
 
+# Which root Newton's method finds from each place, and a fractal of your own.
+p = Plot(title="Newton's method")
+r = p.slider("r", 1, low=0.2, high=1.9)
+p.newton(lambda z: z**3 - 1, relax=r)
+p.show()
+
+p = Plot(title="A fractal of the sine", x=(-5, 5), y=(-3, 3))
+a = p.slider("a", 0.3, low=0, high=1)
+p.fractal(lambda z: (1 + a*I)*sin(z), stop=lambda z: abs(imag(z)) > 50, colors="ice")
+p.show()
+
 # Rabbits and foxes against time, and against each other.
 p = Plot(title="Predator and prey")
 c = p.slider("c", 1, 0.2, 3)

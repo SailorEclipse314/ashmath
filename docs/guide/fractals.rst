@@ -16,6 +16,10 @@ zoom in, there is more to see. A `Plot` shows these in 2D:
      - c is the same everywhere, and each place is the first z
    * - ``p.burning_ship()``
      - like the Mandelbrot set, but the signs of both parts of z are dropped before each step
+   * - ``p.newton(f)``
+     - which root of f Newton's method finds from each place
+   * - ``p.fractal(step)``
+     - your own formula
 
 .. code-block:: python
 
@@ -82,6 +86,57 @@ In the Burning Ship, z = x + i*y becomes (\|x\| - i*\|y\|)**2 + c. Most texts ha
 downward. With y upward that would show the ship upside down, so ashmath uses the minus. ``upright=False``
 gives the formula with the plus. ``p.burning_ship(c=...)`` shows its Julia sets.
 
+Newton's method
+---------------
+
+Newton's method looks for a root of f: z becomes z - f(z)/f'(z) again and again. Which root it finds
+depends on where it starts, and the places between two roots are a fractal:
+
+.. code-block:: python
+
+   p = Plot()
+   m = p.newton(lambda z: z**3 - 1)
+   p.show()
+
+.. image:: ../_static/gallery/newton.png
+   :alt: Three colored areas, and between them chains of smaller areas in the same colors
+
+Each root has a color, which is darker where it takes more steps. The label at the mouse has the root and the
+steps, and ``m.orbit(z)`` draws the way from z to its root. Black places never settle.
+
+``relax`` makes the steps longer or shorter: z - relax*f(z)/f'(z). It can be a slider, or a pair for a complex number.
+ashmath works out f' by itself. If it can't, give it as ``derivative=``.
+
+Your own fractals
+-----------------
+
+``p.fractal`` takes the step as a function. With z and c, each place is a number c, as in the Mandelbrot set. With z
+alone, each place is the first z, as in a Julia set:
+
+.. code-block:: python
+
+   p = Plot()
+   p.fractal(lambda z, c: conjugate(z)**2 + c)
+   p.show()
+
+   p = Plot(x=(-5, 5), y=(-3, 3))
+   a = p.slider("a", 0.3, low=0, high=1)
+   p.fractal(lambda z: (1 + a*I)*sin(z), stop=lambda z: abs(imag(z)) > 50, colors="ice")
+   p.show()
+
+.. list-table::
+   :widths: 25 75
+
+   * - ``start``
+     - the first z, if there is a c: a number, or a function of c such as ``lambda c: c/2``. Usually 0
+   * - ``stop``
+     - when z has left. Usually when abs(z) is above 100
+   * - ``settle``
+     - ``True`` if z should come to rest instead, as in Newton's method. With z alone, each number where
+       it does so has a color. With c too, the colors are for the number of steps
+   * - ``tolerance``
+     - how short a step is when z has come to rest
+
 Colors
 ------
 
@@ -103,6 +158,9 @@ Colors
    * - ``max_steps``
      - how many steps to try before a place counts as inside
 
+In ``p.newton``, and in ``p.fractal`` where places have the color of the number that they go to, ``coloring`` is
+``"smooth"`` or ``"bands"``, ``colors`` can also be ``"roots"``, and a lower ``cycle`` makes the colors darker.
+
 They can also be changed in the page. A function gives your own colors, from the number of steps and the
 last z:
 
@@ -116,5 +174,8 @@ What to watch out for
 - Black means that z didn't leave within ``max_steps``. Close to the edge it may still do so later. If you
   don't give a number, ashmath takes about 200, and more the further you zoom in. The label at the mouse says how many.
 - The numbers are ordinary floats with 16 digits, so you can zoom in to about 11 digits.
-- ``"distance"`` is an estimate, which is best close to the set.
+- ``"distance"`` is an estimate, which is best close to the set. For your own formulas it's a rougher one, that
+  comes from the picture.
+- A formula with an if, or with a function that C++ doesn't have, such as ``lambertw``, runs in Python. That is much
+  slower, so the picture is coarser, and it takes 50 steps if you don't say.
 - They need the C++ core, as all plots do.

@@ -51,6 +51,10 @@ public:
     void operator()(std::size_t count, const double* in, const std::vector<double>& more,
                     double* out) const;
 
+    // The same with complex numbers in and out, and only for the first output.
+    void with_complex(std::size_t count, const std::complex<double>* in, const std::vector<double>& more,
+                      std::complex<double>* out) const;
+
 private:
     void some(std::size_t count, const double* in, const std::vector<double>& more,
               double* out) const;

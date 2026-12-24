@@ -525,6 +525,75 @@ PyObject* run_escape(PyObject*, PyObject* args) {
     });
 }
 
+// (Drawer, more) as a function of complex numbers, or None. Python's work with bytes of floats, two for
+// each number.
+Complexes complex_function(PyObject* o, std::size_t inputs, bool& alone) {
+    if (o == Py_None) return {};
+    if (!PyTuple_Check(o) || PyTuple_Size(o) != 2 || Py_TYPE(PyTuple_GetItem(o, 0)) != drawer_type)
+        wrong_type("a function is a tuple of 2");
+    PyObject* drawer = PyTuple_GetItem(o, 0);
+    std::vector<double> more = doubles(PyTuple_GetItem(o, 1));
+    if (const FloatFormula* f = object(drawer).formula) {
+        if (f->variables() != inputs + more.size()) wrong_type("wrong number of values for this formula");
+        return [f, more](std::size_t count, const std::complex<double>* in, std::complex<double>* out) {
+            f->with_complex(count, in, more, out);
+        };
+    }
+    if (object(drawer).outputs != 2) throw std::invalid_argument("the function must give a complex number");
+    alone = true;
+    Points f = points_of(drawer, 2 * inputs, {});
+    return [f](std::size_t count, const std::complex<double>* in, std::complex<double>* out) {
+        f(count, reinterpret_cast<const double*>(in), reinterpret_cast<double*>(out));
+    };
+}
+
+// step, first z, stop, is there no c, does it settle, tolerance, most steps, what to give, xs, ys, the
+// ends so far: (as run_escape, all the ends), where numbers and ends are bytes
+PyObject* run_repeat(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        Repeated f;
+        PyObject *step, *first, *stop, *xs, *ys, *known;
+        int fixed, settles, gives;
+        Py_ssize_t most;
+        if (!PyArg_ParseTuple(args, "OOOppdniOOO", &step, &first, &stop, &fixed, &settles, &f.tolerance, &most,
+                              &gives, &xs, &ys, &known))
+            return nullptr;
+        if (most < 1 || gives < 0 || gives > (int)Fractal::last || !(f.tolerance > 0) || step == Py_None)
+            throw std::invalid_argument("wrong numbers for a fractal");
+        f.fixed = fixed != 0, f.settles = settles != 0, f.most = (std::size_t)most;
+        f.gives = (Fractal::Gives)gives;
+        std::size_t inputs = fixed ? 1 : 2;
+        f.step = complex_function(step, inputs, f.alone);
+        f.first = complex_function(first, 1, f.alone);
+        f.stop = complex_function(stop, inputs, f.alone);
+        std::vector<double> across = from_bytes(xs), up = from_bytes(ys), old = from_bytes(known);
+        if ((double)across.size() * (double)up.size() > 2e7 || old.size() % 2)
+            throw std::invalid_argument("wrong size of the picture");
+        std::vector<std::complex<double>> ends;
+        for (std::size_t i = 0; i < old.size(); i += 2) ends.emplace_back(old[i], old[i + 1]);
+        std::vector<float> found = repeat(f, across, up, ends);
+        Ref values(bytes_of(found)), all(bytes_of(ends));
+        return PyTuple_Pack(2, values.get(), all.get());
+    });
+}
+
+// a function as for run_repeat, how many inputs, and those as bytes: its values as bytes
+PyObject* complex_values(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *f, *given;
+        Py_ssize_t inputs;
+        if (!PyArg_ParseTuple(args, "OnO", &f, &inputs, &given)) return nullptr;
+        std::vector<double> in = from_bytes(given);
+        if (f == Py_None || inputs < 1 || in.size() % (2 * (std::size_t)inputs))
+            throw std::invalid_argument("wrong number of inputs");
+        std::vector<std::complex<double>> out(in.size() / 2 / (std::size_t)inputs);
+        bool alone = false;
+        complex_function(f, (std::size_t)inputs, alone)(
+            out.size(), reinterpret_cast<const std::complex<double>*>(in.data()), out.data());
+        return bytes_of(out);
+    });
+}
+
 PyMethodDef methods[] = {
     {"values", values, METH_VARARGS, "The values at many points."},
     {"curve", curve, METH_VARARGS, "(points of a curve, the places of its jumps)."},
@@ -539,6 +608,9 @@ PyMethodDef methods[] = {
      "The values of the solution of a partial differential equation on a grid."},
     {"escape", run_escape, METH_VARARGS | METH_STATIC,
      "How many steps the numbers of a picture take to get large."},
+    {"repeat", run_repeat, METH_VARARGS | METH_STATIC,
+     "The same as escape for a formula, which may also settle."},
+    {"complex_values", complex_values, METH_VARARGS | METH_STATIC, "The values of a function of complex numbers."},
     {"inverse", inverse, METH_VARARGS | METH_STATIC, "The number at a place on a scaled axis."},
     {"table", table, METH_VARARGS | METH_STATIC, "A Drawer for data on a grid."},
     {nullptr, nullptr, 0, nullptr},

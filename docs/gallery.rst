@@ -452,6 +452,28 @@ The Burning Ship, close to the ship that it's named after:
    p.burning_ship(colors="ember", detail=2)
    p.show()
 
+.. image:: _static/gallery/newton.png
+   :alt: Three colored areas, and between them chains of smaller areas in the same colors
+
+Which of the three roots of z**3 - 1 Newton's method finds from each place:
+
+.. code-block:: python
+
+   p = Plot()
+   p.newton(lambda z: z**3 - 1, detail=2)
+   p.show()
+
+.. image:: _static/gallery/sine_fractal.png
+   :alt: A row of large spirals with smaller ones around them
+
+A fractal from a formula of your own:
+
+.. code-block:: python
+
+   p = Plot(x=(-5, 5), y=(-3, 3))
+   p.fractal(lambda z: (1 + 0.3*I)*sin(z), stop=lambda z: abs(imag(z)) > 50, colors="ice", detail=2)
+   p.show()
+
 .. image:: _static/gallery/seahorses.png
    :alt: Spirals with many arms, with dark lines through them
 

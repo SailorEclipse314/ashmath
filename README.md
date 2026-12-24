@@ -178,6 +178,13 @@ Julia set beside it follows:
     q.julia(c)
     p.show()
 
+`p.newton(lambda z: z**3 - 1)` shows which root Newton's method finds from each place, and `p.fractal` takes a
+formula of your own:
+
+    p = Plot()
+    p.fractal(lambda z, c: conjugate(z)**2 + c)
+    p.show()
+
 The heat maps, equations and contours work in 3D too: as cuts or a cloud, and as surfaces.
 `p.scale(x=log)` shows log(x) along an axis, so that 100 is where it says 2, and
 `p.scale(x=3)` makes it three times as long. `p.cut(z=1)` cuts a 3D plot open.
