@@ -222,7 +222,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_quaternions.py
     python tests/test_topology.py
     python tests/test_constants.py
-    python tests/test_docs.py               # that help() shows the inputs of every function
+    python tests/test_docs.py               # the inputs and examples that help() shows
 
 Add `--python` to test the Python version of `Num` instead of the C++ core
 (all but the first and `test_statistics.py`), or names of tests to run only those.

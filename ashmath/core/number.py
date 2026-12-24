@@ -48,19 +48,24 @@ class PythonNumber:
 
     @property
     def real(self):
+        """The real part."""
         return self._make((self._re, ZERO))
 
     @property
     def imag(self):
+        """The imaginary part."""
         return self._make((self._im, ZERO))
 
     def is_real(self):
+        """Is the imaginary part 0?"""
         return self._im[0] == 0
 
     def is_integer(self):
+        """Is this a real whole number?"""
         return self.is_real() and _whole(self._re)
 
     def conjugate(self):
+        """The number with its imaginary part negated."""
         return self._make((self._re, _neg(self._im)))
 
     def arg(self):
@@ -191,6 +196,7 @@ class PythonNumber:
     # ---- functions ----
 
     def sqrt(self):
+        """The principal square root."""
         return self._make(_csqrt(self._z, self._p()))
 
     def root(self, n):
@@ -205,13 +211,16 @@ class PythonNumber:
         return self._make(_tidy(_cexp(power, p + 5), p))
 
     def exp(self):
+        """e to this power."""
         p = self._p()
         return self._make(_tidy(_cexp(self._z, p + 5), p))
 
     def ln(self):
+        """The natural log."""
         return self._make(_cln(self._z, self._p()))
 
     def log(self, base=10):
+        """The log in any base, 10 if left out."""
         base = self._other(base)
         if base is None:
             raise TypeError("base must be a number")
@@ -231,12 +240,15 @@ class PythonNumber:
                 _tidy((_mul(cos, cosh), _neg(_mul(sin, sinh))), p))
 
     def sin(self):
+        """The sine, in radians."""
         return self._make(self._sin_and_cos()[0])
 
     def cos(self):
+        """The cosine, in radians."""
         return self._make(self._sin_and_cos()[1])
 
     def tan(self):
+        """The tangent, in radians."""
         p = self._p()
         g = p + 10
         sin, cos = _sin_cos(self._re, g)
@@ -254,16 +266,19 @@ class PythonNumber:
         return cls._make((_round((_constant("pi", p + 10), -p - 10), p), ZERO))
 
     def sinh(self):
+        """The hyperbolic sine."""
         if self.is_real():
             return self._make((_sinh_cosh(self._re, self._p())[0], ZERO))
         return self._times_i().sin()._over_i()
 
     def cosh(self):
+        """The hyperbolic cosine."""
         if self.is_real():
             return self._make((_sinh_cosh(self._re, self._p())[1], ZERO))
         return self._times_i().cos()
 
     def tanh(self):
+        """The hyperbolic tangent."""
         p = self._p()
         x = self._re
         if not self.is_real():
@@ -305,6 +320,7 @@ class PythonNumber:
         return self._make(_tidy(result._z, p))
 
     def asin(self):
+        """The inverse sine."""
         p, x = self._p(), self._re
         if not self.is_real():
             return self._guarded(
@@ -316,6 +332,7 @@ class PythonNumber:
                           _acosh_real(_abs(x), p)))
 
     def acos(self):
+        """The inverse cosine."""
         p, x = self._p(), self._re
         if not self.is_real():
             return self._guarded(
@@ -326,6 +343,7 @@ class PythonNumber:
         return self._make((ZERO if x[0] > 0 else pi, _neg(_acosh_real(_abs(x), p))))
 
     def atan(self):
+        """The inverse tangent."""
         if self.is_real():
             return self._make((_atan2(self._re, ONE, self._p()), ZERO))
         if self._z in ((ZERO, ONE), (ZERO, (-1, 0))):
@@ -334,11 +352,13 @@ class PythonNumber:
             lambda z: ((1 - z._times_i()).ln() - (1 + z._times_i()).ln())._times_i() / 2)
 
     def asinh(self):
+        """The inverse hyperbolic sine."""
         if self.is_real():
             return self._make((_asinh_real(self._re, self._p()), ZERO))
         return self._times_i().asin()._over_i()
 
     def acosh(self):
+        """The inverse hyperbolic cosine."""
         p, x = self._p(), self._re
         if not self.is_real():
             return self._guarded(lambda z: (z + (z - 1).sqrt() * (z + 1).sqrt()).ln())
@@ -350,6 +370,7 @@ class PythonNumber:
         return self._make((_acosh_real(_abs(x), p), pi))
 
     def atanh(self):
+        """The inverse hyperbolic tangent."""
         p, x = self._p(), self._re
         if not self.is_real():
             return self._guarded(lambda z: ((1 + z).ln() - (1 - z).ln()) / 2)

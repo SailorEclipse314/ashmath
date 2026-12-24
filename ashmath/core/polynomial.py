@@ -75,20 +75,51 @@ class _Q:
 
 
 class Polynomial:
-    """A polynomial with exact rational coefficients. Call it like a
-    function, print it to see the formula, and use it with derivative(),
-    integral() and the rest.
+    """A polynomial with exact fractions as coefficients.
 
-        p = legendre(4)
-        print(p)             # (35*x**4 - 30*x**2 + 3)/8
-        p(Num("0.5"))        # -0.2890625
-        p.coefficients       # [3/8, 0, -15/4, 0, 35/8] as Num, lowest power first
-        p.derivative()       # (35*x**3 - 15*x)/2
-        p.roots()            # its zeros
-        divmod(p, q)         # quotient and remainder, also p // q and p % q
-        p / q                # the quotient, if there is no remainder
+    Parameters
+    ----------
+    coefficients : list of numbers
+        The coefficients, lowest power first: [1, 0, -2] is ``1 - 2*x**2``. They must be real.
+    var : str, optional
+        The name of the variable when it prints.
 
-    Polynomial([1, 0, -2]) is 1 - 2*x**2 (coefficients lowest power first).
+    Raises
+    ------
+    ValueError
+        If a coefficient isn't real.
+
+    See Also
+    --------
+    polyroots : The roots of a polynomial.
+    PolynomialRing : Polynomials over any ring, or in several variables.
+    legendre, hermite, chebyt : Functions that give a Polynomial.
+
+    Notes
+    -----
+    Call it like a function to get its value. You can also give it to derivative, integral and the
+    rest.
+
+    ``+ - *`` are exact. ``p // q`` and ``p % q`` are the quotient and the remainder, and divmod(p, q)
+    gives both. ``p/q`` is the quotient if there is no remainder, and else a ValueError.
+
+    Examples
+    --------
+    >>> p = Polynomial([-6, 11, -6, 1])
+    >>> p
+    x**3 - 6*x**2 + 11*x - 6
+    >>> p(4)
+    Num('6')
+    >>> p.roots()
+    [Num('1'), Num('2'), Num('3')]
+    >>> p.derivative()
+    3*x**2 - 12*x + 11
+    >>> p / Polynomial([-1, 1])
+    x**2 - 5*x + 6
+    >>> divmod(p, Polynomial([0, 0, 1]))
+    (x - 6, 11*x - 6)
+    >>> legendre(4)
+    (35*x**4 - 30*x**2 + 3)/8
     """
 
     def __init__(self, coefficients, var="x", _evaluate=None):
@@ -102,6 +133,7 @@ class Polynomial:
     # -- information --
     @property
     def degree(self):
+        """The highest power of the variable. It is 0 for a constant, also for 0."""
         return len(self._c) - 1 if any(self._c) else 0
 
     @property
@@ -160,6 +192,7 @@ class Polynomial:
     # -- printing --
     @property
     def text(self):
+        """The formula as text, the way it prints."""
         d = self.denominator
         nums = self.numerators
         v = self.var

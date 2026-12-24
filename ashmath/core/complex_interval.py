@@ -119,25 +119,54 @@ def _signed(size, y):
 
 
 class ComplexInterval:
-    """All the complex numbers x + iy with x in one Interval and y in another.
+    """All the complex numbers x + i*y with x in one Interval and y in another.
 
-        ComplexInterval(Interval(1, 2), Interval(0, 1))     a rectangle
-        ComplexInterval(3, 4)  ComplexInterval("3+4i")      the one number 3 + 4i
-        exp(ComplexInterval(0, Interval.pi()))              it holds -1
+    They make a rectangle in the complex plane. Whatever numbers you take from the rectangles you
+    start with, the answer is sure to be in the one you get.
 
-    Whatever numbers you take from the rectangles you start with, the answer is
-    sure to be in the one you get. Works with +, -, *, /, **, abs and sqrt, exp,
-    ln, sin and the other functions Interval works with, and also real, imag,
-    arg and conjugate. You can mix it with numbers and Intervals.
+    Parameters
+    ----------
+    real : number, str, Interval or ComplexInterval
+        The real parts. Without imag it can also be complex: ``ComplexInterval("3+4i")`` is the one
+        number 3 + 4i.
+    imag : number, str or Interval, optional
+        The imaginary parts.
 
-    Functions such as ln and sqrt jump where a branch cut is, for example at the
-    negative numbers. A rectangle across a cut gives one that holds the values
-    on both sides.
+    Raises
+    ------
+    ValueError
+        If you give both and real isn't real.
 
-    A rectangle can only be wider than the true shape of the answers, which may
-    be round or turned. That adds up, so small rectangles give better answers.
+    See Also
+    --------
+    Interval : The same for real numbers.
+    proven_zeros : All the zeros of a complex function in a region, with proof.
+
+    Notes
+    -----
+    It works with ``+ - * / **`` and abs, with sqrt, exp, ln, sin and the other functions Interval
+    works with, and also with real, imag, arg and conjugate. You can mix it with numbers and
+    Intervals.
+
+    Functions such as ln and sqrt jump where a branch cut is, for example at the negative numbers.
+    A rectangle across a cut gives one that holds the values on both sides.
+
+    A rectangle can only be wider than the true shape of the answers, which may be round or turned.
+    That adds up, so small rectangles give better answers.
 
     z == w asks if both are the same rectangle. w in z asks if z holds all of w.
+
+    Examples
+    --------
+    >>> z = ComplexInterval(Interval(1, 2), Interval(0, 1))
+    >>> z + I
+    ComplexInterval(Interval('1', '2'), Interval('1', '2'))
+    >>> abs(z)
+    Interval('1', '2.2360679774997896964091736687312762354406183596116')
+    >>> 1.5 + 0.5*I in z
+    True
+    >>> -1 in exp(ComplexInterval(0, Interval.pi()))
+    True
     """
 
     __slots__ = ("_re", "_im")
@@ -198,6 +227,7 @@ class ComplexInterval:
         return 0 in self._re and 0 in self._im
 
     def conjugate(self):
+        """The rectangle mirrored in the real axis."""
         return _box(self._re, -self._im)
 
     def _times_i(self):
@@ -382,11 +412,13 @@ class ComplexInterval:
 
     @_with_digits(10)
     def exp(self):
+        """e to these powers."""
         size = self._re.exp()
         return _box(size * self._im.cos(), size * self._im.sin())
 
     @_with_digits(_digits_for_inverse)
     def ln(self):
+        """The natural log."""
         if self._has_zero():
             raise ValueError("log needs an interval that doesn't contain 0")
         (a, b), (c, d) = _nearest(self._re), _nearest(self._im)
@@ -403,18 +435,22 @@ class ComplexInterval:
 
     @_with_digits(10)
     def sin(self):
+        """The sine, in radians."""
         x, y = self._re, self._im
         return _box(x.sin() * y.cosh(), x.cos() * y.sinh())
 
     @_with_digits(10)
     def cos(self):
+        """The cosine, in radians."""
         x, y = self._re, self._im
         return _box(x.cos() * y.cosh(), -(x.sin() * y.sinh()))
 
     def sinh(self):
+        """The hyperbolic sine."""
         return self._times_i().sin()._over_i()
 
     def cosh(self):
+        """The hyperbolic cosine."""
         return self._times_i().cos()
 
     def _quotient(self, top, bottom, other_way, name):
@@ -431,6 +467,7 @@ class ComplexInterval:
 
     @_with_digits(20)
     def tan(self):
+        """The tangent, in radians."""
         def by_exp():                                      # -i + 2i / (e**(2iz) + 1)
             return (2 / ((2 * self._times_i()).exp() + 1) - 1)._times_i()
         result = self._quotient("sin", "cos", by_exp, "tan")
@@ -438,20 +475,24 @@ class ComplexInterval:
 
     @_with_digits(20)
     def cot(self):
+        """The cotangent, cos/sin, in radians."""
         def by_exp():                                      # i + 2i / (e**(2iz) - 1)
             return (2 / ((2 * self._times_i()).exp() - 1) + 1)._times_i()
         result = self._quotient("cos", "sin", by_exp, "cot")
         return self._closer(result, lambda z: z.cot(), -1 - result ** 2) if self.width else result
 
     def tanh(self):
+        """The hyperbolic tangent."""
         return self._times_i().tan()._over_i()
 
     @_with_digits(10)
     def sec(self):
+        """The secant, 1/cos, in radians."""
         return 1 / self.cos()
 
     @_with_digits(10)
     def csc(self):
+        """The cosecant, 1/sin, in radians."""
         return 1 / self.sin()
 
     # With a = (|z+1| + |z-1|)/2 and b = x/a, the real part of asin(z) is asin(b)
@@ -478,22 +519,27 @@ class ComplexInterval:
 
     @_with_digits(_digits_for_inverse)
     def asin(self):
+        """The inverse sine."""
         return _box(self._b(*_nearest(self._im)).asin(), _signed(self._acosh_a, self._im))
 
     @_with_digits(_digits_for_inverse)
     def acos(self):
+        """The inverse cosine."""
         return _box(self._b(*_nearest(self._im)).acos(), -_signed(self._acosh_a, self._im))
 
     def asinh(self):
+        """The inverse hyperbolic sine."""
         return self._times_i().asin()._over_i()
 
     @_with_digits(_digits_for_inverse)
     def acosh(self):
+        """The inverse hyperbolic cosine."""
         return _box(self._acosh_a(*_nearest(self._im)),
                     _signed(lambda near, far: self._b(near, far).acos(), self._im))
 
     @_with_digits(_digits_for_inverse)
     def atan(self):
+        """The inverse tangent."""
         x, y = self._re, self._im
         if 0 in x and (1 in y or -1 in y):
             raise ValueError("atan is infinite at i and -i")
@@ -522,6 +568,7 @@ class ComplexInterval:
         return _box(re, _hull(values))
 
     def atanh(self):
+        """The inverse hyperbolic tangent."""
         x, y = self._re, self._im
         if 0 in y and (1 in x or -1 in x):
             raise ValueError("atanh is infinite at 1 and -1")

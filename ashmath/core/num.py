@@ -11,14 +11,74 @@ __all__ = ["Num", "I"]
 
 
 class Num(Number):
-    """An arbitrary precision real or complex number. Values never change.
+    """A real or complex number with as many digits as you like.
 
-    Number, in number.py, has the arithmetic and the functions. It comes in C++ and in Python.
+    Values never change: every calculation makes a new Num.
+
+    Parameters
+    ----------
+    value : int, float, complex, str or Num, optional
+        The number. Put decimals in quotes, like ``Num("0.1")``, to keep all their digits. Text can
+        be complex too, like ``Num("3+4i")``.
+    imag : int, float, str or Num, optional
+        The imaginary part. Both must be real if you give it.
+
+    Raises
+    ------
+    ValueError
+        If the text isn't a number, or for a float that is infinite or not a number.
+    TypeError
+        If value isn't a number or text.
+
+    See Also
+    --------
+    I : The imaginary unit.
+    Interval : Numbers that the true answer is sure to lie between.
+
+    Notes
+    -----
+    ``Num.precision`` is the number of significant digits that answers are rounded to, 50 to start
+    with. ``Num.precision = 100`` changes it for everything in ashmath.
+
+    ``+ - * **`` on whole numbers stay exact, also when they have more digits than that. Division
+    is always rounded.
+
+    A float is read the way it prints, so Num(0.1) is exactly 0.1. But Num(1/3) has only the 16
+    digits that Python's own 1/3 has. Write Num(1)/3 for all of them.
+
+    Num works with ``+ - * / ** // %``, abs, round, int, float, complex and f-strings, and can be
+    mixed with Python's numbers. ``< <= > >=`` only work for real numbers. Functions like
+    sqrt and sin are here as methods too: Num(2).sqrt() is the same as sqrt(2).
+
+    Examples
+    --------
+    >>> Num("0.1") + Num("0.2")
+    Num('0.3')
+    >>> Num(1)/3
+    Num('0.33333333333333333333333333333333333333333333333333')
+    >>> Num(3, 4)
+    Num('3 + 4i')
+    >>> Num(3, 4)*Num("3-4i")
+    Num('25')
+    >>> Num(2)**100
+    Num('1267650600228229401496703205376')
+    >>> Num(7) // 2, Num(7) % 2
+    (Num('3'), Num('1'))
+    >>> f"{Num(2).sqrt():.10f}"
+    '1.4142135624'
+
+    With 20 digits:
+
+    >>> Num.precision = 20
+    >>> Num(1)/3
+    Num('0.33333333333333333333')
+    >>> Num.precision = 50
     """
 
     __slots__ = ()
 
-    precision = 50     # significant digits; set with Num.precision = 100
+    #: How many significant digits answers have. Change it with ``Num.precision = 100``.
+    precision = 50
 
     @classmethod
     def _create(cls, value=0, imag=0):
@@ -111,12 +171,15 @@ class Num(Number):
         return Num(1).exp()
 
     def sec(self):
+        """The secant, 1/cos, in radians."""
         return 1 / self.cos()
 
     def csc(self):
+        """The cosecant, 1/sin, in radians."""
         return 1 / self.sin()
 
     def cot(self):
+        """The cotangent, cos/sin, in radians."""
         return self.cos() / self.sin()
 
     # ---- converting ----
