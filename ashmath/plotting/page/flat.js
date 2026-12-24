@@ -73,7 +73,7 @@ export function drawFlat(c, width, height, view, plot, data) {
       c.stroke();
     };
     c.save();
-    c.strokeStyle = c.fillStyle = colorOf(layer, k, settings.theme);
+    c.strokeStyle = c.fillStyle = layer.style.orbit_color || colorOf(layer, k, settings.theme);
     if (part.fill) {                          // shapes with a NaN after each
       c.globalAlpha = layer.style.opacity * layer.style.fill;
       c.beginPath();
@@ -87,7 +87,7 @@ export function drawFlat(c, width, height, view, plot, data) {
       c.fill();
     }
     c.globalAlpha = layer.style.opacity;
-    c.lineWidth = layer.style.width;
+    c.lineWidth = layer.style.width ?? 1.5;
     const { dash, width: w } = layer.style;
     if (dash === "dashed") c.setLineDash([w * 3.5, w * 2.5]);
     if (dash === "dotted") c.setLineDash([0.01, w * 2.2]);
@@ -137,7 +137,7 @@ export function drawFlat(c, width, height, view, plot, data) {
     }
     if (part.marks) {
       c.beginPath();
-      for (const [x, y] of part.marks) mark(c, dx + x * kx, dy - y * ky, { shape: "circle", size: layer.style.size });
+      for (const [x, y] of part.marks) mark(c, dx + x * kx, dy - y * ky, { shape: "circle", size: layer.style.size ?? 6 });
       c.fill();
     }
     if (layer.drag) {                         // a ring around what can be dragged

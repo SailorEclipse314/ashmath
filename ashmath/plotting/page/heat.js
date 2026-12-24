@@ -2,6 +2,7 @@
 
 import { rgb, themes } from "./colors.js";
 import * as domain from "./domain.js";
+import * as fractal from "./fractal.js";
 import { ticks, write } from "./ticks.js";
 
 // The values for the first and the last colour. Without limits from the user a few values that
@@ -53,7 +54,8 @@ export function toneOf(layer, part) {
   };
 }
 
-export const lookOf = layer => {
+export const lookOf = (layer, part) => {
+  if (layer.kind === "fractal") return fractal.lookOf(layer, part);
   if (layer.kind === "domain") return domain.lookOf(layer);
   if (covers(layer)) return layer.shade;
   const { colors, limits, scale, filled } = layer.style;
@@ -92,6 +94,7 @@ function coverBytes(layer, { counts: [columns, rows], values }, down) {
 // The bytes of a picture, from the lowest row to the highest, or the other way up.
 export function pictureBytes(layer, part, picture, down = false) {
   if (layer.kind === "domain") return domain.domainBytes(layer, part, picture, down);
+  if (layer.kind === "fractal") return fractal.fractalBytes(layer, part, picture, down);
   if (covers(layer)) return coverBytes(layer, picture, down);
   const tone = toneOf(layer, part), [columns, rows] = picture.counts, { values } = picture;
   const colors = new Uint32Array(layer.ramp.slice().buffer);
@@ -107,7 +110,7 @@ export function pictureBytes(layer, part, picture, down = false) {
 }
 
 export function pictureCanvas(layer, part, picture) {
-  const look = lookOf(layer);
+  const look = lookOf(layer, part);
   if (picture.look !== look) {
     const [columns, rows] = picture.counts;
     picture.canvas = Object.assign(document.createElement("canvas"), { width: columns, height: rows });
@@ -137,7 +140,7 @@ export function drawBars(c, width, height, top, { settings, layers }, data, pape
   let right = width - 12;
   layers.forEach((layer, k) => {
     const part = data[k], { style } = layer;
-    const has = part && style.visible && style.colors &&
+    const has = part && style.visible && style.colors && layer.kind !== "fractal" &&
       (part.pictures?.length || part.cloud || (part.values && part.values.length));
     if (!has) return;
     const [low, high] = limitsOf(layer, part), log = style.scale === "log", marks = ticks([low, high], tall, 38);

@@ -62,6 +62,8 @@ What you can add
      - the lines of a coordinate system
    * - ``p.domain_coloring(f)``
      - a complex function in colors
+   * - ``p.mandelbrot()``
+     - the Mandelbrot set. ``p.julia(c)`` and ``p.burning_ship()`` are :doc:`fractals <fractals>` too
    * - ``p.key_points(f, g)``
      - marks for roots, highest and lowest points, and where the graphs cross
    * - ``p.region(lambda x, y: x < y)``
@@ -313,8 +315,8 @@ the one in the middle. To start there, give the ranges as text or `Num`:
    p.function(lambda x: x)
    p.show()
 
-This works for functions, equations, heat maps and domain coloring. The page says which of the other
-things it leaves out.
+This works for functions, equations, heat maps and domain coloring, but not for fractals yet. The page
+says which of the other things it leaves out.
 
 Code that runs in the page
 --------------------------

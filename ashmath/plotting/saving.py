@@ -168,7 +168,7 @@ def _program(group, usual):
                   and axis.factor == 1 else (axis.factor, axis.f) for d, axis in enumerate(plot._scales) if axis}
         if scales:
             lines.append(write.call("scale", (), scales))
-    places = dict.fromkeys(names, 0)
+    places, last = dict.fromkeys(names, 0), []
     for plot, name, args, kwargs, layers, styles in group.calls:
         left = [l in plot.layers for l in layers]
         if not any(left) and name != "point":            # others may still use that point
@@ -190,11 +190,12 @@ def _program(group, usual):
                 lines.append(f"{me}.remove({me}.layers[{place}])")
                 continue
             for start in layer.more:
-                lines.append(f"{me}.layers[{place}].add({', '.join(map(write.value, start))})")
+                last.append(f"{me}.layers[{place}].{layer._add_name}({', '.join(map(write.value, start))})")
             new = {k: v for k, v in layer._style.items() if style.get(k) != v}
             if new:
                 lines.append(write.call(f"layers[{place}].style", (), new))
             places[me] += 1
+    lines += last                    # they may use points that were made later
     for name, slider in group.sliders.items():
         if name not in made and slider.how != "point" and slider.value != slider.low:
             lines.append(f'p.sliders["{name}"].value = {slider.value!r}')
@@ -227,7 +228,7 @@ def _view(plot, write):
 # ---------------------------------------------------------------------------
 
 _PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
-_MODULES = ("colors", "ticks", "decimal", "values", "domain", "heat", "flat", "space", "export", "main")  # used by later ones
+_MODULES = ("colors", "ticks", "decimal", "values", "domain", "fractal", "heat", "flat", "space", "export", "main")  # used by later ones
 _RULES = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
           "base-uri 'none'; form-action 'none'")
 _MOST = 40 << 20             # bytes of points, before they are packed
@@ -264,10 +265,10 @@ def _standalone(about, points, view, steps):
     shape, ranges = size[1] / size[0], [list(r) for r in view["ranges"]]
     if about["dimensions"] == 2:               # more than what's seen at first, for dragging
         kinds = {layer["kind"] for layer in about["layers"]}
-        more = 0.25 if kinds & {"heatmap", "domain"} else 1.0
+        more = 0.25 if kinds & {"heatmap", "domain", "fractal"} else 1.0
         ranges = [[a - (b - a) * more, b + (b - a) * more] for a, b in ranges]
         size = [v * (1 + 2 * more) for v in size]
-    whole = dict(view, ranges=ranges, size=size)
+    whole = dict(view, ranges=ranges, size=size, still=True)
     first = points(dict(whole, rough=False))
     frames, total = {"": packed(first)}, len(first)
     sliders = about["sliders"] = about["sliders"] if steps else []

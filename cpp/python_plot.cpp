@@ -4,6 +4,7 @@
 #include <cstring>
 #include <memory>
 
+#include "fractal.hpp"
 #include "pde.hpp"
 #include "plot.hpp"
 #include "python.hpp"
@@ -501,6 +502,29 @@ PyObject* run_solve_equation(PyObject*, PyObject* args) {
     });
 }
 
+// power, fold, upright, fixed, re, im, most steps, what to give, xs and ys as bytes: 32-bit floats,
+// 2 or 3 for each place
+PyObject* run_escape(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        Fractal f;
+        int fold, upright, fixed, gives;
+        Py_ssize_t most;
+        PyObject *xs, *ys;
+        if (!PyArg_ParseTuple(args, "dpppddniOO", &f.power, &fold, &upright, &fixed, &f.re, &f.im, &most,
+                              &gives, &xs, &ys))
+            return nullptr;
+        if (most < 1 || gives < 0 || gives > (int)Fractal::last)
+            throw std::invalid_argument("wrong numbers for a fractal");
+        f.fold = fold != 0, f.upright = upright != 0, f.fixed = fixed != 0;
+        f.most = (std::size_t)most;
+        f.gives = (Fractal::Gives)gives;
+        std::vector<double> across = from_bytes(xs), up = from_bytes(ys);
+        if ((double)across.size() * (double)up.size() > 2e7)
+            throw std::invalid_argument("wrong size of the picture");
+        return bytes_of(escape(f, across, up));
+    });
+}
+
 PyMethodDef methods[] = {
     {"values", values, METH_VARARGS, "The values at many points."},
     {"curve", curve, METH_VARARGS, "(points of a curve, the places of its jumps)."},
@@ -513,6 +537,8 @@ PyMethodDef methods[] = {
     {"states", states, METH_VARARGS | METH_STATIC, "The values of such a solution at some times."},
     {"solve_equation", run_solve_equation, METH_VARARGS | METH_STATIC,
      "The values of the solution of a partial differential equation on a grid."},
+    {"escape", run_escape, METH_VARARGS | METH_STATIC,
+     "How many steps the numbers of a picture take to get large."},
     {"inverse", inverse, METH_VARARGS | METH_STATIC, "The number at a place on a scaled axis."},
     {"table", table, METH_VARARGS | METH_STATIC, "A Drawer for data on a grid."},
     {nullptr, nullptr, 0, nullptr},

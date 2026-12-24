@@ -19,6 +19,10 @@ const MAPS = {
   turbo: ["#30123b", "#4662d7", "#36aaf9", "#1ae4b6", "#72fe5e", "#c8ef34", "#faba39", "#f66b19", "#ca2a04", "#7a0403"],
   coolwarm: ["#3b4cc0", "#6788ee", "#9abbff", "#c9d7f0", "#edd1c2", "#f7a889", "#e26952", "#b40426"],
   gray: ["#202020", "#f0f0f0"],
+  // For fractals. They end as they begin, so that they can go around.
+  fire: ["#0a1a6b", "#206bcb", "#edffff", "#ffaa00", "#5a1030", "#0a1a6b"],
+  ice: ["#0b1030", "#24508f", "#8fd3e8", "#fdfbe4", "#e59a4b", "#6a1f3d", "#0b1030"],
+  ember: ["#d1495b", "#8a2f55", "#3a1440", "#14102a", "#7a2348", "#f7b267", "#fff8e8", "#f7b267", "#d1495b"],
 };
 
 // Colours for angles, from 0 all the way around. The soft ones look equally bright.

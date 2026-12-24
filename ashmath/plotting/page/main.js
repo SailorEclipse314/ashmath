@@ -6,6 +6,7 @@ import { drawFlat } from "./flat.js";
 import { numberAt } from "./domain.js";
 import { Gif, SvgPicture, Video } from "./export.js";
 import { valueAt } from "./heat.js";
+import { stepsAt } from "./fractal.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
 import { nearest } from "./values.js";
@@ -636,6 +637,8 @@ function showPlace([x, y, width, height]) {
     if (value === value) names.push(`value = ${Number(value.toPrecision(4))}`);
     const number = layer.kind === "domain" && layer.style.visible ? numberAt(data[k], ...place) : "";
     if (number) names.push(`f = ${number}`);
+    const steps = layer.kind === "fractal" && layer.style.visible ? stepsAt(data[k], ...place) : "";
+    if (steps) names.push(steps);
   });
   if (plot.settings.polar_grid && !view.base) {
     const r = Math.hypot(...place), turn = (Math.atan2(place[1], place[0]) / Math.PI + 2) % 2;
@@ -784,9 +787,23 @@ function buildLayers() {
     color.oninput = () => { change("color")(color.value); if (maps) maps.querySelector("select").value = ""; };
     const more = [], number = (text, name, low, high, step, again) => more.push(control(text, style[name], change(name, again), { low, high, step }));
     let maps = null;
-    if (style.colors !== undefined) more.push(maps = control("Colors", style.colors, change("colors"), { choices: [...style.color === undefined ? [] : [["", "one color"]], ...plot.maps.map(m => [m, m])] }));
+    if (style.colors !== undefined) more.push(maps = control("Colors", style.colors, change("colors"), { choices: [...style.color === undefined ? [] : [["", "one color"]], ...(layer.maps || plot.maps).map(m => [m, m])] }));
     if (style.limits !== undefined && (layer.kind !== "function" && layer.kind !== "surface" || data[k]?.values)) more.push(limitsRow(style, change("limits")));
-    if (style.coloring !== undefined) {
+    if (layer.kind === "fractal") {
+      const kinds = ["smooth", "bands", "distance", "trap", ...layer.painted ? ["custom"] : []];
+      more.push(control("Show", style.coloring, change("coloring", true), { choices: kinds.map(v => [v, v]) }));
+      more.push(control("Trap", style.trap, change("trap", true), { choices: ["point", "cross", "circle"].map(v => [v, v]) }));
+      number("Steps for the colors", "cycle", 0.01, 1e6, "any", true);
+      number("Shift the colors", "shift", -1e6, 1e6, 0.05, true);
+      const most = make("input", { type: "number", min: 1, max: 100000, step: 1, value: style.max_steps ?? "", placeholder: "auto" });
+      most.onchange = () => {
+        if (most.value !== "") most.value = Math.max(1, Math.min(100000, Math.round(Number(most.value))));
+        change("max_steps", true)(most.value === "" ? null : Number(most.value));
+      };
+      more.push(make("label", { className: "row" }, "Most steps", most));
+      if (style.inside) more.push(control("Inside", hex(style.inside), change("inside"), { type: "color" }));
+      if (data[k]?.points) more.push(control("Path", hex(style.orbit_color), change("orbit_color"), { type: "color" }));
+    } else if (style.coloring !== undefined) {
       const kinds = ["phase", "rings", "tiles", "lines", "checkerboard", "brightness", ...layer.painted ? ["custom"] : []];
       more.push(control("Show", style.coloring, change("coloring", layer.painted), { choices: kinds.map(v => [v, v === "phase" ? "angle only" : v]) }));
       more.push(control("Colors", style.wheel, change("wheel"), { choices: ["rainbow", "soft", "blue-orange"].map(v => [v, v]) }));

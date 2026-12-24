@@ -19,13 +19,14 @@ from ..core.state import LIBRARY
 from .axes import _DeepAxes, AXIS_FUNCTIONS
 from .drawing import _Function
 from .layers import _Bytes, COLOR_MAPS
+from .movable import _MovablePoint
 
 __all__ = []
 
 _PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
 _FILES = {"": ("index.html", "text/html"), "style.css": ("style.css", "text/css")}
 _FILES.update((name, (name, "text/javascript"))
-              for name in ("main.js", "flat.js", "space.js", "heat.js", "domain.js", "ticks.js", "colors.js", "decimal.js", "export.js", "values.js"))
+              for name in ("main.js", "flat.js", "space.js", "heat.js", "domain.js", "fractal.js", "ticks.js", "colors.js", "decimal.js", "export.js", "values.js"))
 _RULES = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
           "img-src 'self' data: blob:; base-uri 'none'; form-action 'none'")
 _TOGETHER = "default-src 'none'; style-src 'self'; frame-src http://127.0.0.1:*; img-src data:; base-uri 'none'"
@@ -175,8 +176,10 @@ class _Asked:
         for k, style in styles.items():
             if 0 <= int(k) < len(self.plot.layers):
                 layer = self.plot.layers[int(k)]
+                wanted = ("coloring", "trap", "max_steps", "cycle", "shift") if layer.kind == "fractal" else \
+                    ("filled", "show", "scale", "density", "coloring", "surface", "lines")
                 layer._set({name: value for name, value in style.items()
-                            if name in ("filled", "show", "scale", "density", "coloring", "surface", "lines") and name in layer._defaults})
+                            if name in wanted and name in layer._defaults})
 
     def about(self, asked):
         """Everything but the points."""
@@ -190,7 +193,9 @@ class _Asked:
                 if axis and settings[label] == "xyz"[d]:
                     settings[label] = axis.name("xyz"[d])
             seen = [l for l in plot.layers if l._style["visible"]]
-            names = [("Re", "Im") + ("t",) * (l.kind == "curve") if l.complex else l.axis_names for l in seen]
+            # A point to drag may be a complex number too.
+            others = [l for l in seen if not isinstance(l, _MovablePoint)] if any(l.kind == "fractal" for l in seen) else seen
+            names = [("Re", "Im") + ("t",) * (l.kind == "curve") if l.complex else l.axis_names for l in others]
             if names and None not in names:
                 for d, usual in enumerate("xyz"[:plot.dimensions]):
                     found = {n[d] for n in names if len(n) > d}
