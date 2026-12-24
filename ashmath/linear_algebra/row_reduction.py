@@ -1,5 +1,7 @@
 """Row reduction, rank and the four subspaces of a matrix."""
 
+from functools import wraps
+
 from ..core.num import Num
 from ..core.precision import _round_to
 from ..core.vector import Vector
@@ -22,6 +24,7 @@ __all__ = ["rref", "rank", "nullity", "null_space", "column_space", "row_space",
 def _guarded(extra=20):
     """Decorator: run with extra working digits, round results back."""
     def wrap(fn):
+        @wraps(fn)
         def inner(*args, **kwargs):
             old = Num.precision
             Num.precision = old + extra
@@ -30,7 +33,6 @@ def _guarded(extra=20):
             finally:
                 Num.precision = old
             return _round_all(result)
-        inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
         return inner
     return wrap
 

@@ -1115,7 +1115,12 @@ ashmath_project/
     setup.py                    builds the C++ core
     ideas_todo.txt
     .github/workflows/tests.yml runs the tests on GitHub
+    .github/workflows/docs.yml  builds and publishes the website
     cpp/                        the C++ core
+    docs/                       the website, made with Sphinx
+        conf.py                 its settings
+        make_reference.py       writes a page for every public name
+        *.rst                   the other pages
     tests/
         checks.py               what the tests by folder share
         test_*.py

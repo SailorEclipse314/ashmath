@@ -1,0 +1,237 @@
+"""Writes the reference pages, one for each public name, from ashmath itself.
+
+Nothing here lists the functions: a new one gets its page as soon as it is in
+__all__. The subjects are ashmath's folders and the headings are its files.
+"""
+
+import ast
+import inspect
+import os
+import re
+import shutil
+import sys
+
+import ashmath
+from ashmath.constants.physical import PhysicalConstant
+
+SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
+            "differential_equations", "variations", "statistics", "fitting", "transforms",
+            "tensors", "geometry", "abstract_algebra", "topology", "plotting", "constants"]
+
+# Where the name of a folder or file doesn't make a good heading.
+TITLES = {"core": "Numbers and basics", "special": "Special functions",
+          "variations": "Calculus of variations", "tensors": "Tensors and curvature",
+          "num": "Num", "bvp": "Boundary value problems", "fft": "The FFT",
+          "ode": "Ordinary differential equations", "pde": "Partial differential equations",
+          "eigen": "Eigenvalues", "functions": "Elementary functions",
+          "lambert_agm": "Lambert W and the AGM", "pade": "Padé approximants",
+          "gamma_family": "Gamma and beta", "zeta_family": "Zeta and its relatives",
+          "euler_lagrange": "Euler-Lagrange equations", "galois": "Galois groups",
+          "cayley_dickson": "Quaternions, octonions and so on", "young": "Young tableaux",
+          "hypergeometric": "Hypergeometric functions", "bessel": "Bessel functions",
+          "elliptic": "Elliptic integrals and functions",
+          "theta_modular": "Theta functions and modular forms",
+          "orthogonal": "Orthogonal polynomials",
+          "mathematical": "Mathematical constants", "physical": "Physical constants"}
+
+# Objects that are neither functions nor classes: their file, and what they are.
+OBJECTS = {"I": ("ashmath.core.num", "The imaginary unit, the square root of -1."),
+           "inf": ("ashmath.core.functions", "Infinity, for limits, integrals and sums. "
+                   "-inf and I*inf work too."),
+           "ZZ": ("ashmath.abstract_algebra.rings", "The ring of whole numbers."),
+           "QQ": ("ashmath.abstract_algebra.rings", "The field of fractions of whole numbers.")}
+
+
+# ---------------------------------------------------------------------------
+# Docstrings
+# ---------------------------------------------------------------------------
+
+def escaped(text):
+    """Ordinary text with the characters that mean something in reST made harmless.
+    `code` in backticks stays code."""
+    parts = re.split(r"`+([^`\n]+)`+", text)
+    parts[::2] = [re.sub(r"([\\*|`]|_(?!\w))", r"\\\1", part) for part in parts[::2]]
+    parts[1::2] = [f"``{code}``" for code in parts[1::2]]
+    return "".join(parts)
+
+
+def has_sections(lines):
+    """Is this docstring in numpydoc's layout, with underlined headings?"""
+    return any(re.fullmatch(r"-{3,}", line.strip()) and before.strip()
+               for before, line in zip(lines, lines[1:]))
+
+
+def as_written():
+    """{docstring as Python gives it: its lines, indented as in the file}.
+
+    Python takes away the indent that all lines after the first one share. If those are all
+    code, nothing in the docstring itself shows it anymore."""
+    found = {}
+    for folder, _, files in os.walk(os.path.dirname(ashmath.__file__)):
+        for file in files:
+            if not file.endswith(".py"):
+                continue
+            with open(os.path.join(folder, file), encoding="utf-8") as source:
+                tree = ast.parse(source.read())
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                    continue
+                text = ast.get_docstring(node, clean=False)
+                if text:
+                    first, *rest = text.expandtabs().split("\n")
+                    indent = node.body[0].col_offset
+                    found[inspect.cleandoc(text)] = [first.strip()] + [
+                        line[min(indent, len(line) - len(line.lstrip())):].rstrip()
+                        for line in rest]
+    return found
+
+
+AS_WRITTEN = as_written()
+
+
+def without_slash(app, what, name, obj, options, inputs, returns):
+    """Methods in C++ show a / after inputs that can't be given by name: root(object, /)."""
+    if inputs and inspect.ismethoddescriptor(obj):
+        return re.sub(r"(, )?/(, )?", "", inputs), returns
+    return None
+
+
+def plain_to_rst(app, what, name, obj, options, lines):
+    """Turn a plain docstring into reST: what is indented is code, the rest is text.
+    Docstrings with sections are reST already."""
+    if has_sections(lines):
+        return
+    result, in_code = [], False
+    for line in AS_WRITTEN.get("\n".join(lines).strip(), lines):
+        if not line.strip():
+            result.append("")
+        elif line.startswith("    "):
+            if not in_code:
+                result += ["", ".. code-block:: python", "   :force:", ""]
+                in_code = True
+            result.append(line)
+        else:
+            if in_code:
+                result.append("")
+                in_code = False
+            result.append(escaped(line))
+    lines[:] = result
+
+
+def summary(obj):
+    """The first sentence of the docstring."""
+    text = inspect.getdoc(obj) or ""
+    lines = []
+    for line in AS_WRITTEN.get(text, text.split("\n")):
+        if not line or line.startswith("    "):
+            break
+        lines.append(line)
+    text = " ".join(lines)
+    return escaped(re.split(r"(?<=[.?!])\s+(?=[A-Z])", text)[0])
+
+
+# ---------------------------------------------------------------------------
+# Pages
+# ---------------------------------------------------------------------------
+
+def title(name):
+    return TITLES.get(name) or name.replace("_", " ").capitalize()
+
+
+def heading(text, line="="):
+    return f"{text}\n{line * len(text)}\n\n"
+
+
+def table(rows, widths, header=None):
+    """A list-table. Each cell is one or more lines of reST."""
+    out = f".. list-table::\n   :widths: {widths}\n   :width: 100%\n"
+    if header:
+        out += "   :header-rows: 1\n"
+        rows = [header] + rows
+    out += "\n"
+    for row in rows:
+        for i, cell in enumerate(row):
+            out += ("   * - " if i == 0 else "     - ") + cell.replace("\n", "\n       ") + "\n"
+    return out + "\n"
+
+
+def file_names():
+    """The page of each name. Some differ only in capitals, like curve and Curve, which
+    Windows and macOS would take for the same file, so the class gets _class."""
+    small = {name for name in ashmath.__all__ if name == name.lower()}
+    return {name: name + "_class" if name not in small and name.lower() in small else name
+            for name in ashmath.__all__}
+
+
+def name_page(name):
+    """The page of one function, class or object."""
+    obj = getattr(ashmath, name)
+    page = heading(name.replace("_", r"\_")) + ".. currentmodule:: ashmath\n\n"
+    if name in OBJECTS:
+        return page + f".. py:data:: {name}\n\n   {escaped(OBJECTS[name][1])}\n"
+    if inspect.isclass(obj):
+        return page + (f".. autoclass:: {name}\n   :members:\n   :undoc-members:\n"
+                       "   :inherited-members:\n")
+    return page + f".. autofunction:: {name}\n"
+
+
+def physical_table(names):
+    """All physical constants in one table, each of which can be linked to."""
+    rows = []
+    for name in names:
+        c = getattr(ashmath, name)
+        error = "exactly" if c.is_exact else f"± {c.uncertainty():.2}"
+        rows.append([f".. py:data:: {name}\n   :no-contents-entry:", escaped(c.about),
+                     f"{c():.12} {escaped(c.unit or '')}\n\n{error}"])
+    return table(rows, "36 34 30", ["Name", "What it is", "Value"])
+
+
+def subject_page(subject, pages):
+    """The page of one folder: its files as headings, and a table of names for each."""
+    package = getattr(ashmath, subject)
+    files = {}
+    for name in package.__all__:
+        obj = getattr(ashmath, name)
+        module = OBJECTS[name][0] if name in OBJECTS else obj.__module__
+        files.setdefault(module, []).append(name)
+    page = heading(title(subject)) + escaped(inspect.getdoc(package).split("\n\n")[0]) + "\n\n"
+    page += ".. currentmodule:: ashmath\n\n"
+    linked = []
+    for module, names in files.items():
+        page += heading(title(module.split(".")[-1]), "-")
+        page += summary(sys.modules[module]) + "\n\n"
+        constants = [n for n in names if isinstance(getattr(ashmath, n), PhysicalConstant)]
+        names = [n for n in names if n not in constants]
+        if names:
+            page += table([[f":py:obj:`{n}`", (escaped(OBJECTS[n][1]) if n in OBJECTS
+                                               else summary(getattr(ashmath, n))) or "\\"]
+                           for n in names], "30 70")
+        if constants:
+            page += physical_table(constants)
+        linked += names
+    page += ".. toctree::\n   :hidden:\n\n"
+    page += "".join(f"   {n} <{subject}/{pages[n]}>\n" for n in linked)
+    return page, linked
+
+
+def write_pages(folder):
+    """Write everything again, so that no page is left of a name that is gone."""
+    shutil.rmtree(folder, ignore_errors=True)
+    pages = file_names()
+    index = heading("Reference")
+    index += (f"Every function, class and constant in ashmath: {len(ashmath.__all__)} names, "
+              "by subject.\n``from ashmath import *`` gives you all of them.\n\n")
+    index += table([[f":doc:`{title(s)} <{s}>`",
+                     escaped(inspect.getdoc(getattr(ashmath, s)).split("\n\n")[0])]
+                    for s in SUBJECTS], "30 70")
+    index += ".. toctree::\n   :hidden:\n\n" + "".join(f"   {s}\n" for s in SUBJECTS)
+    written = {"index": index}
+    for subject in SUBJECTS:
+        written[subject], names = subject_page(subject, pages)
+        for name in names:
+            written[f"{subject}/{pages[name]}"] = name_page(name)
+    for name, text in written.items():
+        path = os.path.join(folder, *name.split("/")) + ".rst"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(text)

@@ -1,5 +1,7 @@
 """Working with extra digits, then rounding the answer back."""
 
+from functools import wraps
+
 from .arithmetic import ZERO, _round, _to_int, _top
 from .num import Num
 from .expressions import Expr, _as_expr, _K, _s_div, _s_neg
@@ -76,6 +78,7 @@ def _whole_number(n, what):
 
 def _special(fn):
     """Work with extra digits, round the answer back."""
+    @wraps(fn)
     def inner(*args, **kwargs):
         old = Num.precision
         Num.precision = old + 20
@@ -84,7 +87,6 @@ def _special(fn):
         finally:
             Num.precision = old
         return result + 0 if isinstance(result, Num) else result
-    inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
     return _slopes_too(inner)
 
 
@@ -94,6 +96,7 @@ def _is_pole(z):
 
 
 def _special_guard(fn):
+    @wraps(fn)
     def inner(*args, **kwargs):
         old = Num.precision
         Num.precision = old + 15
@@ -102,7 +105,6 @@ def _special_guard(fn):
         finally:
             Num.precision = old
         return result + 0 if isinstance(result, Num) else result
-    inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
     return _slopes_too(inner)
 
 

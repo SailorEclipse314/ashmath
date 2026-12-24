@@ -51,6 +51,18 @@ From this folder:
 `-e` means changes you make to the files take effect right away.
 Without installing, `import ashmath` works from any script in this folder.
 
+## Documentation
+
+`help(gamma)` shows how to use a function, and the website in `docs/` has a page for every one.
+To build it on your computer and then open `docs/_build/html/index.html`:
+
+    pip install -r docs/requirements.txt
+    python -m sphinx docs docs/_build/html
+
+Only building the website needs those packages. Its reference pages are written from the docstrings,
+so a new function gets its page by itself. GitHub builds it for every pull request and publishes it
+from main.
+
 ## The C++ core
 
 Installing also builds `ashmath._native`, a C++ core written from scratch in
@@ -210,6 +222,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_quaternions.py
     python tests/test_topology.py
     python tests/test_constants.py
+    python tests/test_docs.py               # that help() shows the inputs of every function
 
 Add `--python` to test the Python version of `Num` instead of the C++ core
 (all but the first and `test_statistics.py`), or names of tests to run only those.

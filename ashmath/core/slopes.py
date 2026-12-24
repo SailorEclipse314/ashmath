@@ -1,5 +1,7 @@
 """Derivatives of functions that have no simple derivative rule."""
 
+from functools import wraps
+
 from .arithmetic import _top
 from .state import _naming, _proving, _tracing
 from .num import Num
@@ -162,6 +164,7 @@ def _in_formula(f, args, kwargs):
 
 def _slopes_too(f):
     """Let f, which works on plain numbers, take numbers that carry slopes."""
+    @wraps(f)
     def inner(*args, **kwargs):
         if _proving[0] or _has_box(args, kwargs):
             from ..special.proven import _proven
@@ -173,5 +176,4 @@ def _slopes_too(f):
             if written is not None:
                 return written
         return f(*args, **kwargs)
-    inner.__name__, inner.__doc__ = f.__name__, f.__doc__
     return inner
