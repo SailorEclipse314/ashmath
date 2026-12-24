@@ -176,43 +176,78 @@ class _NoConvergence(Exception):
 
 
 def integral(lower, upper=None, f=None, n=1, precision=15):
-    """A definite integral, worked out to `precision` correct digits.
+    """The integral of a function: a number between limits, or a formula without them.
 
-    Single integral, the integral of f(x) from lower to upper:
+    Parameters
+    ----------
+    lower, upper : number, inf, or list
+        The limits. They can be inf and -inf, and ``I*inf`` and ``-I*inf`` for the ends of the imaginary
+        axis. For several integrals, give one number for all variables or a list with one limit for
+        each, outermost first. An inner limit can be a function of the variables outside it.
+    f : function
+        The function to integrate. With n of 2 or more it takes n variables, outermost first. It can
+        also be a VectorFunction.
+    n : int, optional
+        How many integrals: 2 for a double integral.
+    precision : int, optional
+        How many significant digits to work out.
 
-        integral(0, pi(), sin)                         # 2
-        integral(0, 1, lambda x: exp(-x**2), precision=40)
+    Returns
+    -------
+    Num
+        The integral, rounded to precision digits. With only a function, integral(f), it is the
+        antiderivative of f as a formula.
 
-    The limits can be inf and -inf, and I*inf and -I*inf for the ends of the
-    imaginary axis:
+    Raises
+    ------
+    ArithmeticError
+        If the integral has no finite value, as for 1/x from 0 to 1, or can't be worked out.
+    TypeError
+        If f isn't a function.
+    ValueError
+        If n, precision or the limits don't make sense.
 
-        integral(-inf, inf, lambda x: exp(-x**2))      # sqrt(pi)
-        integral(0, inf, lambda x: sin(x)/x)           # pi/2
-        integral(-I*inf, I*inf, lambda z: exp(z**2))   # i*sqrt(pi)
-        integral(2 - I*inf, 2 + I*inf, lambda s: exp(s)/s**2)   # 2*pi*i, on the line through 2
+    See Also
+    --------
+    antiderivative : The indefinite integral.
+    proven_integral : An interval that is sure to hold the answer.
+    contour_integral : Along a path in the complex plane.
+    line_integral : Along a path in space.
+    gauss_quadrature : A sum with a fixed number of points.
 
-    From a finite limit the path goes straight in that direction, so from 1 to
-    I*inf is the line up from 1. If the integral has no finite value, as for 1/x
-    or sin(x), you get an ArithmeticError.
+    Notes
+    -----
+    From a finite limit to an infinite one, the path goes straight in that direction, so from 1 to
+    ``I*inf`` it is the line up from 1.
 
-    Multiple integrals: n says how many. f takes n variables, outermost
-    first. lower and upper are either one number used for every variable,
-    or a list with one limit per variable, outermost first. An inner
-    limit can be a function of the variables outside it:
+    Digits that are tiny next to the size of f are dropped, so an integral that comes out to 0 shows
+    as 0 rather than as rounding noise. Each extra digit and each extra integral makes it take longer.
 
-        integral(0, 1, lambda x, y: x * y, n=2)         # box: 1/4
-        # the integral for x from 0 to 1, y from 0 to x, of x*y:
-        integral([0, 0], [1, lambda x: x], lambda x, y: x * y, n=2)   # 1/8
+    Examples
+    --------
+    >>> integral(0, pi(), sin)
+    Num('2')
+    >>> integral(0, 1, lambda x: exp(-x**2), precision=40)
+    Num('0.7468241328124270253994674361318530053545')
+    >>> integral(-inf, inf, lambda x: exp(-x**2))
+    Num('1.77245385090552')
 
-    The answer is rounded to `precision` significant digits. Digits that are
-    tiny next to the size of f are dropped, so an integral that comes out to
-    0 shows as 0 rather than as rounding noise. Each extra digit and each
-    extra integral makes it take longer.
+    Up the line through 2 in the complex plane, which gives ``2*pi*i``:
 
-    With only a function it gives the indefinite integral as a formula, the
-    same as antiderivative(f):
+    >>> integral(2 - I*inf, 2 + I*inf, lambda s: exp(s)/s**2)
+    Num('6.28318530717959i')
 
-        integral(lambda x: x * cos(x))                  # lambda x: x*sin(x) + cos(x)
+    Over a square, and over the triangle where y goes from 0 to x:
+
+    >>> integral(0, 1, lambda x, y: x*y, n=2)
+    Num('0.25')
+    >>> integral([0, 0], [1, lambda x: x], lambda x, y: x*y, n=2)
+    Num('0.125')
+
+    Without limits:
+
+    >>> integral(lambda x: x*cos(x))
+    lambda x: x*sin(x) + cos(x)
     """
     if upper is None and f is None and callable(lower) and not isinstance(lower, Num):
         from .antiderivatives import antiderivative

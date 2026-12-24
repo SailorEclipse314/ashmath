@@ -24,9 +24,35 @@ __all__ = ["contour_integral", "circle", "arc", "line", "curve", "Path"]
 # ---------------------------------------------------------------------------
 
 class Path:
-    """A path in the complex plane, for contour_integral().
+    """A path in the complex plane, for contour_integral.
 
-    Make one with circle, arc, line or curve, or give a list of points.
+    Make one with circle, arc, line or curve rather than with Path itself.
+
+    Parameters
+    ----------
+    pieces : list
+        (z, t0, t1) for each piece: a function of t, and where t starts and ends.
+    label : str
+        How the path prints.
+    shapes : list, optional
+        What each piece is, for the proofs. The functions above fill this in.
+
+    See Also
+    --------
+    circle, arc, line, curve : These make a Path.
+    contour_integral : Integrals along a Path.
+
+    Notes
+    -----
+    For paths p and q, ``p + q`` goes along p and then q, and ``-p`` goes the other way.
+
+    Examples
+    --------
+    >>> half = arc(0, 1, 0, pi()) + line(-1, 1)
+    >>> half
+    <path: arc around 0, radius 1 + line -1 to 1>
+    >>> contour_integral(lambda z: z**2, half)
+    Num('0')
     """
 
     def __init__(self, pieces, label, shapes=None):
@@ -68,8 +94,38 @@ def _exactly(x):
 
 
 def curve(z, t0, t1):
-    """The curve z(t) for t from t0 to t1, e.g. an ellipse:
-    curve(lambda t: 2*cos(t) + I*sin(t), 0, 2*pi())."""
+    """A path in the complex plane given by a function.
+
+    Parameters
+    ----------
+    z : function
+        A function of t that gives the point at t.
+    t0, t1 : number
+        Where t starts and ends.
+
+    Returns
+    -------
+    Path
+        The path z(t) for t from t0 to t1.
+
+    Raises
+    ------
+    TypeError
+        If z isn't a function.
+
+    See Also
+    --------
+    contour_integral : Integrals along paths.
+    Curve : A curve in space, with its curvature and length.
+
+    Examples
+    --------
+    An ellipse around 0:
+
+    >>> ellipse = curve(lambda t: 2*cos(t) + I*sin(t), 0, 2*pi())
+    >>> contour_integral(lambda z: 1/z, ellipse)
+    Num('6.28318530717959i')
+    """
     if not callable(z):
         raise TypeError("curve needs a function of t, like curve(lambda t: ..., 0, 1)")
     return Path([(z, _rounded(t0), _rounded(t1))], "curve",
@@ -77,15 +133,70 @@ def curve(z, t0, t1):
 
 
 def line(a, b):
-    """The straight line from a to b."""
+    """A straight line between two points in the complex plane.
+
+    Parameters
+    ----------
+    a, b : number
+        Where it starts and ends.
+
+    Returns
+    -------
+    Path
+        The line from a to b.
+
+    See Also
+    --------
+    contour_integral : Integrals along paths.
+    arc : Part of a circle.
+
+    Examples
+    --------
+    >>> line(0, 1 + I)
+    <path: line 0 to 1 + i>
+    >>> contour_integral(lambda z: z, line(0, 1 + I))
+    Num('i')
+    """
     a, b = Num(a), Num(b)
     return Path([(lambda t: a + (b - a) * t, Num(0), Num(1))], f"line {a} to {b}",
                 [("line", a, b)])
 
 
 def circle(center, radius):
-    """The circle around center, once counterclockwise (use -circle(...)
-    for clockwise)."""
+    """A circle in the complex plane, once around counterclockwise.
+
+    Parameters
+    ----------
+    center : number
+        The center, which can be complex.
+    radius : number
+        The radius, above 0.
+
+    Returns
+    -------
+    Path
+        The circle, starting at its rightmost point. -circle(...) goes clockwise.
+
+    Raises
+    ------
+    ValueError
+        If radius isn't a positive real number.
+
+    See Also
+    --------
+    contour_integral : Integrals along paths.
+    arc : Part of a circle.
+    proven_zeros : Takes a circle as the region to search.
+
+    Examples
+    --------
+    >>> circle(0, 1)
+    <path: circle around 0, radius 1>
+    >>> contour_integral(lambda z: 1/z, circle(0, 1))
+    Num('6.28318530717959i')
+    >>> contour_integral(lambda z: 1/z, -circle(0, 1))
+    Num('-6.28318530717959i')
+    """
     c, r = Num(center), Num(radius)
     if not (r.is_real() and r > 0):
         raise ValueError("radius must be a positive real number")
@@ -94,8 +205,40 @@ def circle(center, radius):
 
 
 def arc(center, radius, start, end):
-    """Part of a circle, from angle start to angle end (in radians).
-    Counterclockwise if end > start."""
+    """Part of a circle in the complex plane.
+
+    Parameters
+    ----------
+    center : number
+        The center of the circle, which can be complex.
+    radius : number
+        The radius, above 0.
+    start, end : number
+        The angles where it starts and ends, in radians. It goes counterclockwise if end is above
+        start.
+
+    Returns
+    -------
+    Path
+        The arc.
+
+    Raises
+    ------
+    ValueError
+        If radius isn't a positive real number.
+
+    See Also
+    --------
+    contour_integral : Integrals along paths.
+    circle : A whole circle.
+
+    Examples
+    --------
+    The upper half of a circle:
+
+    >>> contour_integral(lambda z: 1/z, arc(0, 1, 0, pi()))
+    Num('3.14159265358979i')
+    """
     c, r = Num(center), Num(radius)
     if not (r.is_real() and r > 0):
         raise ValueError("radius must be a positive real number")
@@ -119,17 +262,46 @@ def _as_path(p):
 
 
 def contour_integral(f, path, precision=15):
-    """The integral of f(z) dz along a path in the complex plane.
+    """The integral of a function along a path in the complex plane.
 
-        contour_integral(lambda z: 1/z, circle(0, 1))          # 2*pi*i
-        contour_integral(lambda z: 1/(z**2 + 1), circle(I, 1)) # pi (residue at i)
-        contour_integral(exp, line(0, I))                      # e**i - 1
-        square = [1+I, -1+I, -1-I, 1-I, 1+I]                   # closed: repeat the start
-        contour_integral(lambda z: 1/z, square)                # 2*pi*i
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z.
+    path : Path or list of numbers
+        A path from circle, arc, line or curve, or a list of points joined by straight lines. To close
+        it, repeat the first point at the end.
+    precision : int, optional
+        How many significant digits to work out.
 
-    The answer has `precision` correct digits. If f blows up on the path
-    (a pole on the circle, say), or jumps across a branch cut of ln or
-    sqrt, you get an error rather than a wrong number.
+    Returns
+    -------
+    Num
+        The integral of f(z) dz.
+
+    Raises
+    ------
+    ArithmeticError
+        If f blows up on the path, or jumps across a branch cut of ln or sqrt there.
+    TypeError
+        If f isn't a function, or path isn't a path.
+
+    See Also
+    --------
+    circle, arc, line, curve : The paths.
+    proven_contour_integral : The same with proof.
+    proven_residue : Residues, which give integrals around poles.
+    line_integral : Paths in space.
+
+    Examples
+    --------
+    >>> contour_integral(lambda z: 1/z, circle(0, 1))
+    Num('6.28318530717959i')
+    >>> contour_integral(exp, line(0, I))
+    Num('-0.45969769413186 + 0.841470984807897i')
+    >>> square = [1 + I, -1 + I, -1 - I, 1 - I, 1 + I]
+    >>> contour_integral(lambda z: 1/z, square)
+    Num('6.28318530717959i')
     """
     if not callable(f):
         raise TypeError("f must be a function, like contour_integral(exp, circle(0, 1))")

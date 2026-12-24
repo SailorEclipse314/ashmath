@@ -36,13 +36,36 @@ def _limit(first, pairs):
 def generalized_continued_fraction(a, b, terms=20000):
     """The value of b(0) + a(1)/(b(1) + a(2)/(b(2) + a(3)/(b(3) + ...))).
 
-        generalized_continued_fraction(1, 2)                                  # 1 + sqrt(2)
-        4/generalized_continued_fraction(lambda k: k**2, lambda k: 2*k + 1)   # pi
-        generalized_continued_fraction(lambda k: k, lambda k: k)              # 1/(e - 1)
+    Parameters
+    ----------
+    a, b : function or number
+        The numerators and the other numbers, as functions of k, or numbers if they are always the same.
+    terms : int, optional
+        How many terms to try at most.
 
-    a and b are functions of k, or numbers if they are always the same. If a(k) is 0 the
-    fraction ends before it. It raises an ArithmeticError if the value hasn't settled after
-    `terms` terms, because there is no limit or it comes too slowly.
+    Returns
+    -------
+    Num
+        The value, to Num.precision digits. If a(k) is 0, the fraction ends before it.
+
+    Raises
+    ------
+    ArithmeticError
+        If the value hasn't settled after that many terms, because there is no limit or it comes too
+        slowly.
+
+    See Also
+    --------
+    continued_fraction : The continued fraction of a number or a function.
+
+    Examples
+    --------
+    The first is 1 + sqrt(2), the second pi:
+
+    >>> generalized_continued_fraction(1, 2)
+    Num('2.4142135623730950488016887242096980785696718753769')
+    >>> 4/generalized_continued_fraction(lambda k: k**2, lambda k: 2*k + 1)
+    Num('3.141592653589793238462643383279502884197169399375')
     """
     terms = _whole_number(terms, "terms")
     top, below = [f if _is_function(f) else lambda k, f=f: f for f in (a, b)]
@@ -58,20 +81,43 @@ def generalized_continued_fraction(a, b, terms=20000):
 
 
 class FunctionFraction:
-    """The continued fraction of a function, from continued_fraction(f):
+    """The continued fraction of a function, which continued_fraction(f) makes.
 
-        start + c1*x**k1/(b1 + c2*x**k2/(b2 + c3*x**k3/(b3 + ...)))
+    It is ``start + c1*x**k1/(b1 + c2*x**k2/(b2 + c3*x**k3/(b3 + ...)))`` with whole numbers b and c. It is
+    exact, and has as many terms as you ask for.
 
-    with whole numbers b and c. It is exact, and has as many terms as you ask for.
+    Parameters
+    ----------
+    f : function or PowerSeries
+        What power_series takes: a formula with fractions for coefficients, or a PowerSeries.
 
-        F = continued_fraction(tan)     # x/(1 - x**2/(3 - x**2/(5 - ...)))
-        F.terms(3)                      # [(1, 1, 1), (-1, 2, 3), (-1, 2, 5)], each is (c, k, b)
-        F.start                         # 0
-        F.convergent(3)                 # stops after 3 terms: (x**3 - 15*x)/(6*x**2 - 15)
-        F(1)                            # its value, often also where the power series has none
+    Raises
+    ------
+    ValueError
+        If f is infinite at 0, or its coefficients aren't fractions.
 
-    f can be what power_series takes: a formula with fractions for coefficients, or a
-    PowerSeries. A fraction of two polynomials gives a continued fraction that ends.
+    See Also
+    --------
+    continued_fraction : Makes one, and also works for numbers.
+    pade : Other fractions of polynomials.
+    power_series : A series instead.
+
+    Notes
+    -----
+    Call it with a number for its value, often also where the power series has none. A fraction of two
+    polynomials gives a continued fraction that ends.
+
+    Examples
+    --------
+    >>> F = continued_fraction(tan)
+    >>> F
+    x/(1 - x**2/(3 - x**2/(5 - x**2/(7 - x**2/(9 + ...)))))
+    >>> F.terms(3)
+    [(1, 1, 1), (-1, 2, 3), (-1, 2, 5)]
+    >>> F.convergent(3)
+    lambda x: (x**3 - 15*x)/(6*x**2 - 15)
+    >>> F(1)
+    Num('1.5574077246549022305069748074583601730872507723815')
     """
 
     def __init__(self, f):
@@ -84,6 +130,7 @@ class FunctionFraction:
 
     @property
     def start(self):
+        """The number in front, which is f(0)."""
         return self._series[0]
 
     def _work_out(self, n):

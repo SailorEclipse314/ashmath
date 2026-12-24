@@ -188,30 +188,57 @@ def _as_fraction(x, what="a coefficient"):
 class PowerSeries:
     """A power series with exact fractions and no last term.
 
-        s = PowerSeries([1, 2, 3])              # 1 + 2*x + 3*x**2
-        s = PowerSeries(lambda k: (1, k + 1))   # 1 + x/2 + x**2/3 + ...
-        s = power_series(exp)                   # from a formula, see power_series
+    Parameters
+    ----------
+    coefficients : list or function
+        A list of coefficients, lowest power first, or a function that gets the power k and returns its
+        coefficient. A coefficient is a whole number, a pair (1, 3) for 1/3, the text "1/3" or an
+        element of QQ.
+    start : int, optional
+        The power of the first coefficient, which can be negative.
+    var : str, optional
+        The name of the variable when it prints.
 
-    A function gets the power k and returns its coefficient: a whole number, a
-    pair (1, 3) for 1/3, the text "1/3" or an element of QQ. As many terms as
-    you ask for are worked out, whenever you need them.
+    Raises
+    ------
+    ValueError
+        If a coefficient isn't an exact fraction.
+    TypeError
+        If coefficients isn't a list or a function.
 
-        s[10]                   the coefficient of x**10, exactly
-        s.coefficients(10)      those of x**0 to x**9
-        s + t, s * t, s / t     also with numbers
-        s**5, s**-1             s**"1/2" and s**(1, 2) are the square root
-        s(t)                    t in place of x, if t starts at x or higher
-        s(Num("0.1"))           its value, if the terms get small there
-        s.reverse()             the series that undoes s: s(s.reverse()) is x
-        s.derivative()  s.antiderivative()
-        s.exp()  s.ln()  s.sqrt()  s.sin()  s.cos()  s.tan()  s.asin()  s.atan()
-        s.sinh()  s.cosh()  s.tanh()  s.asinh()  s.atanh()
-        s.polynomial(5)         the terms up to x**5, as a Polynomial
-        s.agrees(t, 100)        are the first 100 terms the same?
-        s.start                 the lowest power with a coefficient that isn't 0
+    See Also
+    --------
+    power_series : Makes one from a formula.
+    Polynomial : Has a last term.
 
-    There can be negative powers: 1/power_series(sin) is 1/x + x/6 + ... Two series
-    can't be compared with ==, because they never end.
+    Notes
+    -----
+    As many terms as you ask for are worked out, whenever you need them.
+
+    s[10] is the coefficient of ``x**10``. For series s and t:
+
+    * ``s + t``, ``s - t``, ``s*t`` and ``s/t`` work, also with numbers.
+    * ``s**5`` and ``s**-1`` are powers, and ``s**"1/2"`` or ``s**(1, 2)`` is the square root.
+    * s(t) puts t in place of x, if t starts at x or higher.
+    * s(Num("0.1")) is its value, if the terms get small there.
+
+    Two series can't be compared with ==, because they never end. See agrees.
+
+    Examples
+    --------
+    >>> PowerSeries([1, 2, 3])
+    1 + 2*x + 3*x**2
+    >>> PowerSeries(lambda k: (1, k + 1))
+    1 + x/2 + x**2/3 + x**3/4 + x**4/5 + x**5/6 + ...
+    >>> s = power_series(exp)
+    >>> s.coefficients(4)
+    [1, 1, 1/2, 1/6]
+    >>> s(Num("0.1"))
+    Num('1.1051709180756476248117078264902466682245471947375')
+    >>> s.polynomial(3)
+    (x**3 + 3*x**2 + 6*x + 6)/6
+    >>> power_series(lambda x: x*exp(x)).reverse()
+    x - x**2 + 3*x**3/2 - 8*x**4/3 + 125*x**5/24 - 54*x**6/5 + ...
     """
 
     def __init__(self, coefficients, start=0, var="x"):
@@ -323,18 +350,19 @@ class PowerSeries:
     __iter__ = None                                        # it would never end
 
     def coefficients(self, n):
-        """The coefficients of x**0 to x**(n - 1), exactly. For a series with
-        negative powers they begin at the lowest one."""
+        """The coefficients of ``x**0`` to ``x**(n - 1)``, exactly. For a series with negative powers they
+        begin at the lowest one.
+        """
         n, first = _whole_number(n, "n"), min(0, self.start or 0)
         return [self[k] for k in range(first, first + n)]
 
     def polynomial(self, last):
-        """The terms up to x**last, as a Polynomial."""
+        """The terms up to ``x**last``, as a Polynomial."""
         s = self._from_zero("polynomial()")
         return Polynomial([s._at(k) for k in range(_whole_number(last, "last") + 1)], self.var)
 
     def agrees(self, other, terms=100):
-        """Are the first `terms` coefficients the same as those of the other series?"""
+        """Are the first ``terms`` coefficients the same as those of the other series?"""
         difference = self - other
         n = _whole_number(terms, "terms")
         return not any(difference._first(n)[0])
@@ -515,18 +543,23 @@ class PowerSeries:
         return PowerSeries._of(0, lambda n: rule(s._first(n), n), self.var)
 
     def exp(self):
+        """e to the power of this series, which has to start above ``x**0``."""
         return self._through("exp", _exp)
 
     def ln(self):
+        """The natural log of this series, which has to start with 1."""
         return self._through("ln", _ln, 1)
 
     def sqrt(self):
+        """The square root of this series."""
         return self ** _Q(1, 2)
 
     def tan(self):
+        """The tangent of this series, which has to start above ``x**0``."""
         return self._through("tan", _tan)
 
     def atan(self):
+        """The inverse tangent of this series, which has to start above ``x**0``."""
         return self._through("atan", _atan)
 
     def _half_angle(self, name):
@@ -534,31 +567,39 @@ class PowerSeries:
         return half, half * half
 
     def sin(self):
+        """The sine of this series, which has to start above ``x**0``."""
         t, square = self._half_angle("sin")
         return 2 * t / (1 + square)
 
     def cos(self):
+        """The cosine of this series, which has to start above ``x**0``."""
         _, square = self._half_angle("cos")
         return (1 - square) / (1 + square)
 
     def sec(self):
+        """The secant of this series, which has to start above ``x**0``."""
         return 1 / self.cos()
 
     def csc(self):
+        """The cosecant of this series, which has to start above ``x**0``."""
         return 1 / self.sin()
 
     def cot(self):
+        """The cotangent of this series, which has to start above ``x**0``."""
         return 1 / self.tan()
 
     def sinh(self):
+        """The hyperbolic sine of this series, which has to start above ``x**0``."""
         up = self._through("sinh", _exp)
         return (up - 1 / up) * PowerSeries([(1, 2)])
 
     def cosh(self):
+        """The hyperbolic cosine of this series, which has to start above ``x**0``."""
         up = self._through("cosh", _exp)
         return (up + 1 / up) * PowerSeries([(1, 2)])
 
     def tanh(self):
+        """The hyperbolic tangent of this series, which has to start above ``x**0``."""
         up = (2 * self)._through("tanh", _exp)
         return (up - 1) / (up + 1)
 
@@ -571,12 +612,15 @@ class PowerSeries:
         return (s.derivative() * slope(s)).antiderivative()
 
     def asin(self):
+        """The inverse sine of this series, which has to start above ``x**0``."""
         return self._by_slope("asin", lambda s: (1 - s * s) ** _Q(-1, 2))
 
     def asinh(self):
+        """The inverse hyperbolic sine of this series, which has to start above ``x**0``."""
         return self._by_slope("asinh", lambda s: (1 + s * s) ** _Q(-1, 2))
 
     def atanh(self):
+        """The inverse hyperbolic tangent of this series, which has to start above ``x**0``."""
         return self._by_slope("atanh", lambda s: 1 / (1 - s * s))
 
     # ---- one series in another ----
@@ -651,9 +695,9 @@ class PowerSeries:
         return total + 0
 
     def reverse(self):
-        """The series r with s(r) = x and r(s) = x. s has to start at x**1.
+        """The series r that undoes this one: s(r) = x and r(s) = x.
 
-            power_series(lambda x: x*exp(x)).reverse()     # Lambert's W: x - x**2 + 3*x**3/2 - ...
+        s has to start at ``x**1``, or it raises a ValueError. The reverse of ``x*exp(x)`` is Lambert's W.
         """
         if self.start != 1:
             raise ValueError(f"only a series that starts at {self.var}**1 can be reversed")
@@ -675,20 +719,46 @@ def _q_power(q, n):
 
 
 def power_series(f):
-    """The power series of a formula around 0, with exact fractions and no last term.
+    """The power series of a formula around 0, exact and without a last term.
 
-        power_series(exp)                         # 1 + x + x**2/2 + x**3/6 + ...
-        s = power_series(lambda x: x/(exp(x) - 1))
-        s[10]                                     # 5/66/10!, exactly
-        power_series(lambda q: 1/((1 - q)*(1 - q**2)))     # 1 + q + 2*q**2 + ...
-        power_series(lambda x: sqrt(1 + x))
-        power_series(lambda x: 1/sin(x))          # 1/x + x/6 + 7*x**3/360 + ...
+    Parameters
+    ----------
+    f : function
+        A function of one variable that uses ``+ - * / **``, sqrt, root, exp, ln, sin, cos and the like.
 
-    f can use + - * / **, sqrt, root, exp, ln, sin, cos and the like. The
-    coefficients have to be fractions, so exp(1 + x) and cos(pi()*x) raise a
-    ValueError: use taylor for those. For a series around 1, write f(1 + x).
-    PowerSeries(...) makes one from its coefficients, and says what you can do
-    with it.
+    Returns
+    -------
+    PowerSeries
+        The series. s[k] is the coefficient of ``x**k``, for any k.
+
+    Raises
+    ------
+    ValueError
+        If the coefficients aren't fractions, as for exp(1 + x) and ``cos(pi()*x)``. Use taylor for those.
+    TypeError
+        If f isn't a function of one variable.
+
+    See Also
+    --------
+    PowerSeries : Makes one from its coefficients, and says what you can do with it.
+    taylor : Any function and any point, up to a last power.
+    continued_fraction : A continued fraction instead.
+
+    Notes
+    -----
+    For a series around 1, write f(1 + x). There can be negative powers, as for 1/sin(x).
+
+    Examples
+    --------
+    >>> power_series(exp)
+    1 + x + x**2/2 + x**3/6 + x**4/24 + x**5/120 + ...
+    >>> s = power_series(lambda x: x/(exp(x) - 1))
+    >>> s
+    1 - x/2 + x**2/12 - x**4/720 + x**6/30240 - x**8/1209600 + ...
+    >>> s[10]
+    1/47900160
+    >>> power_series(lambda x: 1/sin(x))
+    1/x + x/6 + 7*x**3/360 + 31*x**5/15120 + 127*x**7/604800 + 73*x**9/3421440 + ...
     """
     if isinstance(f, PowerSeries):
         return f

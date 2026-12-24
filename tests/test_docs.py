@@ -4,6 +4,7 @@ give the answers they show: python tests/test_docs.py"""
 import doctest
 import os
 import re
+import sys
 from inspect import Parameter, getdoc, isclass, isroutine, signature
 
 from checks import run
@@ -12,7 +13,7 @@ import ashmath
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 
 # The subjects whose docstrings all have the full layout. Add each one when it's done.
-FINISHED = [ashmath.core]
+FINISHED = [ashmath.core, ashmath.calculus]
 
 TWO_FORMS = {"ellipe", "ellippi"}      # like range(), their first input can be left out
 
@@ -76,7 +77,9 @@ def run_examples(text, name):
 
 def test_examples():
     for name, obj in functions_and_classes(ashmath):
-        run_examples(getdoc(obj) or "", name)
+        text = getdoc(obj) or ""
+        if "--python" not in sys.argv or "Without the C++ core" not in text:
+            run_examples(text, name)
 
 
 def test_pages():

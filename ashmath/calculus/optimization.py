@@ -39,53 +39,115 @@ _DIPS = 12                   # how many of the dips seen there are looked into
 
 
 def minimize(f, start, precision=None, zero=None, nonnegative=None):
-    """Find where f is lowest, and its value there.
+    """Find where a function is lowest, and its value there.
 
-        minimize(lambda x: x**2 - 4*x, 1)       # Extremum(x=Num('2'), value=Num('-4'))
-        x, value = minimize(gamma, 1)           # x = 1.4616...
-        minimize(lambda x: x**3 - x, (-1, 3))   # the lowest point from -1 to 3
-        minimize(lambda x, y: (x - 1)**2 + (y + 2)**2, [0, 0])    # x = Vector(1, -2)
+    Parameters
+    ----------
+    f : function
+        A function of one or more variables.
+    start : number, (a, b) or list
+        Where to look. A number goes downhill from there to the bottom of a dip, which may not be the
+        lowest point of all. (a, b) looks for the lowest point in this interval, ends included. For
+        several variables, give a list with a guess for each, and f must be smooth.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
+    zero : function or list of functions, optional
+        A constraint: what must be 0. It takes the same variables as f and returns a number or a list.
+    nonnegative : function or list of functions, optional
+        A constraint: what must be 0 or more, in the same way.
 
-    start says where to look:
-        a number        goes downhill from there to the bottom of a dip. That
-                        may not be the lowest point of all.
-        (a, b)          the lowest point in this interval, ends included. It
-                        looks at 401 evenly spaced spots first, so it can miss
-                        a dip that is narrower than the gaps between them.
-        [x, y, ...]     for a function of several variables, a guess for each.
-                        Goes downhill from there. f must be smooth.
+    Returns
+    -------
+    Extremum
+        x, a Num or a Vector, and value, which is f(x). You can write x, value = minimize(...).
 
-    precision is the number of significant digits (Num.precision if left
-    out). If f has no lowest point there, it raises an ArithmeticError.
+    Raises
+    ------
+    ArithmeticError
+        If f has no lowest point there, or it can't be found.
+    ValueError
+        If start doesn't fit f, or f has no real value there.
 
-    Constraints say which points are allowed. zero= takes what must be 0, and
-    nonnegative= what must be 0 or more. Each is a function of the same variables
-    as f that returns a number or a list of them, or a list of such functions:
+    See Also
+    --------
+    maximize : The highest point.
+    proven_minimum : The lowest of all in an interval, with proof.
+    find_root : Where a function is 0.
+    extremal : The function that makes an integral smallest.
 
-        # the point on the line x + y = 1 closest to 0: x = Vector(0.5, 0.5)
-        minimize(lambda x, y: x**2 + y**2, [1, 1], zero=lambda x, y: x + y - 1)
-        # x <= 3 and y >= 1 are written as 3 - x >= 0 and y - 1 >= 0
-        minimize(lambda x, y: y - x, [0, 0], nonnegative=lambda x, y: [3 - x, y - 1])
+    Notes
+    -----
+    For an interval it looks at 401 evenly spaced spots first, so it can miss a dip that is narrower
+    than the gaps between them.
 
-    With constraints, start is a guess (it doesn't have to obey them), and f and
-    they must be smooth. It finds a lowest point near there, which may not be the
-    lowest of all.
+    With constraints, start is a guess (it doesn't have to obey them), and f and they must be smooth.
+    It finds a lowest point near there, which may not be the lowest of all.
+
+    Examples
+    --------
+    >>> minimize(lambda x: x**2 - 4*x, 1)
+    Extremum(x=Num('2'), value=Num('-4'))
+    >>> minimize(lambda x, y: (x - 1)**2 + (y + 2)**2, [0, 0])
+    Extremum(x=Vector(1, -2), value=Num('0'))
+    >>> x, value = minimize(lambda x: x**3 - 3*x, (0, 3))
+    >>> x
+    Num('1')
+
+    The point on the line x + y = 1 closest to 0:
+
+    >>> minimize(lambda x, y: x**2 + y**2, [1, 1], zero=lambda x, y: x + y - 1)
+    Extremum(x=Vector(0.5, 0.5), value=Num('0.5'))
+
+    The lowest y - x where x is at most 3 and y at least 1:
+
+    >>> minimize(lambda x, y: y - x, [0, 0], nonnegative=lambda x, y: [3 - x, y - 1])
+    Extremum(x=Vector(3, 1), value=Num('-2'))
     """
     return _optimize(f, start, precision, "minimize", zero, nonnegative)
 
 
 def maximize(f, start, precision=None, zero=None, nonnegative=None):
-    """Find where f is highest, and its value there.
+    """Find where a function is highest, and its value there.
 
-        maximize(sin, 1)                             # x = pi/2, value = 1
-        maximize(lambda x: x * (10 - 2*x)**2, (0, 5))    # the biggest open box
-        maximize(lambda x, y: x*y*(3 - x - y), ["0.5", "0.5"])   # x = Vector(1, 1)
+    Parameters
+    ----------
+    f : function
+        A function of one or more variables.
+    start : number, (a, b) or list
+        A guess, an interval, or a list with a guess for each variable, as in minimize.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
+    zero, nonnegative : function or list of functions, optional
+        Constraints, as in minimize.
 
-        # the biggest box with a surface of 6
-        maximize(lambda x, y, z: x*y*z, [1, 1, 2], zero=lambda x, y, z: x*y + y*z + x*z - 3)
+    Returns
+    -------
+    Extremum
+        x, a Num or a Vector, and value, which is f(x).
 
-    start is a guess, an interval or a list of guesses, and zero and nonnegative
-    are constraints, as in minimize().
+    Raises
+    ------
+    ArithmeticError
+        If f has no highest point there, or it can't be found.
+    ValueError
+        If start doesn't fit f, or f has no real value there.
+
+    See Also
+    --------
+    minimize : The lowest point, with more about start and the constraints.
+    proven_maximum : The highest of all in an interval, with proof.
+
+    Examples
+    --------
+    >>> maximize(lambda x: x*(6 - x), 1)
+    Extremum(x=Num('3'), value=Num('9'))
+    >>> maximize(sin, (0, 3)).value
+    Num('1')
+
+    The biggest box with a surface of 6 is a cube:
+
+    >>> maximize(lambda x, y, z: x*y*z, [1, 1, 2], zero=lambda x, y, z: x*y + y*z + x*z - 3)
+    Extremum(x=Vector(1, 1, 1), value=Num('1'))
     """
     return _optimize(f, start, precision, "maximize", zero, nonnegative)
 

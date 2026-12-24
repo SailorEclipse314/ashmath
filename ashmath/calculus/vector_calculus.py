@@ -36,16 +36,43 @@ def _n_part(g, names):
 
 
 class VectorField:
-    """A vector field: n parts, each a function of n variables.
+    """A vector field: a vector whose parts are functions of several variables.
 
-        F = VectorField(lambda x, y: -y, lambda x, y: x)    # 2D swirl
-        F(1, 2)  or  F(Vector(1, 2))      # Vector(-2, 1)
-        F + G, F - G, 2 * F, F * f        # f a function of x, y
-        dot(F, G), cross(F, G)            # cross for 3 or 7 parts
-        divergence(F), curl(F)            # curl in 3D
+    Vector(...) with functions of two or more variables makes one too.
 
-    Vector(...) with functions of two or more variables also makes one.
-    Parts can be plain numbers (constant).
+    Parameters
+    ----------
+    *parts : function or number
+        One part for each variable, each a function of all of them. Numbers stay constant.
+
+    Raises
+    ------
+    ValueError
+        If there are no parts, or the number of parts and of variables differ.
+
+    See Also
+    --------
+    gradient : The vector field of a function.
+    divergence, curl, laplacian : Its derivatives.
+    jacobian : All its partial derivatives.
+    line_integral : The work done along a path.
+
+    Notes
+    -----
+    Call it with the numbers or with one Vector. For fields F and G and a number or function f,
+    ``F + G``, ``F - G``, ``F*f`` and ``F/f`` work part by part.
+
+    Examples
+    --------
+    >>> F = VectorField(lambda x, y: -y, lambda x, y: x)
+    >>> F(1, 2)
+    Vector(-2, 1)
+    >>> 2*F
+    lambda x, y: Vector(-2*y, 2*x)
+    >>> divergence(F)
+    lambda x, y: 0
+    >>> dot(F, F)
+    lambda x, y: y**2 + x**2
     """
 
     def __init__(self, *parts):
@@ -145,10 +172,12 @@ class VectorField:
         return VectorField(*[_n_part(lambda *x, f=f: f(*x) / k, self.names) for f in self])
 
     def dot(self, other):
+        """The dot product with another field or vector, as a function."""
         other = VectorField._lift(other, len(self))
         return _formula_n(_n_part(lambda *x: dot(self(*x), other(*x)), self.names))
 
     def cross(self, other):
+        """The cross product with another field or vector, for 3 or 7 parts, as a VectorField."""
         other = VectorField._lift(other, len(self))
         both = lambda *x: cross(self(*x), other(*x))
         return VectorField(*[_n_part(lambda *x, i=i: both(*x)[i], self.names)
@@ -184,8 +213,37 @@ def _vector_field_of(f):
 
 
 def gradient(f):
-    """The gradient of a function of n variables, as a VectorField:
-    gradient(lambda x, y: x**2 * y) is lambda x, y: Vector(2*x*y, x**2)."""
+    """The gradient of a function: its partial derivatives as a vector field.
+
+    Parameters
+    ----------
+    f : function
+        A function of several variables that returns a number.
+
+    Returns
+    -------
+    VectorField
+        At each point it shows the direction in which f rises fastest, and how fast.
+
+    Raises
+    ------
+    TypeError
+        If f isn't a function.
+
+    See Also
+    --------
+    partial : One partial derivative.
+    potential : Goes from a gradient back to the function.
+    directional_derivative : The rate of change in one direction.
+
+    Examples
+    --------
+    >>> g = gradient(lambda x, y: x**2 * y)
+    >>> g
+    lambda x, y: Vector(2*x*y, x**2)
+    >>> g(1, 2)
+    Vector(4, 1)
+    """
     if not _is_function(f):
         raise TypeError("gradient needs a function, like gradient(lambda x, y: x*y)")
     n = _arity(f)
@@ -196,7 +254,34 @@ def gradient(f):
 
 
 def divergence(F):
-    """The divergence of a vector field: dF1/dx + dF2/dy + ..."""
+    """The divergence of a vector field.
+
+    Parameters
+    ----------
+    F : VectorField or function
+        A vector field, or a function that returns a Vector.
+
+    Returns
+    -------
+    function
+        dF1/dx + dF2/dy + ..., a function of the same variables. It says how much the field flows out
+        of each point.
+
+    Raises
+    ------
+    TypeError
+        If F isn't a vector field.
+
+    See Also
+    --------
+    curl : How much a field turns.
+    gradient : The vector field of a function.
+
+    Examples
+    --------
+    >>> divergence(VectorField(lambda x, y: x**2, lambda x, y: x*y))
+    lambda x, y: 3*x
+    """
     F = _vector_field_of(F) or F
     if not isinstance(F, VectorField):
         raise TypeError("divergence needs a vector field")
@@ -205,7 +290,33 @@ def divergence(F):
 
 
 def curl(F):
-    """The curl of a 3D vector field."""
+    """The curl of a vector field in 3D.
+
+    Parameters
+    ----------
+    F : VectorField or function
+        A vector field, or a function that returns a Vector. It has 3 parts.
+
+    Returns
+    -------
+    VectorField
+        How much and around which axis the field turns at each point.
+
+    Raises
+    ------
+    TypeError
+        If F isn't a vector field in 3D.
+
+    See Also
+    --------
+    divergence : How much a field flows out.
+    exterior_derivative : The same idea in any number of dimensions.
+
+    Examples
+    --------
+    >>> curl(VectorField(lambda x, y, z: -y, lambda x, y, z: x, 0))
+    lambda x, y, z: Vector(0, 0, 2)
+    """
     F = _vector_field_of(F) or F
     if not isinstance(F, VectorField) or len(F) != 3:
         raise TypeError("curl needs a 3D vector field")
@@ -228,11 +339,34 @@ def _result(g, names, label, f):
 
 
 def laplacian(f):
-    """The Laplace operator: d2f/dx2 + d2f/dy2 + ... for a function of any
-    number of variables. For a vector field, it's taken part by part.
+    """The Laplace operator: the sum of the second partial derivatives.
 
-        laplacian(lambda x, y: x**2 + y**2)      # lambda x, y: 4
-        laplacian(lambda x, y, z: 1/sqrt(x**2 + y**2 + z**2))   # 0
+    Parameters
+    ----------
+    f : function or VectorField
+        A function of any number of variables. For a vector field it's taken part by part.
+
+    Returns
+    -------
+    function or VectorField
+        d2f/dx2 + d2f/dy2 + ..., of the same kind as f.
+
+    Raises
+    ------
+    TypeError
+        If f isn't a function or a vector field.
+
+    See Also
+    --------
+    gradient, divergence : The Laplacian is the divergence of the gradient.
+    Metric.laplacian : In curved spaces and other coordinates.
+
+    Examples
+    --------
+    >>> laplacian(lambda x, y: x**2 + y**2)
+    lambda x, y: 4
+    >>> laplacian(lambda x, y: x**3 * y)
+    lambda x, y: 6*x*y
     """
     F = _vector_field_of(f)
     if F is not None:
@@ -245,14 +379,41 @@ def laplacian(f):
 
 
 def directional_derivative(f, direction, normalize=True):
-    """The rate of change of f in a direction: the gradient of f dotted with
-    the direction, scaled to length 1 (pass normalize=False to skip that).
+    """The rate of change of a function in a direction.
 
-        f = lambda x, y: x**2 * y
-        directional_derivative(f, Vector(3, 4))         # lambda x, y: 0.4*(2*x**2 + 3*x*y)
-        directional_derivative(f, Vector(3, 4))(1, 2)   # its value at (1, 2)
+    Parameters
+    ----------
+    f : function or VectorField
+        A function of several variables. For a vector field it's taken part by part.
+    direction : Vector
+        The direction, with one part for each variable.
+    normalize : bool, optional
+        True scales the direction to length 1 first.
 
-    For a vector field it's taken part by part.
+    Returns
+    -------
+    function or VectorField
+        The gradient of f dotted with the direction, of the same kind as f.
+
+    Raises
+    ------
+    ValueError
+        If direction is the zero vector, or has the wrong number of parts.
+    TypeError
+        If f isn't a function or a vector field.
+
+    See Also
+    --------
+    gradient : The direction in which f rises fastest.
+    partial : In the direction of one variable.
+
+    Examples
+    --------
+    >>> f = lambda x, y: x**2 * y
+    >>> directional_derivative(f, Vector(3, 4))
+    lambda x, y: 0.4*(2*x**2 + 3*x*y)
+    >>> directional_derivative(f, Vector(3, 4))(1, 2)
+    Num('3.2')
     """
     u = direction if isinstance(direction, Vector) else Vector(direction)
     F = _vector_field_of(f)
@@ -280,24 +441,55 @@ def directional_derivative(f, direction, normalize=True):
 
 
 def line_integral(field, path, start=None, end=None, precision=15):
-    """A line integral along a path.
+    """The integral of a function or a vector field along a path in space.
 
-    For a scalar field f (a function of n variables) this is the integral
-    of f ds, ds being arc length. For a vector field F it is the integral
-    of F . dr, the work done along the path.
+    Parameters
+    ----------
+    field : function or VectorField
+        What to integrate. Its variables are the coordinates.
+    path : VectorFunction or list of points
+        The path as a vector function of t, or points joined by straight lines.
+    start, end : number, optional
+        Where t starts and ends, for a vector function.
+    precision : int, optional
+        How many significant digits to work out.
 
-    The path is either a vector function with its start and end values,
-    or a list of points joined by straight lines:
+    Returns
+    -------
+    Num
+        For a function f the integral of f ds, where ds is arc length. For a vector field F the
+        integral of F . dr, which is the work done along the path.
 
-        f = lambda x, y: x * y
-        circle_path = Vector(cos, sin)
-        line_integral(f, circle_path, 0, pi()/2)               # 1/2
+    Raises
+    ------
+    ValueError
+        If field and path have different dimensions, or start and end are missing.
+    TypeError
+        If path isn't a vector function or a list of points.
+    ArithmeticError
+        If the integral can't be worked out.
 
-        F = VectorField(lambda x, y: -y, lambda x, y: x)
-        line_integral(F, circle_path, 0, 2*pi())               # 2*pi
-        line_integral(F, [(0, 0), (1, 0), (1, 1)])             # 1
+    See Also
+    --------
+    contour_integral : Paths in the complex plane.
+    Curve : The length and curvature of a curve.
+    integral : Ordinary integrals.
 
-    The answer has `precision` correct digits.
+    Examples
+    --------
+    A function along a quarter of a circle:
+
+    >>> path = Vector(cos, sin)
+    >>> line_integral(lambda x, y: x*y, path, 0, pi()/2)
+    Num('0.5')
+
+    A vector field once around the circle, and along two lines:
+
+    >>> F = VectorField(lambda x, y: -y, lambda x, y: x)
+    >>> line_integral(F, path, 0, 2*pi())
+    Num('6.28318530717959')
+    >>> line_integral(F, [(0, 0), (1, 0), (1, 1)])
+    Num('1')
     """
     if not isinstance(precision, int) or precision < 1:
         raise ValueError("precision must be a whole number, 1 or more")

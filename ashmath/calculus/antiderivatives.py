@@ -33,27 +33,52 @@ __all__ = ["antiderivative"]
 # ---------------------------------------------------------------------------
 
 def antiderivative(f):
-    """The indefinite integral of f, as a new function you can call and print.
+    """The indefinite integral of a function, as a formula.
 
-        F = antiderivative(lambda x: x**2 * exp(x))
-        print(F)                                 # lambda x: exp(x)*(x**2 - 2*x + 2)
-        F(1) - F(0)                              # the integral from 0 to 1
+    Parameters
+    ----------
+    f : function
+        A function of one variable, without if statements.
 
-        antiderivative(lambda x: 1/(x**2 + 1))   # lambda x: atan(x)
-        antiderivative(lambda x: exp(-x**2))     # lambda x: sqrt(pi())*erf(x)/2
+    Returns
+    -------
+    function
+        A function whose derivative is f. It prints as a formula.
 
-    integral(f), without limits, does the same. f must be a function of one
-    number without if statements. Any constant can be added to the answer; the
-    one left out here is not written.
+    Raises
+    ------
+    ValueError
+        If no formula is found. Many functions have none, and some have one that isn't found. Then
+        integral(a, b, f) still gives numbers.
+    TypeError
+        If f isn't a function of one variable.
 
-    The answer can have jumps that f doesn't have, for example where tan(x/2)
-    in it blows up. Don't use F(b) - F(a) across a jump.
+    See Also
+    --------
+    integral : The integral between two limits.
+    derivative : The opposite.
 
-    ln(x) is used without abs, because it also works for negative and complex
-    numbers. There it adds a constant like pi()*I, which goes away in F(b) - F(a).
+    Notes
+    -----
+    Any constant can be added to the answer. The one left out here is not written.
 
-    Many functions have no such formula, and some have one that isn't found.
-    Then you get a ValueError; integral(a, b, f) still gives numbers.
+    The answer F can have jumps that f doesn't have, for example where tan(x/2) in it blows up. Don't
+    use F(b) - F(a) across a jump.
+
+    ln(x) is used without abs, because it also works for negative and complex numbers. There it adds a
+    constant like ``pi()*I``, which goes away in F(b) - F(a).
+
+    Examples
+    --------
+    >>> F = antiderivative(lambda x: x**2 * exp(x))
+    >>> F
+    lambda x: exp(x)*(x**2 - 2*x + 2)
+    >>> F(1) - F(0)
+    Num('0.7182818284590452353602874713526624977572470937')
+    >>> antiderivative(lambda x: 1/(x**2 + 1))
+    lambda x: atan(x)
+    >>> antiderivative(lambda x: exp(-x**2))
+    lambda x: sqrt(pi())*erf(x)/2
     """
     if not callable(f) or isinstance(f, Num):
         raise TypeError("antiderivative() needs a function, like antiderivative(sin)")
