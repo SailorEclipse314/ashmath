@@ -261,6 +261,7 @@ for _module in (
     abstract_algebra.galois,
     abstract_algebra.young,
     abstract_algebra.cayley_dickson,
+    abstract_algebra.hypercomplex,
     abstract_algebra.number_systems,
     abstract_algebra.quaternion_matrices,
     abstract_algebra.dual_quaternions,

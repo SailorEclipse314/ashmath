@@ -99,6 +99,41 @@ Quaternions do this without the trouble that angles give:
 >>> [round(x, 30) for x in q.rotate([1, 2, 3])]
 [Num('3'), Num('1'), Num('2')]
 
+Hypercomplex numbers
+--------------------
+
+These have other units than i. In split-complex numbers the square of j is 1, and in dual numbers the
+square of e is 0:
+
+>>> split_complex(1, 2) * split_complex(3, 4)
+11 + 10j
+>>> dual_number(2, 1)**3
+8 + 12e
+
+The 12 is the slope of ``x**3`` at 2. Not every number has an inverse, because two that aren't 0 can
+have the product 0:
+
+>>> split_complex(1, 1) * split_complex(1, -1)
+0
+>>> split_complex(1, 1).is_zero_divisor()
+True
+
+There are also `dual_complex`, `bicomplex`, `split_quaternion` and `split_octonion`, and
+`quaternion`, `octonion` and `sedenion` for the ones where all squares are -1. The numbers have
+``exp()``, ``ln()`` and ``sqrt()``, unless the brackets in a product matter:
+
+>>> split_quaternion(5, 0, 4).sqrt()
+2 + j
+
+For others, name the units and say what each two of them give:
+
+>>> S = HypercomplexSystem("a b", {("a", "a"): "b", ("a", "b"): 1, ("b", "b"): "a"})
+>>> a, b = S.basis()
+>>> (1 + a) * (2 + b)
+3 + 2a + b
+>>> S.is_commutative(), S.is_associative()
+(True, True)
+
 Your own number system
 ----------------------
 

@@ -6,20 +6,22 @@ from random import Random
 from checks import close, raises, run
 
 from ashmath import (
-    abelian_group, abelian_group_from_relations, alternating_group, CayleyDickson,
-    chinese_remainder, class_number, commutator, coset_table, cyclic_group, cyclotomic_polynomial,
-    CyclotomicField, dicyclic_group, dihedral_group, direct_product, discrete_log, factor,
-    fundamental_unit, galois_group, general_linear_group, GF, gl, Group, heisenberg_algebra,
-    heisenberg_group, hermite_normal_form, IntegersMod, is_solvable_by_radicals, jacobi_symbol,
+    abelian_group, abelian_group_from_relations, alternating_group, bicomplex, CayleyDickson,
+    chinese_remainder, class_number, commutator, coset_table, cosh, cyclic_group,
+    cyclotomic_polynomial, CyclotomicField, dicyclic_group, dihedral_group, direct_product,
+    discrete_log, dual_complex, dual_number, exp, factor, fundamental_unit, galois_group,
+    general_linear_group, GF, gl, Group, heisenberg_algebra, heisenberg_group,
+    hermite_normal_form, HypercomplexSystem, IntegersMod, is_solvable_by_radicals, jacobi_symbol,
     klein_four_group, legendre_symbol, LieAlgebra, mathieu_group, Matrix, MatrixRing,
-    minimal_polynomial, multiplicative_order, Num, NumberField, NumberSystem, octonion, partitions, Permutation,
-    PermutationGroup, pi, PolynomialRing, presented_group, primitive_root, ProductRing,
-    projective_special_linear_group, QQ, QuadraticField, QuadraticIntegers, quaternion,
-    quaternion_group, QuotientRing, robinson_schensted, RootSystem, rotation_quaternion,
-    rubiks_cube_group, sedenion, semidirect_product, simple_lie_algebra, sl, slerp,
-    smith_normal_form, so, sp, special_linear_group, specht_dimension, splitting_field, sqrt_mod,
-    standard_tableaux, su, symmetric_character, symmetric_group, units_group,
-    upper_triangular_algebra, Vector, xgcd, ZZ)
+    minimal_polynomial, multiplicative_order, Num, NumberField, NumberSystem, octonion,
+    partitions, Permutation, PermutationGroup, pi, PolynomialRing, presented_group,
+    primitive_root, ProductRing, projective_special_linear_group, QQ, QuadraticField,
+    QuadraticIntegers, quaternion, quaternion_group, QuotientRing, robinson_schensted, RootSystem,
+    rotation_quaternion, rubiks_cube_group, sedenion, semidirect_product, simple_lie_algebra,
+    sinh, sl, slerp, smith_normal_form, so, sp, specht_dimension, special_linear_group,
+    split_complex, split_octonion, split_quaternion, splitting_field, sqrt_mod, standard_tableaux,
+    su, symmetric_character, symmetric_group, units_group, upper_triangular_algebra, Vector, xgcd,
+    ZZ)
 
 
 def text(x):
@@ -659,6 +661,82 @@ def test_bad_systems():
     raises(TypeError, NumberSystem, max, min, range(2), one=1)
     raises(ValueError, NumberSystem(max, min, range(301)).laws)
     raises(ValueError, lambda: NumberSystem(lambda a, b: a, lambda a, b: a, range(2)).one)
+
+
+
+# ---------------------------------------------------------------------------
+# Hypercomplex numbers
+# ---------------------------------------------------------------------------
+
+def test_hypercomplex_products():
+    chance = Random(5)
+
+    def some(n):
+        return [chance.randrange(-9, 10) for _ in range(n)]
+    for _ in range(40):
+        for make, squares in ((split_complex, [1]), (dual_number, [0]), (dual_complex, [-1, 0]),
+                              (split_quaternion, [-1, 1]), (split_octonion, [-1, -1, 1])):
+            n = 2 ** len(squares)
+            a, b = some(n), some(n)
+            right = CayleyDickson(a, squares) * CayleyDickson(b, squares)
+            assert (make(*a) * make(*b)).parts == right.parts
+            assert make(*a).norm() == CayleyDickson(a, squares).norm()
+        a, b = some(4), some(4)
+        z, w, u, v = Num(*a[:2]), Num(*a[2:]), Num(*b[:2]), Num(*b[2:])
+        first, second = z * u, z * v + w * u                      # (z + w e)(u + v e)
+        assert (dual_complex(*a, commutative=True) * dual_complex(*b, commutative=True)).parts == (
+            first.real, first.imag, second.real, second.imag)
+        # a bicomplex number is a pair of complex ones: put j = i and j = -i
+        x, y = bicomplex(*a), bicomplex(*b)
+        for s in (1, -1):
+            def value(t):
+                return Num(t[0] - s * t[3], t[1] + s * t[2])
+            assert value(x * y) == value(x) * value(y)
+
+
+def test_hypercomplex_arithmetic():
+    kinds = [split_complex(3, 1), dual_number(3, 1), dual_complex(3, 1, 2, -1), bicomplex(3, 1, 1, 0),
+             dual_complex(3, 1, 2, -1, commutative=True), split_quaternion(4, 1, 2, 1)]
+    for x in kinds + [split_octonion(5, 1, 0, 2, 1, 0, 0, 1)]:
+        close(list((x * x.inverse()).parts), [1] + [0] * (len(x) - 1), 40)
+        assert x + 1 - x == 1 and 2 * x == x + x and x**3 == (x * x) * x and x**0 == 1
+        assert x != 3 and -x + x == 0 and hash(x - x + 2) == hash(Num(2))
+    for x in kinds:
+        close(list(x.ln().exp().parts), list(x.parts), 40)
+        close(list((x.sqrt() * x.sqrt()).parts), list(x.parts), 40)
+        close(list((x**0.5).parts), list(x.sqrt().parts), 40)
+    close(list(dual_number(2, 3).exp().parts), [exp(2), 3 * exp(2)])
+    close(list(split_complex(0, 2).exp().parts), [cosh(2), sinh(2)])
+    for x in (split_complex(1, 1), dual_number(0, 3), bicomplex(1, 0, 0, 1), split_octonion(1, 0, 0, 0, 1)):
+        assert x.is_zero_divisor()
+        raises(ZeroDivisionError, x.inverse)
+    assert not split_complex(2, 1).is_zero_divisor() and not split_complex(0).is_zero_divisor()
+    raises(ValueError, split_complex(1, 2).ln)
+    raises(ValueError, split_octonion(1, 2).exp)
+    raises(ValueError, bicomplex(1, 2, 3, 4).norm)
+    raises(ValueError, lambda: split_complex(1, 2) + dual_number(1, 2))
+    raises(TypeError, lambda: split_complex(1, 2) + Num(0, 1))
+    raises(ValueError, split_complex, Num(0, 1))
+    raises(ValueError, split_octonion, *range(9))
+    assert split_complex(1, 2) != dual_number(1, 2)
+
+
+def test_own_units():
+    S = HypercomplexSystem(["i", "j", "k"], {
+        ("i", "i"): -1, ("j", "j"): -1, ("k", "k"): -1, ("i", "j"): "k", ("j", "i"): "-k",
+        ("j", "k"): "i", ("k", "j"): "- i", ("k", "i"): "j", ("i", "k"): {"j": -1}})
+    a, b = (1, 2, 3, 4), (5, -6, 7, 8)
+    assert (S(*a) * S(*b)).parts == (quaternion(*a) * quaternion(*b)).parts
+    assert S.is_associative() and not S.is_commutative() and S.dimension == 4
+    assert repr(S(0, -1, 2)) == "-i + 2j" and repr(S.multiplication_table()[1]) == "[i, -1, k, -j]"
+    assert not split_octonion(1).system.is_associative() and bicomplex(1).system.is_commutative()
+    assert S == HypercomplexSystem("i,j,k", {(u, v): dict(zip([1, "i", "j", "k"], (x * y).parts))
+                                             for u, x in zip("ijk", S.basis())
+                                             for v, y in zip("ijk", S.basis())})
+    for units, products in [("", {}), ("j j", {}), ("j", {}), ("2", {("2", "2"): 1}),
+                            ("j", {("j", "j"): "k"}), ("j", {("j", "j"): 1, ("j", "k"): 1}),
+                            ("j", {("j", "j"): Num(0, 1)})]:
+        raises(ValueError, HypercomplexSystem, units, products)
 
 
 if __name__ == "__main__":
