@@ -58,11 +58,40 @@ _generator = [_Generator(int.from_bytes(urandom(16), "little"))]
 
 
 def set_seed(seed):
-    """Start the random numbers from a fixed place, so that you get the same ones
-    every time. seed is any whole number, 0 or more.
+    """Start the random numbers from a fixed place, so you get the same ones each time.
 
-        set_seed(1)
-        normal_sample(3)        # the same three numbers after each set_seed(1)
+    Parameters
+    ----------
+    seed : int
+        Any whole number of 0 or more. Every seed gives other numbers.
+
+    Returns
+    -------
+    None
+        Nothing. It changes what the sample functions give next.
+
+    Raises
+    ------
+    ValueError
+        If seed isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    random_sample, normal_sample, uniform_sample : Make random numbers.
+
+    Notes
+    -----
+    Without it you get other numbers each time you start Python. The numbers come from the generator
+    PCG64. That is good for statistics, but don't use it for passwords.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> uniform_sample(2)
+    [Num('0.48865584901724372676292612143428256504465664553123'), Num('0.5650827136416502943739636726788589807975863946314')]
+    >>> set_seed(1)
+    >>> uniform_sample(2)
+    [Num('0.48865584901724372676292612143428256504465664553123'), Num('0.5650827136416502943739636726788589807975863946314')]
     """
     seed = _whole_number(seed, "set_seed")
     if seed < 0:
@@ -167,12 +196,44 @@ def _poisson(mean):
 
 # ---- for you ----
 def random_sample(data, count, repeat=False):
-    """count random picks from a list, in random order. Each thing is picked at
-    most once, unless repeat=True.
+    """Pick random things from a list.
 
-        random_sample(range(1, 50), 6)          # lottery numbers
-        random_sample(cards, len(cards))        # shuffled
-        random_sample(["heads", "tails"], 10, repeat=True)
+    Parameters
+    ----------
+    data : list
+        What to pick from. It can hold anything.
+    count : int
+        How many to pick.
+    repeat : bool, optional
+        If True, the same thing can be picked again.
+
+    Returns
+    -------
+    list
+        What was picked, in random order.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or more than there are and repeat is False.
+
+    See Also
+    --------
+    uniform_sample : Random numbers.
+    set_seed : Gives the same picks every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> random_sample(range(1, 50), 6)
+    [49, 7, 22, 18, 12, 28]
+    >>> random_sample(["heads", "tails"], 5, repeat=True)
+    ['heads', 'heads', 'tails', 'heads', 'heads']
+
+    To shuffle a list, pick all of it:
+
+    >>> random_sample([1, 2, 3, 4, 5], 5)
+    [5, 2, 1, 3, 4]
     """
     data, count, below = list(data), _size(count), _generator[0].below
     if repeat:
@@ -188,64 +249,355 @@ def random_sample(data, count, repeat=False):
 
 
 def normal_sample(count, mean=0, sd=1):
-    """A list of random numbers from the normal distribution.
+    """Random numbers from the normal distribution.
 
-        normal_sample(5, 100, 15)
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    mean : number, optional
+        The mean.
+    sd : number, optional
+        The standard deviation, above 0. It is the square root of the variance.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or sd isn't positive.
+
+    See Also
+    --------
+    normal_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> normal_sample(3, 100, 15)
+    [Num('92.67121287254676751659236809892024201855261394684'), Num('116.06471055385090218747732173876659548879556878874'), Num('95.489479207180099359837160449592213932488171665454')]
     """
     mean, sd = _real(mean, "mean"), _positive(sd, "sd")
     return _draw(count, lambda: mean + sd * _normal())
 
 
 def gamma_sample(count, shape, scale=1):
-    """A list of random numbers from the gamma distribution (see gamma_pdf)."""
+    """Random numbers from the gamma distribution.
+
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    shape : number
+        The shape, above 0.
+    scale : number, optional
+        The scale, above 0. If you have a rate, it is 1/rate.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or shape or scale isn't positive.
+
+    See Also
+    --------
+    gamma_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> gamma_sample(3, 2)
+    [Num('1.1121310656697096376996469770290435470898159648976'), Num('0.27394385254635485723612011121873178749221154908477'), Num('0.75390704117392839619869414438383891654998208075852')]
+    """
     k, scale = _positive(shape, "shape"), _positive(scale, "scale")
     return _draw(count, lambda: scale * _gamma(k), k)
 
 
 def beta_sample(count, a, b):
-    """A list of random numbers from the beta distribution."""
+    """Random numbers from the beta distribution.
+
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    a, b : number
+        The two shapes, above 0.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or a or b isn't positive.
+
+    See Also
+    --------
+    beta_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> beta_sample(3, 2, 3)
+    [Num('0.61127524299798981746291121170410780268728884250289'), Num('0.25036872406344693928114875808573152522342073181377'), Num('0.19269067830115665926251249028709194797600155433407')]
+    """
     a, b = _positive(a, "a"), _positive(b, "b")
     return _draw(count, lambda: _beta(a, b), a, b)
 
 
 def t_sample(count, df):
-    """A list of random numbers from Student's t distribution."""
+    """Random numbers from Student's t distribution.
+
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    df : number
+        The degrees of freedom. Any positive number.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or df isn't positive.
+
+    See Also
+    --------
+    t_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> t_sample(3, 10)
+    [Num('-0.40205964823820561799488128501901905915709692126851'), Num('-0.95077955033714250808837442212366204436683840485345'), Num('-0.91495580104906748244731052670226806882875495270294')]
+    """
     half = _positive(df, "df") / 2
     return _draw(count, lambda: _normal() * sqrt(half / _gamma(half)), half)
 
 
 def chi_square_sample(count, df):
-    """A list of random numbers from the chi-square distribution."""
+    """Random numbers from the chi-square distribution.
+
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    df : number
+        The degrees of freedom. Any positive number.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or df isn't positive.
+
+    See Also
+    --------
+    chi_square_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> chi_square_sample(3, 5)
+    [Num('3.0482503336776181158425739462750014852235143747974'), Num('0.95188268163129073933824407628897640478038447741839'), Num('2.1872407045626471222922238327193744524165868364629')]
+    """
     return gamma_sample(count, _positive(df, "df") / 2, 2)
 
 
 def f_sample(count, df1, df2):
-    """A list of random numbers from the F distribution."""
+    """Random numbers from the F distribution.
+
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    df1, df2 : number
+        The degrees of freedom above and below the line. Any positive numbers.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or df1 or df2 isn't positive.
+
+    See Also
+    --------
+    f_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> f_sample(3, 3, 20)
+    [Num('0.023447692449604080894814780950326164864487008250115'), Num('0.31786315371077847415686154851508449143592774555467'), Num('0.090341309391347193838351650849926372466332033732347')]
+    """
     a, b = _positive(df1, "df1") / 2, _positive(df2, "df2") / 2
     return _draw(count, lambda: b * _gamma(a) / (a * _gamma(b)), a, b)
 
 
 def exponential_sample(count, scale=1):
-    """A list of random numbers from the exponential distribution with mean scale."""
+    """Random numbers from the exponential distribution.
+
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    scale : number, optional
+        The mean, above 0. If you have a rate, it is 1/rate.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or scale isn't positive.
+
+    See Also
+    --------
+    exponential_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> exponential_sample(3, 2)
+    [Num('1.4321936450423350201448006898498361143942882889536'), Num('1.1415663254491791699340648800481757016993469606005'), Num('0.85663963685450904059362863475585604554716436044188')]
+    """
     scale = _positive(scale, "scale")
     return _draw(count, lambda: scale * _exponential())
 
 
 def uniform_sample(count, a=0, b=1):
-    """A list of random numbers between a and b, all equally likely."""
+    """Random numbers from the uniform distribution.
+
+    Parameters
+    ----------
+    count : int
+        How many you want.
+    a, b : number, optional
+        The ends, with a below b.
+
+    Returns
+    -------
+    list of Num
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative, or a isn't below b.
+
+    See Also
+    --------
+    uniform_pdf : The density.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> uniform_sample(3, 0, 10)
+    [Num('4.8865584901724372676292612143428256504465664553123'), Num('5.650827136416502943739636726788589807975863946314'), Num('6.516029868285138390519175616041230291680755494081')]
+    """
     a, b = _ends(a, b)
     return _draw(count, lambda: a + (b - a) * _uniform())
 
 
 def binomial_sample(count, n, p):
-    """A list of random whole numbers: each is how many of n tries succeed, when
-    one succeeds with probability p."""
+    """Random numbers of successes in n tries.
+
+    Parameters
+    ----------
+    count : int
+        How many numbers you want.
+    n : int
+        How many tries for each, 0 or more.
+    p : number
+        The chance that a try succeeds, from 0 to 1.
+
+    Returns
+    -------
+    list of int
+        The numbers, each from 0 to n.
+
+    Raises
+    ------
+    ValueError
+        If count or n is negative, or p isn't from 0 to 1.
+
+    See Also
+    --------
+    binomial_pmf : The chance of each number.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> binomial_sample(5, 10, 0.5)
+    [6, 4, 4, 6, 6]
+    """
     n, p = _trials(n, p)
     return _draw(count, lambda: _binomial(n, p), Num(n))
 
 
 def poisson_sample(count, mean):
-    """A list of random whole numbers: each is a number of events, when there are
-    `mean` on average."""
+    """Random numbers of events when you know the mean.
+
+    Parameters
+    ----------
+    count : int
+        How many numbers you want.
+    mean : number
+        How many events there are on average, above 0.
+
+    Returns
+    -------
+    list of int
+        The numbers.
+
+    Raises
+    ------
+    ValueError
+        If count is negative or mean isn't positive.
+
+    See Also
+    --------
+    poisson_pmf : The chance of each number.
+    set_seed : Gives the same numbers every time.
+
+    Examples
+    --------
+    >>> set_seed(1)
+    >>> poisson_sample(5, 4)
+    [5, 5, 5, 2, 5]
+    """
     mean = _positive(mean, "mean")
     return _draw(count, lambda: _poisson(mean), mean)

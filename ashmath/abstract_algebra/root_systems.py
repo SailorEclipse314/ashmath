@@ -41,22 +41,51 @@ def _cartan(letter, n):
 
 
 class RootSystem:
-    """The root system of a simple Lie algebra: A1, A2, ..., B2, ..., C2, ...,
-    D4, ..., E6, E7, E8, F4 or G2.
+    """The root system of a simple Lie algebra.
 
-        R = RootSystem("G2")
-        R.cartan_matrix(), R.positive_roots(), R.highest_root()
-        R.weyl_group(), R.weyl_order(), R.coxeter_number()
-        R.dimension()                        # of the Lie algebra: 14
-        print(R.dynkin_diagram())
+    Parameters
+    ----------
+    name : str
+        "A1", "A2", ..., "B2", ..., "C2", ..., "D4", ..., "E6", "E7", "E8", "F4" or "G2". Or
+        only the letter, with n as the number.
+    n : int, optional
+        The number, if name is only a letter.
 
-    and its representations, given by their highest weight in terms of the
-    fundamental weights:
+    Raises
+    ------
+    ValueError
+        If there is no such root system.
 
-        R = RootSystem("A2")
-        R.representation_dimension(1, 1)     # 8, the adjoint one
-        R.weights(1, 1)                      # {weight: how often}
-        R.tensor_product((1, 0), (0, 1))     # {(1, 1): 1, (0, 0): 1}
+    See Also
+    --------
+    simple_lie_algebra : The Lie algebra.
+    LieAlgebra : Any Lie algebra.
+
+    Notes
+    -----
+    Roots are lists of how often each simple root is in them. Representations are given by their
+    highest weight, in terms of the fundamental weights.
+
+    Examples
+    --------
+    >>> R = RootSystem("G2")
+    >>> R.dimension()
+    14
+    >>> R.cartan_matrix()
+    Matrix([[ 2, -1],
+            [-3,  2]])
+    >>> R.positive_roots()
+    [(1, 0), (0, 1), (1, 1), (2, 1), (3, 1), (3, 2)]
+    >>> R.weyl_order()
+    12
+
+    Representations of A2, which is sl(3):
+
+    >>> R = RootSystem("A2")
+    >>> R.representation_dimension(1, 1)
+    8
+    >>> R.tensor_product((1, 0), (0, 1))
+    {(1, 1): 1, (0, 0): 1}
     """
 
     def __init__(self, name, n=None):
@@ -86,6 +115,7 @@ class RootSystem:
 
     @property
     def name(self):
+        """Its name, like "A2"."""
         return f"{self.letter}{self.rank}"
 
     def __repr__(self):
@@ -130,6 +160,7 @@ class RootSystem:
         return sum(c * self._cartan[i][j] for i, c in enumerate(root) if c)
 
     def simple_roots(self):
+        """The simple roots, which all others are sums of (with one sign)."""
         n = self.rank
         return [tuple(int(i == j) for j in range(n)) for i in range(n)]
 

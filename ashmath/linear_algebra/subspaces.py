@@ -12,15 +12,45 @@ __all__ = ["Subspace", "span", "basis", "dimension", "is_independent", "linear_c
 class Subspace:
     """A subspace: the span of some vectors.
 
-        S = span(Vector(1, 0, 1), Vector(0, 1, 1), Vector(1, 1, 2))
-        S.dim                    # 2
-        S.basis                  # an independent list of vectors
-        Vector(2, 3, 5) in S     # True
-        S.coordinates(v)         # v in terms of S.basis
-        S.project(v)             # the closest vector in S
-        S.complement()           # the orthogonal complement
-        S + T, S & T             # sum and intersection
-        S == T                   # the same subspace?
+    Parameters
+    ----------
+    vectors : list of Vector
+        The vectors. They don't have to be independent.
+    n : int, optional
+        How many parts each vector has. You only need it if there are no vectors.
+
+    Raises
+    ------
+    ValueError
+        If the vectors don't all have the same number of parts, or there are none and you don't
+        give n.
+
+    See Also
+    --------
+    span : The usual way to make one.
+    null_space, column_space, row_space : Subspaces that belong to a matrix.
+    gram_schmidt : An orthonormal basis.
+
+    Notes
+    -----
+    .basis is the list of basis vectors, .dim is how many there are, and .n is how many parts each
+    vector has.
+
+    ``v in S`` says if v is in the subspace. ``S + T`` is everything you get by adding a vector of S
+    and one of T, ``S & T`` is the intersection, and ``S == T`` says if they are the same subspace,
+    even with different bases.
+
+    Examples
+    --------
+    >>> S = span(Vector(1, 0, 1), Vector(0, 1, 1), Vector(1, 1, 2))
+    >>> S.dim
+    2
+    >>> S.basis
+    [Vector(1, 0, 1), Vector(0, 1, 1)]
+    >>> Vector(2, 3, 5) in S
+    True
+    >>> S & span(Vector(1, 0, 0), Vector(0, 1, 0))
+    <1-dimensional subspace of 3-space, spanned by Vector(-1, 1, 0)>
     """
 
     def __init__(self, vectors, n=None, _ready=False):
@@ -42,6 +72,7 @@ class Subspace:
 
     @property
     def dim(self):
+        """The dimension: how many vectors the basis has."""
         return len(self.basis)
 
     def __len__(self):
@@ -65,13 +96,14 @@ class Subspace:
         return linear_combination(v, self.basis) is not None if self.basis else not any(v)
 
     def coordinates(self, v):
-        """The coefficients that make v out of the basis (an error if v isn't in it)."""
+        """The list of coefficients that make v out of the basis. A ValueError if v isn't in the subspace."""
         c = linear_combination(v, self.basis)
         if c is None:
             raise ValueError(f"{v} isn't in this subspace")
         return c
 
     def orthonormal_basis(self):
+        """A basis of perpendicular vectors that are all 1 long, as a list."""
         from .orthogonality import gram_schmidt
         return gram_schmidt(self.basis)
 
@@ -112,7 +144,35 @@ class Subspace:
 
 
 def span(*vectors):
-    """The span of some vectors (or of a matrix's columns), as a Subspace."""
+    """The span of some vectors: everything you can make by scaling and adding them.
+
+    Parameters
+    ----------
+    *vectors : Vector
+        The vectors, one by one or in a list. A Matrix stands for its columns.
+
+    Returns
+    -------
+    Subspace
+        The span.
+
+    Raises
+    ------
+    ValueError
+        If there are no vectors, or they don't all have the same number of parts.
+
+    See Also
+    --------
+    basis : Only the basis of the span.
+    is_independent : Whether none of the vectors is extra.
+
+    Examples
+    --------
+    >>> span(Vector(1, 2, 3), Vector(2, 4, 6))
+    <1-dimensional subspace of 3-space, spanned by Vector(1, 2, 3)>
+    >>> span(Vector(1, 1), Vector(1, 2)) == span(Vector(1, 0), Vector(0, 1))
+    True
+    """
     return Subspace(_vectors(vectors))
 
 
@@ -126,27 +186,129 @@ def _independent_subset(vectors):
 
 
 def basis(*vectors):
-    """An independent subset of the vectors with the same span."""
+    """A basis of the span of some vectors.
+
+    Parameters
+    ----------
+    *vectors : Vector
+        The vectors, one by one or in a list. A Matrix stands for its columns.
+
+    Returns
+    -------
+    list of Vector
+        The first vector that isn't zero, and each one after it that isn't made of the ones
+        before.
+
+    Raises
+    ------
+    ValueError
+        If there are no vectors, or they don't all have the same number of parts.
+
+    See Also
+    --------
+    span : The span itself.
+    gram_schmidt : A basis of perpendicular vectors.
+
+    Examples
+    --------
+    >>> basis(Vector(1, 2), Vector(2, 4), Vector(0, 1))
+    [Vector(1, 2), Vector(0, 1)]
+    """
     return span(*vectors).basis
 
 
 def dimension(*vectors):
-    """The dimension of the span of the vectors."""
+    """The dimension of the span of some vectors.
+
+    Parameters
+    ----------
+    *vectors : Vector
+        The vectors, one by one or in a list. A Matrix stands for its columns.
+
+    Returns
+    -------
+    int
+        The dimension.
+
+    Raises
+    ------
+    ValueError
+        If there are no vectors, or they don't all have the same number of parts.
+
+    See Also
+    --------
+    rank : The same for the rows or columns of a matrix.
+
+    Examples
+    --------
+    >>> dimension(Vector(1, 2, 3), Vector(2, 4, 6), Vector(0, 0, 1))
+    2
+    """
     return span(*vectors).dim
 
 
 def is_independent(*vectors):
-    """Are the vectors linearly independent?"""
+    """Whether some vectors are linearly independent.
+
+    Parameters
+    ----------
+    *vectors : Vector
+        The vectors, one by one or in a list. A Matrix stands for its columns.
+
+    Returns
+    -------
+    bool
+        True if you can't make any of them out of the others.
+
+    Raises
+    ------
+    ValueError
+        If they don't all have the same number of parts.
+
+    See Also
+    --------
+    linear_combination : How to make one vector out of others.
+    basis : Leaves out the extra ones.
+
+    Examples
+    --------
+    >>> is_independent(Vector(1, 2), Vector(3, 4))
+    True
+    >>> is_independent(Vector(1, 2), Vector(2, 4))
+    False
+    """
     vs = _vectors(vectors)
     return len(_independent_subset(vs)) == len(vs)
 
 
 @_guarded()
 def linear_combination(v, vectors):
-    """Coefficients c with c[0]*vectors[0] + c[1]*vectors[1] + ... = v,
-    or None if there aren't any. (If there are many, one is returned.)
+    """How to make a vector out of others.
 
-        linear_combination(Vector(3, 5), [Vector(1, 1), Vector(1, 2)])   # [1, 2]
+    Parameters
+    ----------
+    v : Vector
+        The vector to make.
+    vectors : list of Vector
+        The vectors to make it from.
+
+    Returns
+    -------
+    list or None
+        Numbers c with ``c[0]*vectors[0] + c[1]*vectors[1] + ... = v``, or None if there are
+        none. If there are many ways, you get one of them.
+
+    See Also
+    --------
+    coordinates : For a basis, and gives an error instead of None.
+    least_squares : Gets as close as possible if there is no exact way.
+
+    Examples
+    --------
+    >>> linear_combination(Vector(3, 5), [Vector(1, 1), Vector(1, 2)])
+    [Num('1'), Num('2')]
+    >>> print(linear_combination(Vector(1, 2), [Vector(1, 1)]))
+    None
     """
     v = v if isinstance(v, Vector) else Vector(v)
     vectors = _vectors([vectors]) if vectors and not isinstance(vectors, Vector) else []
@@ -164,7 +326,34 @@ def linear_combination(v, vectors):
 
 
 def coordinates(v, basis_vectors):
-    """The coordinates of v in a basis."""
+    """The coordinates of a vector in a basis.
+
+    Parameters
+    ----------
+    v : Vector
+        The vector.
+    basis_vectors : list of Vector
+        The basis.
+
+    Returns
+    -------
+    Vector
+        How many of each basis vector it takes to make v.
+
+    Raises
+    ------
+    ValueError
+        If v isn't in the span of the basis.
+
+    See Also
+    --------
+    change_of_basis : Turns coordinates in one basis into another.
+
+    Examples
+    --------
+    >>> coordinates(Vector(3, 1), [Vector(1, 1), Vector(1, -1)])
+    Vector(2, 1)
+    """
     c = linear_combination(v, basis_vectors)
     if c is None:
         raise ValueError(f"{v} isn't in the span of that basis")
@@ -172,7 +361,40 @@ def coordinates(v, basis_vectors):
 
 
 def change_of_basis(from_basis, to_basis):
-    """The matrix that turns coordinates in from_basis into coordinates in to_basis."""
+    """The matrix that turns coordinates in one basis into coordinates in another.
+
+    Parameters
+    ----------
+    from_basis : list of Vector
+        The basis the coordinates are in now.
+    to_basis : list of Vector
+        The basis you want them in.
+
+    Returns
+    -------
+    Matrix
+        Multiply it by the old coordinates to get the new ones.
+
+    Raises
+    ------
+    ZeroDivisionError
+        If the vectors in to_basis aren't independent.
+
+    See Also
+    --------
+    coordinates : For one vector.
+
+    Examples
+    --------
+    >>> old = [Vector(1, 0), Vector(0, 1)]
+    >>> new = [Vector(1, 1), Vector(1, -1)]
+    >>> P = change_of_basis(old, new)
+    >>> P
+    Matrix([[0.5,  0.5],
+            [0.5, -0.5]])
+    >>> P @ Vector(3, 1)
+    Vector(2, 1)
+    """
     B1 = Matrix.from_columns(*_vectors([from_basis]))
     B2 = Matrix.from_columns(*_vectors([to_basis]))
     return solve(B2, B1)

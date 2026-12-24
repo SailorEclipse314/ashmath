@@ -12,9 +12,6 @@ import ashmath
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 
-# The subjects whose docstrings all have the full layout. Add each one when it's done.
-FINISHED = [ashmath.core, ashmath.calculus]
-
 TWO_FORMS = {"ellipe", "ellippi"}      # like range(), their first input can be left out
 
 
@@ -36,28 +33,27 @@ def test_some_inputs():
         assert shown == inputs, f"{name}{shown}"
 
 
-def functions_and_classes(package):
-    for name in package.__all__:
+def functions_and_classes():
+    for name in ashmath.__all__:
         obj = getattr(ashmath, name)
         if isclass(obj) or isroutine(obj):
             yield name, obj
 
 
 def test_layout():
-    for package in FINISHED:
-        for name, obj in functions_and_classes(package):
-            text = getdoc(obj) or ""
-            for title in ["Examples"] + ["Returns"] * (not isclass(obj)):
-                assert f"\n\n{title}\n{'-' * len(title)}\n" in text, f"{name} has no {title}"
-            if isclass(obj):
-                for method in dir(obj):
-                    assert method.startswith("_") or getdoc(getattr(obj, method)), \
-                        f"{name}.{method} has no docstring"
+    for name, obj in functions_and_classes():
+        text = getdoc(obj) or ""
+        for title in ["Examples"] + ["Returns"] * (not isclass(obj)):
+            assert f"\n\n{title}\n{'-' * len(title)}\n" in text, f"{name} has no {title}"
+        if isclass(obj):
+            for method in dir(obj):
+                assert method.startswith("_") or getdoc(getattr(obj, method)), \
+                    f"{name}.{method} has no docstring"
 
 
 def test_see_also():
     """What a docstring points to must exist."""
-    for name, obj in functions_and_classes(ashmath):
+    for name, obj in functions_and_classes():
         found = re.search(r"\nSee Also\n-+\n(.*?)(\n\n|$)", getdoc(obj) or "", re.S)
         for line in found.group(1).split("\n") if found else []:
             for other in line.split(" : ")[0].split(", "):
@@ -76,7 +72,7 @@ def run_examples(text, name):
 
 
 def test_examples():
-    for name, obj in functions_and_classes(ashmath):
+    for name, obj in functions_and_classes():
         text = getdoc(obj) or ""
         if "--python" not in sys.argv or "Without the C++ core" not in text:
             run_examples(text, name)

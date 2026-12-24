@@ -53,7 +53,35 @@ def _bernoulli_fraction(n):
 
 
 def bernoulli(n):
-    """The Bernoulli number B_n (with B_1 = -1/2)."""
+    """The Bernoulli number B_n, as a decimal number.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+
+    Returns
+    -------
+    Num
+        B_n, with B_1 = -1/2.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    bernfrac : As an exact fraction.
+    bernpoly : The Bernoulli polynomials.
+
+    Examples
+    --------
+    >>> bernoulli(1)
+    Num('-0.5')
+    >>> bernoulli(10)
+    Num('0.075757575757575757575757575757575757575757575757576')
+    """
     n = _whole_number(n, "bernoulli")
     if n < 0:
         raise ValueError("bernoulli needs n >= 0")
@@ -62,8 +90,38 @@ def bernoulli(n):
 
 
 def ramanujan_tau(n):
-    """Ramanujan's tau function: the coefficients of q prod (1 - q**k)**24,
-    exactly (tau(1) = 1, tau(2) = -24, tau(3) = 252, ...)."""
+    """Ramanujan's tau function.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 1 or more.
+
+    Returns
+    -------
+    int
+        The coefficient of ``q**n`` in ``q (1 - q)**24 (1 - q**2)**24 (1 - q**3)**24 ...``,
+        exactly.
+
+    Raises
+    ------
+    ValueError
+        If n is less than 1.
+
+    See Also
+    --------
+    modular_discriminant : The function with these coefficients.
+
+    Examples
+    --------
+    >>> [ramanujan_tau(n) for n in range(1, 7)]
+    [1, -24, 252, -1472, 4830, -6048]
+
+    It is multiplicative:
+
+    >>> ramanujan_tau(2) * ramanujan_tau(3)
+    -6048
+    """
     n = int(n)
     if n < 1:
         raise ValueError("n should be 1 or more")
@@ -104,8 +162,34 @@ def ramanujan_tau(n):
 # ---------------------------------------------------------------------------
 
 def bernfrac(n):
-    """The Bernoulli number B_n as an exact fraction (numerator, denominator):
-    bernfrac(10) = (5, 66). B_1 = -1/2."""
+    """The Bernoulli number B_n, as an exact fraction.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+
+    Returns
+    -------
+    (int, int)
+        The numerator and the denominator. B_1 is -1/2.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    bernoulli : As a decimal number.
+
+    Examples
+    --------
+    >>> bernfrac(10)
+    (5, 66)
+    >>> bernfrac(30)
+    (8615841276005, 14322)
+    """
     n = _whole_number(n, "bernfrac")
     if n < 0:
         raise ValueError("bernfrac needs n >= 0")
@@ -113,9 +197,41 @@ def bernfrac(n):
 
 
 def bernpoly(n, x=None):
-    """The Bernoulli polynomial B_n(x) = sum C(n,k) B_k x**(n-k).
-    bernpoly(n) gives the polynomial (exact coefficients); bernpoly(n, x)
-    a number."""
+    """The Bernoulli polynomial B_n.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial with exact coefficients, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    bernoulli : B_n(0) is the Bernoulli number.
+    eulerpoly : The Euler polynomials.
+
+    Notes
+    -----
+    ``B_n(x + 1) - B_n(x)`` is ``n * x**(n - 1)``, which makes them good for adding up powers.
+
+    Examples
+    --------
+    >>> bernpoly(3)
+    (2*x**3 - 3*x**2 + x)/2
+    >>> bernpoly(2, 3)
+    Num('6.1666666666666666666666666666666666666666666666667')
+    """
     n = _whole_number(n, "bernpoly")
     if n < 0:
         raise ValueError("bernpoly needs n >= 0")
@@ -134,9 +250,36 @@ _euler_cache = [1]
 
 
 def eulernum(n):
-    """The Euler number E_n (the secant numbers with signs):
-    E_0 = 1, E_2 = -1, E_4 = 5, E_6 = -61, and E_n = 0 for odd n.
-    Exact whole numbers."""
+    """The Euler number E_n.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+
+    Returns
+    -------
+    int
+        E_n, exactly. It is 0 for odd n.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    eulerpoly : The Euler polynomials.
+
+    Notes
+    -----
+    1/cosh(x) is the sum of ``E_n * x**n / n!``.
+
+    Examples
+    --------
+    >>> [eulernum(n) for n in range(0, 9, 2)]
+    [1, -1, 5, -61, 1385]
+    """
     n = _whole_number(n, "eulernum")
     if n < 0:
         raise ValueError("eulernum needs n >= 0")
@@ -159,8 +302,41 @@ def eulernum(n):
 
 
 def eulerpoly(n, x=None):
-    """The Euler polynomial E_n(x) = sum C(n,k) E_k/2**k (x - 1/2)**(n-k).
-    eulerpoly(n) gives the polynomial; eulerpoly(n, x) a number."""
+    """The Euler polynomial E_n.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial with exact coefficients, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    bernpoly : The Bernoulli polynomials.
+    eulernum : ``2**n * E_n(1/2)`` is the Euler number.
+
+    Notes
+    -----
+    ``E_n(x + 1) + E_n(x)`` is ``2 * x**n``.
+
+    Examples
+    --------
+    >>> eulerpoly(3)
+    (4*x**3 - 6*x**2 + 1)/4
+    >>> eulerpoly(3, 1)
+    Num('-0.25')
+    """
     n = _whole_number(n, "eulerpoly")
     if n < 0:
         raise ValueError("eulerpoly needs n >= 0")
@@ -184,9 +360,36 @@ _stirling1_rows = [[1]]
 
 
 def stirling1(n, k):
-    """The (signed) Stirling number of the first kind s(n, k): the
-    coefficient of x**k in x(x-1)(x-2)...(x-n+1). stirling1(5, 2) = -50.
-    abs(s(n, k)) counts permutations of n things with k cycles."""
+    """The Stirling number of the first kind s(n, k), with its sign.
+
+    Parameters
+    ----------
+    n, k : int
+        Whole numbers of 0 or more.
+
+    Returns
+    -------
+    int
+        The coefficient of ``x**k`` in x (x - 1) (x - 2) ... (x - n + 1).
+
+    Raises
+    ------
+    ValueError
+        If n or k isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    stirling2 : The second kind.
+
+    Notes
+    -----
+    Without the sign it is how many permutations of n things have k cycles.
+
+    Examples
+    --------
+    >>> stirling1(5, 2)
+    -50
+    """
     n = _whole_number(n, "stirling1")
     k = _whole_number(k, "stirling1")
     if n < 0 or k < 0:
@@ -207,8 +410,33 @@ def stirling1(n, k):
 
 
 def stirling2(n, k):
-    """The Stirling number of the second kind S(n, k): the number of ways
-    to split n things into k non-empty groups. stirling2(5, 2) = 15."""
+    """The Stirling number of the second kind S(n, k).
+
+    Parameters
+    ----------
+    n, k : int
+        Whole numbers of 0 or more.
+
+    Returns
+    -------
+    int
+        How many ways there are to split n things into k groups, with no group empty.
+
+    Raises
+    ------
+    ValueError
+        If n or k isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    bell : The sum over all k.
+    stirling1 : The first kind.
+
+    Examples
+    --------
+    >>> stirling2(5, 2)
+    15
+    """
     n = _whole_number(n, "stirling2")
     k = _whole_number(k, "stirling2")
     if n < 0 or k < 0:
@@ -234,11 +462,39 @@ def stirling2(n, k):
 
 
 def gregory(n, exact=False):
-    """The Gregory coefficient G_n, where x/ln(1 + x) = 1 + G_1 x + G_2 x**2 + ...
-    G_1, G_2, ... are 1/2, -1/12, 1/24, -19/720, 3/160.
+    """The Gregory coefficient G_n.
 
-        gregory(4)                 # -0.02638...
-        gregory(4, exact=True)     # (-19, 720), which means -19/720
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+    exact : bool, optional
+        If True, you get a fraction.
+
+    Returns
+    -------
+    Num or (int, int)
+        G_n, or its numerator and denominator if exact is True.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    bernoulli : Numbers from a similar series.
+
+    Notes
+    -----
+    x / ln(1 + x) is ``1 + G_1 x + G_2 x**2 + ...``
+
+    Examples
+    --------
+    >>> gregory(4)
+    Num('-0.026388888888888888888888888888888888888888888888889')
+    >>> gregory(4, exact=True)
+    (-19, 720)
     """
     n = _whole_number(n, "gregory")
     if n < 0:
@@ -257,11 +513,36 @@ def gregory(n, exact=False):
 
 
 def roots_of_unity(n, primitive=False):
-    """The n numbers z with z**n = 1, counterclockwise from 1.
+    """The complex numbers z with ``z**n = 1``.
 
-        roots_of_unity(4)                     # [1, i, -1, -i]
-        roots_of_unity(6, primitive=True)     # only those that aren't a root of
-                                              # unity for a smaller n: 2 of the 6
+    Parameters
+    ----------
+    n : int
+        Which power, 1 or more.
+    primitive : bool, optional
+        If True, only those that aren't a root of unity for a smaller n.
+
+    Returns
+    -------
+    list of Num
+        The numbers, counterclockwise from 1.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    totient : How many of them are primitive.
+    polyroots : The roots of any polynomial.
+
+    Examples
+    --------
+    >>> roots_of_unity(4)
+    [Num('1'), Num('i'), Num('-1'), Num('-i')]
+    >>> roots_of_unity(6, primitive=True)
+    [Num('0.5 + 0.86602540378443864676372317075293618347140262690519i'), Num('0.5 - 0.86602540378443864676372317075293618347140262690519i')]
     """
     n = _whole_number(n, "roots_of_unity")
     if n < 1:

@@ -8,8 +8,35 @@ __all__ = ["standard_tableaux", "specht_dimension", "symmetric_character",
 
 
 def specht_dimension(shape):
-    """The dimension of the irreducible representation of S_n for this partition of
-    n: how many standard tableaux it has (the hook length formula)."""
+    """The dimension of an irreducible representation of S_n.
+
+    Parameters
+    ----------
+    shape : tuple of int
+        The partition of n that it belongs to.
+
+    Returns
+    -------
+    int
+        The dimension. It is also how many standard tableaux there are.
+
+    Raises
+    ------
+    ValueError
+        If shape isn't a partition.
+
+    See Also
+    --------
+    hook_lengths : It is n! divided by all of these.
+    symmetric_character : The character.
+
+    Examples
+    --------
+    >>> specht_dimension((3, 2))
+    5
+    >>> factorial(5) // (4 * 3 * 1 * 2 * 1)
+    5
+    """
     shape = _shape(shape, "specht_dimension")
     hooks = 1
     for i, k in enumerate(shape):
@@ -19,8 +46,34 @@ def specht_dimension(shape):
 
 
 def standard_tableaux(shape):
-    """All the standard Young tableaux of a shape, as lists of rows: 1, ..., n put
-    in the boxes so that they increase along rows and down columns."""
+    """All standard Young tableaux of a shape.
+
+    Parameters
+    ----------
+    shape : tuple of int
+        A partition of n, like (2, 1).
+
+    Returns
+    -------
+    list
+        The tableaux, each a list of rows. They have 1, ..., n in the boxes, and go up along
+        rows and down columns.
+
+    Raises
+    ------
+    ValueError
+        If shape isn't a partition, or there are too many to list.
+
+    See Also
+    --------
+    specht_dimension : Only how many there are.
+    robinson_schensted : Pairs of tableaux.
+
+    Examples
+    --------
+    >>> standard_tableaux((2, 1))
+    [[[1, 2], [3]], [[1, 3], [2]]]
+    """
     shape = _shape(shape, "standard_tableaux")
     if specht_dimension(shape) > 100000:
         raise ValueError(f"there are {specht_dimension(shape)}, too many to list")
@@ -38,10 +91,40 @@ def standard_tableaux(shape):
 
 
 def symmetric_character(shape, cycle_type):
-    """The value of the irreducible character of S_n for the partition shape, at the
-    permutations with these cycle lengths (the Murnaghan-Nakayama rule).
+    """A value in the character table of the symmetric group S_n.
 
-        symmetric_character((2, 1), (3,))      # -1
+    Parameters
+    ----------
+    shape : tuple of int
+        The partition of n that the character belongs to.
+    cycle_type : tuple of int
+        The lengths of the cycles of the permutation, with those of length 1. They add up to n
+        too.
+
+    Returns
+    -------
+    int
+        The value.
+
+    Raises
+    ------
+    ValueError
+        If they aren't partitions of the same number.
+
+    See Also
+    --------
+    CharacterTable : The whole table.
+
+    Notes
+    -----
+    It uses the Murnaghan-Nakayama rule, so it works for large n too.
+
+    Examples
+    --------
+    >>> symmetric_character((2, 1), (3,))
+    -1
+    >>> symmetric_character((2, 1), (1, 1, 1))
+    2
     """
     shape = _shape(shape, "symmetric_character")
     kind = _shape(sorted(cycle_type, reverse=True), "symmetric_character")
@@ -68,9 +151,37 @@ def symmetric_character(shape, cycle_type):
 
 
 def robinson_schensted(permutation):
-    """The two standard tableaux (P, Q) of the same shape that belong to a
-    permutation, given as a Permutation or as the list of where 1, 2, ... go.
-    Every pair of such tableaux belongs to exactly one permutation."""
+    """The two tableaux that belong to a permutation.
+
+    Parameters
+    ----------
+    permutation : Permutation or list of int
+        The permutation, or where 1, 2, 3, ... go.
+
+    Returns
+    -------
+    (P, Q)
+        Two standard tableaux of the same shape, as lists of rows.
+
+    Raises
+    ------
+    ValueError
+        If it isn't a permutation of 1, ..., n.
+
+    See Also
+    --------
+    standard_tableaux : All tableaux of a shape.
+
+    Notes
+    -----
+    Every pair of such tableaux belongs to exactly one permutation. The first row is as long as the
+    longest part of the list that goes up.
+
+    Examples
+    --------
+    >>> robinson_schensted([2, 3, 1])
+    ([[1, 3], [2]], [[1, 2], [3]])
+    """
     images = permutation.images() if hasattr(permutation, "images") else list(permutation)
     if sorted(images) != list(range(1, len(images) + 1)):
         raise ValueError("this needs a permutation of 1, ..., n")

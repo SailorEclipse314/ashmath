@@ -105,15 +105,41 @@ def _inside(f, G, H):
 
 
 def galois_group(f):
-    """The Galois group of a polynomial over QQ, up to degree 7, as a group of
-    permutations of its different roots.
+    """The Galois group of a polynomial over the fractions.
 
-        G = galois_group(lambda x: x**4 - 2)
-        G.describe(), G.order()              # 'D4', 8
-        G.roots                              # the roots that are numbered 1, 2, ...
+    Parameters
+    ----------
+    f : function, Polynomial or RingElement
+        The polynomial, with up to 7 different roots.
 
-    Its order is the degree of the splitting field, and it is solvable exactly
-    if the roots can be written with + - * / and roots of any degree.
+    Returns
+    -------
+    PermutationGroup
+        A group of permutations of the roots. .roots has them in order, as numbers.
+
+    Raises
+    ------
+    ValueError
+        If the degree is 0, or there are more than 7 different roots.
+
+    See Also
+    --------
+    splitting_field : The field of all the roots.
+    is_solvable_by_radicals : Whether there is a formula for the roots.
+
+    Notes
+    -----
+    Its order is the degree of the splitting field.
+
+    Examples
+    --------
+    >>> G = galois_group(lambda x: x**4 - 2)
+    >>> G.describe()
+    'D4'
+    >>> G.order()
+    8
+    >>> galois_group(lambda x: x**5 - x - 1).describe()
+    'S5'
     """
     P = PolynomialRing(QQ, "x")
     f = P(f)
@@ -146,9 +172,32 @@ def galois_group(f):
 
 
 def is_solvable_by_radicals(f):
-    """Can the roots of f be written with + - * / and roots of any degree? By
-    Galois, this is so exactly if the Galois group is solvable.
+    """Whether the roots of a polynomial can be written with roots and fractions.
 
-        is_solvable_by_radicals(lambda x: x**5 - x - 1)       # False
+    Parameters
+    ----------
+    f : function, Polynomial or RingElement
+        The polynomial, with up to 7 different roots.
+
+    Returns
+    -------
+    bool
+        True if you can write them with ``+ - * /`` and roots of any degree.
+
+    Raises
+    ------
+    ValueError
+        If the degree is 0, or there are more than 7 different roots.
+
+    See Also
+    --------
+    galois_group : By Galois, it must be a solvable group.
+
+    Examples
+    --------
+    >>> is_solvable_by_radicals(lambda x: x**5 - 2)
+    True
+    >>> is_solvable_by_radicals(lambda x: x**5 - x - 1)
+    False
     """
     return galois_group(f).is_solvable()

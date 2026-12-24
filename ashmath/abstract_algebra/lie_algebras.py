@@ -209,23 +209,53 @@ class LieElement:
 
 
 class LieAlgebra:
-    """A Lie algebra over the fractions, from its brackets: brackets[i, j] holds
-    [x_i, x_j] as {k: coefficient}, counting from 0, for i < j. What isn't given
-    is 0. A bracket can also be the list of all its coefficients. The Jacobi
-    identity is checked.
+    """A Lie algebra over the fractions.
 
-        L = LieAlgebra(3, {(0, 1): {2: 1}, (1, 2): {0: 1}, (0, 2): {1: -1}})
-        x, y, z = L.basis()                  # the cross product
-        x.bracket(y)                         # z
-        L = LieAlgebra.from_matrices([[[0, 1], [0, 0]], [[0, 0], [1, 0]]])
-                                             # all that their commutators make
-        L.killing_form(), L.is_semisimple(), L.is_solvable(), L.is_nilpotent()
-        L.center(), L.derived_algebra(), L.radical(), L.cartan_subalgebra()
-        L.derived_series(), L.lower_central_series(), L.derivations()
-        L.subalgebra(x, y), L.ideal(x), L.quotient(I), L.adjoint(x)
+    Parameters
+    ----------
+    dimension : int
+        How many basis elements there are.
+    brackets : dict
+        ``brackets[i, j]`` is the bracket of basis elements i and j, as {k: number} or as a list
+        of all its numbers. They count from 0. What you leave out is 0.
+    names : list of str, optional
+        Names for the basis elements.
 
-    sl(n), so(n), sp(n), su(n), gl(n), heisenberg_algebra(n) and
-    simple_lie_algebra("G2") are ready-made.
+    Raises
+    ------
+    ValueError
+        If the Jacobi identity fails, or the brackets or names don't fit.
+
+    See Also
+    --------
+    sl, so, sp, su, gl, simple_lie_algebra, heisenberg_algebra : Ready-made ones.
+    RootSystem : How the simple ones are sorted.
+    commutator : The bracket.
+
+    Notes
+    -----
+    LieAlgebra.from_matrices makes one from matrices, with everything their commutators make.
+    .dimension is the dimension, and x.bracket(y) is the bracket of two elements.
+
+    Examples
+    --------
+    The cross product in space:
+
+    >>> L = LieAlgebra(3, {(0, 1): {2: 1}, (1, 2): {0: 1}, (0, 2): {1: -1}}, names=["x", "y", "z"])
+    >>> x, y, z = L.basis()
+    >>> x.bracket(y)
+    z
+    >>> L.killing_form()
+    Matrix([[-2,  0,  0],
+            [ 0, -2,  0],
+            [ 0,  0, -2]])
+    >>> L.is_semisimple()
+    True
+
+    What two matrices make:
+
+    >>> LieAlgebra.from_matrices([[[0, 1], [0, 0]], [[0, 0], [1, 0]]])
+    <Lie algebra of dimension 3>
     """
 
     def __init__(self, dimension, brackets, names=None, _check=True, _matrices=None):
@@ -337,6 +367,7 @@ class LieAlgebra:
         return [LieElement(self, {i: 1}) for i in range(self.dimension)]
 
     def zero(self):
+        """The element 0."""
         return LieElement(self, {})
 
     def _bracket(self, a, b):
@@ -817,9 +848,31 @@ def _matrix_bracket(a, b, n):
 
 
 def commutator(a, b):
-    """a*b - b*a, for matrices and other elements of a ring; the bracket, for
-    elements of a Lie algebra; and a*b*a**-1*b**-1, for elements of a group. It
-    is 0 (or 1 in a group) exactly if a and b commute."""
+    """The commutator of two things: 0 (or 1 in a group) if their order doesn't matter.
+
+    Parameters
+    ----------
+    a, b : Matrix, RingElement, Permutation or element of a LieAlgebra
+        Two things of the same kind.
+
+    Returns
+    -------
+    object
+        a b - b a for matrices and rings, the bracket in a Lie algebra, and ``a b a**-1 b**-1``
+        in a group.
+
+    See Also
+    --------
+    LieAlgebra : Where the bracket is all there is.
+
+    Examples
+    --------
+    >>> commutator(Matrix([[0, 1], [0, 0]]), Matrix([[0, 0], [1, 0]]))
+    Matrix([[1,  0],
+            [0, -1]])
+    >>> commutator(Permutation((1, 2)), Permutation((2, 3)))
+    (1 3 2)
+    """
     if isinstance(a, LieElement):
         return a.bracket(b)
     if hasattr(a, "__sub__"):
@@ -853,15 +906,71 @@ def _made(matrices, names, kind=None):
 
 
 def gl(n):
-    """gl(n): all n x n matrices, with [A, B] = AB - BA."""
+    """The Lie algebra gl(n): all n x n matrices.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+
+    Returns
+    -------
+    LieAlgebra
+        The Lie algebra, with the bracket A B - B A.
+
+    Raises
+    ------
+    ValueError
+        If n is below 1.
+
+    See Also
+    --------
+    sl : Only trace 0.
+
+    Examples
+    --------
+    >>> gl(2).dimension
+    4
+    >>> gl(2).center()
+    <1-dimensional part of <Lie algebra of dimension 4>: e11 + e22>
+    """
     n = _dimension(n, "gl")
     places = [(i, j) for i in range(n) for j in range(n)]
     return _made([_e(n, (i, j, 1)) for i, j in places], [f"e{i + 1}{j + 1}" for i, j in places])
 
 
 def sl(n):
-    """sl(n): the n x n matrices with trace 0. sl(2) has the basis e, f, h with
-    [e, f] = h, [h, e] = 2e and [h, f] = -2f."""
+    """The Lie algebra sl(n): the n x n matrices with trace 0.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+
+    Returns
+    -------
+    LieAlgebra
+        The Lie algebra. sl(2) has the basis e, f, h with [e, f] = h, [h, e] = 2e and [h, f] =
+        -2f.
+
+    Raises
+    ------
+    ValueError
+        If n is below 2.
+
+    See Also
+    --------
+    su : Another form of the same Lie algebra.
+    special_linear_group : A group for a finite field.
+
+    Examples
+    --------
+    >>> e, f, h = sl(2).basis()
+    >>> e.bracket(f)
+    h
+    >>> h.bracket(e)
+    2*e
+    """
     n = _dimension(n, "sl", 2)
     if n == 2:
         return _made([_e(2, (0, 1, 1)), _e(2, (1, 0, 1)), _e(2, (0, 0, 1), (1, 1, -1))],
@@ -874,8 +983,33 @@ def sl(n):
 
 
 def so(n):
-    """so(n): the antisymmetric n x n matrices, the Lie algebra of the rotations.
-    For so(3) the bracket is the cross product."""
+    """The Lie algebra so(n): the antisymmetric n x n matrices.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+
+    Returns
+    -------
+    LieAlgebra
+        The Lie algebra of the rotations. For so(3) the bracket is the cross product.
+
+    Raises
+    ------
+    ValueError
+        If n is below 2.
+
+    See Also
+    --------
+    sl, sp : Other families.
+
+    Examples
+    --------
+    >>> x, y, z = so(3).basis()
+    >>> x.bracket(y) == z
+    True
+    """
     n = _dimension(n, "so", 2)
     if n == 3:
         return _made([_e(3, (2, 1, 1), (1, 2, -1)), _e(3, (0, 2, 1), (2, 0, -1)),
@@ -886,8 +1020,32 @@ def so(n):
 
 
 def sp(n):
-    """sp(n), for even n: the n x n matrices A with J*A = -A.T*J, where J has the
-    blocks 0, 1, -1, 0. The Lie algebra of the symplectic group."""
+    """The Lie algebra sp(n) of the symplectic group.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns, an even number. Some books write sp(n/2).
+
+    Returns
+    -------
+    LieAlgebra
+        The n x n matrices A with J A = -A^T J, where J has the blocks 0, 1, -1 and 0.
+
+    Raises
+    ------
+    ValueError
+        If n is odd or below 2.
+
+    See Also
+    --------
+    sl, so : Other families.
+
+    Examples
+    --------
+    >>> sp(4)
+    <Lie algebra C2 of dimension 10>
+    """
     n = _dimension(n, "sp", 2)
     if n % 2:
         raise ValueError("sp needs an even n")
@@ -908,8 +1066,37 @@ def sp(n):
 
 
 def su(n):
-    """su(n): the complex n x n matrices with trace 0 and A.H = -A, over the real
-    numbers. The Lie algebra of the unitary matrices with determinant 1."""
+    """The Lie algebra su(n) of the unitary matrices with determinant 1.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+
+    Returns
+    -------
+    LieAlgebra
+        The complex n x n matrices A with trace 0 whose conjugate transpose is -A. It is a Lie
+        algebra over the real numbers.
+
+    Raises
+    ------
+    ValueError
+        If n is below 2.
+
+    See Also
+    --------
+    sl : Another form of the same Lie algebra.
+
+    Examples
+    --------
+    >>> su(3).dimension
+    8
+    >>> su(2).killing_form()
+    Matrix([[-8,  0,  0],
+            [ 0, -8,  0],
+            [ 0,  0, -8]])
+    """
     n = _dimension(n, "su", 2)
     i_ = Num(0, 1)
     matrices, names = [], []
@@ -924,8 +1111,36 @@ def su(n):
 
 
 def heisenberg_algebra(n=1):
-    """The Heisenberg algebra with 2n + 1 dimensions: [p_i, q_i] = z, and all
-    other brackets are 0. As for position and momentum in quantum mechanics."""
+    """The Heisenberg algebra, as for position and momentum in quantum mechanics.
+
+    Parameters
+    ----------
+    n : int, optional
+        How many pairs p and q there are.
+
+    Returns
+    -------
+    LieAlgebra
+        A Lie algebra of dimension 2n + 1 with [p_i, q_i] = z. All other brackets are 0.
+
+    Raises
+    ------
+    ValueError
+        If n is below 1.
+
+    See Also
+    --------
+    heisenberg_group : A group like it.
+
+    Examples
+    --------
+    >>> L = heisenberg_algebra()
+    >>> p, q, z = L.basis()
+    >>> p.bracket(q)
+    z
+    >>> L.is_nilpotent()
+    True
+    """
     n = _dimension(n, "heisenberg_algebra")
     names = [f"p{i + 1}" for i in range(n)] + [f"q{i + 1}" for i in range(n)] + ["z"]
     if n == 1:
@@ -934,20 +1149,75 @@ def heisenberg_algebra(n=1):
 
 
 def upper_triangular_algebra(n, strict=False):
-    """The upper triangular n x n matrices: solvable. With strict=True only those
-    with 0 on the diagonal: nilpotent."""
+    """The Lie algebra of the upper triangular n x n matrices.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+    strict : bool, optional
+        If True, only those with 0 on the diagonal.
+
+    Returns
+    -------
+    LieAlgebra
+        A solvable Lie algebra, or a nilpotent one if strict is True.
+
+    Raises
+    ------
+    ValueError
+        If n is below 1, or below 2 with strict=True.
+
+    See Also
+    --------
+    gl : All matrices.
+
+    Examples
+    --------
+    >>> upper_triangular_algebra(3).is_solvable()
+    True
+    >>> upper_triangular_algebra(3).is_nilpotent()
+    False
+    >>> upper_triangular_algebra(3, strict=True).is_nilpotent()
+    True
+    """
     n = _dimension(n, "upper_triangular_algebra", 2 if strict else 1)
     places = [(i, j) for i in range(n) for j in range(i + int(strict), n)]
     return _made([_e(n, (i, j, 1)) for i, j in places], [f"e{i + 1}{j + 1}" for i, j in places])
 
 
 def simple_lie_algebra(name):
-    """The simple Lie algebra A1, A2, ..., B2, ..., C2, ..., D4, ..., E6, E7, E8,
-    F4 or G2, in a Chevalley basis: h1, h2, ... and an e and an f for each
-    positive root. The digits after e are how often each simple root is in it.
+    """A simple Lie algebra by its name.
 
-        L = simple_lie_algebra("G2")
-        L.dimension, L.root_system           # 14, RootSystem('G2')
+    Parameters
+    ----------
+    name : str
+        "A1", "A2", ..., "B2", ..., "C2", ..., "D4", ..., "E6", "E7", "E8", "F4" or "G2".
+
+    Returns
+    -------
+    LieAlgebra
+        The Lie algebra in a Chevalley basis: h1, h2, ..., and an e and an f for each positive
+        root. The digits after e say how often each simple root is in it. .root_system is its
+        RootSystem.
+
+    Raises
+    ------
+    ValueError
+        If there is no such Lie algebra.
+
+    See Also
+    --------
+    RootSystem : The roots and the representations.
+    sl, so, sp : The same ones as matrices.
+
+    Examples
+    --------
+    >>> L = simple_lie_algebra("G2")
+    >>> L.dimension
+    14
+    >>> L.rank()
+    2
     """
     from .root_systems import RootSystem
     R = name if isinstance(name, RootSystem) else RootSystem(name)

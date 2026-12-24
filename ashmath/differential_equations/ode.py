@@ -253,13 +253,26 @@ class _Stop:
 
 
 class ODESolution:
-    """The solution of a differential equation, made by solve_ode().
+    """The solution of a differential equation. This is what solve_ode returns.
 
-        sol(t)          the unknown(s) at t: a number, or a Vector for systems
-        sol.state(t)    everything: the unknowns and their derivatives
-        sol.end         where it stops, if you gave solve_ode a stop=
+    See Also
+    --------
+    solve_ode : How to get one.
 
-    It works with integral(), find_root() and derivative().
+    Notes
+    -----
+    ``sol(t)`` is the unknown at t, or a Vector of them for a system. You can also give sol to
+    integral, find_root and derivative.
+
+    If the solution ends because of stop, ``sol(t)`` raises a ValueError after that.
+
+    Examples
+    --------
+    >>> sol = solve_ode(lambda t, y: y, 0, 1)
+    >>> sol(1)
+    Num('2.71828182845905')
+    >>> find_root(lambda t: sol(t) - 2, (0, 1), precision=12)
+    Num('0.69314718056')
     """
 
     def __init__(self, problem, precision, method, order):
@@ -279,8 +292,7 @@ class ODESolution:
 
     @property
     def end(self):
-        """The t where the solution stops: the first place after t0 where stop
-        crosses 0."""
+        """Where the solution stops: the first place after t0 where stop crosses 0."""
         if self._stop is None:
             raise ValueError("this solution has no end: give solve_ode a stop= function")
         t0, ahead = self.problem.t0, Num(1)
@@ -292,6 +304,7 @@ class ODESolution:
         return self._stop.end
 
     def state(self, t):
+        """The unknowns at t and all their derivatives that f takes, as a list."""
         if self._stop is not None and not isinstance(t, Expr):
             at = Num(_primal(t))
             if at.is_real() and at > self.problem.t0 and self._stop.search(at) \
@@ -374,43 +387,80 @@ class ODESolution:
 
 
 def solve_ode(f, t0, initial, precision=15, method="auto", stop=None):
-    """Solve a differential equation (or a system) from initial values.
+    """Solve a differential equation, or a system of them, from starting values.
 
-    Write the equation with its highest derivative on the left:
+    Parameters
+    ----------
+    f : function
+        The equation, with the highest derivative on the left. f takes t, then the unknowns,
+        then all their first derivatives, then the second ones and so on. It returns the highest
+        derivative, or a Vector of them for a system.
+    t0 : number
+        Where the starting values are.
+    initial : number or list of number
+        The values at t0, in the same order as f takes them.
+    precision : int, optional
+        How many significant digits you want.
+    method : {"auto", "taylor", "extrapolation", "stiff"}, optional
+        How to solve it. "auto" picks one.
+    stop : function, optional
+        A function of the same variables as f. The solution ends where it first crosses 0 after
+        t0.
 
-        # y'' = -y,  y(0) = 1, y'(0) = 0      (the solution is cos(t))
-        sol = solve_ode(lambda t, y, dy: -y, 0, [1, 0])
-        sol(2)                                  # cos(2)
+    Returns
+    -------
+    ODESolution
+        The solution, which you can call at any t on either side of t0.
 
-        # y' = y**2 - t, y(0) = 0.5            (nonlinear, first order)
-        sol = solve_ode(lambda t, y: y**2 - t, 0, 0.5)
+    Raises
+    ------
+    ValueError
+        If f, initial and stop don't fit together, or an option isn't one of the choices.
+    TypeError
+        If f or stop isn't a function.
+    ArithmeticError
+        When you call the solution past a point where it blows up.
 
-        # a system: x' = -y, y' = x             (f returns a Vector)
-        sol = solve_ode(lambda t, x, y: Vector(-y, x), 0, [1, 0])
-        sol(1)                                  # Vector(cos(1), sin(1))
+    See Also
+    --------
+    solve_bvp : Conditions at both ends.
+    solve_pde : Partial differential equations.
 
-        # a system of second order: the planets kind. f gets t, then the
-        # unknowns, then their first derivatives, and returns the second.
-        sol = solve_ode(lambda t, x, y, dx, dy: Vector(-x, -y), 0, [1, 0, 0, 1])
+    Notes
+    -----
+    For y'' = -y, write ``lambda t, y, dy: -y`` with initial=[y(0), y'(0)]. For a system x' = -y, y'
+    = x, write ``lambda t, x, y: Vector(-y, x)``.
 
-    f takes t, then the unknowns, then their derivatives in order (all first
-    derivatives, then all second derivatives, ...), and returns the highest
-    derivative(s). initial lists the values at t0 in that same order.
+    "taylor" uses Taylor series and is best for equations that are one formula. "extrapolation" also
+    works with if statements. "stiff" is for equations where some parts die out much faster than
+    others. Every digit you get is checked.
 
-    stop ends the solution when something happens. It is a function of the same
-    variables as f, and the solution ends where it first crosses 0 after t0:
+    If stop is 0 at t0 itself, that doesn't count. It must change sign: touching 0 and turning back
+    isn't noticed.
 
-        # a ball thrown up at 20 m/s, until its height is 0 again
-        ball = solve_ode(lambda t, y, dy: -9.81, 0, [0, 20], stop=lambda t, y, dy: y)
-        ball.end                                # 4.0774...
-        ball.state(ball.end)                    # height about 0, speed -20
+    Examples
+    --------
+    y'' = -y with y(0) = 1 and y'(0) = 0, which is cos(t):
 
-    If stop is 0 at t0 itself, that doesn't count. It must change sign: touching 0
-    and turning back isn't noticed. After sol.end, sol(t) raises a ValueError.
+    >>> sol = solve_ode(lambda t, y, dy: -y, 0, [1, 0])
+    >>> sol(2)
+    Num('-0.416146836547142')
+    >>> cos(2)
+    Num('-0.41614683654714238699756822950076218976600077107554')
 
-    The solution works for t on either side of t0, as far as it goes; it
-    stops with an error where the solution blows up. Every digit returned
-    is checked.
+    The system x' = -y, y' = x:
+
+    >>> circle = solve_ode(lambda t, x, y: Vector(-y, x), 0, [1, 0])
+    >>> circle(1)
+    Vector(0.54030230586814, 0.841470984807897)
+
+    A ball thrown up at 20 m/s, until it is back on the ground:
+
+    >>> ball = solve_ode(lambda t, y, dy: -9.81, 0, [0, 20], stop=lambda t, y, dy: y)
+    >>> ball.end
+    Num('4.07747196738022')
+    >>> ball(1)
+    Num('15.095')
     """
     if not callable(f):
         raise TypeError("f must be a function, like solve_ode(lambda t, y: -y, 0, 1)")

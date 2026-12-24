@@ -101,17 +101,48 @@ class _Chain:
 
 
 class PermutationGroup(Group):
-    """The group made by some permutations.
+    """The group that some permutations make.
 
-        G = PermutationGroup(Permutation((1, 2)), Permutation((1, 2, 3, 4)))
-        G.order()                            # 24
-        Permutation((1, 3)) in G
-        G.orbits(), G.orbit(1), G.stabilizer(1), G.is_transitive(), G.is_primitive()
+    Parameters
+    ----------
+    *generators : Permutation
+        The permutations.
+    identity : Permutation, optional
+        The 1 of the group. You don't need it.
+    name : str, optional
+        A name to show.
 
-    It can do all that Group does. Its order, membership, orbits, stabilizers,
-    is_solvable and derived_subgroup work without listing its elements, so
-    they are quick even for the 43,252,003,274,489,856,000 positions of a
-    Rubik's cube.
+    Raises
+    ------
+    TypeError
+        If something isn't a Permutation.
+
+    See Also
+    --------
+    Group : Everything it can do besides this.
+    symmetric_group, rubiks_cube_group : Some ready-made groups.
+
+    Notes
+    -----
+    The order, membership, orbits, stabilizers, is_solvable and derived_subgroup work without a list
+    of all elements. So they are quick even for the 43 quintillion positions of a Rubik's cube.
+
+    Examples
+    --------
+    >>> G = PermutationGroup(Permutation((1, 2)), Permutation((1, 2, 3, 4)))
+    >>> G.order()
+    24
+    >>> Permutation((1, 3)) in G
+    True
+    >>> G.orbit(1)
+    [1, 2, 3, 4]
+    >>> G.stabilizer(1).order()
+    6
+
+    In how many ways can you color a bracelet of 6 beads with 2 colors?
+
+    >>> dihedral_group(6).count_colorings(2)
+    13
     """
 
     def __init__(self, *generators, identity=None, name=None):

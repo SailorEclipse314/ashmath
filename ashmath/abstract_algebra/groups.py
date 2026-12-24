@@ -133,24 +133,55 @@ class Pair:
 
 
 class Group:
-    """A finite group, from elements that generate it. They can be anything
-    that has * and an inverse: permutations, matrices from a MatrixRing,
-    numbers modulo n, elements of a finite field, ...
+    """A finite group, made by some of its elements.
 
-        G = Group(Permutation((1, 2, 3)), Permutation((1, 2)))
-        G = symmetric_group(4)               # and many more ready-made ones
-        G.order(), G.elements(), x in G
+    Parameters
+    ----------
+    *generators : object
+        The elements. They can be anything with ``*`` and an inverse: permutations, matrices
+        from a MatrixRing, numbers modulo n, elements of a finite field, and so on.
+    identity : object, optional
+        The 1 of the group. You only need it if there are no generators.
+    name : str, optional
+        A name to show.
 
-        G.is_abelian(), G.is_cyclic(), G.is_simple(), G.is_solvable(), G.is_nilpotent()
-        G.center(), G.centralizer(x), G.normalizer(H), G.conjugacy_classes()
-        G.subgroup(a, b), G.subgroups(), G.normal_subgroups(), G.sylow_subgroup(2)
-        G.is_normal(N), G.cosets(H), G.quotient(N)   # or G / N
-        G.derived_subgroup(), G.derived_series(), G.composition_factors()
-        G.character_table()
-        G.is_isomorphic(H), G.isomorphism(H), G.homomorphisms(H), G.automorphism_group()
-        G.describe()                         # its name, like "C2 x S3"
-        G * H                                # the direct product
-        Group.from_table([[0, 1], [1, 0]])   # from a multiplication table
+    Raises
+    ------
+    ValueError
+        If there is no generator and no identity.
+    ZeroDivisionError
+        If a generator has no inverse.
+
+    See Also
+    --------
+    symmetric_group, cyclic_group, dihedral_group : Some ready-made groups.
+    PermutationGroup : Much faster for permutations.
+    presented_group : From generators and relations.
+    Homomorphism : Maps between groups.
+
+    Notes
+    -----
+    ``x in G`` says if x is in the group, ``G * H`` is the direct product, and ``G / N`` the
+    quotient by a normal subgroup. Group.from_table makes a group from its multiplication table.
+
+    Methods that need all the elements, like conjugacy_classes and subgroups, are for groups that
+    aren't too large.
+
+    Examples
+    --------
+    >>> G = Group(Permutation((1, 2, 3)), Permutation((1, 2)))
+    >>> G.order()
+    6
+    >>> G.describe()
+    'S3'
+    >>> G.is_abelian(), G.is_solvable()
+    (False, True)
+    >>> G.conjugacy_classes()
+    [[()], [(1 2 3), (1 3 2)], [(1 2), (1 3), (2 3)]]
+    >>> [H.describe() for H in G.subgroups()]
+    ['1', 'C2', 'C2', 'C2', 'C3', 'S3']
+    >>> G.is_isomorphic(dihedral_group(3))
+    True
     """
 
     def __init__(self, *generators, identity=None, name=None):
@@ -395,6 +426,7 @@ class Group:
         return self.is_abelian() and self.order() == self.exponent()
 
     def is_trivial(self):
+        """Does it have only one element?"""
         return not self.generators
 
     def is_p_group(self):
@@ -1171,16 +1203,44 @@ def _dihedral_like(G):
 
 
 class Homomorphism:
-    """A homomorphism of groups, from the images of G's generators:
+    """A homomorphism: a map between groups that keeps products.
 
-        f = Homomorphism(G, H, [h1, h2])     # or G.homomorphism(H, [h1, h2])
-        f(x)
-        f.kernel(), f.image()
-        f.is_injective(), f.is_surjective(), f.is_isomorphism()
-        f * g                                # first g, then f
+    Parameters
+    ----------
+    source : Group
+        Where it starts.
+    target : Group
+        Where it goes.
+    images : list or function
+        Where each generator of source goes, or a function on all elements.
 
-    images can also be a function on elements. It raises a ValueError if
-    there is no such homomorphism.
+    Raises
+    ------
+    ValueError
+        If there is no such homomorphism.
+
+    See Also
+    --------
+    Group.homomorphism : Another way to write it.
+    Group.homomorphisms : All of them.
+    Group.isomorphism : One that has an inverse, if there is any.
+
+    Notes
+    -----
+    ``f(x)`` is the image of x, and ``f * g`` does g first and then f.
+
+    Examples
+    --------
+    The sign of a permutation:
+
+    >>> S3, C2 = symmetric_group(3), Group(Permutation((1, 2)))
+    >>> f = Homomorphism(S3, C2, lambda p: Permutation((1, 2)) if p.sign() == -1 else Permutation())
+    >>> f(Permutation((1, 3)))
+    (1 2)
+    >>> f.kernel().order()
+    3
+    >>> f.is_surjective()
+    True
     """
 
     def __init__(self, source, target, images, _places=None):
@@ -1219,12 +1279,15 @@ class Homomorphism:
         return self.target.subgroup(*self.images)
 
     def is_injective(self):
+        """Do different elements always go to different ones?"""
         return len(set(self._places)) == len(self._places)
 
     def is_surjective(self):
+        """Does every element of the target come out?"""
         return len(set(self._places)) == self.target.order()
 
     def is_isomorphism(self):
+        """Is it injective and surjective, so that it has an inverse?"""
         return self.is_injective() and self.is_surjective()
 
     def inverse(self):

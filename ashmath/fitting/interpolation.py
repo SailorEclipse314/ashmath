@@ -27,13 +27,38 @@ def _points(xs, ys, what, least=1):
 
 
 def interpolate(xs, ys):
-    """The polynomial through all the points, with exact fractions for coefficients.
+    """The polynomial that goes through all the points.
 
-        interpolate([0, 1, 2], [1, 3, 7])       # x**2 + x + 1
+    Parameters
+    ----------
+    xs, ys : list of number
+        The points. No two can have the same x.
 
-    It has the lowest degree that works: at most one less than the number of
-    points. With many evenly spaced points it can swing wildly between those near
-    the ends. A spline doesn't.
+    Returns
+    -------
+    Polynomial
+        The one with the lowest degree, which is at most one less than the number of points. Its
+        coefficients are exact fractions.
+
+    Raises
+    ------
+    ValueError
+        If there are no points, the lists differ in length, or two points have the same x.
+
+    See Also
+    --------
+    spline : A smooth curve that doesn't swing as much.
+    polyfit : A polynomial of low degree that comes close.
+
+    Notes
+    -----
+    With many points at equal distances, it can swing wildly between those near the ends. A spline
+    doesn't.
+
+    Examples
+    --------
+    >>> interpolate([0, 1, 2], [1, 3, 7])
+    x**2 + x + 1
     """
     xs, ys = _points(xs, ys, "interpolate")
     xs, table = [_Q.of(x) for x in xs], [_Q.of(y) for y in ys]
@@ -120,14 +145,26 @@ def _bends(h, d, ends):
 
 
 class Spline:
-    """A curve made of cubic pieces, from spline(). Call it like a function.
+    """A curve made of cubic pieces. This is what spline returns.
 
-        s(x)                    its value
-        s.derivative()          its slope, as another Spline (n=2 for the second)
-        s.integral(a, b)        exactly, from its pieces
-        s.knots                 where the pieces meet
-        s.pieces                their coefficients: the piece from knot x0 to the
-                                next is c[0] + c[1]*(x-x0) + c[2]*(x-x0)**2 + ...
+    See Also
+    --------
+    spline : How to make one.
+
+    Notes
+    -----
+    Call it like a function. It has no values outside the points, unless it is periodic. .knots has
+    the x where the pieces meet.
+
+    Examples
+    --------
+    >>> s = spline([0, 1, 2, 3], [0, 1, 8, 27])
+    >>> s(2.5)
+    Num('15.625')
+    >>> s.knots
+    [Num('0'), Num('1'), Num('2'), Num('3')]
+    >>> s.derivative(2)(1)
+    Num('6')
     """
 
     def __init__(self, knots, pieces, periodic=False):
@@ -136,6 +173,10 @@ class Spline:
 
     @property
     def pieces(self):
+        """The coefficients of each piece.
+
+        The piece that starts at x0 is ``c[0] + c[1]*(x - x0) + c[2]*(x - x0)**2 + ...``
+        """
         return [[c + 0 for c in piece] for piece in self._pieces]
 
     def _place(self, x):
@@ -167,7 +208,23 @@ class Spline:
         return _at(self._pieces[i], x - self.knots[i])
 
     def derivative(self, n=1):
-        """The n-th derivative, as another Spline."""
+        """The n-th derivative, as another Spline.
+
+        Parameters
+        ----------
+        n : int, optional
+            Which derivative.
+
+        Returns
+        -------
+        Spline
+            The derivative.
+
+        Raises
+        ------
+        ValueError
+            If n isn't a whole number of 0 or more.
+        """
         if not isinstance(n, int) or isinstance(n, bool) or n < 0:
             raise ValueError("n must be a whole number, 0 or more")
         pieces = self._pieces
@@ -176,7 +233,23 @@ class Spline:
         return Spline(self.knots, pieces, self.periodic)
 
     def integral(self, a=None, b=None):
-        """The integral from a to b, or over the whole spline."""
+        """The integral, worked out exactly from the pieces.
+
+        Parameters
+        ----------
+        a, b : number, optional
+            From where to where. The whole spline if you leave them out.
+
+        Returns
+        -------
+        Num
+            The integral.
+
+        Raises
+        ------
+        ValueError
+            If a or b is outside the spline.
+        """
         a = self.knots[0] if a is None else Num(a)
         b = self.knots[-1] if b is None else Num(b)
         old = Num.precision
@@ -223,23 +296,51 @@ def _at(c, t):
 
 
 def spline(xs, ys, ends="not-a-knot"):
-    """The smooth curve through all the points: a cubic between each two, joined so
-    that the slope and the second derivative don't jump. Returns a Spline.
+    """The smooth curve through all the points, made of cubics.
 
-        s = spline([0, 1, 2, 3], [0, 1, 0, 1])
-        s(1.5)
-        s.derivative()(1.5)
-        s.integral(0, 3)
+    Parameters
+    ----------
+    xs, ys : list of number
+        The points. No two can have the same x.
+    ends : str or tuple, optional
+        What to do at the two ends. See the notes.
 
-    ends says what to do at the two ends, which the points don't settle:
-        "not-a-knot"    the first two pieces are the same cubic, and so are the last
-                        two. The most accurate if you know nothing else.
-        "natural"       no bend there: the second derivative is 0
-        "periodic"      it repeats, so it joins up smoothly with itself. The first
+    Returns
+    -------
+    Spline
+        The curve. You can call it like a function.
+
+    Raises
+    ------
+    ValueError
+        If the lists differ in length, there are too few points, two have the same x, or ends
+        isn't one of the choices.
+
+    See Also
+    --------
+    interpolate : One polynomial through all points.
+
+    Notes
+    -----
+    There is a cubic between each two points. They are joined so that the slope and the second
+    derivative don't jump. The points don't settle what happens at the ends, so you can choose::
+
+        "not-a-knot"    The first two pieces are the same cubic, and so are the
+                        last two. The most accurate if you know nothing else.
+        "natural"       It doesn't bend there: the second derivative is 0.
+        "periodic"      It repeats, and joins up smoothly with itself. The first
                         and last y must be equal.
-        (2, -1)         the slopes there, if you know them
+        (2, -1)         The slopes at both ends, if you know them.
 
-    A Spline has no values outside the points, unless it is periodic.
+    Examples
+    --------
+    >>> s = spline([0, 1, 2, 3], [0, 1, 0, 1])
+    >>> s(1.5)
+    Num('0.5')
+    >>> s.derivative()(1.5)
+    Num('-1.1666666666666666666666666666666666666666666666667')
+    >>> s.integral(0, 3)
+    Num('1.5')
     """
     xs, ys = _points(xs, ys, "spline", 2)
     if isinstance(ends, (list, tuple)):

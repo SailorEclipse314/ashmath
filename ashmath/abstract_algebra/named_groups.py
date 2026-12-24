@@ -26,14 +26,70 @@ def _range_cycle(first, last):
 
 
 def symmetric_group(n):
-    """S_n: all n! permutations of 1, ..., n."""
+    """The symmetric group S_n: all permutations of 1, ..., n.
+
+    Parameters
+    ----------
+    n : int
+        How many points, 0 or more.
+
+    Returns
+    -------
+    PermutationGroup
+        A group with n! elements.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    alternating_group : Only the even permutations.
+
+    Examples
+    --------
+    >>> symmetric_group(5).order()
+    120
+    """
     n = _size(n, "symmetric_group", 0)
     generators = [_range_cycle(1, n), Permutation((1, 2))][:max(n - 1, 0)]
     return PermutationGroup(*generators, name=f"S{n}")
 
 
 def alternating_group(n):
-    """A_n: the n!/2 even permutations of 1, ..., n."""
+    """The alternating group A_n: the even permutations of 1, ..., n.
+
+    Parameters
+    ----------
+    n : int
+        How many points, 0 or more.
+
+    Returns
+    -------
+    PermutationGroup
+        A group with n!/2 elements, or 1 if n is 0 or 1.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    symmetric_group : All permutations.
+
+    Notes
+    -----
+    It is simple for n of 5 and more.
+
+    Examples
+    --------
+    >>> alternating_group(5).order()
+    60
+    >>> alternating_group(5).is_simple()
+    True
+    """
     n = _size(n, "alternating_group", 0)
     if n < 3:
         return PermutationGroup(name=f"A{n}")
@@ -42,13 +98,69 @@ def alternating_group(n):
 
 
 def cyclic_group(n):
-    """C_n: the turns of n points in a circle."""
+    """The cyclic group C_n: the turns of n points in a circle.
+
+    Parameters
+    ----------
+    n : int
+        How many elements, 1 or more.
+
+    Returns
+    -------
+    PermutationGroup
+        The group.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    abelian_group : A product of cyclic groups.
+
+    Examples
+    --------
+    >>> cyclic_group(4).elements()
+    [(), (1 2 3 4), (1 3)(2 4), (1 4 3 2)]
+    """
     n = _size(n, "cyclic_group")
     return PermutationGroup(_range_cycle(1, n), name=f"C{n}")
 
 
 def dihedral_group(n):
-    """D_n: the 2n turns and reflections of a regular polygon with n corners."""
+    """The dihedral group D_n: the symmetries of a regular polygon with n corners.
+
+    Parameters
+    ----------
+    n : int
+        How many corners, 1 or more.
+
+    Returns
+    -------
+    PermutationGroup
+        A group with 2n elements: n turns and n reflections.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    cyclic_group : Only the turns.
+
+    Notes
+    -----
+    Some books call this D_(2n).
+
+    Examples
+    --------
+    >>> dihedral_group(4).order()
+    8
+    >>> dihedral_group(4).element_orders()
+    {1: 1, 2: 5, 4: 2}
+    """
     n = _size(n, "dihedral_group")
     if n == 1:
         return PermutationGroup(Permutation((1, 2)), name="D1")
@@ -59,8 +171,33 @@ def dihedral_group(n):
 
 
 def dicyclic_group(n):
-    """Dic_n, of order 4n: made by a and x with a**(2n) = 1, x**2 = a**n and
-    x**-1 * a * x = a**-1. Dic_2 is the quaternion group."""
+    """The dicyclic group Dic_n, with 4n elements.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 2 or more.
+
+    Returns
+    -------
+    PermutationGroup
+        The group made by a and x with ``a**(2n) = 1``, ``x**2 = a**n`` and ``x**-1 a x =
+        a**-1``.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 2 or more.
+
+    See Also
+    --------
+    quaternion_group : The same as Dic_2.
+
+    Examples
+    --------
+    >>> dicyclic_group(3).order()
+    12
+    """
     n = _size(n, "dicyclic_group", 2)
     # its elements a**k and a**k x, moved by multiplication from the left
     m = 2 * n
@@ -71,17 +208,79 @@ def dicyclic_group(n):
 
 
 def quaternion_group():
-    """Q_8 = {1, -1, i, -i, j, -j, k, -k}, with i**2 = j**2 = k**2 = ijk = -1."""
+    """The quaternion group Q_8: 1, -1, i, -i, j, -j, k and -k.
+
+    Returns
+    -------
+    PermutationGroup
+        The group, with ``i**2 = j**2 = k**2 = ijk = -1``.
+
+    See Also
+    --------
+    quaternion : Quaternions as numbers.
+
+    Examples
+    --------
+    >>> G = quaternion_group()
+    >>> G.element_orders()
+    {1: 1, 2: 1, 4: 6}
+    >>> all(G.is_normal(H) for H in G.subgroups())
+    True
+    """
     return dicyclic_group(2)
 
 
 def klein_four_group():
-    """V_4 = {1, (1 2)(3 4), (1 3)(2 4), (1 4)(2 3)}, isomorphic to C2 x C2."""
+    """The Klein four-group V_4, the smallest group that isn't cyclic.
+
+    Returns
+    -------
+    PermutationGroup
+        A group of 4 permutations. It is isomorphic to C2 x C2.
+
+    See Also
+    --------
+    abelian_group : Other products of cyclic groups.
+
+    Examples
+    --------
+    >>> klein_four_group().elements()
+    [(), (1 2)(3 4), (1 3)(2 4), (1 4)(2 3)]
+    """
     return PermutationGroup(Permutation((1, 2), (3, 4)), Permutation((1, 3), (2, 4)), name="V4")
 
 
 def abelian_group(*orders):
-    """The product of cyclic groups of these orders: abelian_group(2, 4) is C2 x C4."""
+    """The product of cyclic groups.
+
+    Parameters
+    ----------
+    *orders : int
+        The order of each of them, 1 or more.
+
+    Returns
+    -------
+    PermutationGroup
+        The group.
+
+    Raises
+    ------
+    ValueError
+        If an order isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    cyclic_group : One of them.
+    abelian_group_from_relations : Finds the orders from relations.
+
+    Examples
+    --------
+    >>> G = abelian_group(2, 4)
+    >>> G.order()
+    8
+    >>> G.element_orders()
+    {1: 1, 2: 3, 4: 4}
+    """
     generators, start = [], 1
     for n in orders:
         n = _size(n, "abelian_group")
@@ -91,7 +290,30 @@ def abelian_group(*orders):
 
 
 def units_group(n):
-    """The numbers modulo n that have an inverse, with multiplication."""
+    """The group of the numbers modulo n that have an inverse.
+
+    Parameters
+    ----------
+    n : int
+        The modulus.
+
+    Returns
+    -------
+    Group
+        The group, with multiplication.
+
+    See Also
+    --------
+    totient : How many elements it has.
+    IntegersMod : The ring.
+
+    Examples
+    --------
+    >>> units_group(8).elements()
+    [1, 3, 5, 7]
+    >>> units_group(8).describe()
+    'C2 x C2'
+    """
     from .rings import IntegersMod
     n = _size(n, "units_group")
     R = IntegersMod(n)
@@ -118,8 +340,35 @@ def _elementary(F, M, i, j, x):
 
 
 def special_linear_group(n, q):
-    """SL(n, q): the n x n matrices with determinant 1 over the field with q
-    elements."""
+    """SL(n, q): the matrices with determinant 1 over a finite field.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+    q : int
+        How many elements the field has, a power of a prime.
+
+    Returns
+    -------
+    Group
+        The group.
+
+    Raises
+    ------
+    ValueError
+        If there is no field with q elements, or n is below 1.
+
+    See Also
+    --------
+    general_linear_group : Any determinant but 0.
+    projective_special_linear_group : A simple group made from it.
+
+    Examples
+    --------
+    >>> special_linear_group(2, 3).order()
+    24
+    """
     F, M = _matrices(n, q)
     # 1 + x e_ij for neighbours i, j and x in a basis of the field
     basis = [F.generator ** k for k in range(F.degree)] if F.degree > 1 else [F(1)]
@@ -129,8 +378,34 @@ def special_linear_group(n, q):
 
 
 def general_linear_group(n, q):
-    """GL(n, q): the n x n matrices with an inverse over the field with q
-    elements."""
+    """GL(n, q): the invertible matrices over a finite field.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+    q : int
+        How many elements the field has, a power of a prime.
+
+    Returns
+    -------
+    Group
+        The group.
+
+    Raises
+    ------
+    ValueError
+        If there is no field with q elements, or n is below 1.
+
+    See Also
+    --------
+    special_linear_group : Only determinant 1.
+
+    Examples
+    --------
+    >>> general_linear_group(2, 3).order()
+    48
+    """
     F, M = _matrices(n, q)
     generators = special_linear_group(n, q).generators
     if q > 2:
@@ -142,9 +417,41 @@ def general_linear_group(n, q):
 
 
 def projective_special_linear_group(n, q):
-    """PSL(n, q): SL(n, q) modulo the multiples of 1, as permutations of the
-    points of projective space. It is simple, except for PSL(2, 2) and
-    PSL(2, 3)."""
+    """PSL(n, q): SL(n, q) where multiples of the same matrix are the same.
+
+    Parameters
+    ----------
+    n : int
+        How many rows and columns.
+    q : int
+        How many elements the field has, a power of a prime.
+
+    Returns
+    -------
+    PermutationGroup
+        The group, as permutations of the points of projective space.
+
+    Raises
+    ------
+    ValueError
+        If there is no field with q elements, or n is below 1.
+
+    See Also
+    --------
+    special_linear_group : The matrices.
+
+    Notes
+    -----
+    It is simple, except for PSL(2, 2) and PSL(2, 3).
+
+    Examples
+    --------
+    >>> G = projective_special_linear_group(2, 7)
+    >>> G.order()
+    168
+    >>> G.is_simple()
+    True
+    """
     F, M = _matrices(n, q)
     n = M.n
     if n < 2:
@@ -169,8 +476,31 @@ def projective_special_linear_group(n, q):
 
 
 def heisenberg_group(p):
-    """The upper triangular 3 x 3 matrices modulo p with 1s on the diagonal:
-    p**3 elements."""
+    """The Heisenberg group modulo p.
+
+    Parameters
+    ----------
+    p : int
+        The modulus.
+
+    Returns
+    -------
+    Group
+        The upper triangular 3 x 3 matrices modulo p with 1s on the diagonal. There are
+        ``p**3``.
+
+    See Also
+    --------
+    heisenberg_algebra : The Lie algebra.
+
+    Examples
+    --------
+    >>> G = heisenberg_group(3)
+    >>> G.order()
+    27
+    >>> G.center().order()
+    3
+    """
     from .rings import IntegersMod, MatrixRing
     p = _size(p, "heisenberg_group", 2)
     M = MatrixRing(IntegersMod(p), 3)
@@ -179,8 +509,38 @@ def heisenberg_group(p):
 
 
 def mathieu_group(n):
-    """The Mathieu groups M_11, M_12, M_22, M_23 and M_24, the first sporadic
-    simple groups that were found."""
+    """A Mathieu group: M_11, M_12, M_22, M_23 or M_24.
+
+    Parameters
+    ----------
+    n : int
+        11, 12, 22, 23 or 24.
+
+    Returns
+    -------
+    PermutationGroup
+        The group, as permutations of n points.
+
+    Raises
+    ------
+    ValueError
+        If n is something else.
+
+    See Also
+    --------
+    alternating_group, projective_special_linear_group : Other simple groups.
+
+    Notes
+    -----
+    These were the first sporadic simple groups that were found.
+
+    Examples
+    --------
+    >>> mathieu_group(11).order()
+    7920
+    >>> mathieu_group(24).order()
+    244823040
+    """
     P = Permutation
     if n == 11 or n == 12:
         a = _range_cycle(1, 11)
@@ -199,8 +559,27 @@ def mathieu_group(n):
 
 
 def rubiks_cube_group():
-    """The group of a Rubik's cube: its generators turn the up, left, front,
-    right, back and down face, and move the 48 stickers that aren't centers."""
+    """The group of a Rubik's cube.
+
+    Returns
+    -------
+    PermutationGroup
+        A group of permutations of the 48 stickers that aren't centers. Its generators turn the
+        up, left, front, right, back and down face.
+
+    See Also
+    --------
+    PermutationGroup : What you can do with it.
+
+    Examples
+    --------
+    >>> G = rubiks_cube_group()
+    >>> G.order()
+    43252003274489856000
+    >>> U, L, F, R, B, D = G.generators
+    >>> (R * U).order()
+    105
+    """
     P = Permutation
     return PermutationGroup(
         P((1, 3, 8, 6), (2, 5, 7, 4), (9, 33, 25, 17), (10, 34, 26, 18), (11, 35, 27, 19)),
@@ -213,8 +592,36 @@ def rubiks_cube_group():
 
 
 def direct_product(*groups):
-    """The direct product: lists of one element from each group, multiplied one
-    by one. Also written G * H."""
+    """The direct product of groups.
+
+    Parameters
+    ----------
+    *groups : Group
+        The groups.
+
+    Returns
+    -------
+    Group
+        Lists with one element from each group, multiplied part by part. You can also write ``G
+        * H``.
+
+    Raises
+    ------
+    TypeError
+        If something isn't a group.
+
+    See Also
+    --------
+    semidirect_product : Where one group acts on the other.
+
+    Examples
+    --------
+    >>> G = direct_product(cyclic_group(2), alternating_group(4))
+    >>> G.order()
+    24
+    >>> G.describe()
+    'A4 x C2'
+    """
     if not groups or not all(isinstance(G, Group) for G in groups):
         raise TypeError("direct_product needs groups")
     names = [G.name for G in groups]
@@ -234,15 +641,41 @@ def direct_product(*groups):
 
 
 def semidirect_product(N, H, action):
-    """The semidirect product N : H, the pairs (n, h) with
-    (n1, h1) * (n2, h2) = (n1 * action(h1)(n2), h1 * h2).
+    """The semidirect product N : H.
 
-    action(h) is an automorphism of N, as a function, for each h in H, with
-    action(h1 * h2) = action(h1) after action(h2). Or give a list with one for
-    each generator of H:
+    Parameters
+    ----------
+    N : Group
+        The group that becomes a normal subgroup.
+    H : Group
+        The group that acts on it.
+    action : function or list
+        action(h) is an automorphism of N, as a function. It must keep products: action(h1 h2)
+        does action(h2) first and then action(h1). Or give a list with an automorphism for each
+        generator of H.
 
-        C7, C3 = cyclic_group(7), cyclic_group(3)
-        semidirect_product(C7, C3, [lambda x: x**2])       # order 21
+    Returns
+    -------
+    Group
+        The pairs (n, h), where (n1, h1) times (n2, h2) is (n1 action(h1)(n2), h1 h2).
+
+    Raises
+    ------
+    ValueError
+        If action doesn't give automorphisms, or doesn't keep products.
+
+    See Also
+    --------
+    direct_product : Where nothing acts.
+
+    Examples
+    --------
+    >>> C7, C3 = cyclic_group(7), cyclic_group(3)
+    >>> G = semidirect_product(C7, C3, [lambda x: x**2])
+    >>> G.order()
+    21
+    >>> G.is_abelian()
+    False
     """
     given = action if isinstance(action, (list, tuple)) else [action(h) for h in H.generators]
     if len(given) != len(H.generators):

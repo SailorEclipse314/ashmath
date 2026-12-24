@@ -52,14 +52,41 @@ def _on_sphere(angles):
 
 
 def sphere(n=2, radius=1):
-    """The Metric of the n-dimensional sphere, the surface of a ball in n + 1 dimensions.
+    """The metric of a sphere.
 
-        sphere().distance([0, 0], [pi()/2, 1])            # pi/2, from the pole to the equator
-        sphere(3).scalar_curvature()                      # 6
-        sphere(2, "R")                                    # R is a constant
+    Parameters
+    ----------
+    n : int, optional
+        The dimension. 2 is the surface of a ball.
+    radius : number or str, optional
+        The radius, or a name to keep it as a constant.
 
-    The coordinates are angles. The last, phi, goes around, from 0 to 2*pi. The others
-    are measured from a pole, from 0 to pi. For n = 2 they are theta and phi.
+    Returns
+    -------
+    Metric
+        The metric. The coordinates are angles. The last one goes around, from 0 to 2 pi, and
+        the others are measured from a pole, from 0 to pi.
+
+    Raises
+    ------
+    ValueError
+        If n or radius can't be used.
+
+    See Also
+    --------
+    hyperbolic_space, flat_space : Other spaces.
+    Metric : What you can do with it.
+
+    Examples
+    --------
+    From the pole to the equator:
+
+    >>> sphere().distance([0, 0], [pi()/2, 1])
+    Num('1.5707963267948966192313216916397514420985846996876')
+    >>> sphere(3).scalar_curvature()
+    lambda psi, theta, phi: 6
+    >>> sphere(2, "R").scalar_curvature()
+    lambda theta, phi, R: 2/R**2
     """
     n = _dimension(n)
     names = {1: ["phi"], 2: ["theta", "phi"], 3: ["psi", "theta", "phi"]}.get(
@@ -78,15 +105,39 @@ def sphere(n=2, radius=1):
 
 
 def hyperbolic_space(n=2, radius=1, model="half"):
-    """The Metric of n-dimensional hyperbolic space, which has the curvature
-    -1/radius**2 everywhere.
+    """The metric of hyperbolic space, which has the same negative curvature everywhere.
 
-        hyperbolic_space().distance([0, 1], [0, e()])     # 1
-        hyperbolic_space(3, model="ball")
-        hyperbolic_space(2, "R")                          # R is a constant
+    Parameters
+    ----------
+    n : int, optional
+        The dimension.
+    radius : number or str, optional
+        The curvature is ``-1/radius**2``. A name keeps it as a constant.
+    model : {"half", "ball"}, optional
+        Which coordinates: Poincare's half-plane, where the last one is above 0, or the ball of
+        radius 1 (the Poincare disk).
 
-    In the "half" model (Poincare's half-plane) the last coordinate is above 0.
-    In the "ball" model (the Poincare disk) the points are inside a ball of radius 1.
+    Returns
+    -------
+    Metric
+        The metric.
+
+    Raises
+    ------
+    ValueError
+        If n, radius or model can't be used.
+
+    See Also
+    --------
+    sphere, flat_space : Other spaces.
+    Metric : What you can do with it.
+
+    Examples
+    --------
+    >>> hyperbolic_space().distance([0, 1], [0, e()])
+    Num('1')
+    >>> hyperbolic_space(2, model="ball").sectional_curvature()
+    lambda x, y: -1
     """
     n = _dimension(n, 2)
     if model not in ("half", "ball"):
@@ -113,10 +164,37 @@ def _straight_names(n):
 
 
 def flat_space(n=3, time=False):
-    """The Metric of ordinary flat space. With time=True it is the space and time of
-    special relativity, where t comes first and is an extra coordinate:
+    """The metric of ordinary flat space, with or without time.
 
-        flat_space(3, time=True)              # the diagonal is [-1, 1, 1, 1]
+    Parameters
+    ----------
+    n : int, optional
+        How many dimensions of space.
+    time : bool, optional
+        If True, there is a first coordinate t for time, as in special relativity. It has the
+        sign -1.
+
+    Returns
+    -------
+    Metric
+        The metric.
+
+    Raises
+    ------
+    ValueError
+        If n can't be used.
+
+    See Also
+    --------
+    sphere, hyperbolic_space : Curved spaces.
+    Metric : What you can do with it.
+
+    Examples
+    --------
+    >>> flat_space(2).distance([0, 0], [3, 4])
+    Num('5')
+    >>> flat_space(1, time=True)
+    lambda t, x: Matrix([[-1, 0], [0, 1]])
     """
     n = _dimension(n)
     f = lambda *x: [-1] * bool(time) + [1] * n
@@ -128,12 +206,35 @@ def flat_space(n=3, time=False):
 
 
 def product_space(g, h):
-    """The Metric of all pairs of a point of g and a point of h.
+    """The metric of all pairs of a point in one space and a point in another.
 
-        product_space(sphere(), flat_space(1))            # a cylinder over a sphere
+    Parameters
+    ----------
+    g, h : Metric
+        The two metrics.
 
-    Coordinates of h with the same name as one of g get a 2 after it. Constants with the
-    same name are the same constant.
+    Returns
+    -------
+    Metric
+        The metric of the product. Coordinates of h that have the same name as one of g get a 2
+        after it. Constants with the same name are the same constant.
+
+    Raises
+    ------
+    TypeError
+        If g or h isn't a Metric.
+
+    See Also
+    --------
+    sphere, flat_space : Spaces to start from.
+
+    Examples
+    --------
+    >>> g = product_space(sphere(), flat_space(1))
+    >>> g.coordinates
+    ('theta', 'phi', 'x')
+    >>> g.scalar_curvature()
+    lambda theta, phi, x: 2
     """
     if not (isinstance(g, Metric) and isinstance(h, Metric)):
         raise TypeError("product_space needs two Metrics")

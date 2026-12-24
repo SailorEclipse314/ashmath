@@ -88,18 +88,35 @@ def _names(n):
 
 
 class FundamentalGroup:
-    """The fundamental group of a shape, from SimplicialComplex.fundamental_group().
-    It has a generator for each kind of loop, and relations that say which products of
-    them can be pulled together to a point.
+    """The fundamental group of a shape: its loops, and how they go together.
 
-        G = SimplicialComplex.torus().fundamental_group()
-        G.generators, G.relations        # a and b, and the one product that is 1
-        G.describe()                     # 'ZZ**2'
-        G.abelianization()               # the first homology group
-        G.group()                        # as a PermutationGroup, if it is finite
+    Parameters
+    ----------
+    count : int
+        How many generators there are.
+    relations : list
+        The products of generators that equal 1.
 
-    The generators and relations depend on the triangles. No method can always tell if two
-    of these groups are the same.
+    See Also
+    --------
+    SimplicialComplex.fundamental_group : The usual way to get one.
+    presented_group : Finite groups from relations.
+
+    Notes
+    -----
+    Two loops count as the same if you can move one into the other. The generators and relations
+    depend on the triangles. No method can always tell if two of these groups are the same, so
+    describe() doesn't always find a name.
+
+    Examples
+    --------
+    >>> G = SimplicialComplex.torus().fundamental_group()
+    >>> G.describe()
+    'ZZ**2'
+    >>> SimplicialComplex.projective_space().fundamental_group().describe()
+    'C2'
+    >>> SimplicialComplex.sphere(2).fundamental_group().describe()
+    'trivial group'
     """
 
     def __init__(self, count, relations):
@@ -110,6 +127,7 @@ class FundamentalGroup:
 
     @property
     def generators(self):
+        """The generators, one for each kind of loop."""
         return tuple(Word([2 * k], self._names) for k in range(len(self._names)))
 
     @property

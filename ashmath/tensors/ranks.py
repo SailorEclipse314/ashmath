@@ -24,10 +24,31 @@ def _checked(T):
 
 
 def multilinear_rank(T):
-    """For each index, the rank of the matrix T.unfold(that index): how many
-    directions T really uses there. For a matrix both are its rank.
+    """How many directions a tensor really uses, for each index.
 
-        multilinear_rank(tensor_product(u, v, w))      # (1, 1, 1)
+    Parameters
+    ----------
+    T : Tensor
+        The tensor.
+
+    Returns
+    -------
+    tuple of int
+        For each index, the rank of the matrix T.unfold(that index).
+
+    See Also
+    --------
+    tucker : The smaller tensor with this shape.
+    tensor_rank : Another kind of rank.
+
+    Notes
+    -----
+    For a matrix, both numbers are its rank.
+
+    Examples
+    --------
+    >>> multilinear_rank(tensor_product(Vector(1, 2), Vector(3, 4), Vector(5, 6)))
+    (1, 1, 1)
     """
     T = _checked(T)
     return tuple(rank(T.unfold(i)) for i in range(T.rank))
@@ -46,15 +67,32 @@ def _times(T, matrices):
 
 
 class TuckerDecomposition:
-    """What tucker() returns: core, a Tensor, and factors, a Matrix for each index
-    with columns of length 1 at right angles. tensor() multiplies them again, and
-    error is how far that is from the tensor it was made for."""
+    """A smaller tensor and a matrix for each index. This is what tucker returns.
+
+    See Also
+    --------
+    tucker : How to get one.
+
+    Notes
+    -----
+    .core is a Tensor, .factors is a list with a Matrix for each index, and .error is how far it is
+    from the tensor it was made for.
+
+    Examples
+    --------
+    >>> D = tucker(Tensor([[3, 0], [0, 1]]), (1, 1))
+    >>> D.tensor()
+    Tensor([[3, 0], [0, 0]])
+    >>> D.error
+    Num('1')
+    """
 
     def __init__(self, core, factors, T):
         self.core, self.factors = core, factors
         self.error = _distance(self.tensor(), T)
 
     def tensor(self):
+        """The core with all the matrices multiplied into it, as a Tensor."""
         return _times(self.core, self.factors)
 
     def __repr__(self):
@@ -74,18 +112,46 @@ def _distance(S, T):
 
 
 def tucker(T, ranks=None):
-    """T as a smaller tensor, the core, with a matrix multiplied into each index. It is
-    the singular value decomposition for tensors (HOSVD).
+    """Write a tensor as a smaller one, with a matrix multiplied into each index.
 
-        D = tucker(T)
-        D.core, D.factors                  # a Tensor, and a Matrix for each index
-        D.tensor()                         # T again
-        tucker(T, (2, 2, 1))               # only the largest parts, so not quite T
-        D.error                            # how far it is from T
+    Parameters
+    ----------
+    T : Tensor
+        The tensor.
+    ranks : tuple of int, optional
+        The shape of the smaller tensor. Without it you get T exactly, with the shape
+        multilinear_rank(T).
 
-    The columns of each matrix have length 1 and are at right angles. Without ranks,
-    the core has the shape multilinear_rank(T). With them, the answer is close to
-    the best one of that shape, but not always the best.
+    Returns
+    -------
+    TuckerDecomposition
+        .core is the smaller tensor and .factors has the matrices.
+
+    Raises
+    ------
+    ValueError
+        If T is 0, or ranks doesn't fit it.
+
+    See Also
+    --------
+    svd : The same for a matrix.
+    multilinear_rank : The smallest shape that is exact.
+    cp_decomposition : Another decomposition.
+
+    Notes
+    -----
+    This is the singular value decomposition for tensors (HOSVD). The columns of each matrix are
+    perpendicular and 1 long. If you give ranks, the answer is close to the best one of that shape,
+    but not always the best.
+
+    Examples
+    --------
+    >>> T = tensor_product(Vector(3, 4), Vector(1, 0), Vector(0, 2))
+    >>> D = tucker(T)
+    >>> D.core.shape
+    (1, 1, 1)
+    >>> D.tensor() == T
+    True
     """
     T = _checked(T)
     if ranks is not None:
@@ -277,15 +343,31 @@ def _polished(goal, factors, shape, conj):
 
 
 class CPDecomposition:
-    """What cp_decomposition() returns. terms is a list with the vectors of each term,
-    len() counts them, tensor() adds up their products, and error is how far that is
-    from the tensor it was made for."""
+    """A sum of tensor products of vectors. This is what cp_decomposition returns.
+
+    See Also
+    --------
+    cp_decomposition : How to get one.
+
+    Notes
+    -----
+    Loop over it to get the vectors of each term. .terms is the list of them, len() says how many
+    there are, and .error is how far the sum is from the tensor it was made for.
+
+    Examples
+    --------
+    >>> D = cp_decomposition(tensor_product(Vector(1, 2), Vector(3, 4)))
+    >>> for u, v in D:
+    ...     print(tensor_product(u, v) == Tensor([[3, 4], [6, 8]]))
+    True
+    """
 
     def __init__(self, terms, T):
         self.terms, self._shape = terms, T.shape
         self.error = _distance(self.tensor(), T)
 
     def tensor(self):
+        """The sum of all the products, as a Tensor."""
         out = Tensor.zeros(*self._shape)
         for vectors in self.terms:
             out = out + tensor_product(*vectors)
@@ -357,20 +439,49 @@ def _decomposed(T, r, conj, tries, approximate=False):
 
 
 def cp_decomposition(T, terms=None, approximate=False, allow_complex=False, tries=10):
-    """T as a sum of tensor products of vectors, with as few as possible or with this
-    many terms. (CP is short for canonical polyadic.)
+    """Write a tensor as a sum of tensor products of vectors.
 
-        D = cp_decomposition(T, 2)
-        for u, v, w in D:                  # the vectors of each term
-            ...
-        D.tensor()                         # the sum of tensor_product(u, v, w), T again
-        cp_decomposition(T, 1, approximate=True)      # the closest it finds
-        D.error                            # how far it is from T
+    Parameters
+    ----------
+    T : Tensor
+        The tensor.
+    terms : int, optional
+        How many products to use. As few as possible if you leave it out.
+    approximate : bool, optional
+        If True, it looks for the closest sum with this many terms.
+    allow_complex : bool, optional
+        If True, the vectors may be complex, and then you sometimes need fewer.
+    tries : int, optional
+        How many random starts it takes.
 
-    An exact answer has all digits, an approximate one about 8. It is found from
-    random starts, so a ValueError doesn't prove that there is none: more tries= can
-    help. The vectors of a real tensor are real, unless you pass allow_complex=True,
-    which sometimes needs fewer terms.
+    Returns
+    -------
+    CPDecomposition
+        A list of terms, each with its vectors. .tensor() adds them up again.
+
+    Raises
+    ------
+    ValueError
+        If none was found. That is no proof that there is none, and more tries can help.
+
+    See Also
+    --------
+    tensor_rank : How many you need.
+    tucker : Another decomposition.
+    svd : For a matrix.
+
+    Notes
+    -----
+    CP is short for canonical polyadic. An exact answer has all digits, and an approximate one about
+    8.
+
+    Examples
+    --------
+    >>> D = cp_decomposition(Tensor([[[1, 2], [2, 4]], [[3, 6], [6, 12]]]))
+    >>> len(D)
+    1
+    >>> D.tensor()
+    Tensor([[[1, 2], [2, 4]], [[3, 6], [6, 12]]])
     """
     T = _checked(T)
     if terms is not None and (isinstance(terms, bool) or not isinstance(terms, int) or terms < 1):
@@ -490,8 +601,31 @@ def _commuting_bound(X, slices, m, conj):
 
 
 def tensor_rank_bounds(T, allow_complex=False, tries=10):
-    """(lower, upper): the rank of T is at least lower and at most upper. If they are
-    equal, that is the rank. See tensor_rank."""
+    """A lower and an upper bound for the rank of a tensor.
+
+    Parameters
+    ----------
+    T : Tensor
+        The tensor.
+    allow_complex : bool, optional
+        If True, the vectors may be complex.
+    tries : int, optional
+        How many random starts it takes to look for a sum.
+
+    Returns
+    -------
+    (int, int)
+        The rank is from the first to the second. If they are equal, that is the rank.
+
+    See Also
+    --------
+    tensor_rank : The rank, if it is certain.
+
+    Examples
+    --------
+    >>> tensor_rank_bounds(Tensor([[[1, 0], [0, 0]], [[0, 0], [0, 1]]]))
+    (2, 2)
+    """
     T = _checked(T)
     conj = allow_complex or _has_complex(T)
     lower = _lower_bound(T, conj)
@@ -509,16 +643,47 @@ def tensor_rank_bounds(T, allow_complex=False, tries=10):
 
 
 def tensor_rank(T, allow_complex=False, tries=10):
-    """The rank of a tensor: the least number of tensor products of vectors that add up
-    to it. For a matrix it is the usual rank.
+    """The rank of a tensor: how many tensor products of vectors add up to it.
 
-        tensor_rank(tensor_product(u, v, w))                   # 1
-        tensor_rank(Tensor([[[1, 0], [0, -1]], [[0, 1], [1, 0]]]))        # 3
-        tensor_rank(..., allow_complex=True)                   # 2, with complex vectors
+    Parameters
+    ----------
+    T : Tensor
+        The tensor.
+    allow_complex : bool, optional
+        If True, the vectors may be complex, and then you sometimes need fewer.
+    tries : int, optional
+        How many random starts it takes to look for a sum.
 
-    No quick way to find it is known, and for many tensors nobody knows the rank. If
-    it isn't certain you get a ValueError with the closest bounds that were found,
-    which tensor_rank_bounds(T) returns as numbers. For levi_civita(3) they are (4, 5).
+    Returns
+    -------
+    int
+        The smallest number of products.
+
+    Raises
+    ------
+    ValueError
+        If it isn't certain. The message has the closest bounds that were found.
+
+    See Also
+    --------
+    tensor_rank_bounds : The bounds as numbers.
+    cp_decomposition : The products themselves.
+    rank : The rank of a matrix.
+
+    Notes
+    -----
+    No quick way to find it is known, and for many tensors nobody knows the rank. For levi_civita(3)
+    this only finds that it is 4 or 5.
+
+    Examples
+    --------
+    >>> tensor_rank(tensor_product(Vector(1, 2), Vector(3, 4), Vector(5, 6)))
+    1
+    >>> T = Tensor([[[1, 0], [0, -1]], [[0, 1], [1, 0]]])
+    >>> tensor_rank(T)
+    3
+    >>> tensor_rank(T, allow_complex=True)
+    2
     """
     lower, upper = tensor_rank_bounds(T, allow_complex, tries)
     if lower != upper:
@@ -527,8 +692,34 @@ def tensor_rank(T, allow_complex=False, tries=10):
 
 
 def hyperdeterminant(T):
-    """Cayley's hyperdeterminant of a 2 x 2 x 2 tensor. If it is positive the tensor has
-    rank 2, and if it is negative rank 3, or 2 with complex vectors."""
+    """Cayley's hyperdeterminant of a 2 x 2 x 2 tensor.
+
+    Parameters
+    ----------
+    T : Tensor
+        A tensor of that shape.
+
+    Returns
+    -------
+    Num
+        If it is positive the tensor has rank 2. If it is negative it has rank 3, or 2 with
+        complex vectors.
+
+    Raises
+    ------
+    ValueError
+        If T has another shape.
+
+    See Also
+    --------
+    det : For a matrix.
+    tensor_rank : For any tensor.
+
+    Examples
+    --------
+    >>> hyperdeterminant(Tensor([[[1, 0], [0, -1]], [[0, 1], [1, 0]]]))
+    Num('-4')
+    """
     T = _checked(T)
     if T.shape != (2, 2, 2):
         raise ValueError(f"hyperdeterminant needs a 2 x 2 x 2 tensor, not {' x '.join(map(str, T.shape))}")

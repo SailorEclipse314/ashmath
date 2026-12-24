@@ -28,38 +28,54 @@ def _in_order(points):
 
 
 class SimplicialComplex:
-    """A shape made of points, edges, triangles, tetrahedra and so on, that meet along
-    whole sides. List the largest pieces by their corners. Their sides come along:
+    """A shape made of points, edges, triangles, tetrahedra and so on.
 
-        K = SimplicialComplex([[1, 2, 3], [3, 4]])      # a triangle with an edge at corner 3
-        circle = SimplicialComplex(["ab", "bc", "ca"])  # corners can have any names
+    Parameters
+    ----------
+    pieces : list
+        The largest pieces, each a list of its corners. Corners can have any names. The sides of
+        the pieces come along by themselves.
 
-    Ready-made shapes:
+    Raises
+    ------
+    ValueError
+        If a piece has no corners, or has one twice.
 
-        SimplicialComplex.sphere(n)     SimplicialComplex.ball(n)
-        SimplicialComplex.torus()       SimplicialComplex.klein_bottle()
-        SimplicialComplex.annulus()     SimplicialComplex.mobius_strip()
-        SimplicialComplex.projective_space(n)
-        SimplicialComplex.surface(genus, orientable=True)
+    See Also
+    --------
+    FiniteSpace : Topological spaces with a few points.
+    FundamentalGroup : The loops in a shape.
+    Mesh : The same with places and lengths.
 
-    What doesn't change when the shape bends or stretches:
+    Notes
+    -----
+    The pieces must meet along whole sides. There are ready-made shapes, such as
+    SimplicialComplex.torus(), klein_bottle(), sphere(n) and surface(genus).
 
-        K.euler_characteristic()        # points - edges + triangles - ...
-        K.betti_numbers()               # how many pieces, loops, hollows, ...
-        K.homology()                    # the homology groups, in each dimension
-        K.homology(1), K.homology(1, modulo=2), K.cohomology()
-        K.fundamental_group()           # a FundamentalGroup
-        K.is_connected(), K.components()
+    betti_numbers, homology, euler_characteristic and fundamental_group stay the same when a shape
+    bends or stretches. For surfaces, describe() gives the name.
 
-    For surfaces:
+    Examples
+    --------
+    >>> torus = SimplicialComplex.torus()
+    >>> torus.betti_numbers()
+    [1, 2, 1]
+    >>> torus.euler_characteristic()
+    0
+    >>> SimplicialComplex.klein_bottle().homology()
+    [ZZ, ZZ x C2, 0]
 
-        K.describe()                    # 'torus', 'Klein bottle', 'disk', ...
-        K.is_surface(), K.is_closed(), K.is_orientable(), K.genus(), K.boundary()
+    A triangle with an edge at corner 3:
 
-    Its parts are K.points(), K.simplices(k), K.facets(), K.link(s), K.star(s) and
-    K.skeleton(k). New shapes come from K.product(L), K.join(L), K.connected_sum(L),
-    K.disjoint_union(L), K.cone(), K.suspension() and K.subdivision(). K.face_space() is
-    the FiniteSpace of its pieces.
+    >>> K = SimplicialComplex([[1, 2, 3], [3, 4]])
+    >>> K.simplices(1)
+    [(1, 2), (1, 3), (2, 3), (3, 4)]
+
+    What do you get if you glue two projective planes together?
+
+    >>> P = SimplicialComplex.projective_space()
+    >>> P.connected_sum(P).describe()
+    'Klein bottle'
     """
 
     def __init__(self, pieces):
@@ -109,6 +125,7 @@ class SimplicialComplex:
         return self._cache["all"]
 
     def points(self):
+        """All the corners."""
         return list(self._points)
 
     def simplices(self, k=None):

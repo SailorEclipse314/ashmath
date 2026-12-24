@@ -39,18 +39,45 @@ def _invert(a):
 
 
 class Permutation:
-    """A permutation of the points 1, 2, 3, ...: from its cycles, or from the
-    list of where 1, 2, 3, ... go.
+    """A permutation of the points 1, 2, 3, ...
 
-        a = Permutation((1, 2, 3))           # 1 goes to 2, 2 to 3, 3 to 1
-        b = Permutation((1, 2), (3, 4))      # swaps 1 and 2, and 3 and 4
-        Permutation([2, 3, 1])               # the same as a
-        a(1)                                 # 2
-        a * b                                # first b, then a, as for functions
-        a**-1, a**5
-        a.order(), a.sign(), a.cycles(), a.cycle_type()
+    Parameters
+    ----------
+    *cycles : tuple of int, or list of int
+        The cycles, like (1, 2, 3) for 1 to 2, 2 to 3 and 3 to 1. Or one list that says where 1,
+        2, 3, ... go.
 
-    Cycles that share points are multiplied, the right one first.
+    Raises
+    ------
+    ValueError
+        If a list doesn't have each of 1, 2, ..., n once, or a cycle has a point twice.
+    TypeError
+        If it is something else.
+
+    See Also
+    --------
+    PermutationGroup : The group that some permutations make.
+    robinson_schensted : The two tableaux of a permutation.
+
+    Notes
+    -----
+    ``a(1)`` says where 1 goes. ``a * b`` does b first and then a, like functions do. Cycles that
+    share points are multiplied, the right one first.
+
+    Examples
+    --------
+    >>> a = Permutation((1, 2, 3))
+    >>> b = Permutation((1, 2), (3, 4))
+    >>> a(1)
+    2
+    >>> a * b
+    (1 3 4)
+    >>> a**-1
+    (1 3 2)
+    >>> a.order(), a.sign()
+    (3, 1)
+    >>> Permutation([2, 3, 1]) == a
+    True
     """
 
     __slots__ = ("_images",)
@@ -107,6 +134,7 @@ class Permutation:
         return Permutation._of(out)
 
     def inverse(self):
+        """The permutation that puts everything back."""
         return Permutation._of(_invert(self._images))
 
     def __eq__(self, other):
@@ -151,9 +179,11 @@ class Permutation:
         return -1 if sum(len(c) - 1 for c in self._cycles()) % 2 else 1
 
     def is_even(self):
+        """Is it made of an even number of swaps?"""
         return self.sign() == 1
 
     def is_identity(self):
+        """Does it leave every point where it is?"""
         return not self._images
 
     def moved_points(self):

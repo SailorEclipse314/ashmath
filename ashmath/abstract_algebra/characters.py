@@ -100,16 +100,36 @@ class _Roots:
 
 
 class Character:
-    """A character of a group: the trace of a representation, or a sum or
-    difference of such. It has one value for each conjugacy class.
+    """A character of a group: the trace of a representation.
 
-        chi = G.character_table()[2]
-        chi(x), chi.values                   # as Num
-        chi.degree                           # its value at 1, the dimension
-        chi + psi, chi - psi, 3 * chi, chi * psi     # * is the tensor product
-        chi.inner(psi), chi.norm()           # exact; the norm of an irreducible one is 1
-        chi.is_irreducible(), chi.decompose()        # how often each irreducible is in it
-        chi.kernel(), chi.is_real(), chi.conjugate()
+    Parameters
+    ----------
+    group : Group
+        The group.
+    values : list
+        Its value for each conjugacy class.
+
+    See Also
+    --------
+    CharacterTable : Where you get them.
+
+    Notes
+    -----
+    Sums and differences of characters are characters here too. ``chi(x)`` is the value at x, ``chi
+    * psi`` belongs to the tensor product, and .degree is the dimension.
+
+    Examples
+    --------
+    >>> T = symmetric_group(4).character_table()
+    >>> chi = T[3]
+    >>> chi
+    <character 3 1 -1 -1 0>
+    >>> chi.degree
+    3
+    >>> chi(Permutation((1, 2)))
+    Num('-1')
+    >>> (chi * chi).decompose()
+    [1, 0, 1, 1, 1]
     """
 
     def __init__(self, group, values, roots=None):
@@ -124,6 +144,7 @@ class Character:
 
     @property
     def degree(self):
+        """Its value at 1, which is the dimension of the representation."""
         return self._values[0][0]
 
     def __call__(self, x):
@@ -176,6 +197,7 @@ class Character:
         return hash(self._values)
 
     def conjugate(self):
+        """The character with the complex conjugate of every value."""
         return Character(self.group, [self._roots.conjugate(v) for v in self._values],
                          self._roots)
 
@@ -197,6 +219,7 @@ class Character:
         return self.inner(self)
 
     def is_irreducible(self):
+        """Does it belong to a representation that can't be split into smaller ones?"""
         return self.norm() == 1 and self.degree > 0
 
     def is_real(self):
@@ -262,14 +285,39 @@ def _short(roots, v):
 
 
 class CharacterTable:
-    """The irreducible characters of a finite group. Print it to see the table.
+    """The irreducible characters of a finite group.
 
-        T = symmetric_group(4).character_table()
-        print(T)
-        T[1], len(T), list(T)                # its Characters, smallest degree first
-        T.degrees()                          # [1, 1, 2, 3, 3]
-        T.regular(), T.permutation(H)        # characters on G and on the cosets of H
-        T.induced(H, psi)                    # from a character psi of a subgroup H
+    Parameters
+    ----------
+    group : Group
+        The group.
+
+    Raises
+    ------
+    TypeError
+        If it isn't a group.
+
+    See Also
+    --------
+    Group.character_table : The same thing.
+    Character : What you can do with one of them.
+    symmetric_character : One value for a symmetric group.
+
+    Notes
+    -----
+    Print it to see the table. ``T[1]`` is one of its Characters, with the smallest degree first.
+
+    Examples
+    --------
+    >>> T = symmetric_group(3).character_table()
+    >>> print(T)
+    class  ()  (1 2 3)  (1 2)
+    size    1        2      3
+    X1      1        1      1
+    X2      1        1     -1
+    X3      2       -1      0
+    >>> T.degrees()
+    [1, 1, 2]
     """
 
     def __init__(self, group):

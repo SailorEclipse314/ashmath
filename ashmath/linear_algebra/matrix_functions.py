@@ -23,32 +23,110 @@ __all__ = ["sqrtm", "logm", "powm"]
 
 
 def sqrtm(A):
-    """The principal square root of a matrix: the R with R @ R = A whose
-    eigenvalues have a positive real part (or are 0, or a positive number
-    times i when A has negative eigenvalues).
+    """The principal square root of a matrix.
 
-        sqrtm(Matrix([[5, 4], [4, 5]]))              # [[2, 1], [1, 2]]
+    Parameters
+    ----------
+    A : Matrix or list
+        A square matrix.
 
-    An error if A has none, like [[0, 1], [0, 0]].
+    Returns
+    -------
+    Matrix
+        The R with R @ R = A whose eigenvalues have a positive real part. If A has negative
+        eigenvalues, R has positive multiples of i for those.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square, or has no such root.
+    ArithmeticError
+        If it loses too many digits, which can happen when eigenvalues are very close.
+
+    See Also
+    --------
+    powm : Other powers.
+    cholesky : Another kind of square root.
+
+    Examples
+    --------
+    >>> sqrtm(Matrix([[5, 4], [4, 5]]))
+    Matrix([[2, 1],
+            [1, 2]])
     """
     return _function_of(A, "sqrtm", lambda T, digits: _root(T, digits), Num("0.5"))
 
 
 def logm(A):
-    """The principal logarithm of an invertible matrix: the L with
-    expm(L) = A whose eigenvalues have imaginary parts above -pi and up to pi.
+    """The principal logarithm of a matrix.
 
-        logm(Matrix([[1, 1], [0, 1]]))               # [[0, 1], [0, 0]]
+    Parameters
+    ----------
+    A : Matrix or list
+        A square matrix that has an inverse.
+
+    Returns
+    -------
+    Matrix
+        The L with expm(L) = A whose eigenvalues have imaginary parts above -pi and up to pi.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square, or is singular.
+    ArithmeticError
+        If it loses too many digits, which can happen when eigenvalues are very close.
+
+    See Also
+    --------
+    expm : The opposite.
+
+    Examples
+    --------
+    >>> logm(Matrix([[1, 1], [0, 1]]))
+    Matrix([[0, 1],
+            [0, 0]])
     """
     return _function_of(A, "logm", _log)
 
 
 def powm(A, t):
-    """A to any power t, whole or not: e**(t ln A). Also written A ** t.
+    """A square matrix to any power, whole or not.
 
-        powm(Matrix([[5, 4], [4, 5]]), Num(3) / 2)   # [[14, 13], [13, 14]]
+    Parameters
+    ----------
+    A : Matrix or list
+        The matrix.
+    t : number
+        The power, real or complex.
 
-    If A isn't invertible, t must be positive.
+    Returns
+    -------
+    Matrix
+        ``e**(t ln A)``. You can also write ``A ** t``.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square, or has no such root.
+    ZeroDivisionError
+        If the matrix is singular and t is negative.
+    ArithmeticError
+        If it loses too many digits, which can happen when eigenvalues are very close.
+
+    See Also
+    --------
+    sqrtm : The power 1/2.
+    expm : Takes the matrix as the power.
+
+    Examples
+    --------
+    >>> powm(Matrix([[5, 4], [4, 5]]), Num(3) / 2)
+    Matrix([[14, 13],
+            [13, 14]])
+    >>> powm(Matrix([[1, 1], [0, 1]]), Num(1) / 2)
+    Matrix([[1, 0.5],
+            [0,   1]])
     """
     A = _matrix_of(A, fast=None)
     _square(A, "powm")

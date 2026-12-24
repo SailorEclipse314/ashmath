@@ -23,19 +23,35 @@ _THEMES = ("light", "dark")
 class Plot:
     """A picture of functions, curves, surfaces, equations, heat maps and points, in 2D or 3D.
 
-        p = Plot()
-        a = p.slider("a", 1, low=0, high=5)
-        p.function(lambda x: sin(a*x), color="red")
-        p.show()                                      # opens a page in your browser
+    Parameters
+    ----------
+    dimensions : 2 or 3, optional
+        A flat plot, or one in space.
+    x, y, z : tuple, optional
+        The ranges of the axes, like (-10, 10). The plot chooses them if you leave them out.
+    **settings : optional
+        Everything that Plot.settings takes, like grid=False or title="Waves".
 
-        p = Plot(dimensions=3)
-        p.function(lambda x, y: sin(x)*cos(y))        # z = sin(x)*cos(y)
-        p.show()
+    Raises
+    ------
+    ValueError
+        If dimensions isn't 2 or 3.
+    TypeError
+        If there is no such setting.
+    RuntimeError
+        Without the C++ core, which this needs.
 
-    In the page, drag to move a 2D plot or to turn a 3D one, and scroll to zoom. In 3D,
-    hold Shift to move. It also has the sliders, the settings, and a button for a PNG.
+    See Also
+    --------
+    derivative, solve_ode, VectorField : Things to draw.
 
-    These add something, and return it. .style(...) on it changes how it looks:
+    Notes
+    -----
+    Add things to it, and then call p.show(). That opens a page in your browser. In the page, drag
+    to move a 2D plot or to turn a 3D one, and scroll to zoom. In 3D, hold Shift to move. The page
+    also has the sliders, the settings, and a button that saves a PNG.
+
+    These add something::
 
         p.function(f)              y = f(x), or z = f(x, y) in 3D
         p.parametric(f, t=(0, 1))  the points f(t), or in 3D also f(u, v)
@@ -48,10 +64,25 @@ class Plot:
         p.trajectory(f, (1, 1, 1)) the path of a system, such as the Lorenz attractor
         p.points(xs, ys)           data points
 
-    x, y and z are the ranges of the axes, like x=(-10, 10). Without them the plot
-    chooses. p.scale(x=log) shows log(x) along the x axis. Everything in settings() can be given here too: Plot(grid=False).
+    Each of them returns what it added. .style(color="red") on that changes how it looks, and
+    p.remove takes it out again. p.scale(x=log) shows log(x) along the x axis.
 
-    The points are worked out in C++, so plots need the C++ core.
+    Examples
+    --------
+    >>> p = Plot(title="Waves")
+    >>> a = p.slider("a", 1, low=0, high=5)
+    >>> p.function(lambda x: sin(a*x), color="red")
+    <function sin(a*x)>
+    >>> p.points([0, 1, 2], [0, 1, 0])
+    <points 3 points>
+    >>> p
+    <2D plot of 2 things>
+
+    Now p.show() opens it in your browser. In 3D:
+
+    >>> p = Plot(dimensions=3)
+    >>> p.function(lambda x, y: sin(x)*cos(y))
+    <function sin(x)*cos(y)>
     """
 
     def __init__(self, dimensions=2, x=None, y=None, z=None, **settings):

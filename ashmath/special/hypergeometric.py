@@ -242,16 +242,52 @@ def _hyper_inverse(a, b, z):
 
 @_special_guard
 def hyper(a, b, z):
-    """The generalized hypergeometric function pFq(a; b; z), the sum of
-    (a1)_k ... (ap)_k / ((b1)_k ... (bq)_k) * z**k / k!.
+    """The generalized hypergeometric function pFq(a; b; z).
 
-        hyper([1, 1], [2], Num("0.5"))     # 2F1(1, 1; 2; 1/2) = 2 ln 2
-        hyper([], [Num(1)/2], -1)          # 0F1, a Bessel-type function
-        hyper([1, 2, 3], [4, 5], 2)        # 3F2 past |z| = 1 (analytic continuation)
+    Parameters
+    ----------
+    a : list of number
+        The upper parameters a1, ..., ap. They can be complex.
+    b : list of number
+        The lower parameters b1, ..., bq. They can be complex.
+    z : number
+        A real or complex number.
 
-    a and b are lists (real or complex); z is real or complex. For p = q + 1
-    the function is continued past |z| = 1 (principal branch, cut along
-    z >= 1); for p > q + 1 only terminating series are allowed.
+    Returns
+    -------
+    Num
+        The sum of ``(a1)_k ... (ap)_k / ((b1)_k ... (bq)_k) * z**k / k!`` for k = 0, 1, 2, ...
+        Here (a)_k is a (a + 1) ... (a + k - 1).
+
+    Raises
+    ------
+    ValueError
+        If the series diverges, or one of b is 0 or a negative whole number.
+    ArithmeticError
+        If the series converges too slowly.
+
+    See Also
+    --------
+    hyp0f1, hyp1f1, hyp2f1 : Shorter ways to write the common ones.
+    meijerg : Even more general.
+
+    Notes
+    -----
+    If p = q + 1, the series only converges for ``|z| < 1``, and outside it the function is
+    continued. The cut runs along real z above 1. If p > q + 1, one of a must be 0 or a negative
+    whole number, so that the sum stops.
+
+    Examples
+    --------
+    This one is 2 ln(2):
+
+    >>> hyper([1, 1], [2], 0.5)
+    Num('1.3862943611198906188344642429163531361510002687205')
+
+    Past ``|z| = 1``:
+
+    >>> hyper([1, 2, 3], [4, 5], -2)
+    Num('0.65364974953713106581597643573070130537983081380259')
     """
     a = [Num(x) for x in a]
     b = [Num(x) for x in b]
@@ -283,29 +319,158 @@ def hyper(a, b, z):
 
 
 def hyp0f1(b, z):
+    """The hypergeometric function 0F1(; b; z).
+
+    Parameters
+    ----------
+    b : number
+        The lower parameter.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The sum of ``z**k / ((b)_k k!)``.
+
+    Raises
+    ------
+    ValueError
+        If b is 0 or a negative whole number.
+
+    See Also
+    --------
+    hyper : With any number of parameters.
+    besselj : A Bessel function is this with a factor in front.
+
+    Examples
+    --------
+    This is J_0(2):
+
+    >>> hyp0f1(1, -1)
+    Num('0.22389077914123566805182745464994862582515448221861')
+    """
     return hyper([], [b], z)
 
 
 def hyp1f1(a, b, z):
+    """Kummer's hypergeometric function 1F1(a; b; z), also written M(a, b, z).
+
+    Parameters
+    ----------
+    a, b : number
+        The upper and the lower parameter.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The sum of ``(a)_k / (b)_k * z**k / k!``.
+
+    Raises
+    ------
+    ValueError
+        If b is 0 or a negative whole number.
+
+    See Also
+    --------
+    hyper : With any number of parameters.
+    laguerre : A special case.
+
+    Examples
+    --------
+    This is e - 1:
+
+    >>> hyp1f1(1, 2, 1)
+    Num('1.7182818284590452353602874713526624977572470937')
+    """
     return hyper([a], [b], z)
 
 
 def hyp2f1(a, b, c, z):
+    """Gauss's hypergeometric function 2F1(a, b; c; z).
+
+    Parameters
+    ----------
+    a, b : number
+        The upper parameters.
+    c : number
+        The lower parameter.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The sum of ``(a)_k (b)_k / (c)_k * z**k / k!``, continued outside ``|z| < 1``.
+
+    Raises
+    ------
+    ValueError
+        If it diverges at z = 1, or c is 0 or a negative whole number.
+
+    See Also
+    --------
+    hyper : With any number of parameters.
+    legendre, jacobi, ellipk : Special cases.
+
+    Examples
+    --------
+    >>> hyp2f1(1, 1, 2, 0.5)
+    Num('1.3862943611198906188344642429163531361510002687205')
+    >>> 2 * ln(2)
+    Num('1.3862943611198906188344642429163531361510002687205')
+    """
     return hyper([a, b], [c], z)
 
 
 @_special_guard
 def meijerg(a, b, z):
-    """The Meijer G function G^{m,n}_{p,q}(z | a; b), written like mpmath:
+    """The Meijer G function.
 
-        meijerg([[a1, ..., an], [a(n+1), ..., ap]],
-                [[b1, ..., bm], [b(m+1), ..., bq]], z)
+    Parameters
+    ----------
+    a : list
+        Two lists of numbers: ``[[a1, ..., an], [a(n+1), ..., ap]]``.
+    b : list
+        Two lists of numbers: ``[[b1, ..., bm], [b(m+1), ..., bq]]``.
+    z : number
+        A real or complex number, not 0.
 
-        meijerg([[], []], [[0], []], z)          # exp(-z)
-        meijerg([[1, 1], []], [[1], [0]], z)     # ln(1 + z)
+    Returns
+    -------
+    Num
+        The value on the principal branch.
 
-    Worked out with Slater's theorem as a sum of hypergeometric functions
-    (principal branch).
+    Raises
+    ------
+    ValueError
+        If z is 0, or the parameters don't give a function.
+    ArithmeticError
+        If it can't reach the right number of digits.
+
+    See Also
+    --------
+    hyper : Easier to use.
+    foxh : Even more general.
+
+    Notes
+    -----
+    Nearly every function you meet is a special case. The parameters are written like in mpmath. It
+    is worked out as a sum of hypergeometric functions (Slater's theorem).
+
+    Examples
+    --------
+    This is ``e**(-2)``:
+
+    >>> meijerg([[], []], [[0], []], 2)
+    Num('0.13533528323661269189399949497248440340763154590958')
+
+    This is ln(1 + 2):
+
+    >>> meijerg([[1, 1], []], [[1], [0]], 2)
+    Num('1.0986122886681096913952452369225257046474905578227')
     """
     (an, ap), (bm, bq) = a, b
     an, ap = [Num(x) for x in an], [Num(x) for x in ap]
@@ -386,20 +551,58 @@ def meijerg(a, b, z):
 
 @_special_guard
 def foxh(a, b, z):
-    """The Fox H function, written like meijerg but with (parameter, scale)
-    pairs:
+    """The Fox H function.
 
-        foxh([[(a1, A1), ...], [...]], [[(b1, B1), ...], [...]], z)
+    Parameters
+    ----------
+    a : list
+        Two lists of pairs: ``[[(a1, A1), ...], [...]]``. The second number of a pair is its
+        scale.
+    b : list
+        Two lists of pairs: ``[[(b1, B1), ...], [...]]``.
+    z : number
+        A real or complex number, not 0.
 
-    the Mellin-Barnes integral of
+    Returns
+    -------
+    Num
+        The value on the principal branch.
+
+    Raises
+    ------
+    ValueError
+        If z is 0, a scale isn't positive, or the series doesn't converge.
+    ArithmeticError
+        If it can't reach the right number of digits.
+
+    See Also
+    --------
+    meijerg : The same with every scale 1.
+
+    Notes
+    -----
+    It is an integral over s in the complex plane, of ``z**s`` times::
+
         prod Gamma(bj - Bj s) prod Gamma(1 - aj + Aj s)
-        / (prod Gamma(1 - bj + Bj s) prod Gamma(aj - Aj s)) * z**s.
-    With every scale 1 it is the Meijer G function.
+        divided by
+        prod Gamma(1 - bj + Bj s) prod Gamma(aj - Aj s)
 
-        foxh([[], []], [[(0, 1)], []], z)                   # exp(-z)
-        foxh([[(0, 1)], []], [[(0, 1)], [(0, a)]], z)       # Mittag-Leffler E_a(-z)
+    with the first list of a and b in the first line and the second one in the last line. It is
+    worked out as a series of residues.
 
-    Worked out as a series of residues (principal branch).
+    Examples
+    --------
+    This is ``e**(-2)``:
+
+    >>> foxh([[], []], [[(0, 1)], []], 2)
+    Num('0.13533528323661269189399949497248440340763154590958')
+
+    This is the Mittag-Leffler function E_a(-z), and for a = 2 and z = 1 that is cos(1):
+
+    >>> foxh([[(0, 1)], []], [[(0, 1)], [(0, 2)]], 1)
+    Num('0.54030230586813971740093660744297660373231042061792')
+    >>> cos(1)
+    Num('0.54030230586813971740093660744297660373231042061792')
     """
     (an, ap), (bm, bq) = a, b
     conv = lambda group: [(Num(x), Num(X)) for x, X in group]

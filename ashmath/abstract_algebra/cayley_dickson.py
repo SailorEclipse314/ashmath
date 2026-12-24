@@ -43,28 +43,55 @@ def _table(squares):
 
 
 class CayleyDickson:
-    """A number with 1, 2, 4, 8, 16, ... parts: real, complex, quaternion,
-    octonion, sedenion, ...
+    """A number with 1, 2, 4, 8, 16, ... parts.
 
-        q = quaternion(1, 2, 3, 4)           # 1 + 2i + 3j + 4k
-        q * r, q / r, q**-1, q**3, abs(q)
-        q.conjugate(), q.norm(), q.real, q.vector, q[2]
-        q.exp(), q.ln(), q.sqrt(), q**Num("0.5")
-        q.rotate(Vector(1, 0, 0)), q.rotation_matrix(), q.axis_angle()
-        x = CayleyDickson([1, 2, 0, 0, 0, 0, 0, 1])      # an octonion
-        x.commutator(y), x.associator(y, z)
-        CayleyDickson.unit(5, 8)             # e5 among the octonions
+    Those are the real and complex numbers, quaternions, octonions, sedenions and so on.
 
-    Each doubling loses something: complex numbers have no order, quaternions
-    don't commute, octonions aren't associative, and sedenions have zero
-    divisors, numbers that aren't 0 with product 0.
+    Parameters
+    ----------
+    parts : list of number
+        The parts, starting with the real one. If the number of them isn't a power of 2, zeros
+        are added.
+    squares : list of number, optional
+        The squares of the units e1, e2, e4, ... They are all -1 if you leave it out. A 1 gives
+        the split versions, and a 0 the dual ones.
 
-    squares are the squares of the units e1, e2, e4, e8, ...: usually all -1. With
-    a 1 among them you get the split versions, and with a 0 the dual ones:
-    CayleyDickson([1, 2], squares=[1]) is 1 + 2j with j**2 = 1.
+    Raises
+    ------
+    ValueError
+        If there are no parts, or they aren't real.
+
+    See Also
+    --------
+    quaternion, octonion, sedenion : Shorter ways to make one.
+    QuaternionMatrix : Matrices of quaternions.
+
+    Notes
+    -----
+    ``+ - * /``, powers and abs work. Each time the number of parts doubles, something gets lost:
+    complex numbers have no order, for quaternions the order of a product matters, for octonions the
+    brackets do, and sedenions have numbers that aren't 0 with product 0.
+
+    .real is the real part, .vector the others, and ``x[2]`` is one part.
+
+    Examples
+    --------
+    >>> i, j = quaternion(0, 1), quaternion(0, 0, 1)
+    >>> i * j
+    k
+    >>> j * i
+    -k
+    >>> CayleyDickson([1, 2, 0, 0, 0, 0, 0, 1])
+    1 + 2*e1 + e7
+
+    A split complex number, where the square of j is 1:
+
+    >>> CayleyDickson([1, 2], squares=[1])**2
+    5 + 4i
     """
 
-    __slots__ = ("parts", "squares")
+    __slots__ = {"parts": "The parts, a tuple of Nums. The real one comes first.",
+                 "squares": "The squares of the units e1, e2, e4, ..., a tuple."}
 
     def __init__(self, parts, squares=None):
         parts = [Num(x) for x in parts]
@@ -222,6 +249,7 @@ class CayleyDickson:
         return sqrt(self.norm())
 
     def inverse(self):
+        """The number that gives 1 when you multiply by it. A ZeroDivisionError if there is none."""
         n = self.norm()
         if not n:
             raise ZeroDivisionError("0 has no inverse" if not self
@@ -424,26 +452,147 @@ def _with_parts(parts, n, what):
 
 
 def quaternion(*parts):
-    """The quaternion a + b*i + c*j + d*k: quaternion(1, 2, 3, 4)."""
+    """The quaternion a + b i + c j + d k.
+
+    Parameters
+    ----------
+    *parts : number
+        Up to 4 real numbers a, b, c and d. What you leave out is 0.
+
+    Returns
+    -------
+    CayleyDickson
+        The quaternion.
+
+    Raises
+    ------
+    ValueError
+        If there are more than 4 parts, or they aren't real.
+
+    See Also
+    --------
+    rotation_quaternion : One that turns vectors.
+    CayleyDickson : What you can do with it.
+    quaternion_group : The group of the units.
+
+    Examples
+    --------
+    >>> q = quaternion(1, 2, 3, 4)
+    >>> q
+    1 + 2i + 3j + 4k
+    >>> q * q.conjugate()
+    30
+    >>> q**2
+    -28 + 4i + 6j + 8k
+    """
     return _with_parts(parts, 4, "a quaternion")
 
 
 def octonion(*parts):
-    """The octonion with these 8 parts, for 1, e1, ..., e7."""
+    """The octonion with these 8 parts.
+
+    Parameters
+    ----------
+    *parts : number
+        Up to 8 real numbers, for 1, e1, ..., e7. What you leave out is 0.
+
+    Returns
+    -------
+    CayleyDickson
+        The octonion.
+
+    Raises
+    ------
+    ValueError
+        If there are more than 8 parts, or they aren't real.
+
+    See Also
+    --------
+    CayleyDickson : What you can do with it.
+
+    Examples
+    --------
+    For octonions the brackets matter:
+
+    >>> x, y, z = octonion(0, 1), octonion(0, 0, 1), octonion(0, 0, 0, 0, 1)
+    >>> (x * y) * z
+    e7
+    >>> x * (y * z)
+    -e7
+    """
     return _with_parts(parts, 8, "an octonion")
 
 
 def sedenion(*parts):
-    """The sedenion with these 16 parts, for 1, e1, ..., e15."""
+    """The sedenion with these 16 parts.
+
+    Parameters
+    ----------
+    *parts : number
+        Up to 16 real numbers, for 1, e1, ..., e15. What you leave out is 0.
+
+    Returns
+    -------
+    CayleyDickson
+        The sedenion.
+
+    Raises
+    ------
+    ValueError
+        If there are more than 16 parts, or they aren't real.
+
+    See Also
+    --------
+    CayleyDickson.zero_divisors : Sedenions whose product is 0.
+
+    Examples
+    --------
+    >>> x, y = CayleyDickson.zero_divisors()[0]
+    >>> x
+    e1 + e10
+    >>> y
+    e4 - e15
+    >>> x * y
+    0
+    """
     return _with_parts(parts, 16, "a sedenion")
 
 
 def rotation_quaternion(axis, angle):
-    """The quaternion that turns by this angle around an axis, counterclockwise
-    when the axis points at you.
+    """The quaternion that turns vectors around an axis.
 
-        q = rotation_quaternion(Vector(0, 0, 1), pi()/2)
-        q.rotate(Vector(1, 0, 0))            # Vector(0, 1, 0)
+    Parameters
+    ----------
+    axis : Vector or list
+        The direction of the axis. Its length makes no difference.
+    angle : number
+        How far to turn, in radians, counterclockwise when the axis points at you.
+
+    Returns
+    -------
+    CayleyDickson
+        A quaternion with abs 1. q.rotate(v) turns v.
+
+    Raises
+    ------
+    ValueError
+        If the axis is 0, or doesn't have 3 parts.
+
+    See Also
+    --------
+    quaternion_from_matrix : From a matrix.
+    slerp : From one rotation to another.
+
+    Examples
+    --------
+    >>> q = rotation_quaternion([0, 0, 1], 2)
+    >>> q.axis_angle()
+    (Vector(0, 0, 1), Num('2'))
+
+    Half a turn around the z axis:
+
+    >>> quaternion(0, 0, 0, 1).rotate([1, 2, 3])
+    Vector(-1, -2, 3)
     """
     axis = axis if isinstance(axis, Vector) else Vector(axis)
     size = sqrt(sum((x * x for x in axis), Num(0)))
@@ -455,9 +604,34 @@ def rotation_quaternion(axis, angle):
 
 
 def quaternion_from_matrix(R):
-    """The unit quaternion that turns vectors like this 3 x 3 rotation matrix, the
-    opposite of q.rotation_matrix(). -q turns the same way; the one with a real part
-    that isn't negative is returned."""
+    """The quaternion that turns vectors like a rotation matrix does.
+
+    Parameters
+    ----------
+    R : Matrix
+        A 3 x 3 rotation matrix.
+
+    Returns
+    -------
+    CayleyDickson
+        A quaternion with abs 1 and a real part of 0 or more. Minus this one turns the same way.
+
+    Raises
+    ------
+    ValueError
+        If R isn't a rotation matrix.
+
+    See Also
+    --------
+    rotation_quaternion : From an axis and an angle.
+
+    Examples
+    --------
+    Half a turn around the z axis:
+
+    >>> quaternion_from_matrix(Matrix([[-1, 0, 0], [0, -1, 0], [0, 0, 1]]))
+    k
+    """
     R = R if isinstance(R, Matrix) else Matrix(R)
     if R.shape != (3, 3) or not R.is_orthogonal() or det(R) < 0:
         raise ValueError("this is not a 3 x 3 rotation matrix")
@@ -474,8 +648,32 @@ def quaternion_from_matrix(R):
 
 
 def slerp(p, q, t):
-    """The rotation between the unit quaternions p (at t = 0) and q (at t = 1), on
-    the shortest way at a steady speed."""
+    """The rotation part of the way between two others.
+
+    Parameters
+    ----------
+    p, q : CayleyDickson
+        Quaternions with abs 1.
+    t : number
+        How far along: 0 gives p and 1 gives q.
+
+    Returns
+    -------
+    CayleyDickson
+        The quaternion, on the shortest way and at a steady speed.
+
+    See Also
+    --------
+    sclerp : With moves as well.
+    rotation_quaternion : Makes a rotation.
+
+    Examples
+    --------
+    >>> p = rotation_quaternion([0, 0, 1], 0)
+    >>> q = rotation_quaternion([0, 0, 1], 2)
+    >>> slerp(p, q, 0.5).axis_angle()[1]
+    Num('1')
+    """
     dot = sum((x * y for x, y in zip(p, q)), Num(0))
     if dot < 0:
         q, dot = -q, -dot

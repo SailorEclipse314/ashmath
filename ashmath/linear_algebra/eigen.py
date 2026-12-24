@@ -29,7 +29,36 @@ def _char_coefficients(A):
 
 
 def characteristic_polynomial(A):
-    """det(x I - A), as a printable formula in x (call it to evaluate)."""
+    """The characteristic polynomial of a square matrix, det(x I - A).
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    function
+        The polynomial. It prints as a formula in x, and you can call it.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square.
+
+    See Also
+    --------
+    eigenvalues : Where this polynomial is 0.
+    det : The determinant.
+
+    Examples
+    --------
+    >>> p = characteristic_polynomial(Matrix([[2, 1], [1, 2]]))
+    >>> p
+    lambda x: x**2 - 4*x + 3
+    >>> p(3)
+    Num('0')
+    """
     A = _matrix_of(A)
     _square(A, "characteristic_polynomial")
     old = Num.precision
@@ -67,7 +96,37 @@ def _eigen_raw(A):
 
 
 def eigenvalues(A):
-    """The eigenvalues, listed as often as their (algebraic) multiplicity."""
+    """The eigenvalues of a square matrix.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix, real or complex.
+
+    Returns
+    -------
+    list of Num
+        The numbers k with A v = k v for some v that isn't 0. Each is in the list as often as it
+        is a root of the characteristic polynomial. They can be complex.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square.
+
+    See Also
+    --------
+    eigenvectors : The vectors that go with them.
+    characteristic_polynomial : The polynomial they are the roots of.
+    svd : Singular values, also for a matrix that isn't square.
+
+    Examples
+    --------
+    >>> eigenvalues(Matrix([[2, 1], [1, 2]]))
+    [Num('1'), Num('3')]
+    >>> eigenvalues(Matrix([[0, -1], [1, 0]]))
+    [Num('-i'), Num('i')]
+    """
     A = _matrix_of(A, fast=None)
     _square(A, "eigenvalues")
     if A.is_fast and hasattr(A._floats, "eigenvalues"):      # only in C++
@@ -88,12 +147,39 @@ def eigenvalues(A):
 
 
 def eigenvectors(A):
-    """For each eigenvalue: (eigenvalue, algebraic multiplicity, basis of its
-    eigenspace). The eigenspace may be smaller than the multiplicity (then
-    the matrix isn't diagonalizable).
+    """The eigenvalues of a square matrix, each with its eigenvectors.
 
-        for value, mult, vectors in eigenvectors(Matrix([[2, 1], [1, 2]])):
-            print(value, vectors)
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix, real or complex.
+
+    Returns
+    -------
+    list
+        One tuple for each different eigenvalue: the eigenvalue, how often it is a root of the
+        characteristic polynomial, and a list of independent eigenvectors.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square.
+
+    See Also
+    --------
+    eigenvalues : Only the numbers.
+    diagonalize : Puts them together in matrices.
+
+    Notes
+    -----
+    If there are fewer vectors than the second number says, the matrix can't be diagonalized.
+
+    Examples
+    --------
+    >>> for value, times, vectors in eigenvectors(Matrix([[2, 1], [1, 2]])):
+    ...     print(value, times, vectors)
+    1 1 [Vector(-1, 1)]
+    3 1 [Vector(1, 1)]
     """
     A = _matrix_of(A)
     n = _square(A, "eigenvectors")
@@ -116,12 +202,74 @@ def eigenvectors(A):
 
 
 def is_diagonalizable(A):
+    """Whether a square matrix can be diagonalized.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    bool
+        True if there is a basis of eigenvectors. They may be complex.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square.
+
+    See Also
+    --------
+    diagonalize : Does it.
+    jordan_form : For a matrix that can't be.
+
+    Examples
+    --------
+    >>> is_diagonalizable(Matrix([[2, 1], [1, 2]]))
+    True
+    >>> is_diagonalizable(Matrix([[1, 1], [0, 1]]))
+    False
+    """
     return all(len(vs) == m for _, m, vs in eigenvectors(A))
 
 
 def diagonalize(A):
-    """(P, D) with A = P D P**-1 and D diagonal (an error if A isn't
-    diagonalizable; see jordan_form)."""
+    """Write a square matrix as ``A = P D P**-1``, with D diagonal.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    (Matrix, Matrix)
+        P, with eigenvectors as its columns, and D, with the eigenvalues on its diagonal.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square, or can't be diagonalized.
+
+    See Also
+    --------
+    is_diagonalizable : Whether it can be.
+    jordan_form : Works for every square matrix.
+
+    Examples
+    --------
+    >>> P, D = diagonalize(Matrix([[2, 1], [1, 2]]))
+    >>> P
+    Matrix([[-1, 1],
+            [ 1, 1]])
+    >>> D
+    Matrix([[1, 0],
+            [0, 3]])
+    >>> P @ D @ inverse(P)
+    Matrix([[2, 1],
+            [1, 2]])
+    """
     A = _matrix_of(A)
     pairs = eigenvectors(A)
     if not all(len(vs) == m for _, m, vs in pairs):
@@ -135,8 +283,41 @@ def diagonalize(A):
 
 
 def jordan_form(A):
-    """(P, J) with A = P J P**-1 and J in Jordan form (eigenvalues on the
-    diagonal, 1s just above it inside each block)."""
+    """Write a square matrix as ``A = P J P**-1``, with J in Jordan form.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    (Matrix, Matrix)
+        P and J. J has the eigenvalues on its diagonal, and a 1 just above the diagonal inside
+        each block.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square.
+    ArithmeticError
+        If eigenvalues are too close together to tell apart with these digits.
+
+    See Also
+    --------
+    diagonalize : If there are enough eigenvectors, J is diagonal.
+    schur : Safer for matrices that aren't exact.
+
+    Examples
+    --------
+    >>> P, J = jordan_form(Matrix([[3, 1], [-1, 1]]))
+    >>> P
+    Matrix([[ 1, 1],
+            [-1, 0]])
+    >>> J
+    Matrix([[2, 1],
+            [0, 2]])
+    """
     A = _matrix_of(A)
     n = _square(A, "jordan_form")
     old = Num.precision

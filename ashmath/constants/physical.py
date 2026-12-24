@@ -17,14 +17,53 @@ _ALL = []
 
 
 class PhysicalConstant:
-    """A constant of nature in SI units. Call it to get its value.
+    """A constant of nature, in SI units.
 
-        speed_of_light()                    # 299792458
-        electron_mass                       # shows the unit and the uncertainty too
-        electron_mass.unit                  # 'kg'
-        electron_mass.uncertainty()         # its standard uncertainty, 0 if it is exact
-        electron_mass.is_exact              # False
-        planck_constant.symbol              # 'h'
+    Parameters
+    ----------
+    name : str
+        Its name.
+    symbol : str
+        The symbol books use for it.
+    value : number, str or function
+        The value.
+    uncertainty : number, str or None
+        The standard uncertainty. None if the value is exact.
+    unit : str
+        The unit.
+    about : str
+        What it is.
+
+    See Also
+    --------
+    physical_constants : Finds the constants that ashmath has.
+
+    Notes
+    -----
+    You don't need to make these yourself: speed_of_light, electron_mass and many others are ready
+    to use. Call one to get its value as a Num. Print it to see the unit and the uncertainty as
+    well.
+
+    .name, .symbol, .unit and .about say what it is, and .is_exact says if the value is exact by
+    definition.
+
+    Examples
+    --------
+    >>> speed_of_light()
+    Num('299792458')
+    >>> electron_mass
+    <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
+    >>> electron_mass()
+    Num('9.1093837139e-31')
+    >>> electron_mass.unit
+    'kg'
+    >>> electron_mass.is_exact
+    False
+
+    The energy of an electron at rest, in joules:
+
+    >>> electron_mass() * speed_of_light()**2
+    Num('8.187105787968450184130233196e-14')
     """
 
     def __init__(self, name, symbol, value, uncertainty, unit, about):
@@ -39,7 +78,20 @@ class PhysicalConstant:
         return self._work_out(self._value)
 
     def uncertainty(self):
-        """The standard uncertainty: the true value is about 68% sure to be this close."""
+        """The standard uncertainty of the constant.
+
+        The true value is about 68% sure to be this close. It is 0 if the constant is exact.
+
+        Returns
+        -------
+        Num
+            The uncertainty, in the same unit.
+
+        Examples
+        --------
+        >>> electron_mass.uncertainty()
+        Num('2.8e-40')
+        """
         return Num(0) if self.is_exact else self._work_out(self._uncertainty)
 
     @staticmethod
@@ -75,9 +127,28 @@ def _digits_known(value, gap):
 
 
 def physical_constants(search=""):
-    """The physical constants whose name or description has this in it, or all of them.
+    """Find physical constants by a word.
 
-        physical_constants("magnetic moment")
+    Parameters
+    ----------
+    search : str, optional
+        What to look for in the names and descriptions. Without it you get all of them.
+
+    Returns
+    -------
+    list of PhysicalConstant
+        The constants that fit. It is empty if there are none.
+
+    See Also
+    --------
+    PhysicalConstant : What you can do with one.
+
+    Examples
+    --------
+    >>> physical_constants("boltzmann")
+    [<boltzmann_constant: 1.380649e-23 J K^-1, exactly>, <stefan_boltzmann_constant: 5.6703744191844294539709967318892308758401229702913e-8 W m^-2 K^-4>]
+    >>> len(physical_constants("mass")) > 5
+    True
     """
     words = search.lower().replace("_", " ")
     return [c for c in _ALL if words in f"{c.name.replace('_', ' ')} {c.about}".lower()]

@@ -12,11 +12,35 @@ __all__ = ["integer_root", "continued_fraction", "convergents", "periodic_contin
 
 
 def integer_root(n, k=2):
-    """The largest whole number r with r**k <= n: the k-th root rounded down,
-    exactly. k is 2 if you leave it out.
+    """The k-th root of a whole number, rounded down.
 
-        integer_root(17)           # 4
-        integer_root(10**60, 3)    # 10**20
+    Parameters
+    ----------
+    n : int
+        The number.
+    k : int, optional
+        Which root: 2 for the square root.
+
+    Returns
+    -------
+    int
+        The largest whole number r with ``r**k <= n``, exactly.
+
+    Raises
+    ------
+    ValueError
+        If n or k isn't a whole number, k is below 1, or n is negative and k is even.
+
+    See Also
+    --------
+    sqrt, root : Without rounding.
+
+    Examples
+    --------
+    >>> integer_root(17)
+    4
+    >>> integer_root(10**60, 3)
+    100000000000000000000
     """
     n, k = _whole_number(n, "integer_root"), _whole_number(k, "integer_root")
     if k < 1:
@@ -94,21 +118,50 @@ def _ends(x, what):
 
 
 def continued_fraction(x, terms=None):
-    """The continued fraction of a real number, as the list of whole numbers
-    [a, b, c, ...] in a + 1/(b + 1/(c + ...)).
+    """The continued fraction of a number or a function.
 
-        continued_fraction(sqrt(2), 5)     # [1, 2, 2, 2, 2]
-        continued_fraction(Num(1)/3)       # [0, 3]
-        continued_fraction((415, 93))      # [4, 2, 6, 7], for the fraction 415/93
-        continued_fraction(tan)            # x/(1 - x**2/(3 - x**2/(5 - ...)))
+    Parameters
+    ----------
+    x : number, tuple, function or PowerSeries
+        A real number, a fraction as a pair (p, q), or a function.
+    terms : int, optional
+        How many terms you want at most, for a number. Without it you get all that are certain.
 
-    terms is how many you want at most; a fraction may have fewer. Without it
-    you get all that are certain. A number like sqrt(2) is only known to
-    Num.precision digits, so for more terms raise that first, or use
-    periodic_continued_fraction, which gives them all.
+    Returns
+    -------
+    list of int, or FunctionFraction
+        For a number, the list [a, b, c, ...] in a + 1/(b + 1/(c + ...)). For a function, a
+        FunctionFraction, which prints as a formula.
 
-    A function, or a PowerSeries, gives a FunctionFraction. help(FunctionFraction)
-    says what you can do with it.
+    Raises
+    ------
+    ValueError
+        If x isn't real, or terms is below 1 or more than the digits of x can tell.
+    TypeError
+        If x is a function and you give terms. Use continued_fraction(f).terms(n).
+
+    See Also
+    --------
+    convergents : The fractions you get by stopping early.
+    from_continued_fraction : Goes back to the number.
+    periodic_continued_fraction : All terms for a square root.
+    best_approximation : The closest fraction.
+
+    Notes
+    -----
+    A number like sqrt(2) is only known to Num.precision digits, and that limits how many terms are
+    certain. For more, set Num.precision higher and work out the number again.
+
+    Examples
+    --------
+    >>> continued_fraction((415, 93))
+    [4, 2, 6, 7]
+    >>> continued_fraction(sqrt(2), 5)
+    [1, 2, 2, 2, 2]
+    >>> continued_fraction(pi(), 5)
+    [3, 7, 15, 1, 292]
+    >>> continued_fraction(tan)
+    x/(1 - x**2/(3 - x**2/(5 - x**2/(7 - x**2/(9 + ...)))))
     """
     from ..calculus.power_series import PowerSeries
     if _is_function(x) or isinstance(x, PowerSeries):
@@ -131,12 +184,32 @@ def continued_fraction(x, terms=None):
 
 
 def convergents(terms):
-    """The fractions you get by stopping a continued fraction after each term,
-    as pairs (numerator, denominator). Each is the best approximation with a
-    denominator of that size or less.
+    """The fractions you get by stopping a continued fraction after each term.
 
-        convergents([3, 7, 15, 1])                      # [(3, 1), (22, 7), (333, 106), (355, 113)]
-        convergents(continued_fraction(pi()))[3]        # (355, 113)
+    Parameters
+    ----------
+    terms : list of int
+        The terms, like those from continued_fraction.
+
+    Returns
+    -------
+    list of (int, int)
+        The numerators and denominators.
+
+    See Also
+    --------
+    continued_fraction : Makes the terms.
+    best_approximations : More fractions that are close.
+
+    Notes
+    -----
+    Each one is closer to the number than any fraction with a smaller denominator (the first is an
+    exception at times).
+
+    Examples
+    --------
+    >>> convergents([3, 7, 15, 1])
+    [(3, 1), (22, 7), (333, 106), (355, 113)]
     """
     out = []
     p, q, before_p, before_q = 1, 0, 0, 1
@@ -170,13 +243,47 @@ def _steps(d, p, q):
 
 
 def periodic_continued_fraction(d, p=0, q=1):
-    """The whole continued fraction of sqrt(d), or of (p + sqrt(d))/q, as
-    (start, repeat): the terms before it repeats, and those that repeat forever.
+    """The whole continued fraction of a number with a square root in it.
 
-        periodic_continued_fraction(7)          # ([2], [1, 1, 1, 4]): 2, 1, 1, 1, 4, 1, 1, 1, 4, ...
-        periodic_continued_fraction(5, 1, 2)    # ([], [1]), the golden ratio
+    Parameters
+    ----------
+    d : int
+        The number under the root. It must be positive and not a square.
+    p, q : int, optional
+        The number is (p + sqrt(d))/q.
 
-    from_continued_fraction goes back.
+    Returns
+    -------
+    (list, list)
+        The terms at the start, and the terms that then repeat forever.
+
+    Raises
+    ------
+    ValueError
+        If d isn't a positive whole number, or is a square.
+    ZeroDivisionError
+        If q is 0.
+
+    See Also
+    --------
+    from_continued_fraction : Goes back.
+    pell : Uses this.
+
+    Notes
+    -----
+    Lagrange proved that the terms repeat for every number like this, and for no others.
+
+    Examples
+    --------
+    sqrt(7) is [2, 1, 1, 1, 4, 1, 1, 1, 4, ...]:
+
+    >>> periodic_continued_fraction(7)
+    ([2], [1, 1, 1, 4])
+
+    The golden ratio is all 1s:
+
+    >>> periodic_continued_fraction(5, 1, 2)
+    ([], [1])
     """
     d = _not_a_square(d, "periodic_continued_fraction")
     p, q = _whole_number(p, "p"), _whole_number(q, "q")
@@ -194,16 +301,42 @@ def periodic_continued_fraction(d, p=0, q=1):
 
 
 def from_continued_fraction(start, repeat=(), exact=False):
-    """The number with this continued fraction: the terms in start, and then those in
-    repeat over and over.
+    """The number that has a given continued fraction.
 
-        from_continued_fraction([3, 7, 15, 1])                  # 355/113 = 3.14159...
-        from_continued_fraction([1], [2])                       # sqrt(2)
-        from_continued_fraction([3, 7, 15, 1], exact=True)      # (355, 113), meaning 355/113
-        from_continued_fraction([0], [3, 1], exact=True)        # (21, -3, 6), meaning (-3 + sqrt(21))/6
+    Parameters
+    ----------
+    start : list of int
+        The terms at the start.
+    repeat : list of int, optional
+        Terms that come after those and repeat forever.
+    exact : bool, optional
+        If True, you get whole numbers instead of a decimal number.
 
-    With exact=True you get whole numbers: (p, q) for p/q, or (d, p, q) for
-    (p + sqrt(d))/q if there is a part that repeats.
+    Returns
+    -------
+    Num or tuple
+        The number. If exact is True, it is (p, q) for p/q, or (d, p, q) for (p + sqrt(d))/q if
+        some terms repeat.
+
+    Raises
+    ------
+    ValueError
+        If there are no terms, or one after the first is below 1.
+
+    See Also
+    --------
+    continued_fraction, periodic_continued_fraction : Go the other way.
+
+    Examples
+    --------
+    >>> from_continued_fraction([3, 7, 15, 1])
+    Num('3.1415929203539823008849557522123893805309734513274')
+    >>> from_continued_fraction([3, 7, 15, 1], exact=True)
+    (355, 113)
+    >>> from_continued_fraction([1], [2])
+    Num('1.4142135623730950488016887242096980785696718753769')
+    >>> from_continued_fraction([0], [3, 1], exact=True)
+    (21, -3, 6)
     """
     start = [_whole_number(a, "a term") for a in start]
     repeat = [_whole_number(a, "a term") for a in repeat]
@@ -310,24 +443,74 @@ def _approximate(x, most, find, what):
 
 
 def best_approximation(x, max_denominator):
-    """The fraction closest to a real number whose denominator is max_denominator or
-    less, as a pair (numerator, denominator).
+    """The fraction closest to a number, with a limit on the denominator.
 
-        best_approximation(pi(), 100)        # (311, 99)
-        best_approximation(pi(), 1000)       # (355, 113)
-        best_approximation((415, 93), 10)    # (40, 9), for the fraction 415/93
+    Parameters
+    ----------
+    x : number or tuple
+        A real number, or a fraction as a pair (p, q).
+    max_denominator : int
+        The largest denominator you want.
+
+    Returns
+    -------
+    (int, int)
+        The numerator and the denominator.
+
+    Raises
+    ------
+    ValueError
+        If x isn't real, max_denominator is below 1, or x isn't known to enough digits to be
+        certain.
+
+    See Also
+    --------
+    best_approximations : All good ones up to the limit.
+    convergents : From the continued fraction.
+
+    Examples
+    --------
+    >>> best_approximation(pi(), 100)
+    (311, 99)
+    >>> best_approximation(pi(), 1000)
+    (355, 113)
+    >>> best_approximation((415, 93), 10)
+    (40, 9)
     """
     return _approximate(x, max_denominator, _closest, "best_approximation")
 
 
 def best_approximations(x, max_denominator):
-    """All the fractions that are closer to a real number than every other one with a
-    denominator of the same size or less, up to max_denominator.
+    """All fractions that are closer to a number than every simpler one.
 
-        best_approximations(pi(), 60)     # [(3, 1), (13, 4), (16, 5), (19, 6), (22, 7), (179, 57)]
+    Parameters
+    ----------
+    x : number or tuple
+        A real number, or a fraction as a pair (p, q).
+    max_denominator : int
+        The largest denominator you want.
 
-    The convergents are among them (but for the first at times), and so are some fractions
-    between two convergents.
+    Returns
+    -------
+    list of (int, int)
+        Every fraction that is closer than all others with a denominator of the same size or
+        less.
+
+    Raises
+    ------
+    ValueError
+        If x isn't real, max_denominator is below 1, or x isn't known to enough digits to be
+        certain.
+
+    See Also
+    --------
+    best_approximation : Only the last one.
+    convergents : Are among these, except for the first at times.
+
+    Examples
+    --------
+    >>> best_approximations(pi(), 60)
+    [(3, 1), (13, 4), (16, 5), (19, 6), (22, 7), (179, 57)]
     """
     return _approximate(x, max_denominator, _all_closest, "best_approximations")
 
@@ -376,14 +559,44 @@ def _with_norm(d, z, m):
 
 
 def pell(d, n=1, count=None):
-    """Solves x**2 - d*y**2 = n in positive whole numbers, with d not a square. Gives the
-    smallest solution (x, y), or None if there is none. With count you get a list of
-    that many, smallest first (an empty one if there are none).
+    """Solve ``x**2 - d*y**2 = n`` in positive whole numbers.
 
-        pell(61)                 # (1766319049, 226153980)
-        pell(2, count=3)         # [(3, 2), (17, 12), (99, 70)]
-        pell(7, -3)              # (2, 1), as 2**2 - 7*1**2 = -3
-        pell(3, -1)              # None
+    Parameters
+    ----------
+    d : int
+        A positive whole number that isn't a square.
+    n : int, optional
+        The right side. It can be negative, but not 0.
+    count : int, optional
+        How many solutions you want.
+
+    Returns
+    -------
+    (int, int), None or list
+        The smallest solution (x, y), or None if there is none. If you give count, a list of
+        that many, smallest first, which is empty if there are none.
+
+    Raises
+    ------
+    ValueError
+        If d isn't positive or is a square, n is 0, or count is negative.
+
+    See Also
+    --------
+    periodic_continued_fraction : How the solutions are found.
+
+    Examples
+    --------
+    >>> pell(2)
+    (3, 2)
+    >>> pell(61)
+    (1766319049, 226153980)
+    >>> pell(2, count=3)
+    [(3, 2), (17, 12), (99, 70)]
+    >>> pell(7, -3)
+    (2, 1)
+    >>> print(pell(3, -1))
+    None
     """
     d, n = _not_a_square(d, "pell"), _whole_number(n, "n")
     if not n:

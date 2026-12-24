@@ -107,23 +107,46 @@ def _together(fields, room=False):
 class TensorField:
     """A tensor whose components are formulas in the coordinates.
 
-        V = TensorField(lambda x, y: [x*y, x**2])                   # a vector field
-        T = TensorField(lambda x, y: [[x, 0], [y, x*y]], "ud")
+    Parameters
+    ----------
+    f : function
+        A function of the coordinates that returns the components, as lists inside lists, a
+        Vector, a Matrix or a Tensor. Variables after the coordinates are constants.
+    positions : str, optional
+        A letter for each index: "u" if it is up, as in a vector, and "d" if it is down, as in a
+        gradient. You can leave it out for a vector.
 
-    The function returns the components, as nested lists, a Vector, a Matrix or
-    a Tensor. The text has a letter for each index: u if it is up (as in a vector)
-    and d if it is down (as in a gradient). Vectors don't need it. The number of
-    coordinates is the size of an index. Any variables after those are constants.
+    Raises
+    ------
+    ValueError
+        If the sizes, the positions or the names don't fit, or f can't be written as formulas.
+    TypeError
+        If positions is left out for more than one index.
 
-        T(1, 2)                 # its value at x=1, y=2, a Tensor
-        T[0, 1], T["x", "y"]    # one component, a formula
-        T.nonzero()             # {index: formula} for those that aren't 0
-        S + T, S - T, 2 * T, T / 2, T * f     # f a function of x, y
-        S == T, T.is_zero()     # are the formulas the same?
-        tensor_product(S, T), T.contract(0, 1), einsum("ij,jk->ik", S, T)
-        T.transpose(1, 0), T.symmetric(), T.antisymmetric()
+    See Also
+    --------
+    Metric : Takes derivatives of fields and moves indices up and down.
+    VectorField : For curl and divergence in ordinary space.
+    DifferentialForm : Fields that you can integrate.
 
-    A Metric can take its covariant derivative and move its indices up and down.
+    Notes
+    -----
+    Call it to get its value at a point, a Tensor. ``T[0, 1]`` or ``T["x", "y"]`` is one component
+    as a formula, and T.nonzero() has those that aren't 0. You can add fields, and multiply them by
+    a number or a function. ``S == T`` says if the formulas are the same.
+
+    Examples
+    --------
+    >>> V = TensorField(lambda x, y: [x*y, x**2])
+    >>> V
+    lambda x, y: Tensor([x*y, x**2])
+    >>> V(1, 2)
+    Tensor([2, 1])
+    >>> T = TensorField(lambda x, y: [[x, 0], [y, x*y]], "ud")
+    >>> T["y", "x"]
+    lambda x, y: y
+    >>> T.contract(0, 1)
+    lambda x, y: x*(y + 1)
     """
 
     def __init__(self, f, positions=None):
@@ -205,6 +228,7 @@ class TensorField:
 
     @property
     def shape(self):
+        """How large each index is."""
         return (self.dimension,) * self.rank
 
     # ---- looking inside ----
@@ -484,15 +508,43 @@ def _add_to(parts, key, q):
 
 
 def lie_derivative(V, T):
-    """The Lie derivative of T along the vector field V: how T changes when it is
-    carried along by V. T is a TensorField, a Metric or a function.
+    """The Lie derivative: how something changes when a vector field carries it along.
 
-        V = TensorField(lambda x, y: [-y, x])            # turning around 0
-        lie_derivative(V, lambda x, y: x**2 + y**2)      # 0: it stays the same
-        lie_derivative(V, W)                             # for vectors, [V, W]
-        lie_derivative(V, g).is_zero()                   # does V leave metric g alone?
+    Parameters
+    ----------
+    V : TensorField
+        A vector field.
+    T : TensorField, Metric, DifferentialForm or function
+        What to carry along.
 
-    A DifferentialForm gives a form again.
+    Returns
+    -------
+    TensorField, DifferentialForm or function
+        The derivative. It is the same kind of thing as T, but for a Metric it is a TensorField.
+
+    Raises
+    ------
+    TypeError
+        If V isn't a vector field.
+
+    See Also
+    --------
+    Metric.killing_fields : Fields that leave the metric alone.
+    Metric.covariant_derivative : Another derivative.
+
+    Notes
+    -----
+    For two vector fields it is their bracket [V, W].
+
+    Examples
+    --------
+    V turns around 0, and distances to 0 stay the same:
+
+    >>> V = TensorField(lambda x, y: [-y, x])
+    >>> lie_derivative(V, lambda x, y: x**2 + y**2)
+    lambda x, y: 0
+    >>> lie_derivative(V, TensorField(lambda x, y: [1, 0]))
+    lambda x, y: Tensor([0, -1])
     """
     if hasattr(T, "lie_derivative"):
         return T.lie_derivative(V)

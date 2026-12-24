@@ -8,20 +8,42 @@ __all__ = ["Ideal", "QuotientRing"]
 
 
 class Ideal:
-    """The ideal made by some elements: all sums of their multiples. For ZZ, for
-    polynomials over a field in any number of variables, and for the
-    QuadraticIntegers that have division with remainder.
+    """The ideal that some elements make: all sums of their multiples.
 
-        I = Ideal(ZZ, 12, 18)                # or ZZ.ideal(12, 18)
-        I.generators                         # [6]
-        24 in I, I + J, I * J, I & J, I == J
-        I.is_prime(), I.is_maximal()
+    Parameters
+    ----------
+    ring : Ring
+        ZZ, polynomials over a field, or QuadraticIntegers with division with remainder.
+    *generators : RingElement
+        The elements.
 
-        R = PolynomialRing(QQ, "x", "y")
-        x, y = R.variables
-        I = R.ideal(x**2 + y**2 - 1, x - y)
-        I.groebner_basis(), I.reduce(x**3), x**2 in I
-        I.dimension(), I.eliminate("x"), I.radical_contains(x), I.quotient(J)
+    See Also
+    --------
+    QuotientRing : Divide by an ideal.
+    Ideal.groebner_basis : How it works for several variables.
+
+    Notes
+    -----
+    You can also write ``R.ideal(f, g)``. ``x in I`` says if x is in it. ``I + J``, ``I * J``, ``I &
+    J`` and ``I == J`` work. .generators has the generators, made as simple as possible.
+
+    Examples
+    --------
+    >>> I = Ideal(ZZ, 12, 18)
+    >>> I.generators
+    [6]
+    >>> 24 in I
+    True
+
+    Where does the circle cross the line x = y?
+
+    >>> R = PolynomialRing(QQ, "x", "y")
+    >>> x, y = R.variables
+    >>> I = R.ideal(x**2 + y**2 - 1, x - y)
+    >>> I.groebner_basis("lex")
+    [x - y, y**2 - 1/2]
+    >>> I.dimension()
+    0
     """
 
     def __init__(self, ring, *generators):
@@ -80,6 +102,7 @@ class Ideal:
         return all(g in self for g in other.generators)
 
     def is_zero(self):
+        """Does it only have 0 in it?"""
         return not self.generators
 
     def is_everything(self):
@@ -233,16 +256,36 @@ def _without_first(R, ideal):
 
 
 def QuotientRing(ring, *ideal):
-    """The quotient ring by an ideal: its elements that differ by one of the
-    ideal are the same.
+    """A ring divided by an ideal: elements that differ by one of the ideal are the same.
 
-        R = PolynomialRing(GF(2), "x")
-        x = R.x
-        Q = QuotientRing(R, x**2 + 1)        # or R.quotient(x**2 + 1)
-        Q.elements(), Q.units(), Q.nilpotents(), Q.is_field()
-        Q(x) ** 2
+    Parameters
+    ----------
+    ring : Ring
+        The ring.
+    *ideal : Ideal or RingElement
+        The ideal, or elements that make it.
 
-    QuotientRing(ZZ, 12) is IntegersMod(12).
+    Returns
+    -------
+    Ring
+        The quotient ring. For ZZ it is IntegersMod(n).
+
+    See Also
+    --------
+    Ideal : The ideal.
+    GF, NumberField : Fields that are made this way.
+
+    Examples
+    --------
+    >>> R = PolynomialRing(GF(2), "x")
+    >>> x = R.x
+    >>> Q = QuotientRing(R, x**2 + 1)
+    >>> Q.elements()
+    [0, 1, x, x + 1]
+    >>> Q(x)**2
+    1
+    >>> Q.is_field()
+    False
     """
     if len(ideal) == 1 and isinstance(ideal[0], Ideal):
         ideal = ideal[0]

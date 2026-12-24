@@ -69,8 +69,34 @@ def _ei(z):
 
 @_special_guard
 def e1(z):
-    """The exponential integral E1(z) = integral of e**(-t)/t from z to
-    infinity (principal branch, cut along the negative real axis)."""
+    """The exponential integral E1(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        The integral of ``e**(-t) / t`` over t from z to infinity. The cut runs along the
+        negative real numbers.
+
+    Raises
+    ------
+    ValueError
+        If z is 0.
+
+    See Also
+    --------
+    expint : E_n(z) for other n.
+    ei : The other exponential integral.
+
+    Examples
+    --------
+    >>> e1(1)
+    Num('0.21938393439552027367716377546012164903104729340691')
+    """
     z = Num(z)
     value = _e1(z)
     return value.real if z.is_real() and z > 0 else value
@@ -78,9 +104,34 @@ def e1(z):
 
 @_special_guard
 def ei(z):
-    """The exponential integral Ei(z) = gamma + ln z + sum z**k/(k k!)
-    (the principal value of the integral of e**t/t from -infinity to z
-    for real z)."""
+    """The exponential integral Ei(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        For real z, the integral of ``e**t / t`` over t from -infinity to z (the principal value
+        if z is positive).
+
+    Raises
+    ------
+    ValueError
+        If z is 0.
+
+    See Also
+    --------
+    e1 : For real z above 0, e1(z) is -ei(-z).
+    li : ei(ln(z)).
+
+    Examples
+    --------
+    >>> ei(1)
+    Num('1.8951178163559367554665209343316342690170605817327')
+    """
     return _ei(Num(z))
 
 
@@ -114,9 +165,37 @@ def _expint_whole(n, z):
 
 @_special_guard
 def expint(n, z):
-    """The generalized exponential integral E_n(z) = integral of
-    e**(-z t)/t**n from 1 to infinity = z**(n-1) Gamma(1 - n, z).
-    n may be any real or complex number; expint(1, z) = e1(z)."""
+    """The generalized exponential integral E_n(z).
+
+    Parameters
+    ----------
+    n : number
+        The order, real or complex.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The integral of ``e**(-z t) / t**n`` over t from 1 to infinity.
+
+    Raises
+    ------
+    ValueError
+        If z is 0 and the real part of n is 1 or less.
+
+    See Also
+    --------
+    e1 : n = 1.
+    upper_gamma : E_n(z) is ``z**(n - 1) Gamma(1 - n, z)``.
+
+    Examples
+    --------
+    >>> expint(2, 1)
+    Num('0.14849550677592204791835999470133921841476383762486')
+    >>> expint(2, 0)
+    Num('1')
+    """
     n, z = Num(n), Num(z)
     real_answer = z.is_real() and z > 0 and n.is_real()
     if not z:
@@ -150,9 +229,37 @@ def _expint_general(n, z):
 
 @_special_guard
 def li(z, offset=False):
-    """The logarithmic integral li(z) = integral of 1/ln t from 0 to z
-    (= Ei(ln z)). offset=True gives Li(z) = li(z) - li(2), the integral
-    from 2, which is close to the number of primes up to z."""
+    """The logarithmic integral li(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number, not 1.
+    offset : bool, optional
+        If True, the integral starts at 2. That is often written Li(z).
+
+    Returns
+    -------
+    Num
+        The integral of 1/ln(t) over t from 0 to z.
+
+    Raises
+    ------
+    ValueError
+        If z is 1, where it is infinite.
+
+    See Also
+    --------
+    primepi : How many primes there are up to z, which is close to li(z).
+    soldner_constant : Where li is 0.
+
+    Examples
+    --------
+    >>> li(1000)
+    Num('177.60965799015222668764062394869931797855770256455')
+    >>> primepi(1000)
+    168
+    """
     z = Num(z)
     if z == 1:
         raise ValueError("li is infinite at z = 1")
@@ -239,7 +346,29 @@ def _ci(z):
 
 @_special_guard
 def si(z):
-    """The sine integral Si(z) = integral of sin(t)/t from 0 to z."""
+    """The sine integral Si(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The integral of sin(t)/t over t from 0 to z.
+
+    See Also
+    --------
+    ci : The cosine integral.
+
+    Examples
+    --------
+    >>> si(1)
+    Num('0.94608307036718301494135331382317965781233795473811')
+    >>> si(pi())
+    Num('1.8519370519824661703610533701579913633458097289812')
+    """
     z = Num(z)
     value = _si(z)
     return value.real if z.is_real() else value
@@ -247,8 +376,33 @@ def si(z):
 
 @_special_guard
 def ci(z):
-    """The cosine integral Ci(z) = gamma + ln z + integral of (cos t - 1)/t
-    from 0 to z (= -integral of cos(t)/t from z to infinity for z > 0)."""
+    """The cosine integral Ci(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        euler_gamma() + ln(z) plus the integral of (cos(t) - 1)/t over t from 0 to z. For
+        positive z that is minus the integral of cos(t)/t from z to infinity.
+
+    Raises
+    ------
+    ValueError
+        If z is 0.
+
+    See Also
+    --------
+    si : The sine integral.
+
+    Examples
+    --------
+    >>> ci(1)
+    Num('0.33740392290096813466264620388915076999757803258573')
+    """
     z = Num(z)
     value = _ci(z)
     return value.real if z.is_real() and z > 0 else value
@@ -256,7 +410,27 @@ def ci(z):
 
 @_special_guard
 def shi(z):
-    """The hyperbolic sine integral Shi(z) = integral of sinh(t)/t from 0 to z."""
+    """The hyperbolic sine integral Shi(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The integral of sinh(t)/t over t from 0 to z.
+
+    See Also
+    --------
+    chi : The hyperbolic cosine integral.
+
+    Examples
+    --------
+    >>> shi(1)
+    Num('1.0572508753757285145718423548958779590240539375698')
+    """
     z = Num(z)
     if z.is_real():
         return _shi_real(z)
@@ -265,8 +439,32 @@ def shi(z):
 
 @_special_guard
 def chi(z):
-    """The hyperbolic cosine integral Chi(z) = gamma + ln z + integral of
-    (cosh t - 1)/t from 0 to z."""
+    """The hyperbolic cosine integral Chi(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        euler_gamma() + ln(z) plus the integral of (cosh(t) - 1)/t over t from 0 to z.
+
+    Raises
+    ------
+    ValueError
+        If z is 0.
+
+    See Also
+    --------
+    shi : The hyperbolic sine integral.
+
+    Examples
+    --------
+    >>> chi(1)
+    Num('0.8378669409802082408946785794357563099930066441629')
+    """
     z = Num(z)
     if not z:
         raise ValueError("Chi is infinite at z = 0")

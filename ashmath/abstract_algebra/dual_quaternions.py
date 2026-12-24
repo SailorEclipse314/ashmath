@@ -70,24 +70,46 @@ def _dual_number(a, b):
 
 
 class DualQuaternion:
-    """p + e*q with two quaternions, where e**2 = 0 and e commutes with them.
+    """A dual quaternion p + e q, where the square of e is 0.
 
-    Those of norm 1 are the ways to turn and move a solid thing in space:
+    Parameters
+    ----------
+    real : CayleyDickson or number
+        The quaternion p.
+    dual : CayleyDickson or number, optional
+        The quaternion q.
 
-        D = rigid_motion(rotation_quaternion([0, 0, 1], pi()/2), [1, 0, 0])
-        D.move([1, 0, 0])                # turned, then moved: Vector(1, 1, 0)
-        D * E                            # does E first and then D
-        D**-1, D**Num("0.5")             # back, and half of the way
-        D.rotation(), D.translation(), D.matrix()
-        D.screw()                        # (axis, angle, distance, point)
-        D.real, D.dual                   # p and q
-        D.conjugate(), D.norm(), D.unit(), D.exp(), D.ln()
+    Raises
+    ------
+    ValueError
+        If the parts aren't quaternions.
 
-    These are not the numbers CayleyDickson makes with a 0 among the squares:
-    there e doesn't commute with i, j and k.
+    See Also
+    --------
+    rigid_motion, screw_motion : The usual ways to make one.
+    sclerp : Between two motions.
+
+    Notes
+    -----
+    The ones with norm 1 are the ways to turn and move a solid thing in space. ``D.move(point)``
+    says where a point goes, ``D * E`` does E first and then D, and ``D**Num("0.5")`` is half of the
+    motion.
+
+    e commutes with i, j and k. That is not so for the numbers CayleyDickson makes with a 0 among
+    the squares.
+
+    Examples
+    --------
+    >>> D = rigid_motion(1, [1, 2, 3])
+    >>> D
+    1 + e*(0.5i + j + 1.5k)
+    >>> D.move([0, 0, 0])
+    Vector(1, 2, 3)
+    >>> (D * D).translation()
+    Vector(2, 4, 6)
     """
 
-    __slots__ = ("real", "dual")
+    __slots__ = {"real": "The part without e, a quaternion.", "dual": "The part with e, a quaternion."}
 
     def __init__(self, real, dual=0):
         self.real, self.dual = _as_quaternion(real), _as_quaternion(dual)
@@ -313,12 +335,37 @@ def _power(x, t):
 
 
 def rigid_motion(rotation, translation=(0, 0, 0)):
-    """The DualQuaternion that turns around (0, 0, 0) and then moves by a vector.
-    The rotation is a quaternion or a 3 x 3 matrix, or 1 for none. A 4 x 4 matrix,
-    as from matrix(), can hold both.
+    """The motion that turns around (0, 0, 0) and then moves.
 
-        D = rigid_motion(rotation_quaternion([0, 0, 1], pi()/2), [1, 0, 0])
-        D.move([1, 0, 0])                # Vector(1, 1, 0)
+    Parameters
+    ----------
+    rotation : CayleyDickson, Matrix or 1
+        The turn, as a quaternion or a 3 x 3 matrix, or 1 for none. A 4 x 4 matrix, as from
+        D.matrix(), holds the move as well.
+    translation : Vector or list, optional
+        How far to move after that.
+
+    Returns
+    -------
+    DualQuaternion
+        The motion.
+
+    Raises
+    ------
+    ValueError
+        If the rotation isn't one, or the translation doesn't have 3 parts.
+
+    See Also
+    --------
+    screw_motion : Around any line.
+    rotation_quaternion : Makes the turn.
+
+    Examples
+    --------
+    >>> half_turn = quaternion(0, 0, 0, 1)
+    >>> D = rigid_motion(half_turn, [1, 0, 0])
+    >>> D.move([1, 1, 0])
+    Vector(0, -1, 0)
     """
     t = _vector(translation, "the translation")
     if isinstance(rotation, (Matrix, list, tuple)):
@@ -346,10 +393,38 @@ def _turn_then_shift(r, t):
 
 @_guarded
 def screw_motion(axis, angle, distance=0, point=(0, 0, 0)):
-    """The DualQuaternion that turns by an angle around the line through a point in
-    the direction of axis, and moves by a distance along it, like a screw.
+    """The motion that turns around a line and moves along it, like a screw.
 
-        screw_motion([0, 0, 1], pi(), 5, point=[1, 0, 0]).move([0, 0, 0])   # Vector(2, 0, 5)
+    Parameters
+    ----------
+    axis : Vector or list
+        The direction of the line.
+    angle : number
+        How far to turn, in radians.
+    distance : number, optional
+        How far to move along the line.
+    point : Vector or list, optional
+        A point on the line.
+
+    Returns
+    -------
+    DualQuaternion
+        The motion.
+
+    Raises
+    ------
+    ValueError
+        If the axis is 0, or a vector doesn't have 3 parts.
+
+    See Also
+    --------
+    DualQuaternion.screw : Finds these numbers for any motion.
+    rigid_motion : A turn and then a move.
+
+    Examples
+    --------
+    >>> screw_motion([0, 0, 1], pi(), 5, point=[1, 0, 0]).move([0, 0, 0])
+    Vector(2, 0, 5)
     """
     axis, point = _vector(axis, "the axis"), _vector(point, "the point")
     r = rotation_quaternion(axis, angle)
@@ -358,8 +433,30 @@ def screw_motion(axis, angle, distance=0, point=(0, 0, 0)):
 
 @_guarded
 def sclerp(p, q, t):
-    """The motion between p (at t = 0) and q (at t = 1): one screw at a steady speed,
-    turning the shorter way. It is what slerp is for rotations."""
+    """The motion part of the way between two others.
+
+    Parameters
+    ----------
+    p, q : DualQuaternion
+        The motions.
+    t : number
+        How far along: 0 gives p and 1 gives q.
+
+    Returns
+    -------
+    DualQuaternion
+        The motion. The whole way is one screw at a steady speed, turning the shorter way.
+
+    See Also
+    --------
+    slerp : Only for rotations.
+
+    Examples
+    --------
+    >>> p, q = rigid_motion(1, [0, 0, 0]), rigid_motion(1, [2, 4, 6])
+    >>> sclerp(p, q, 0.5).translation()
+    Vector(1, 2, 3)
+    """
     p, q = (DualQuaternion._lift(x) for x in (p, q))
     if p is None or q is None:
         raise TypeError("sclerp needs two dual quaternions")

@@ -20,8 +20,34 @@ def _positive(n, what):
 
 
 def gcd(*numbers):
-    """The greatest common divisor: gcd(12, 18) is 6. Takes any number of
-    whole numbers (or a list); gcd(0, 0) is 0."""
+    """The greatest common divisor of whole numbers.
+
+    Parameters
+    ----------
+    *numbers : int
+        The numbers, one by one or in a list.
+
+    Returns
+    -------
+    int
+        The largest number that divides all of them. It is 0 if they are all 0.
+
+    Raises
+    ------
+    ValueError
+        If one isn't a whole number.
+
+    See Also
+    --------
+    lcm : The least common multiple.
+
+    Examples
+    --------
+    >>> gcd(12, 18)
+    6
+    >>> gcd([60, 90, 105])
+    15
+    """
     if len(numbers) == 1 and isinstance(numbers[0], (list, tuple)):
         numbers = numbers[0]
     g = 0
@@ -31,7 +57,34 @@ def gcd(*numbers):
 
 
 def lcm(*numbers):
-    """The least common multiple: lcm(4, 6) is 12. lcm with 0 is 0."""
+    """The least common multiple of whole numbers.
+
+    Parameters
+    ----------
+    *numbers : int
+        The numbers, one by one or in a list.
+
+    Returns
+    -------
+    int
+        The smallest positive number that all of them divide. It is 0 if one of them is 0.
+
+    Raises
+    ------
+    ValueError
+        If one isn't a whole number.
+
+    See Also
+    --------
+    gcd : The greatest common divisor.
+
+    Examples
+    --------
+    >>> lcm(4, 6)
+    12
+    >>> lcm(1, 2, 3, 4, 5, 6)
+    60
+    """
     if len(numbers) == 1 and isinstance(numbers[0], (list, tuple)):
         numbers = numbers[0]
     result = 1
@@ -44,7 +97,33 @@ def lcm(*numbers):
 
 
 def divisors(n):
-    """All the positive divisors of n, smallest first."""
+    """All the positive divisors of a whole number.
+
+    Parameters
+    ----------
+    n : int
+        The number. Its sign makes no difference.
+
+    Returns
+    -------
+    list of int
+        The divisors, from small to large.
+
+    Raises
+    ------
+    ValueError
+        If n is 0 or isn't a whole number.
+
+    See Also
+    --------
+    divisor_sigma : How many there are, or their sum.
+    factorint : The prime factorization.
+
+    Examples
+    --------
+    >>> divisors(28)
+    [1, 2, 4, 7, 14, 28]
+    """
     n = abs(_whole_number(n, "divisors"))
     if n == 0:
         raise ValueError("every number divides 0")
@@ -55,12 +134,38 @@ def divisors(n):
 
 
 def divisor_sigma(n, k=1):
-    """sigma_k(n): the sum of the k-th powers of the divisors of n.
-    k = 0 counts the divisors, k = 1 adds them up.
+    """The sum of the k-th powers of the divisors of n.
 
-        divisor_sigma(12)       # 1 + 2 + 3 + 4 + 6 + 12 = 28
-        divisor_sigma(12, 0)    # 6 divisors
-        divisor_sigma(12, 2)    # 210
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+    k : number, optional
+        The power. 0 counts the divisors and 1 adds them up. It can be any number, also complex.
+
+    Returns
+    -------
+    int or Num
+        The sum. It is an int if k is a whole number of 0 or more.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    divisors : The list.
+    eisenstein : Series with these numbers as coefficients.
+
+    Examples
+    --------
+    >>> divisor_sigma(12)
+    28
+    >>> divisor_sigma(12, 0)
+    6
+    >>> divisor_sigma(12, 2)
+    210
     """
     n = _positive(n, "divisor_sigma")
     if isinstance(k, int) and not isinstance(k, bool) and k >= 0:
@@ -76,7 +181,38 @@ def divisor_sigma(n, k=1):
 
 
 def totient(n):
-    """Euler's totient phi(n): how many of 1..n share no factor with n."""
+    """Euler's totient function phi(n).
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    int
+        How many of the numbers 1, 2, ..., n share no factor with n.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    carmichael : The smallest power that always gives 1.
+
+    Notes
+    -----
+    If a shares no factor with n, then ``a**phi(n)`` leaves remainder 1 when divided by n.
+
+    Examples
+    --------
+    >>> totient(12)
+    4
+    >>> pow(5, totient(12), 12)
+    1
+    """
     n = _positive(n, "totient")
     result = n
     for p in factorint(n):
@@ -85,8 +221,35 @@ def totient(n):
 
 
 def carmichael(n):
-    """The Carmichael function lambda(n): the smallest m > 0 with
-    a**m = 1 (mod n) for every a sharing no factor with n."""
+    """The Carmichael function lambda(n).
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    int
+        The smallest m above 0 for which ``a**m`` leaves remainder 1 when divided by n, for
+        every a that shares no factor with n.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    totient : Always a multiple of it.
+
+    Examples
+    --------
+    >>> carmichael(8)
+    2
+    >>> totient(8)
+    4
+    """
     n = _positive(n, "carmichael")
     parts = []
     for p, e in factorint(n).items():
@@ -98,8 +261,33 @@ def carmichael(n):
 
 
 def mobius(n):
-    """The Mobius function mu(n): 0 if a square divides n, otherwise
-    (-1)**(number of prime factors)."""
+    """The Mobius function mu(n).
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    int
+        0 if a square above 1 divides n. Otherwise 1 if n has an even number of prime factors
+        and -1 if it has an odd number.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    liouville : Also counts primes that divide n more than once.
+
+    Examples
+    --------
+    >>> [mobius(n) for n in range(1, 11)]
+    [1, -1, -1, 0, -1, 1, -1, 0, 0, 1]
+    """
     n = _positive(n, "mobius")
     f = factorint(n)
     if any(e > 1 for e in f.values()):
@@ -108,24 +296,124 @@ def mobius(n):
 
 
 def primeomega(n):
-    """Big omega, Omega(n): the number of prime factors, counted with
-    multiplicity (Omega(12) = 3, from 2 * 2 * 3)."""
+    """Omega(n): how many prime factors n has, counting repeats.
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    int
+        The number of prime factors.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    primenu : Without repeats.
+
+    Examples
+    --------
+    >>> primeomega(12)
+    3
+    """
     return sum(factorint(_positive(n, "primeomega")).values())
 
 
 def primenu(n):
-    """Little omega, omega(n): the number of distinct prime factors
-    (omega(12) = 2, from 2 and 3)."""
+    """omega(n): how many different primes divide n.
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    int
+        The number of different primes.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    primeomega : With repeats.
+
+    Examples
+    --------
+    >>> primenu(12)
+    2
+    """
     return len(factorint(_positive(n, "primenu")))
 
 
 def liouville(n):
-    """The Liouville function lambda(n) = (-1)**Omega(n)."""
+    """The Liouville function lambda(n).
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    int
+        1 if n has an even number of prime factors, counting repeats, and -1 if it has an odd
+        number.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    primeomega : The number of prime factors.
+    mobius : Is 0 if a prime repeats.
+
+    Examples
+    --------
+    >>> [liouville(n) for n in range(1, 11)]
+    [1, -1, -1, 1, -1, 1, -1, -1, 1, 1]
+    """
     return -1 if primeomega(n) % 2 else 1
 
 
 def radical(n):
-    """rad(n): the product of the distinct primes dividing n (rad(12) = 6)."""
+    """The product of the different primes that divide n.
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    int
+        The product, which is 1 for n = 1.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    factorint : The primes themselves.
+
+    Examples
+    --------
+    >>> radical(12)
+    6
+    """
     result = 1
     for p in factorint(_positive(n, "radical")):
         result *= p
@@ -133,7 +421,34 @@ def radical(n):
 
 
 def mangoldt(n):
-    """The von Mangoldt function: ln(p) if n is a power of a prime p, else 0."""
+    """The von Mangoldt function Lambda(n).
+
+    Parameters
+    ----------
+    n : int
+        A positive whole number.
+
+    Returns
+    -------
+    Num
+        ln(p) if n is a power of a prime p, and 0 otherwise.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a positive whole number.
+
+    See Also
+    --------
+    chebyshev_psi : The sum of these.
+
+    Examples
+    --------
+    >>> mangoldt(8)
+    Num('0.69314718055994530941723212145817656807550013436026')
+    >>> mangoldt(6)
+    Num('0')
+    """
     f = factorint(_positive(n, "mangoldt"))
     if len(f) == 1:
         return ln(Num(next(iter(f))))
@@ -141,8 +456,39 @@ def mangoldt(n):
 
 
 def chebyshev_theta(x):
-    """The first Chebyshev function: theta(x), the sum of ln(p) over the
-    primes p <= x (worked out as the log of their product)."""
+    """The first Chebyshev function theta(x).
+
+    Parameters
+    ----------
+    x : number
+        A real number.
+
+    Returns
+    -------
+    Num
+        The sum of ln(p) for all primes p up to x.
+
+    Raises
+    ------
+    ValueError
+        If x isn't real.
+
+    See Also
+    --------
+    chebyshev_psi : Counts powers of primes too.
+    siegeltheta : Another function that is called theta.
+
+    Notes
+    -----
+    theta(x) / x goes to 1 as x grows. That is the prime number theorem.
+
+    Examples
+    --------
+    >>> chebyshev_theta(10)
+    Num('5.3471075307174686805185894350500696418856767760334')
+    >>> ln(2 * 3 * 5 * 7)
+    Num('5.3471075307174686805185894350500696418856767760334')
+    """
     x = Num(x)
     if not x.is_real():
         raise ValueError("needs a real number")
@@ -158,8 +504,39 @@ def chebyshev_theta(x):
 
 
 def chebyshev_psi(x):
-    """The second Chebyshev function: psi(x), the sum of the von Mangoldt
-    function up to x, which is ln(lcm(1, 2, ..., x))."""
+    """The second Chebyshev function psi(x).
+
+    Parameters
+    ----------
+    x : number
+        A real number.
+
+    Returns
+    -------
+    Num
+        The sum of mangoldt(n) for n up to x.
+
+    Raises
+    ------
+    ValueError
+        If x isn't real.
+
+    See Also
+    --------
+    chebyshev_theta : Only counts the primes.
+    digamma : Another function that is called psi.
+
+    Notes
+    -----
+    It is also the logarithm of the least common multiple of 1, 2, ..., x.
+
+    Examples
+    --------
+    >>> chebyshev_psi(10)
+    Num('7.8320141805054689907482989148889484826841676025766')
+    >>> ln(lcm(1, 2, 3, 4, 5, 6, 7, 8, 9, 10))
+    Num('7.8320141805054689907482989148889484826841676025766')
+    """
     x = Num(x)
     if not x.is_real():
         raise ValueError("needs a real number")

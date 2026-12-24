@@ -17,12 +17,24 @@ __all__ = ["solve_bvp", "BVPSolution"]
 
 
 class BVPSolution:
-    """The solution of a boundary value problem, made by solve_bvp().
+    """The solution of a problem with conditions at both ends. This is what solve_bvp returns.
 
-        sol(t)          the unknown(s) at t
-        sol.state(t)    the unknowns and their derivatives at t
+    See Also
+    --------
+    solve_bvp : How to get one.
 
-    It works with integral(), find_root() and derivative().
+    Notes
+    -----
+    ``sol(t)`` is the unknown at t, or a Vector of them for a system. You can also give sol to
+    integral, find_root and derivative.
+
+    Examples
+    --------
+    >>> sol = solve_bvp(lambda t, y, dy: 2, 0, 1, left=[0, None], right=[1, None])
+    >>> sol(0.5)
+    Num('0.25')
+    >>> sol.state(0.5)
+    [Num('0.25'), Num('1')]
     """
 
     def __init__(self, x, w, values, D, m, q, precision, a, b):
@@ -35,6 +47,7 @@ class BVPSolution:
             self.layers.append([_mat_vec(D, comp) for comp in self.layers[-1]])
 
     def state(self, t):
+        """The unknowns at t and all their derivatives that f takes, as a list."""
         if isinstance(t, Expr):
             raise _CantWrite
         if isinstance(t, _Dual) and getattr(self, "problem", None):
@@ -113,28 +126,64 @@ def solve_bvp(f, a, b, left=None, right=None, conditions=None, precision=15,
               guess=None, method="collocation"):
     """Solve a differential equation with conditions at both ends.
 
-    f is written as for solve_ode: it takes t, then the unknowns, then their
-    derivatives, and returns the highest derivative(s).
+    Parameters
+    ----------
+    f : function
+        The equation, written as for solve_ode.
+    a, b : number
+        The two ends.
+    left, right : list, optional
+        The values at each end, in the order [y, y', ...]. Put None where nothing is given.
+    conditions : function, optional
+        Any other conditions, instead of left and right. It takes the lists [y, y', ...] at a
+        and at b, and returns a list that must be all 0.
+    precision : int, optional
+        How many significant digits you want.
+    guess : function, optional
+        A first guess for the solution. It helps if the equation isn't linear, and picks one if
+        there are several solutions.
+    method : {"collocation", "shooting"}, optional
+        How to solve it.
 
-        # y'' = -y, y(0) = 0, y(pi/2) = 1      (the solution is sin(t))
-        sol = solve_bvp(lambda t, y, dy: -y, 0, pi()/2, left=[0, None], right=[1, None])
+    Returns
+    -------
+    BVPSolution
+        The solution, which you can call at any t from a to b.
 
-        # nonlinear: y'' = 1.5 y**2, y(0) = 4, y(1) = 1   (y = 4/(1+t)**2)
-        sol = solve_bvp(lambda t, y, dy: Num("1.5")*y**2, 0, 1, left=[4, None],
-                        right=[1, None], guess=lambda t: 4 - 3*t)
+    Raises
+    ------
+    ValueError
+        If there are too many or too few conditions, or an option isn't one of the choices.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If no solution was found. There may be none, or it needs a better guess.
 
-        # any conditions: y'(0) + y(0) = 1 and y(1) = 0
-        sol = solve_bvp(lambda t, y, dy: -y, 0, 1,
-                        conditions=lambda ya, yb: [ya[1] + ya[0] - 1, yb[0]])
+    See Also
+    --------
+    solve_ode : All conditions at one end.
+    extremal : Finds the function that makes an integral smallest.
 
-    left and right list the values at each end in the order [y, y', ...]
-    (None where nothing is given). conditions is a function of the two end
-    states that returns a list which must be all zeros. guess is a starting
-    guess for the solution, for nonlinear equations with several solutions
-    or that need help to converge.
+    Notes
+    -----
+    There must be as many conditions as the order of the equation. Every digit you get is checked.
 
-    method is "collocation" (Chebyshev points, the default) or "shooting".
-    Every digit returned is checked.
+    Examples
+    --------
+    y'' = -y with y(0) = 0 and y(pi/2) = 1, which is sin(t):
+
+    >>> sol = solve_bvp(lambda t, y, dy: -y, 0, pi()/2, left=[0, None], right=[1, None])
+    >>> sol(1)
+    Num('0.841470984807897')
+    >>> sin(1)
+    Num('0.84147098480789650665250232163029899962256306079837')
+
+    Any conditions, here y'(0) + y(0) = 1 and y(1) = 0:
+
+    >>> sol = solve_bvp(lambda t, y, dy: -y, 0, 1,
+    ...                 conditions=lambda ya, yb: [ya[1] + ya[0] - 1, yb[0]])
+    >>> sol(0)
+    Num('2.79401891249195')
     """
     if not callable(f):
         raise TypeError("f must be a function, like solve_bvp(lambda t, y, dy: -y, ...)")

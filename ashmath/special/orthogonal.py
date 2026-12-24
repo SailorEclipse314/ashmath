@@ -111,10 +111,41 @@ def _legendre_value(n, x):
 
 @_slopes_too
 def legendre(n, x=None):
-    """The Legendre polynomial P_n(x).
+    """The Legendre polynomial P_n.
 
-        legendre(3, Num("0.5"))   # a number (any real or complex n and x)
-        legendre(3)               # the polynomial itself: (5*x**3 - 3*x)/2
+    Parameters
+    ----------
+    n : number
+        The degree. With x it can be any real or complex number, and without it a whole number
+        of 0 or more.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If you don't give x and n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    legenp : The associated functions.
+    jacobi : A more general family.
+
+    Notes
+    -----
+    They are orthogonal on -1 to 1: the integral of P_m P_n is 0 if m and n differ. P_n(1) is 1.
+
+    Examples
+    --------
+    >>> legendre(3)
+    (5*x**3 - 3*x)/2
+    >>> legendre(3, 0.5)
+    Num('-0.4375')
     """
     if x is None:
         n = _check_degree(n)
@@ -144,8 +175,41 @@ def _cheby_value(n, x, kind):
 
 @_slopes_too
 def chebyt(n, x=None):
-    """The Chebyshev polynomial of the first kind T_n(x) (T_n(cos t) = cos(nt)).
-    chebyt(n) without x gives the polynomial: chebyt(3) is 4*x**3 - 3*x."""
+    """The Chebyshev polynomial of the first kind T_n.
+
+    Parameters
+    ----------
+    n : number
+        The degree. With x it can be any real or complex number, and without it a whole number
+        of 0 or more.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If you don't give x and n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    chebyu : The second kind.
+
+    Notes
+    -----
+    T_n(cos(t)) = cos(n t).
+
+    Examples
+    --------
+    >>> chebyt(3)
+    4*x**3 - 3*x
+    >>> chebyt(3, 0.5)
+    Num('-1')
+    """
     if x is None:
         n = _check_degree(n)
         c = _poly_from_recurrence([_Q(1)], [_Q(0), _Q(1)], lambda k: (_Q(2), _Q(0), _Q(1)), n)
@@ -155,8 +219,39 @@ def chebyt(n, x=None):
 
 @_slopes_too
 def chebyu(n, x=None):
-    """The Chebyshev polynomial of the second kind U_n(x)
-    (U_n(cos t) = sin((n+1)t)/sin t). chebyu(n) gives the polynomial."""
+    """The Chebyshev polynomial of the second kind U_n.
+
+    Parameters
+    ----------
+    n : number
+        The degree. With x it can be any real or complex number, and without it a whole number
+        of 0 or more.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If you don't give x and n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    chebyt : The first kind.
+
+    Notes
+    -----
+    U_n(cos(t)) = sin((n + 1) t) / sin(t).
+
+    Examples
+    --------
+    >>> chebyu(3)
+    8*x**3 - 4*x
+    """
     if x is None:
         n = _check_degree(n)
         c = _poly_from_recurrence([_Q(1)], [_Q(0), _Q(2)], lambda k: (_Q(2), _Q(0), _Q(1)), n)
@@ -193,9 +288,42 @@ def _hermite_value(n, z):
 
 @_slopes_too
 def hermite(n, x=None):
-    """The (physicists') Hermite polynomial H_n(x), orthogonal with weight
-    e**(-x**2). hermite(n) gives the polynomial: hermite(3) is 8*x**3 - 12*x.
-    With x, n may be any real or complex number (the Hermite function)."""
+    """The Hermite polynomial H_n, as used in physics.
+
+    Parameters
+    ----------
+    n : number
+        The degree. With x it can be any real or complex number, and without it a whole number
+        of 0 or more.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If you don't give x and n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    laguerre : Another family.
+
+    Notes
+    -----
+    They are orthogonal with weight ``e**(-x**2)`` on the whole line, and describe a quantum
+    harmonic oscillator. In statistics another version is used, where the first coefficient is 1.
+
+    Examples
+    --------
+    >>> hermite(3)
+    8*x**3 - 12*x
+    >>> hermite(3, 2)
+    Num('40')
+    """
     if x is None:
         n = _check_degree(n)
         c = _poly_from_recurrence([_Q(1)], [_Q(0), _Q(2)], lambda k: (_Q(2), _Q(0), _Q(2 * k)), n)
@@ -223,10 +351,46 @@ def _laguerre_value(n, a, x):
 
 @_slopes_too
 def laguerre(n, a=0, x=None):
-    """The (generalized) Laguerre polynomial L_n^(a)(x), orthogonal with
-    weight x**a e**(-x) on 0..infinity. laguerre(n, a, x) is a number
-    (like mpmath); laguerre(n) or laguerre(n, a) gives the polynomial:
-    laguerre(2) is (x**2 - 4*x + 2)/2."""
+    """The Laguerre polynomial L_n, or the generalized one with a.
+
+    Parameters
+    ----------
+    n : number
+        The degree. With x it can be any real or complex number, and without it a whole number
+        of 0 or more.
+    a : number, optional
+        The parameter. 0 gives the ordinary Laguerre polynomial.
+    x : number, optional
+        Where to work it out, real or complex. It comes after a: laguerre(2, 0, 1).
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If you don't give x and n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    hermite : Another family.
+
+    Notes
+    -----
+    They are orthogonal with weight ``x**a e**(-x)`` from 0 to infinity, and describe the hydrogen
+    atom.
+
+    Examples
+    --------
+    >>> laguerre(2)
+    (x**2 - 4*x + 2)/2
+    >>> laguerre(2, 1)
+    (x**2 - 6*x + 6)/2
+    >>> laguerre(2, 0, 1)
+    Num('-0.5')
+    """
     if x is None:
         n = _check_degree(n)
         A = _Q.of(a)
@@ -294,8 +458,44 @@ def _jacobi_value(n, a, b, x):
 
 @_slopes_too
 def jacobi(n, a, b, x=None):
-    """The Jacobi polynomial P_n^(a,b)(x), orthogonal with weight
-    (1-x)**a (1+x)**b on -1..1. jacobi(n, a, b) gives the polynomial."""
+    """The Jacobi polynomial P_n with parameters a and b.
+
+    Parameters
+    ----------
+    n : number
+        The degree. With x it can be any real or complex number, and without it a whole number
+        of 0 or more.
+    a, b : number
+        The parameters.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If you don't give x and n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    legendre : a = b = 0.
+    gegenbauer : a = b, with another factor.
+
+    Notes
+    -----
+    They are orthogonal with weight ``(1 - x)**a (1 + x)**b`` on -1 to 1.
+
+    Examples
+    --------
+    >>> jacobi(2, 1, 1)
+    (15*x**2 - 3)/4
+    >>> jacobi(2, 1, 1, 0.5)
+    Num('0.1875')
+    """
     if x is None:
         n = _check_degree(n)
         A, B = _Q.of(a), _Q.of(b)
@@ -328,9 +528,44 @@ def _gegenbauer_value(n, a, x):
 
 @_slopes_too
 def gegenbauer(n, a, x=None):
-    """The Gegenbauer (ultraspherical) polynomial C_n^(a)(x), orthogonal
-    with weight (1-x**2)**(a-1/2) on -1..1. gegenbauer(n, a) gives the
-    polynomial."""
+    """The Gegenbauer polynomial C_n with parameter a.
+
+    Parameters
+    ----------
+    n : number
+        The degree. With x it can be any real or complex number, and without it a whole number
+        of 0 or more.
+    a : number
+        The parameter.
+    x : number, optional
+        Where to work it out, real or complex.
+
+    Returns
+    -------
+    Polynomial or Num
+        The polynomial, or its value if you give x.
+
+    Raises
+    ------
+    ValueError
+        If you don't give x and n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    legendre : a = 1/2.
+    chebyu : a = 1.
+
+    Notes
+    -----
+    They are orthogonal with weight ``(1 - x**2)**(a - 1/2)`` on -1 to 1.
+
+    Examples
+    --------
+    >>> gegenbauer(3, 1)
+    8*x**3 - 4*x
+    >>> gegenbauer(3, 1, 0.5)
+    Num('-1')
+    """
     if x is None:
         n = _check_degree(n)
         if _is_pole(Num(a)):
@@ -358,10 +593,45 @@ def _legenp_at_end(n, m, z):
 
 @_special_guard
 def legenp(n, m, z, type=2):
-    """The associated Legendre function of the first kind P_n^m(z) (with
-    the Condon-Shortley phase (-1)**m, like mpmath). type=2 is the usual
-    one for -1 < z < 1; type=3 is the one for z outside, cut along -inf..1.
-    n and m may be any real or complex numbers."""
+    """The associated Legendre function of the first kind P_n^m(z).
+
+    Parameters
+    ----------
+    n, m : number
+        The degree and the order, real or complex.
+    z : number
+        A real or complex number.
+    type : 2 or 3, optional
+        2 is the usual function, for z between -1 and 1. 3 is the one for other z, with a cut
+        from -infinity to 1.
+
+    Returns
+    -------
+    Num
+        The value.
+
+    Raises
+    ------
+    ValueError
+        If type isn't 2 or 3, or it has no finite value there.
+
+    See Also
+    --------
+    legenq : The second kind.
+    spherharm : Made from these.
+
+    Notes
+    -----
+    It has the factor ``(-1)**m`` (the Condon-Shortley phase), like in mpmath. Some books leave it
+    out.
+
+    Examples
+    --------
+    >>> legenp(2, 1, 0.5)
+    Num('-1.2990381056766579701455847561294042752071039403578')
+    >>> legenp(2, 1, 2, type=3)
+    Num('10.392304845413263761164678049035234201656831522862')
+    """
     n, m, z = Num(n), Num(m), Num(z)
     if not m:
         return _legendre_value(n, z)
@@ -380,8 +650,41 @@ def legenp(n, m, z, type=2):
 
 @_special_guard
 def legenq(n, m, z, type=2):
-    """The associated Legendre function of the second kind Q_n^m(z)
-    (mpmath's convention; type 2 or 3 as for legenp)."""
+    """The associated Legendre function of the second kind Q_n^m(z).
+
+    Parameters
+    ----------
+    n, m : number
+        The degree and the order, real or complex.
+    z : number
+        A real or complex number.
+    type : 2 or 3, optional
+        2 is the usual function, for z between -1 and 1. 3 is the one for other z, with a cut
+        from -infinity to 1.
+
+    Returns
+    -------
+    Num
+        The value, with the same signs as mpmath.
+
+    Raises
+    ------
+    ValueError
+        If type isn't 2 or 3, or z is 1 or -1.
+    ArithmeticError
+        If it has no finite value, for example at n = -1 and m = 0.
+
+    See Also
+    --------
+    legenp : The first kind.
+
+    Examples
+    --------
+    >>> legenq(0, 0, 0.5)
+    Num('0.54930614433405484569762261846126285232374527891137')
+    >>> atanh(0.5)
+    Num('0.54930614433405484569762261846126285232374527891137')
+    """
     n, m, z = Num(n), Num(m), Num(z)
     if type == 2 and _whole_n(m) and not _whole_n(n + m):
         # DLMF 14.9.10: P(-x) = cos((n+m) pi) P(x) - (2/pi) sin((n+m) pi) Q(x); no limit needed
@@ -430,10 +733,41 @@ def legenq(n, m, z, type=2):
 
 @_special_guard
 def spherharm(l, m, theta, phi):
-    """The spherical harmonic Y_l^m(theta, phi) (theta from the z axis,
-    phi around it; orthonormal on the sphere, Condon-Shortley phase):
+    """The spherical harmonic Y_l^m(theta, phi).
 
-        Y_l^m = sqrt((2l+1)/(4 pi) (l-m)!/(l+m)!) P_l^m(cos theta) e**(i m phi)
+    Parameters
+    ----------
+    l, m : number
+        The degree and the order. Usually l is 0, 1, 2, ... and m is a whole number from -l to
+        l.
+    theta : number
+        The angle from the z axis.
+    phi : number
+        The angle around the z axis.
+
+    Returns
+    -------
+    Num
+        The value, usually complex.
+
+    See Also
+    --------
+    legenp : The part that depends on theta.
+
+    Notes
+    -----
+    It is sqrt((2l + 1)/(4 pi) (l - m)!/(l + m)!) times P_l^m(cos(theta)) times ``e**(i m phi)``.
+    The integral of ``|Y|**2`` over the sphere is 1. It has the factor ``(-1)**m`` (the
+    Condon-Shortley phase).
+
+    scipy and some books swap the names theta and phi.
+
+    Examples
+    --------
+    >>> spherharm(1, 0, 0, 0)
+    Num('0.48860251190291992158638462283834700457588560819423')
+    >>> spherharm(2, 1, pi()/4, 0)
+    Num('-0.38627420202318958034219273531148891308609946418771')
     """
     l, m, theta, phi = Num(l), Num(m), Num(theta), Num(phi)
     if _whole_n(l) and l < 0 and _whole_n(m):

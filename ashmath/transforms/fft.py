@@ -122,15 +122,37 @@ def _with_extra(work, size, n):
 
 
 def fft(values):
-    """The discrete Fourier transform of a list of n numbers, as a list:
+    """The discrete Fourier transform of a list of numbers.
 
-        X[k] = sum of x[j] * e**(-2*pi*i*j*k/n) for j from 0 to n - 1
+    Parameters
+    ----------
+    values : list of number
+        The numbers x[0], ..., x[n - 1], real or complex.
 
-        fft([1, 2, 3, 4])          # [10, -2 + 2i, -2, -2 - 2i]
+    Returns
+    -------
+    list of Num
+        X[k] is the sum of ``x[j] e**(-2 pi i j k / n)`` over j, for k = 0, ..., n - 1.
 
-    The list can have any length (a power of 2 is fastest). The numbers can be
-    real or complex. X[k] belongs to the frequency k/n for k below n/2, and to
-    (k - n)/n above that. ifft() goes back.
+    Raises
+    ------
+    ValueError
+        If the list is empty.
+
+    See Also
+    --------
+    ifft : Goes back.
+    fourier_transform : For functions.
+
+    Notes
+    -----
+    The list can have any length. A power of 2 is fastest. X[k] belongs to the frequency k/n for k
+    below n/2, and to (k - n)/n above that.
+
+    Examples
+    --------
+    >>> fft([1, 2, 3, 4])
+    [Num('10'), Num('-2 + 2i'), Num('-2'), Num('-2 - 2i')]
     """
     x = _numbers(values, "fft")
     return _with_extra(lambda: _transform(x, _roots(len(x))),
@@ -138,11 +160,31 @@ def fft(values):
 
 
 def ifft(values):
-    """The inverse of fft():
+    """The inverse of the discrete Fourier transform.
 
-        x[j] = 1/n * sum of X[k] * e**(2*pi*i*j*k/n) for k from 0 to n - 1
+    Parameters
+    ----------
+    values : list of number
+        The numbers X[0], ..., X[n - 1], real or complex.
 
-        ifft([10, -2 + 2*I, -2, -2 - 2*I])     # [1, 2, 3, 4]
+    Returns
+    -------
+    list of Num
+        x[j] is the sum of ``X[k] e**(2 pi i j k / n)`` over k, divided by n.
+
+    Raises
+    ------
+    ValueError
+        If the list is empty.
+
+    See Also
+    --------
+    fft : The transform itself.
+
+    Examples
+    --------
+    >>> ifft([10, -2 + 2*I, -2, -2 - 2*I])
+    [Num('1'), Num('2'), Num('3'), Num('4')]
     """
     x = _numbers(values, "ifft")
     n = len(x)
@@ -154,14 +196,35 @@ def ifft(values):
 
 
 def convolve(a, b):
-    """The convolution of two lists, worked out with the FFT:
+    """The convolution of two lists of numbers.
 
-        c[k] = sum of a[j] * b[k - j]
+    Parameters
+    ----------
+    a, b : list of number
+        The lists, real or complex.
 
-        convolve([1, 2, 3], [1, 1])            # [1, 3, 5, 3]
+    Returns
+    -------
+    list of Num
+        c[k] is the sum of a[j] b[k - j] over j. It has len(a) + len(b) - 1 numbers.
 
-    These are also the coefficients of the product of two polynomials. The
-    result has len(a) + len(b) - 1 numbers.
+    Raises
+    ------
+    ValueError
+        If a list is empty.
+
+    See Also
+    --------
+    fft : How it is worked out.
+
+    Notes
+    -----
+    These are also the coefficients of the product of two polynomials.
+
+    Examples
+    --------
+    >>> convolve([1, 2, 3], [1, 1])
+    [Num('1'), Num('3'), Num('5'), Num('3')]
     """
     a, b = _numbers(a, "convolve"), _numbers(b, "convolve")
     n = len(a) + len(b) - 1

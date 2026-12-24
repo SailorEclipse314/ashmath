@@ -224,31 +224,50 @@ def _by_matrices(letters, a, names, b, later):
 
 
 class Tensor:
-    """A tensor of numbers, with any number of dimensions:
+    """A tensor of numbers, with any number of indices.
 
-        T = Tensor([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])   # 2 x 2 x 2
-        T.shape, T.rank                   # (2, 2, 2) and 3, the number of indices
-        T[0, 1, 1]                        # 4
-        T[0]                              # the part with first index 0, a Tensor
-        S + T, S - T, 2 * T, T / 2, S == T
-        tensor_product(S, T)              # every entry of S times every one of T
-        contract(T, 0, 1)                 # the sum over i of T[i, i, k]
-        einsum("ijk,k->ij", T, v)         # any other sum of products
-        T.transpose(2, 0, 1)              # index 2 comes first, then 0, then 1
-        T.symmetric(), T.antisymmetric()  # averaged over every order of the indices
-        T(u, v, w)                        # a number: T as a map of 3 vectors
-        T(None, v, w)                     # the same without u: a Vector
-        T.unfold(0)                       # a Matrix, with index 0 for its rows
-        Tensor.from_map(cross, 3, 3)      # the tensor of a map that is linear in each vector
-        Tensor.zeros(2, 3, 4)
+    Parameters
+    ----------
+    entries : list, Vector, Matrix or Tensor
+        The numbers, as lists inside lists. All parts must have the same shape.
 
-    Vectors and matrices can be used in its place. Vector(*T) and Matrix(T)
-    turn a tensor of rank 1 or 2 into one.
+    Raises
+    ------
+    ValueError
+        If the parts have different shapes, or one is empty.
 
-    For tensors that change from point to point, see TensorField and Metric.
+    See Also
+    --------
+    TensorField : A tensor that changes from point to point.
+    tensor_product, contract, einsum : Multiply tensors.
+    Matrix : A tensor with two indices.
+
+    Notes
+    -----
+    .shape says how large each index is, and .rank how many indices there are. ``T[0, 1, 1]`` is a
+    number, and ``T[0]`` the part with first index 0. ``S + T``, ``2*T`` and ``S == T`` work as you
+    expect.
+
+    ``T(u, v, w)`` uses T as a map of 3 vectors to a number. ``T(None, v, w)`` leaves u open and
+    gives a Vector.
+
+    You can use a Vector or Matrix wherever a tensor is needed. ``Vector(*T)`` and ``Matrix(T)`` go
+    back.
+
+    Examples
+    --------
+    >>> T = Tensor([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])
+    >>> T.shape
+    (2, 2, 2)
+    >>> T[0, 1, 1]
+    Num('4')
+    >>> T[0]
+    Tensor([[1, 2], [3, 4]])
+    >>> T(Vector(1, 0), Vector(0, 1), Vector(1, 1))
+    Num('7')
     """
 
-    __slots__ = ("shape", "_entries")
+    __slots__ = {"shape": "How many numbers there are along each index.", "_entries": None}
 
     def __init__(self, entries):
         self.shape, entries = _flatten(entries, _entry)
@@ -425,6 +444,7 @@ class Tensor:
 
     @property
     def T(self):
+        """The tensor with its indices in the opposite order."""
         return self.transpose()
 
     def contract(self, i=0, j=1):
@@ -453,12 +473,32 @@ def _fields_among(tensors):
 
 
 def tensor_product(*tensors):
-    """Every entry of the first times every entry of the next, and so on:
+    """The tensor product: every entry of one tensor times every entry of the next.
 
-        tensor_product(Vector(1, 2), Vector(3, 4))     # Tensor([[3, 4], [6, 8]])
+    Parameters
+    ----------
+    *tensors : Tensor, Vector, Matrix or TensorField
+        The tensors. Fields only go together with fields.
 
-    The indices of the first tensor come first. Works for Tensor, Vector and
-    Matrix, or for TensorFields.
+    Returns
+    -------
+    Tensor or TensorField
+        The product. The indices of the first tensor come first.
+
+    Raises
+    ------
+    TypeError
+        If there are no tensors, or you mix fields and numbers.
+
+    See Also
+    --------
+    einsum : Any other product.
+    kron : The same numbers in one big matrix.
+
+    Examples
+    --------
+    >>> tensor_product(Vector(1, 2), Vector(3, 4))
+    Tensor([[3, 4], [6, 8]])
     """
     if not tensors:
         raise TypeError("tensor_product needs at least one tensor")
@@ -473,13 +513,35 @@ def tensor_product(*tensors):
 
 
 def contract(T, i=0, j=1):
-    """The sum over equal values of indices i and j, counted from 0:
+    """Add up a tensor over two of its indices, where they are equal.
 
-        contract(Matrix([[1, 2], [3, 4]]), 0, 1)       # 1 + 4, the trace
+    Parameters
+    ----------
+    T : Tensor, Matrix or TensorField
+        The tensor.
+    i, j : int, optional
+        Which two indices, counted from 0. In a TensorField one must be up and the other down.
 
-    The answer has two indices fewer. If none are left, it's a number (or a
-    function, for a TensorField). In a TensorField one of them must be up and the
-    other down.
+    Returns
+    -------
+    Tensor, Num, TensorField or function
+        A tensor with two indices fewer. If none are left, it is a number, or a function for a
+        field.
+
+    Raises
+    ------
+    ValueError
+        If i and j are the same, or those indices don't have the same size.
+
+    See Also
+    --------
+    einsum : Sums over more indices.
+    Matrix.trace : The trace of a matrix.
+
+    Examples
+    --------
+    >>> contract(Matrix([[1, 2], [3, 4]]), 0, 1)
+    Num('5')
     """
     if _fields_among([T]):
         return T.contract(i, j)
@@ -499,17 +561,53 @@ def contract(T, i=0, j=1):
 
 
 def einsum(spec, *tensors):
-    """A sum of products of tensors. Each index gets a letter, and letters that
-    aren't after the arrow are summed over:
+    """Sums of products of tensors, written with a letter for each index.
 
-        einsum("ij,jk->ik", A, B)         # the matrix product
-        einsum("ii->", A)                 # the trace
-        einsum("i,j->ij", v, w)           # the tensor product
-        einsum("ijk,j,k->i", T, v, w)
+    Parameters
+    ----------
+    spec : str
+        The indices of each tensor, and after an arrow those of the answer, like "ij,jk->ik".
+        Letters that aren't after the arrow are summed over.
+    *tensors : Tensor, Vector, Matrix or TensorField
+        The tensors, in the same order.
 
-    Without an arrow, the letters that appear once are kept, in alphabetical
-    order. With TensorFields, a letter that is summed over must appear twice,
-    once up and once down.
+    Returns
+    -------
+    Tensor, Num, TensorField or function
+        The answer.
+
+    Raises
+    ------
+    ValueError
+        If the letters don't fit the tensors.
+    TypeError
+        If spec isn't text.
+
+    See Also
+    --------
+    tensor_product, contract : Do one step of this.
+
+    Notes
+    -----
+    Without an arrow, the letters that appear once are kept, in alphabetical order. numpy has the
+    same function.
+
+    With TensorFields, a letter that is summed over must appear twice, once up and once down.
+
+    Examples
+    --------
+    The matrix product:
+
+    >>> A = Matrix([[1, 2], [3, 4]])
+    >>> einsum("ij,jk->ik", A, A)
+    Tensor([[7, 10], [15, 22]])
+
+    The trace, and a tensor product:
+
+    >>> einsum("ii->", A)
+    Num('5')
+    >>> einsum("i,j->ij", Vector(1, 2), Vector(3, 4))
+    Tensor([[3, 4], [6, 8]])
     """
     if _fields_among(tensors):
         from .fields import _field_einsum
@@ -527,10 +625,40 @@ def einsum(spec, *tensors):
 
 
 def levi_civita(n):
-    """The Levi-Civita symbol with n indices: 1 if they are an even order of
-    0, 1, ..., n - 1, -1 if they are an odd one, and 0 if any two are equal.
+    """The Levi-Civita symbol with n indices.
 
-        einsum("ijk,j,k->i", levi_civita(3), v, w)     # cross(v, w)
+    Parameters
+    ----------
+    n : int
+        How many indices, from 1 to 7.
+
+    Returns
+    -------
+    Tensor
+        1 where the indices are an even order of 0, 1, ..., n - 1, -1 where they are an odd one,
+        and 0 where two are equal.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number from 1 to 7.
+
+    See Also
+    --------
+    cross : The cross product.
+    det : The determinant is a sum with these signs.
+
+    Examples
+    --------
+    >>> levi_civita(2)
+    Tensor([[0, 1], [-1, 0]])
+
+    The cross product:
+
+    >>> einsum("ijk,j,k->i", levi_civita(3), Vector(1, 2, 3), Vector(4, 5, 6))
+    Tensor([-3, 6, -3])
+    >>> cross(Vector(1, 2, 3), Vector(4, 5, 6))
+    Vector(-3, 6, -3)
     """
     if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= 7:
         raise ValueError("n must be a whole number from 1 to 7")

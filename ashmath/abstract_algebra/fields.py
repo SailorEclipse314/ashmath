@@ -28,17 +28,50 @@ _fields = {}
 
 
 def GF(q, name="a", modulus=None):
-    """The finite field with q elements, where q is a power of a prime.
+    """The finite field with q elements.
 
-        F = GF(9)
-        a = F.generator                     # a root of F.modulus
-        a**2 + 1, a**-1, a.order()
-        a.minimal_polynomial(), a.trace(), a.norm(), a.frobenius(), a.log()
-        F.elements(), F.primitive_element(), F.subfields()
+    Parameters
+    ----------
+    q : int
+        A power of a prime.
+    name : str, optional
+        The name of the generator.
+    modulus : function or RingElement, optional
+        The polynomial that the generator is a root of. It must have the right degree and no
+        factors.
 
-    Up to 65536 elements, the generator's powers are all the elements but 0.
-    modulus chooses another polynomial of the right degree that can't be
-    factored: GF(9, modulus=lambda x: x**2 + 1).
+    Returns
+    -------
+    Ring
+        The field. .generator is its generator and .modulus the polynomial.
+
+    Raises
+    ------
+    ValueError
+        If q isn't a power of a prime, or modulus can't be used.
+
+    See Also
+    --------
+    IntegersMod : The same if q is a prime.
+    NumberField : Fields with infinitely many elements.
+
+    Notes
+    -----
+    An element has minimal_polynomial(), trace(), norm(), frobenius() and log(). Up to 65536
+    elements, the powers of the generator are all elements but 0.
+
+    Examples
+    --------
+    >>> F = GF(9)
+    >>> a = F.generator
+    >>> F.modulus
+    x**2 + x + 2
+    >>> a**2
+    2*a + 1
+    >>> a.order()
+    8
+    >>> F.elements()
+    [0, 1, 2, a, a + 1, a + 2, 2*a, 2*a + 1, 2*a + 2]
     """
     q = _whole_number(q, "GF")
     parts = factorint(q) if q > 1 else {}
@@ -430,17 +463,48 @@ def _fractions(values, n):
 
 
 class NumberField(Ring):
-    """The field of the fractions with a root of a polynomial added.
+    """The fractions with a root of a polynomial added.
 
-        K = NumberField(lambda x: x**3 - 2)
-        a = K.generator                     # the cube root of 2
-        1 / (1 + a)                         # (a**2 - a + 1)/3
-        (1 + a).norm(), (1 + a).trace(), (1 + a).minimal_polynomial()
-        K.degree, K.discriminant(), K.signature(), K.is_galois(), K.galois_group()
-        factor(lambda x: x**3 - 2, K)
+    Parameters
+    ----------
+    polynomial : function, Polynomial or RingElement
+        A polynomial that has no factors over the fractions.
+    name : str, optional
+        What to call the root.
 
-    The polynomial must have no factors over QQ. discriminant is that of the
-    polynomial with whole coefficients, not always the one of the field itself.
+    Raises
+    ------
+    ValueError
+        If the polynomial has factors.
+
+    See Also
+    --------
+    QuadraticField, CyclotomicField : Special cases.
+    splitting_field : A field with all the roots.
+    minimal_polynomial : The polynomial of any element.
+
+    Notes
+    -----
+    .generator is the root and .degree the degree. An element has norm(), trace() and
+    minimal_polynomial().
+
+    discriminant() is the one of the polynomial with whole coefficients. That isn't always the one
+    of the field itself.
+
+    Examples
+    --------
+    The cube root of 2:
+
+    >>> K = NumberField(lambda x: x**3 - 2)
+    >>> a = K.generator
+    >>> 1 / (1 + a)
+    (a**2 - a + 1)/3
+    >>> (1 + a).norm()
+    3
+    >>> (1 + a).minimal_polynomial()
+    x**3 - 3*x**2 + 3*x - 3
+    >>> K.is_galois()
+    False
     """
 
     _zero, _one = (), (1,)
@@ -696,6 +760,7 @@ class NumberField(Ring):
         return True
 
     def characteristic(self):
+        """How often you add 1 to get 0. That never happens here, so it is 0."""
         return 0
 
     def __repr__(self):
@@ -713,12 +778,38 @@ class _Quadratic(NumberField):
 
 
 def QuadraticField(d):
-    """The fractions with the square root of d added, where d is not a square.
+    """The fractions with the square root of d added.
 
-        K = QuadraticField(5)
-        phi = (1 + K.generator) / 2
-        phi**2 == phi + 1                   # True
-        phi.norm(), phi.conjugate()
+    Parameters
+    ----------
+    d : int
+        A whole number that isn't a square.
+
+    Returns
+    -------
+    NumberField
+        The field. Its generator is sqrt(d).
+
+    Raises
+    ------
+    ValueError
+        If d is a square.
+
+    See Also
+    --------
+    QuadraticIntegers : The whole numbers of this field.
+    class_number : Whether they factor in only one way.
+
+    Examples
+    --------
+    The golden ratio:
+
+    >>> K = QuadraticField(5)
+    >>> phi = (1 + K.generator) / 2
+    >>> phi**2 == phi + 1
+    True
+    >>> phi.norm()
+    -1
     """
     from .quadratic import _squarefree_part
     d = _whole_number(d, "QuadraticField")
@@ -744,11 +835,35 @@ class _Cyclotomic(NumberField):
 
 
 def CyclotomicField(n, name=None):
-    """The fractions with z = exp(2*pi*i/n) added.
+    """The fractions with ``e**(2 pi i/n)`` added.
 
-        K = CyclotomicField(5)
-        z = K.generator
-        z**5, z + z**4, K.degree            # 1, -z**3 - z**2 - 1, 4
+    Parameters
+    ----------
+    n : int
+        Which root of unity.
+    name : str, optional
+        What to call it.
+
+    Returns
+    -------
+    NumberField
+        The field.
+
+    See Also
+    --------
+    cyclotomic_polynomial : The polynomial of the generator.
+    roots_of_unity : The numbers themselves.
+
+    Examples
+    --------
+    >>> K = CyclotomicField(5)
+    >>> z = K.generator
+    >>> z**5
+    1
+    >>> z + z**4
+    -z5**3 - z5**2 - 1
+    >>> K.degree
+    4
     """
     n = _whole_number(n, "CyclotomicField")
     K = _Cyclotomic(cyclotomic_polynomial(n), name or f"z{n}")
@@ -757,15 +872,45 @@ def CyclotomicField(n, name=None):
 
 
 def splitting_field(f, field=None, name="a"):
-    """(K, roots): the smallest field where the polynomial f splits into factors
-    of degree 1, and its roots there, each as often as it is one. The field that
-    f is over is that of the fractions, or a finite field.
+    """The smallest field where a polynomial has all its roots.
 
-        K, roots = splitting_field(lambda x: x**3 - 2)
-        K.degree                             # 6
-        splitting_field(lambda x: x**3 + x + 1, GF(2))[0]     # GF(8)
+    Parameters
+    ----------
+    f : function, Polynomial or RingElement
+        The polynomial.
+    field : Ring, optional
+        Where its coefficients are: the fractions if you leave it out, or a finite field.
+    name : str, optional
+        What to call the generator.
 
+    Returns
+    -------
+    (Ring, list)
+        The field, and the roots in it, each as often as it is a root.
+
+    Raises
+    ------
+    ValueError
+        If the degree is 0, or the field is something else.
+
+    See Also
+    --------
+    galois_group : The symmetries of the roots.
+    factor : Factors it without a larger field.
+
+    Notes
+    -----
     Number fields of a degree above about 20 take long.
+
+    Examples
+    --------
+    >>> K, roots = splitting_field(lambda x: x**3 - 2)
+    >>> K.degree
+    6
+    >>> roots[0]**3
+    2
+    >>> splitting_field(lambda x: x**3 + x + 1, GF(2))[0]
+    GF(8)
     """
     if field is None:
         field = f.ring.base if isinstance(f, RingElement) and isinstance(f.ring, _OneVariable) \
@@ -864,11 +1009,34 @@ def _extend(K, h, name):
 
 
 def minimal_polynomial(x, name="x"):
-    """The polynomial of lowest degree over QQ, or GF(p), that has x as a root,
-    for an element x of a number field or a finite field.
+    """The polynomial of the lowest degree that has a given root.
 
-        K = QuadraticField(2)
-        minimal_polynomial(K.generator + 1)          # x**2 - 2*x - 1
+    Parameters
+    ----------
+    x : RingElement
+        An element of a number field or a finite field.
+    name : str, optional
+        The name of the variable.
+
+    Returns
+    -------
+    RingElement
+        The polynomial, over QQ or GF(p). Its first coefficient is 1.
+
+    Raises
+    ------
+    TypeError
+        If x is something else.
+
+    See Also
+    --------
+    NumberField : Makes a field from such a polynomial.
+
+    Examples
+    --------
+    >>> K = QuadraticField(2)
+    >>> minimal_polynomial(K.generator + 1)
+    x**2 - 2*x - 1
     """
     if isinstance(x, RingElement) and hasattr(type(x.ring), "_element_minimal_polynomial"):
         return x.minimal_polynomial(name)

@@ -118,29 +118,55 @@ def _low_order(action):
 def noether(L, boundary=None, vary=None, **changes):
     """What stays the same because of a symmetry, by Noether's theorem.
 
-        x, y = UnknownFunction("x", "t"), UnknownFunction("y", "t")
-        L = lambda t: derivative(x)(t)**2/2 + derivative(y)(t)**2/2 - x(t)**2 - y(t)**2
-        noether(L, t=1)                                       # the energy
-        noether(L, x=lambda t: -y(t), y=lambda t: x(t))       # turning: the angular momentum
-                            # lambda t: x(t)*derivative(y)(t) - y(t)*derivative(x)(t)
+    Parameters
+    ----------
+    L : function
+        As for euler_lagrange.
+    boundary : function or dict, optional
+        A function F if the symmetry changes L by the derivative of F. You only need it if F
+        isn't found by itself.
+    vary : str, optional
+        Which functions to look for, as for euler_lagrange.
+    **changes : number or function
+        How fast each variable or function changes, by its name. What you leave out doesn't
+        change.
 
-    L is as for euler_lagrange. For each function and each variable of L, say how fast
-    it changes, as a number or a function of the variables of L. What you leave out
-    doesn't change. If it isn't a symmetry of L, this raises a ValueError.
+    Returns
+    -------
+    function or dict
+        A formula that stays the same along every solution. For functions of several variables,
+        a formula for each variable, and the sum of their derivatives is 0.
 
-    The answer is a formula that stays the same along every solution of the
-    Euler-Lagrange equations. When a variable changes, its sign is chosen so that t=1
-    gives the energy, x'*dL/dx' - L.
+    Raises
+    ------
+    ValueError
+        If it isn't a symmetry of L.
+    TypeError
+        If you don't say what changes.
 
-    A symmetry may also change L by the derivative of some F. For one variable, F is found
-    by itself if it is a polynomial. If not, give it: boundary=lambda t: ...
+    See Also
+    --------
+    conserved_quantities : Looks for the symmetries itself.
+    euler_lagrange : The equations.
 
-    With functions of several variables, the answer is {variable: formula}. The sum
-    of their derivatives, each by its own variable, is 0. If F is needed, then
-    boundary is also a {variable: function}.
+    Notes
+    -----
+    When a variable changes, the sign is chosen so that t=1 gives the energy.
 
-        u = UnknownFunction("u", "x, t")
-        noether(lambda x, t: partial(u, "t")(x, t)**2 - partial(u, "x")(x, t)**2, t=1)
+    Examples
+    --------
+    >>> x, y = UnknownFunction("x", "t"), UnknownFunction("y", "t")
+    >>> L = lambda t: derivative(x)(t)**2/2 + derivative(y)(t)**2/2 - x(t)**2 - y(t)**2
+
+    L doesn't depend on t, which gives the energy:
+
+    >>> noether(L, t=1)
+    lambda t: derivative(y)(t)**2/2 + derivative(x)(t)**2/2 + x(t)**2 + y(t)**2
+
+    It stays the same if you turn it, which gives the angular momentum:
+
+    >>> noether(L, x=lambda t: -y(t), y=lambda t: x(t))
+    lambda t: derivative(y)(t)*x(t) - derivative(x)(t)*y(t)
     """
     action = _Lagrangian(L, vary)
     _low_order(action)
@@ -205,22 +231,48 @@ def _simple_changes(action):
 
 
 def conserved_quantities(L, vary=None):
-    """What stays the same along every solution of the Euler-Lagrange equations of L:
-    a list of formulas, such as the energy, momentum and angular momentum.
+    """Formulas that stay the same along every solution, such as energy and momentum.
 
-        r, phi = UnknownFunction("r", "t"), UnknownFunction("phi", "t")
-        V = UnknownFunction("V", "r")
-        conserved_quantities(lambda t, m: m*(derivative(r)(t)**2
-            + r(t)**2*derivative(phi)(t)**2)/2 - V(r(t)))      # energy, angular momentum
+    Parameters
+    ----------
+    L : function
+        As for euler_lagrange.
+    vary : str, optional
+        Which functions to look for, as for euler_lagrange.
 
-    L is as for euler_lagrange. It looks for symmetries where the variables and the
-    functions change by sums of simple things: 1, t, t**2, the functions, and t times
-    a function. Each one gives a formula, by noether(). None is a sum of the others times
-    numbers, but one may still follow from the others, as p**2 does from p. If there
-    are none of that kind, the list is empty.
+    Returns
+    -------
+    list
+        The formulas. For functions of several variables, each one is a dict as in noether. It
+        is empty if none were found.
 
-    With functions of several variables, each is a {variable: formula} as in noether(),
-    and only changes that leave L exactly the same are found.
+    Raises
+    ------
+    ValueError
+        If L has no unknown function, or can't be written as a formula.
+
+    See Also
+    --------
+    noether : For a symmetry you know.
+    euler_lagrange : The equations.
+
+    Notes
+    -----
+    It looks for symmetries where the variables and functions change by sums of simple things: 1, t,
+    ``t**2``, the functions, and t times a function. Each of those gives a formula. No formula is a
+    sum of the others times numbers, but one may still follow from others, like ``p**2`` from p.
+
+    Examples
+    --------
+    A planet around the sun, in polar coordinates:
+
+    >>> r, phi = UnknownFunction("r", "t"), UnknownFunction("phi", "t")
+    >>> V = UnknownFunction("V", "r")
+    >>> L = lambda t, m: m*(derivative(r)(t)**2 + r(t)**2*derivative(phi)(t)**2)/2 - V(r(t))
+    >>> for formula in conserved_quantities(L):
+    ...     print(formula)
+    lambda t, m: m*r(t)**2*derivative(phi)(t)**2/2 + m*derivative(r)(t)**2/2 + V(r(t))
+    lambda t, m: m*r(t)**2*derivative(phi)(t)
     """
     action = _Lagrangian(L, vary)
     _low_order(action)

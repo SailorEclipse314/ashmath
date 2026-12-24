@@ -40,23 +40,49 @@ def _joined(pairs):
 
 
 class RealSet:
-    """A set of real numbers made of finitely many intervals and single points.
+    """A set of real numbers, made of intervals and single points.
 
-        S = RealSet("[0, 1)", "(1, 2]", 5)         # [0, 1) | (1, 2] | {5}
-        RealSet("(-inf, 1/3]")                     # inf and fractions work
-        RealSet.interval(0, pi(), "[)")            # with ends that aren't text
-        RealSet.interval(-inf, inf), RealSet()     # the whole line, the empty set
+    Parameters
+    ----------
+    *pieces : str or number
+        Intervals like "[0, 1)" or "(-inf, 1/3]", and numbers for single points. A round bracket
+        leaves the end out, and a square one takes it in.
 
-    A round bracket leaves the end point out and a square one takes it in. Then:
+    Raises
+    ------
+    ValueError
+        If a piece isn't an interval or a real number.
 
-        S.interior(), S.closure(), S.boundary()    # each a RealSet
-        S.limit_points(), S.isolated_points()
-        S.is_open(), S.is_closed(), S.is_bounded(), S.is_dense()
-        S.is_compact(), S.is_connected(), S.components()
-        S.lower, S.upper, S.length()               # lower and upper can be inf
+    See Also
+    --------
+    FiniteSpace : Topological spaces with a few points.
+    Interval : Numbers with an error bound, which is something else.
 
-    As sets: x in S, S | T, S & T, S - T, S ^ T (in only one of them), ~S (all other
-    numbers) and S <= T (is all of S in T?). End points are Nums, so pi() and 1/3 are rounded.
+    Notes
+    -----
+    ``x in S``, ``S | T``, ``S & T`` and ``S - T`` work as for sets. ``S ^ T`` has the numbers in
+    only one of them, ``~S`` all other numbers, and ``S <= T`` says if all of S is in T.
+
+    RealSet.interval(0, pi(), "[)") takes ends that aren't text. RealSet() is the empty set. The
+    ends are Nums, so pi() and 1/3 are rounded.
+
+    Examples
+    --------
+    >>> S = RealSet("[0, 1)", "(1, 2]", 5)
+    >>> S
+    RealSet('[0, 1)', '(1, 2]', '{5}')
+    >>> S.closure()
+    RealSet('[0, 2]', '{5}')
+    >>> S.interior()
+    RealSet('(0, 1)', '(1, 2)')
+    >>> S.boundary()
+    RealSet('{0}', '{1}', '{2}', '{5}')
+    >>> S.is_compact(), S.is_connected()
+    (False, False)
+    >>> S.length()
+    Num('2')
+    >>> S & RealSet("(0.5, 5]")
+    RealSet('(0.5, 1)', '(1, 2]', '{5}')
     """
 
     def __init__(self, *pieces):
@@ -210,9 +236,11 @@ class RealSet:
         return self - self.limit_points()
 
     def is_open(self):
+        """Has every number in it some room on both sides?"""
         return self == self.interior()
 
     def is_closed(self):
+        """Does it have all of its boundary?"""
         return self == self.closure()
 
     def is_dense(self):
@@ -220,6 +248,7 @@ class RealSet:
         return self.closure()._cuts == [_START, _END]
 
     def is_bounded(self):
+        """Is there a limit to how large its numbers are, on both sides?"""
         return not self._cuts or not (self._cuts[0][0] or self._cuts[-1][0])
 
     def is_compact(self):

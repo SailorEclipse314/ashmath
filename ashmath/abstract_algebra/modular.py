@@ -27,10 +27,33 @@ def _inverse_mod(a, n):
 
 
 def xgcd(a, b):
-    """(g, s, t) with g = gcd(a, b) = s*a + t*b, for whole numbers or elements
-    of a Euclidean ring, such as polynomials over a field.
+    """The greatest common divisor, and how to make it out of the two numbers.
 
-        xgcd(240, 46)      # (2, -9, 47)
+    Parameters
+    ----------
+    a, b : int or RingElement
+        Whole numbers, or elements of a ring with division with remainder, such as polynomials
+        over a field.
+
+    Returns
+    -------
+    (g, s, t)
+        g is the greatest common divisor, and g = s a + t b.
+
+    See Also
+    --------
+    gcd : Only the divisor.
+
+    Notes
+    -----
+    This is the extended Euclidean algorithm.
+
+    Examples
+    --------
+    >>> xgcd(240, 46)
+    (2, -9, 47)
+    >>> -9 * 240 + 47 * 46
+    2
     """
     if hasattr(a, "ring") or hasattr(b, "ring"):
         return (a if hasattr(a, "ring") else b.ring(a)).xgcd(b)
@@ -38,10 +61,35 @@ def xgcd(a, b):
 
 
 def chinese_remainder(remainders, moduli):
-    """(x, n): the numbers with these remainders are x, x + n, x - n, ...
-    The moduli may share factors; if no number fits, it raises a ValueError.
+    """Find a number from its remainders.
 
-        chinese_remainder([2, 3, 2], [3, 5, 7])      # (23, 105)
+    Parameters
+    ----------
+    remainders : list of int
+        The remainders.
+    moduli : list of int
+        What you divide by to get each of them. They may share factors.
+
+    Returns
+    -------
+    (int, int)
+        (x, n): the numbers with these remainders are x, x + n, x - n, ... x is from 0 to n - 1.
+
+    Raises
+    ------
+    ValueError
+        If no number has these remainders, the lists differ in length, or a modulus is 0.
+
+    See Also
+    --------
+    xgcd : How it is worked out.
+
+    Examples
+    --------
+    Which numbers leave 2 when divided by 3, 3 when divided by 5, and 2 when divided by 7?
+
+    >>> chinese_remainder([2, 3, 2], [3, 5, 7])
+    (23, 105)
     """
     if len(remainders) != len(moduli):
         raise ValueError("give as many remainders as moduli")
@@ -77,7 +125,37 @@ def _modulus(n, what):
 
 
 def multiplicative_order(a, n):
-    """The smallest k > 0 with a**k = 1 modulo n: multiplicative_order(2, 7) is 3."""
+    """The order of a number modulo n.
+
+    Parameters
+    ----------
+    a : int
+        The number.
+    n : int
+        The modulus, 1 or more.
+
+    Returns
+    -------
+    int
+        The smallest k above 0 for which ``a**k`` leaves remainder 1 when divided by n.
+
+    Raises
+    ------
+    ValueError
+        If a and n share a factor, so that there is none, or n is below 1.
+
+    See Also
+    --------
+    totient : Always a multiple of the order.
+    primitive_root : A number with the largest order.
+
+    Examples
+    --------
+    >>> multiplicative_order(2, 7)
+    3
+    >>> [2**k % 7 for k in range(1, 4)]
+    [2, 4, 1]
+    """
     a, n = _whole_number(a, "multiplicative_order"), _modulus(n, "multiplicative_order")
     if gcd(a, n) != 1:
         raise ValueError(f"no power of {a} is 1 modulo {n}")
@@ -85,8 +163,39 @@ def multiplicative_order(a, n):
 
 
 def primitive_root(n):
-    """The smallest g whose powers are all the numbers modulo n that have an
-    inverse. There is one if n is 1, 2, 4, p**k or 2*p**k for an odd prime p."""
+    """The smallest primitive root modulo n.
+
+    Parameters
+    ----------
+    n : int
+        The modulus, 1 or more.
+
+    Returns
+    -------
+    int
+        A number g whose powers are all the numbers modulo n that share no factor with n.
+
+    Raises
+    ------
+    ValueError
+        If there is none, or n is below 1.
+
+    See Also
+    --------
+    discrete_log : Which power of g a number is.
+    multiplicative_order : The order of a number.
+
+    Notes
+    -----
+    There is one if n is 1, 2, 4, ``p**k`` or ``2*p**k`` for an odd prime p.
+
+    Examples
+    --------
+    >>> primitive_root(7)
+    3
+    >>> [3**k % 7 for k in range(6)]
+    [1, 3, 2, 6, 4, 5]
+    """
     n = _modulus(n, "primitive_root")
     if n <= 4:
         return n - 1 if n > 1 else 0
@@ -132,10 +241,42 @@ def _log(g, h, order, one, times, power):
 
 
 def discrete_log(h, g, n):
-    """The smallest k >= 0 with g**k = h modulo n. It is quick when the order
-    of g has no prime factor above about 10**12.
+    """The discrete logarithm: which power of g is h modulo n.
 
-        discrete_log(13, 3, 17)      # 4
+    Parameters
+    ----------
+    h : int
+        The number to reach.
+    g : int
+        The base.
+    n : int
+        The modulus, 1 or more.
+
+    Returns
+    -------
+    int
+        The smallest k of 0 or more for which ``g**k`` and h have the same remainder.
+
+    Raises
+    ------
+    ValueError
+        If no power of g is h, or n is below 1.
+
+    See Also
+    --------
+    primitive_root : A base for which there is always an answer.
+
+    Notes
+    -----
+    It is quick when the order of g has no prime factor above about 10**12. Without that it is a
+    hard problem, which some codes are based on.
+
+    Examples
+    --------
+    >>> discrete_log(13, 3, 17)
+    4
+    >>> 3**4 % 17
+    13
     """
     h, g = _whole_number(h, "discrete_log"), _whole_number(g, "discrete_log")
     n = _modulus(n, "discrete_log")
@@ -147,8 +288,38 @@ def discrete_log(h, g, n):
 
 
 def jacobi_symbol(a, n):
-    """The Jacobi symbol (a/n) for odd n > 0: the product of the Legendre
-    symbols of the prime factors of n."""
+    """The Jacobi symbol: Legendre symbols multiplied together.
+
+    Parameters
+    ----------
+    a : int
+        The number.
+    n : int
+        An odd number above 0.
+
+    Returns
+    -------
+    int
+        The product of legendre_symbol(a, p) for the prime factors p of n, with repeats.
+
+    Raises
+    ------
+    ValueError
+        If n is even, or isn't above 0.
+
+    See Also
+    --------
+    legendre_symbol : For a prime.
+
+    Notes
+    -----
+    If it is -1, a isn't a square modulo n. If it is 1 and n isn't a prime, a may still not be one.
+
+    Examples
+    --------
+    >>> jacobi_symbol(5, 21)
+    1
+    """
     a, n = _whole_number(a, "jacobi_symbol"), _whole_number(n, "jacobi_symbol")
     if n < 1 or n % 2 == 0:
         raise ValueError("jacobi_symbol needs an odd n > 0")
@@ -156,15 +327,77 @@ def jacobi_symbol(a, n):
 
 
 def legendre_symbol(a, p):
-    """The Legendre symbol (a/p) for an odd prime p: 1 if a is a square modulo
-    p, -1 if not, and 0 if p divides a."""
+    """The Legendre symbol: whether a is a square modulo a prime.
+
+    Parameters
+    ----------
+    a : int
+        The number.
+    p : int
+        An odd prime.
+
+    Returns
+    -------
+    int
+        1 if a is a square modulo p, -1 if it isn't, and 0 if p divides a.
+
+    Raises
+    ------
+    ValueError
+        If p isn't an odd prime.
+
+    See Also
+    --------
+    jacobi_symbol : For any odd number.
+    sqrt_mod : The square root.
+
+    Examples
+    --------
+    >>> legendre_symbol(2, 7)
+    1
+    >>> legendre_symbol(3, 7)
+    -1
+    """
     if not isprime(p) or p == 2:
         raise ValueError("legendre_symbol needs an odd prime")
     return jacobi_symbol(a, p)
 
 
 def sqrt_mod(a, p):
-    """The smaller x with x**2 = a modulo a prime p (Tonelli-Shanks)."""
+    """A square root modulo a prime.
+
+    Parameters
+    ----------
+    a : int
+        The number.
+    p : int
+        A prime.
+
+    Returns
+    -------
+    int
+        The smaller of the two x for which ``x**2`` and a have the same remainder.
+
+    Raises
+    ------
+    ValueError
+        If a isn't a square modulo p, or p isn't a prime.
+
+    See Also
+    --------
+    legendre_symbol : Whether there is one.
+
+    Notes
+    -----
+    It uses the method of Tonelli and Shanks.
+
+    Examples
+    --------
+    >>> sqrt_mod(2, 7)
+    3
+    >>> 3**2 % 7
+    2
+    """
     a, p = _whole_number(a, "sqrt_mod"), _whole_number(p, "sqrt_mod")
     if not isprime(p):
         raise ValueError("sqrt_mod needs a prime")

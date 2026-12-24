@@ -121,15 +121,50 @@ def _tau_from_q(q):
 
 @_special_guard
 def jtheta(n, z, q, derivative=0):
-    """The Jacobi theta function theta_n(z, q) for n = 1, 2, 3, 4 and nome
-    0 < |q| < 1 (the same convention as mpmath):
+    """The Jacobi theta functions theta_n(z, q).
+
+    Parameters
+    ----------
+    n : int
+        Which one: 1, 2, 3 or 4.
+    z : number
+        A real or complex number.
+    q : number
+        The nome, real or complex, with ``|q| < 1``.
+    derivative : int, optional
+        Which derivative in z. 0 is the function itself.
+
+    Returns
+    -------
+    Num
+        The value.
+
+    Raises
+    ------
+    ValueError
+        If n isn't 1, 2, 3 or 4, ``|q|`` is 1 or more, or derivative is negative.
+
+    See Also
+    --------
+    nome : The q for an elliptic function.
+    modular_lambda : Made from these.
+
+    Notes
+    -----
+    They are the same as in mpmath, with sums over k::
 
         theta_1 = 2 q**(1/4) sum (-1)**k q**(k(k+1)) sin((2k+1) z)
         theta_2 = 2 q**(1/4) sum q**(k(k+1)) cos((2k+1) z)
         theta_3 = 1 + 2 sum q**(k**2) cos(2kz)
         theta_4 = 1 + 2 sum (-1)**k q**(k**2) cos(2kz)
 
-    derivative=k gives the k-th derivative in z."""
+    Examples
+    --------
+    >>> jtheta(3, 0, 0.1)
+    Num('1.2002000020000002000000002000000000020000000000002')
+    >>> jtheta(1, pi()/2, 0.1) == jtheta(2, 0, 0.1)
+    True
+    """
     n = int(n)
     if n not in (1, 2, 3, 4):
         raise ValueError("n should be 1, 2, 3 or 4")
@@ -188,8 +223,32 @@ def _eta_reduced(tau):
 
 @_special_guard
 def dedekind_eta(tau):
-    """The Dedekind eta function eta(tau) = q**(1/24) prod (1 - q**n),
-    q = e**(2 pi i tau), for tau in the upper half-plane."""
+    """The Dedekind eta function.
+
+    Parameters
+    ----------
+    tau : number
+        A complex number with a positive imaginary part.
+
+    Returns
+    -------
+    Num
+        ``q**(1/24) (1 - q) (1 - q**2) (1 - q**3) ...`` with ``q = e**(2 pi i tau)``.
+
+    Raises
+    ------
+    ValueError
+        If the imaginary part of tau isn't positive.
+
+    See Also
+    --------
+    modular_discriminant : Its 24th power.
+
+    Examples
+    --------
+    >>> dedekind_eta(I)
+    Num('0.76822542232605665900259417957618064451786691446481')
+    """
     tau = Num(tau)
     # follow the moves one at a time, using eta(tau + 1) = e^(i pi/12) eta(tau)
     # and eta(-1/tau) = sqrt(-i tau) eta(tau)
@@ -212,8 +271,34 @@ def dedekind_eta(tau):
 
 @_special_guard
 def kleinj(tau):
-    """Klein's absolute invariant J(tau) (J(i) = 1, J(e^(2 pi i/3)) = 0);
-    the j-invariant is 1728 J."""
+    """Klein's invariant J(tau).
+
+    Parameters
+    ----------
+    tau : number
+        A complex number with a positive imaginary part.
+
+    Returns
+    -------
+    Num
+        J(tau), with J(i) = 1.
+
+    Raises
+    ------
+    ValueError
+        If the imaginary part of tau isn't positive.
+
+    See Also
+    --------
+    jinvariant : 1728 times this.
+
+    Examples
+    --------
+    >>> kleinj(I)
+    Num('1')
+    >>> kleinj(2 * I)
+    Num('166.375')
+    """
     tau, _ = _reduce_tau(Num(tau))
     t2, t3, t4 = (_theta(k, Num(0), tau) for k in (2, 3, 4))
     P = (t2 ** 8 + t3 ** 8 + t4 ** 8) ** 3
@@ -223,8 +308,39 @@ def kleinj(tau):
 
 @_special_guard
 def jinvariant(tau):
-    """The j-invariant j(tau) = 1728 J(tau) = 1/q + 744 + 196884 q + ...,
-    q = e**(2 pi i tau). j(i) = 1728."""
+    """The j-invariant j(tau).
+
+    Parameters
+    ----------
+    tau : number
+        A complex number with a positive imaginary part.
+
+    Returns
+    -------
+    Num
+        j(tau), with j(i) = 1728.
+
+    Raises
+    ------
+    ValueError
+        If the imaginary part of tau isn't positive.
+
+    See Also
+    --------
+    kleinj : Without the factor 1728.
+
+    Notes
+    -----
+    It doesn't change if you replace tau by tau + 1 or -1/tau. It starts as 1/q + 744 + 196884 q +
+    ..., with ``q = e**(2 pi i tau)``.
+
+    Examples
+    --------
+    >>> jinvariant(I)
+    Num('1728')
+    >>> jinvariant(2 * I)
+    Num('287496')
+    """
     tau, _ = _reduce_tau(Num(tau))
     t2, t3, t4 = (_theta(k, Num(0), tau) for k in (2, 3, 4))
     return 32 * (t2 ** 8 + t3 ** 8 + t4 ** 8) ** 3 / (t2 * t3 * t4) ** 8
@@ -250,9 +366,41 @@ def _eisenstein_series(k, tau):
 
 @_special_guard
 def eisenstein(k, tau):
-    """The normalized Eisenstein series E_k(tau) = 1 - (2k/B_k) sum
-    sigma_(k-1)(n) q**n (q = e**(2 pi i tau)) for even k >= 2.
-    E_4 and E_6 are modular forms (weight k); E_2 is quasi-modular."""
+    """The Eisenstein series E_k(tau).
+
+    Parameters
+    ----------
+    k : int
+        The weight, an even number of 2 or more.
+    tau : number
+        A complex number with a positive imaginary part.
+
+    Returns
+    -------
+    Num
+        1 - 2k/B_k times the sum of ``sigma_(k-1)(n) q**n``, with ``q = e**(2 pi i tau)`` and
+        B_k a Bernoulli number.
+
+    Raises
+    ------
+    ValueError
+        If k isn't an even number of 2 or more, or the imaginary part of tau isn't positive.
+
+    See Also
+    --------
+    divisor_sigma : The coefficients.
+
+    Notes
+    -----
+    For k of 4 and more it is a modular form of weight k. E_2 almost is one.
+
+    Examples
+    --------
+    >>> eisenstein(4, I)
+    Num('1.4557628922687093224624220035988692874323945855282')
+    >>> eisenstein(8, I) / eisenstein(4, I)**2
+    Num('1')
+    """
     k = int(k)
     if k < 2 or k % 2:
         raise ValueError("k should be an even number, 2 or more")
@@ -268,8 +416,33 @@ def eisenstein(k, tau):
 
 @_special_guard
 def modular_lambda(tau):
-    """The modular lambda function lambda(tau) = theta_2**4/theta_3**4
-    (with q = e**(i pi tau)); lambda(tau) = m when tau = i K(1-m)/K(m)."""
+    """The modular lambda function.
+
+    Parameters
+    ----------
+    tau : number
+        A complex number with a positive imaginary part.
+
+    Returns
+    -------
+    Num
+        ``(theta_2 / theta_3)**4`` at z = 0, with nome ``e**(i pi tau)``.
+
+    Raises
+    ------
+    ValueError
+        If the imaginary part of tau isn't positive.
+
+    See Also
+    --------
+    jtheta : The theta functions.
+    ellipk : lambda(tau) is m if tau is i K(1 - m) / K(m).
+
+    Examples
+    --------
+    >>> modular_lambda(I)
+    Num('0.5')
+    """
     tau = Num(tau)
     if tau.imag <= 0:
         raise ValueError("tau must be in the upper half-plane (Im tau > 0)")
@@ -279,7 +452,36 @@ def modular_lambda(tau):
 
 @_special_guard
 def modular_discriminant(tau):
-    """The modular discriminant Delta(tau) = eta(tau)**24 = q prod (1 - q**n)**24
-    = sum ramanujan_tau(n) q**n, a cusp form of weight 12."""
+    """The modular discriminant Delta(tau).
+
+    Parameters
+    ----------
+    tau : number
+        A complex number with a positive imaginary part.
+
+    Returns
+    -------
+    Num
+        ``q (1 - q)**24 (1 - q**2)**24 ...`` with ``q = e**(2 pi i tau)``.
+
+    Raises
+    ------
+    ValueError
+        If the imaginary part of tau isn't positive.
+
+    See Also
+    --------
+    ramanujan_tau : Its coefficients.
+    dedekind_eta : This is its 24th power.
+
+    Notes
+    -----
+    It is a cusp form of weight 12.
+
+    Examples
+    --------
+    >>> modular_discriminant(I)
+    Num('0.0017853698506421519043430549603422623105811098636164')
+    """
     tau = Num(tau)
     return dedekind_eta(tau) ** 24

@@ -61,8 +61,37 @@ def _besselj_series(nu, z):
 
 @_special_guard
 def besselj(nu, z):
-    """The Bessel function of the first kind J_nu(z), any real or complex
-    order and argument."""
+    """The Bessel function of the first kind J_nu(z).
+
+    Parameters
+    ----------
+    nu : number
+        The order, real or complex.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        J_nu(z).
+
+    See Also
+    --------
+    bessely : The second solution of the same equation.
+    besseli : The modified function.
+
+    Notes
+    -----
+    It solves ``z**2 y'' + z y' + (z**2 - nu**2) y = 0`` and is finite at z = 0 for nu of 0 or more.
+    It describes how a round drum vibrates.
+
+    Examples
+    --------
+    >>> besselj(0, 1)
+    Num('0.76519768655796655144971752610266322090927428975533')
+    >>> besselj(0.5, 1)
+    Num('0.67139670714180309041636401204046708054564081676935')
+    """
     nu, z = Num(nu), Num(z)
     if _asymptotic_ok(z) and z.real > 0:
         jy = _bessel_jy_asymptotic(nu, z)
@@ -73,7 +102,35 @@ def besselj(nu, z):
 
 @_special_guard
 def bessely(nu, z):
-    """The Bessel function of the second kind Y_nu(z)."""
+    """The Bessel function of the second kind Y_nu(z).
+
+    Parameters
+    ----------
+    nu : number
+        The order, real or complex.
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        Y_nu(z).
+
+    Raises
+    ------
+    ValueError
+        If z is 0, where it is infinite.
+
+    See Also
+    --------
+    besselj : The first solution of the same equation.
+    hankel1, hankel2 : Combine the two.
+
+    Examples
+    --------
+    >>> bessely(0, 1)
+    Num('0.088256964215676957982926766023515162827817523090676')
+    """
     nu, z = Num(nu), Num(z)
     if not z:
         raise ValueError("Y is infinite at z = 0")
@@ -97,13 +154,71 @@ def _besseli_series(nu, z):
 
 @_special_guard
 def besseli(nu, z):
-    """The modified Bessel function of the first kind I_nu(z)."""
+    """The modified Bessel function of the first kind I_nu(z).
+
+    Parameters
+    ----------
+    nu : number
+        The order, real or complex.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        I_nu(z).
+
+    See Also
+    --------
+    besselk : The second solution of the same equation.
+    besselj : The ordinary function.
+
+    Notes
+    -----
+    It solves ``z**2 y'' + z y' - (z**2 + nu**2) y = 0``. It grows like ``e**z``.
+
+    Examples
+    --------
+    >>> besseli(0, 1)
+    Num('1.266065877752008335598244625214717537607670311355')
+    """
     return _besseli_series(Num(nu), Num(z))
 
 
 @_special_guard
 def besselk(nu, z):
-    """The modified Bessel function of the second kind K_nu(z)."""
+    """The modified Bessel function of the second kind K_nu(z).
+
+    Parameters
+    ----------
+    nu : number
+        The order, real or complex.
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        K_nu(z).
+
+    Raises
+    ------
+    ValueError
+        If z is 0, where it is infinite.
+
+    See Also
+    --------
+    besseli : The first solution of the same equation.
+
+    Notes
+    -----
+    It goes to 0 like ``e**(-z)``.
+
+    Examples
+    --------
+    >>> besselk(0, 1)
+    Num('0.42102443824070833333562737921260903613621974822666')
+    """
     nu, z = Num(nu), Num(z)
     if not z:
         raise ValueError("K is infinite at z = 0")
@@ -137,7 +252,34 @@ def besselk(nu, z):
 
 @_special_guard
 def hankel1(nu, z):
-    """The Hankel function H1_nu(z) = J_nu(z) + i Y_nu(z)."""
+    """The Hankel function of the first kind, J_nu(z) + i Y_nu(z).
+
+    Parameters
+    ----------
+    nu : number
+        The order, real or complex.
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        The value, usually complex.
+
+    Raises
+    ------
+    ValueError
+        If z is 0.
+
+    See Also
+    --------
+    hankel2 : With a minus sign.
+
+    Examples
+    --------
+    >>> hankel1(0, 1)
+    Num('0.76519768655796655144971752610266322090927428975533 + 0.088256964215676957982926766023515162827817523090676i')
+    """
     nu, z = Num(nu), Num(z)
     if z.imag > 0:          # H1 is small here: J + iY would cancel, so use K
         return 2 / (Num.pi() * I) * exp(-I * nu * Num.pi() / 2) * besselk(nu, -I * z)
@@ -146,7 +288,34 @@ def hankel1(nu, z):
 
 @_special_guard
 def hankel2(nu, z):
-    """The Hankel function H2_nu(z) = J_nu(z) - i Y_nu(z)."""
+    """The Hankel function of the second kind, J_nu(z) - i Y_nu(z).
+
+    Parameters
+    ----------
+    nu : number
+        The order, real or complex.
+    z : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        The value, usually complex.
+
+    Raises
+    ------
+    ValueError
+        If z is 0.
+
+    See Also
+    --------
+    hankel1 : With a plus sign.
+
+    Examples
+    --------
+    >>> hankel2(0, 1)
+    Num('0.76519768655796655144971752610266322090927428975533 - 0.088256964215676957982926766023515162827817523090676i')
+    """
     nu, z = Num(nu), Num(z)
     if z.imag < 0:
         return -2 / (Num.pi() * I) * exp(I * nu * Num.pi() / 2) * besselk(nu, I * z)
@@ -321,15 +490,77 @@ def _airy(z, derivative, pair_fn):
 
 @_special_guard
 def airyai(z, derivative=0):
-    """The Airy function Ai(z) (a solution of y'' = z y that decays for
-    z -> +infinity), for real or complex z. derivative=n gives the n-th
-    derivative (airyai(z, 1) is Ai'(z))."""
+    """The Airy function Ai(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+    derivative : int, optional
+        Which derivative: 1 for Ai'(z). 0 is the function itself.
+
+    Returns
+    -------
+    Num
+        The value.
+
+    Raises
+    ------
+    ValueError
+        If derivative isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    airybi : The second solution of the same equation.
+
+    Notes
+    -----
+    It solves y'' = z y, and goes to 0 for large positive z. For negative z it goes up and down.
+
+    Examples
+    --------
+    >>> airyai(0)
+    Num('0.35502805388781723926006318600418317639797917419918')
+    >>> airyai(1, 1)
+    Num('-0.15914744129679321278750025249722968657388920151161')
+    """
     return _airy(z, derivative, _ai_pair)
 
 
 @_special_guard
 def airybi(z, derivative=0):
-    """The Airy function Bi(z) (the solution of y'' = z y that grows for
-    z -> +infinity), for real or complex z. derivative=n gives the n-th
-    derivative."""
+    """The Airy function Bi(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+    derivative : int, optional
+        Which derivative: 1 for Bi'(z). 0 is the function itself.
+
+    Returns
+    -------
+    Num
+        The value.
+
+    Raises
+    ------
+    ValueError
+        If derivative isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    airyai : The first solution of the same equation.
+
+    Notes
+    -----
+    It solves y'' = z y, and grows for positive z.
+
+    Examples
+    --------
+    >>> airybi(0)
+    Num('0.6149266274460007351509223690936135535947281886486')
+    >>> airybi(1, 1)
+    Num('0.93243593339277563295945145367443534426956537523863')
+    """
     return _airy(z, derivative, _bi_pair)

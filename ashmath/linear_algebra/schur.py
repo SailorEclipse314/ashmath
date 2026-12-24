@@ -10,11 +10,42 @@ __all__ = ["schur"]
 
 
 def schur(A):
-    """(Q, T) with A = Q T Q**H: Q unitary, T upper triangular, with the
-    eigenvalues of A on its diagonal. Every square matrix has one, also if
-    it isn't diagonalizable. Q and T are real if A and its eigenvalues are.
+    """Schur decomposition: write a square matrix as ``A = Q T Q^H``.
 
-        Q, T = schur(Matrix([[4, 1], [-1, 2]]))      # T has 3, 3 on its diagonal
+    Parameters
+    ----------
+    A : Matrix or list
+        The matrix.
+
+    Returns
+    -------
+    (Matrix, Matrix)
+        Q is unitary, and T is upper triangular with the eigenvalues of A on its diagonal. Both
+        are real if A and its eigenvalues are.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square.
+
+    See Also
+    --------
+    diagonalize, jordan_form : Go further, but don't work as well with rounded numbers.
+
+    Notes
+    -----
+    Every square matrix has one, also if it can't be diagonalized. Q^H is the conjugate transpose of
+    Q.
+
+    Examples
+    --------
+    >>> Q, T = schur(Matrix([[4, 1], [-1, 2]]))
+    >>> Q
+    Matrix([[ 0.70710678118654752440084436210484903928483593768847, 0.70710678118654752440084436210484903928483593768847],
+            [-0.70710678118654752440084436210484903928483593768847, 0.70710678118654752440084436210484903928483593768847]])
+    >>> T
+    Matrix([[3, 2],
+            [0, 3]])
     """
     A = _matrix_of(A)
     n = _square(A, "schur")

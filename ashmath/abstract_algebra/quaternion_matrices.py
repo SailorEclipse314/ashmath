@@ -47,26 +47,43 @@ def _nearly_real(c):
 class QuaternionMatrix:
     """A matrix of quaternions.
 
-        i, j, k = quaternion(0, 1), quaternion(0, 0, 1), quaternion(0, 0, 0, 1)
-        A = QuaternionMatrix([[1, i], [j, k]])
-        A + B, A - B, A * B, A**3, A**-1
-        q * A, A * q                    # these two differ
-        A[0, 1], A.shape, A.trace()
-        A.H                             # the conjugate transpose
-        A.inverse(), A.solve([1, j])    # the x with A * x = b
-        A.rank(), A.null_space(), A.study_determinant()
-        A.eigenvalues(), A.eigenvectors(), A.diagonalize()
-        A.singular_values(), A.exp()
-        A.complex_matrix()              # the same as a complex Matrix, twice the size
+    Parameters
+    ----------
+    rows : list
+        The rows, each a list of quaternions or numbers. A list that isn't a list of rows is one
+        column.
 
-    A list that isn't a list of rows is a single column. Numbers and a Matrix
-    can be mixed in, and I counts as i.
+    Raises
+    ------
+    ValueError
+        If the rows differ in length, are empty, or have something else in them.
 
-    (A*B).H is B.H * A.H as usual, but there is no such rule for A.T, because
-    quaternions don't commute.
+    See Also
+    --------
+    Matrix : Real and complex matrices.
+    quaternion : Makes a quaternion.
+
+    Notes
+    -----
+    ``+ - *`` and whole powers work, also with a quaternion or a Matrix. ``q * A`` and ``A * q``
+    differ. .H is the conjugate transpose, and .T the transpose. The rule that the transpose of a
+    product is the product of the transposes in the other order works for .H, but not for .T.
+
+    Examples
+    --------
+    >>> i, j, k = quaternion(0, 1), quaternion(0, 0, 1), quaternion(0, 0, 0, 1)
+    >>> A = QuaternionMatrix([[1, i], [j, k]])
+    >>> A * A
+    QuaternionMatrix([[ 1 + k,  i - j],
+                      [-i + j, -1 - k]])
+    >>> A.rank()
+    2
+    >>> QuaternionMatrix([[1, i], [j, 1]]).inverse()
+    QuaternionMatrix([[  0.5 + 0.5k, -0.5i - 0.5j],
+                      [-0.5i - 0.5j,   0.5 - 0.5k]])
     """
 
-    __slots__ = ("entries",)
+    __slots__ = {"entries": "The rows, a tuple of tuples of quaternions."}
     _matrix_like = True                     # so that Matrix * this comes to __rmul__
 
     def __init__(self, rows):
@@ -81,10 +98,12 @@ class QuaternionMatrix:
 
     @staticmethod
     def identity(n):
+        """The n x n matrix with 1s on its diagonal."""
         return QuaternionMatrix(Matrix.identity(n))
 
     @staticmethod
     def zeros(rows, cols=None):
+        """A matrix with only zeros. It is square if you leave out cols."""
         return QuaternionMatrix(Matrix.zeros(rows, cols))
 
     @staticmethod
@@ -140,6 +159,7 @@ class QuaternionMatrix:
     # -- looking inside --
     @property
     def shape(self):
+        """How many rows and columns it has."""
         return len(self.entries), len(self.entries[0])
 
     def __getitem__(self, index):
@@ -176,6 +196,7 @@ class QuaternionMatrix:
         return self.T.conjugate()
 
     def trace(self):
+        """The sum of the numbers on the diagonal."""
         self._square("trace")
         return sum((self.entries[i][i] for i in range(len(self))), quaternion(0))
 
@@ -186,6 +207,7 @@ class QuaternionMatrix:
         return n
 
     def is_square(self):
+        """Does it have as many rows as columns?"""
         return self.shape[0] == self.shape[1]
 
     def is_hermitian(self):
@@ -197,6 +219,7 @@ class QuaternionMatrix:
         return self.is_square() and self.complex_matrix().is_unitary()
 
     def is_invertible(self):
+        """Does it have an inverse?"""
         return self.is_square() and self.rank() == len(self)
 
     # -- arithmetic --

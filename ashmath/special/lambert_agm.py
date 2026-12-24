@@ -9,13 +9,44 @@ __all__ = ["lambertw", "agm"]
 
 @_special_guard
 def lambertw(z, k=0):
-    """The Lambert W function: the w with w * e**w = z, on branch k.
+    """The Lambert W function: the w with ``w e**w = z``.
 
-        lambertw(1)               # the omega constant 0.5671432904...
-        lambertw(Num("-0.2"), -1) # the other real solution, -2.542641357...
-        lambertw(1 + I, 3)
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+    k : int, optional
+        Which branch, because there are many solutions.
 
-    Branch 0 is real for z >= -1/e; branch -1 is real for -1/e <= z < 0.
+    Returns
+    -------
+    Num
+        w.
+
+    Raises
+    ------
+    ValueError
+        If k isn't a whole number, or z is 0 and k isn't 0.
+
+    See Also
+    --------
+    ln : The inverse of e**w.
+    omega_constant : lambertw(1).
+
+    Notes
+    -----
+    Branch 0 is real for z of -1/e or more. Branch -1 is real for z from -1/e up to 0, and gives the
+    other real solution there.
+
+    Examples
+    --------
+    >>> lambertw(1)
+    Num('0.56714329040978387299996866221035554975381578718651')
+    >>> w = lambertw(Num("-0.2"), -1)
+    >>> w
+    Num('-2.5426413577735264242938061566618482901614749075294')
+    >>> w * exp(w)
+    Num('-0.2')
     """
     z = Num(z)
     k = _whole_number(k, "lambertw")
@@ -73,11 +104,31 @@ def lambertw(z, k=0):
 
 @_special_guard
 def agm(a, b=1):
-    """The arithmetic-geometric mean of a and b: repeat a, b = (a + b)/2,
-    sqrt(a*b) until they agree. agm(1, sqrt(2)) = 1.19814023473559...
+    """The arithmetic-geometric mean of two numbers.
 
-    For complex inputs, the square root is the one closer to the arithmetic
-    mean at each step (the "right choice"), which gives the usual AGM.
+    Parameters
+    ----------
+    a, b : number
+        Real or complex numbers. b is 1 if you leave it out.
+
+    Returns
+    -------
+    Num
+        What you get if you replace a and b by (a + b)/2 and sqrt(a b) until they are the same.
+
+    See Also
+    --------
+    ellipk : K(m) is pi/2 / agm(1, sqrt(1 - m)).
+    gauss_constant : 1 / agm(1, sqrt(2)).
+
+    Notes
+    -----
+    For complex numbers, each step takes the square root that is closer to (a + b)/2.
+
+    Examples
+    --------
+    >>> agm(1, sqrt(2))
+    Num('1.1981402347355922074399224922803238782272126632156')
     """
     a, b = Num(a), Num(b)
     if not a or not b:
