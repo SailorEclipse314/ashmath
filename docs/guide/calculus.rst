@@ -106,6 +106,8 @@ is the second derivative from three values, at -1, 0 and 1:
 Factorials come out as gamma, where ``gamma(n + 1)`` is n!. Many sums have no formula, such as that of
 ``1/k**2``. Then you get a ``ValueError``, and `nsum` still gives the value.
 
+:doc:`umbral` goes further, with other polynomials in place of the falling factorials.
+
 Equations
 ---------
 

@@ -191,6 +191,7 @@ for _module in (
     calculus.differences,
     calculus.taylor_series,
     calculus.power_series,
+    calculus.umbral,
     calculus.piecewise,
     calculus.function_fractions,
     calculus.optimization,

@@ -11,6 +11,7 @@ Read :doc:`Getting started <../getting_started>` first. The
 
    numbers
    calculus
+   umbral
    linear_algebra
    number_theory
    special_functions

@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 688 public names in about 76,400 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 177 Python files in
+It has 694 public names in about 77,100 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 178 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -206,6 +206,19 @@ difference_weights(points, n, at)
                        turns values at some points into the n-th derivative
 acceleration           shanks  richardson  levin
 
+umbral calculus        ShefferSequence(g, f): polynomials from two power series.
+                       S[n] is the n-th. S.expand(p), S.compose(T), S.inverse(),
+                       S.lowering(p), S.raising(p), S.A and S.B
+                       appell_sequence(g)  binomial_sequence(f)
+umbral_sequence(name, a)
+                       powers, falling, rising, central, abel, touchard, bessel,
+                       mittag_leffler, laguerre, bernoulli, euler,
+                       bernoulli_second, hermite, hermite_e
+ShiftInvariantOperator(series)
+                       a power series in the derivative, for polynomials:
+                       lambda D: exp(D) - 1 is the difference p(x + 1) - p(x)
+umbral(p, sequence)    a_k in place of x**k: numbers or polynomials
+
     derivative(lambda x: x**2 * sin(x))
     antiderivative(lambda x: x*cos(x))            x*sin(x) + cos(x)
     antiderivative(lambda x: 1/(x**2 + 1))        atan(x)
@@ -234,6 +247,8 @@ acceleration           shanks  richardson  levin
     exact_sum(lambda k: 1/(k*(k + 1)))            n/(n + 1)
     difference(lambda x: x**3)                    3*x**2 + 3*x + 1
     falling_powers(lambda x: x**3)                [0, 1, 3, 1]
+    umbral_sequence("abel")[3]                    x**3 - 6*x**2 + 9*x
+    umbral(lambda B: (B + 1)**5 - B**5, bernfrac)     0
 
 
 6. DIFFERENTIAL EQUATIONS AND CALCULUS OF VARIATIONS
@@ -1086,8 +1101,8 @@ test_ashmath.py (quick checks), test_interval.py and
 test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
-the C++ core), test_differences.py (finite differences and sums as formulas) and
-test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
+the C++ core), test_differences.py (finite differences and sums as formulas),
+test_umbral.py (umbral calculus) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes, test_special and test_polynomials check the C++ core, mostly against
 the Python version. README.md lists the commands.
@@ -1169,6 +1184,8 @@ separate scripts that are not part of the package.
 - exact_sum has no formula for sums of 1/k**2 and other higher powers below the line,
   because formulas can't hold polygamma. nsum gives their values. Its functions have one
   variable, so sums over k of r**k need a number for r. Factorials show as gamma.
+- A ShefferSequence and the umbral functions need fractions as coefficients. S[n] is quick
+  up to n of about 100.
 - nsum raises an error when it can't confirm an answer. That includes some
   sums that do converge: ones that oscillate very slowly, and ones whose
   terms grow for hundreds of steps before they shrink.
@@ -1309,6 +1326,7 @@ ashmath_project/
             limits.py           limit
             exact_sums.py       exact_sum, antidifference
             differences.py      difference, falling_factorial, falling_powers
+            umbral.py           ShefferSequence, ShiftInvariantOperator, umbral
             taylor_series.py    taylor
             power_series.py     PowerSeries, power_series
             piecewise.py        piecewise
