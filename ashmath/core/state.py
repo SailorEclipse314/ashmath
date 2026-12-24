@@ -9,6 +9,9 @@ _tracing = [0]      # above 0 while f is being turned into a formula
 _naming = [0]       # above 0 if that formula may also hold erf, gamma, ... by name
 
 
+_comparing = [0]    # above 0 while a plot reads an inequality: then x < y is a part of the formula
+
+
 _drawing = [0]      # above 0 if it may hold floor, ceil, sign and normal_pdf(...) too, for a plot
 
 

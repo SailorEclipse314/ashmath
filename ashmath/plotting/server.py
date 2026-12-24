@@ -28,6 +28,7 @@ _FILES.update((name, (name, "text/javascript"))
               for name in ("main.js", "flat.js", "space.js", "heat.js", "domain.js", "ticks.js", "colors.js", "decimal.js", "export.js", "values.js"))
 _RULES = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
           "img-src 'self' data: blob:; base-uri 'none'; form-action 'none'")
+_TOGETHER = "default-src 'none'; style-src 'self'; frame-src http://127.0.0.1:*; img-src data:; base-uri 'none'"
 _MOST = 1 << 20            # bytes that the page may send at once
 
 
@@ -69,12 +70,12 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(404, "text/plain", b"not found")
         return None
 
-    def _send(self, code, kind, data):
+    def _send(self, code, kind, data, rules=_RULES):
         self.send_response(code)
         self.send_header("Content-Type", kind if "octet" in kind else kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", _RULES)
+        self.send_header("Content-Security-Policy", rules)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         if code >= 400:
@@ -89,6 +90,8 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if path == "events":
             self._events()
+        elif path == "beside":
+            self._send(200, "text/html", self.server.together().encode(), _TOGETHER)
         elif path in _FILES:
             name, kind = _FILES[path]
             with open(os.path.join(_PAGE, name), "rb") as file:
@@ -130,10 +133,15 @@ class _Handler(BaseHTTPRequestHandler):
         self.close_connection = True
         server.pages(1)
         try:
+            last, said = None, 0.0
             while not server.done.is_set():
-                self.wfile.write(f"data: {server.plot._version} {server.plot._shape}\n\n".encode())
-                self.wfile.flush()
-                server.done.wait(0.3)
+                now = server.plot._version, server.plot._shape
+                if now != last or time.monotonic() - said > 0.3:
+                    self.wfile.write(f"data: {now[0]} {now[1]}\n\n".encode())
+                    self.wfile.flush()
+                    last, said = now, time.monotonic()
+                # A plot beside this one should follow its sliders at once.
+                server.done.wait(0.3 if len(server.plot._group.plots) == 1 else 0.03)
         except OSError:                       # the page was closed
             pass
         finally:
@@ -152,8 +160,11 @@ class _Asked:
         """Take over the values of the page's sliders."""
         for name, value in sliders.items():
             slider = self.plot.sliders.get(name)
-            if slider is not None and isinstance(value, (int, float)):
-                slider._value = float(value)      # not .value: the page already knows
+            if slider is not None and isinstance(value, (int, float)) and slider._value != value:
+                slider._value = float(value)      # not .value: this page already knows
+                for plot in self.plot._group.plots:
+                    if plot is not self.plot:
+                        plot._version += 1
 
     def _restyle(self, styles):
         """Take over the styles of the page that change which points it needs."""
@@ -169,7 +180,7 @@ class _Asked:
             plot = self.plot
             version, shape = plot._version, plot._shape
             ranges, equal = plot._start()
-            settings = dict(plot._settings)
+            settings, plain = dict(plot._settings), [plot._settings[d + "_label"] for d in "xyz"]
             for d, axis in enumerate(plot._scales):
                 label = "xyz"[d] + "_label"
                 if axis and settings[label] == "xyz"[d]:
@@ -185,13 +196,16 @@ class _Asked:
             if round_ is None:
                 round_ = bool(seen) and all(l.system in ("polar", "log-polar") for l in seen)
             settings["polar_grid"] = round_ and plot.dimensions == 2 and not any(plot._scales)
-            data = {"version": version, "shape": shape, "events": list(plot._events), "dimensions": plot.dimensions, "ranges": ranges, "base": plot._base,
+            data = {"beside": plot._group.plots.index(plot), "version": version, "shape": shape,
+                    "events": list(plot._events), "dimensions": plot.dimensions, "ranges": ranges,
+                    "base": plot._base,
                     "equal": equal, "angle": plot._angle, "settings": settings,
                     "layers": [l.about() for l in plot.layers], "maps": COLOR_MAPS,
-                    "scales": [a.about() if a else {"factor": 1, "f": None} for a in plot._scales],
+                    "scales": [dict(a.about(), plain=text, name=settings["xyz"[d] + "_label"]) if a else {"factor": 1, "f": None}
+                               for d, (a, text) in enumerate(zip(plot._scales, plain))],
                     "functions": AXIS_FUNCTIONS,
                     "sliders": [{"name": s.name, "value": s.value, "low": s.low, "high": s.high,
-                                 "step": s.step, "loop": s.loop} for s in plot.sliders.values()]}
+                                 "step": s.step, "loop": s.loop, "point": s.how == "point"} for s in plot.sliders.values()]}
             return "application/json", json.dumps(data).encode()
 
     def points(self, view):
@@ -222,9 +236,21 @@ class _Asked:
                     layers.append(dict(layer.points(view, out), layer=k))
                 except Exception as problem:
                     layers.append({"layer": k, "problem": f"{type(problem).__name__}: {problem}"})
+            layers.append(self._axes(view, base))
         text = json.dumps(layers).encode()
         text += b" " * (-len(text) % 4)           # so that the numbers start at a multiple of 4
         return "application/octet-stream", b"".join([struct.pack("<I", len(text)), text] + out.pieces)
+
+    def _axes(self, view, base):
+        """What the page needs to know about the axes: where they are cut, and the places of round
+        numbers on those that show a function."""
+        axes, more = view["axes"], {"layer": -1}
+        if any(self.plot._cuts):
+            more["cuts"] = self.plot._cuts_now()
+        if base is None and any(axes.axes):
+            more["ticks"] = [axes.ticks(d, a - (b - a) / 2, b + (b - a) / 2) if axes.axes[d] else None
+                             for d, (a, b) in enumerate(view["ranges"])]
+        return more
 
     def fit(self, asked):
         with self.lock:
@@ -267,11 +293,21 @@ class _Asked:
         with self.lock:
             plot, event = self.plot, asked["event"]
             self._use(asked.get("sliders", {}))
+            if event == "drag":                   # a point goes to a place in the page
+                axes, point = plot._axes_now(), plot.layers[asked["point"]]
+                for d, slider in enumerate(point.numbers_of):
+                    v = axes.number(d, float(asked["place"][d]))
+                    if abs(v) < 1e300:
+                        self._use({slider.name: v})
+                event = "slider"
             f = plot._events.get(event)
             if f is not None:
                 if event == "click":
                     axes = plot._axes_now()
                     given = [Num(axes.number(d, float(v))) for d, v in enumerate(asked["place"])]
+                elif event == "slider" and "point" in asked:
+                    point = plot.layers[asked["point"]]
+                    given = [point.name, point.value]
                 elif event == "slider":
                     given = [asked["name"], plot.sliders[asked["name"]].value]
                 else:
@@ -344,6 +380,7 @@ class _Server(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", 0), _Handler)
         self.plot, self.key = plot, secrets.token_urlsafe(24)
         self.answers, self.lock, self.done = _Asked(plot), threading.Lock(), threading.Event()
+        self.answers.lock = plot._group.lock      # plots beside each other take turns
         self.open_pages, self.last_closed = 0, None
         self.news = None                      # how it went in the page
         threading.Thread(target=self.serve_forever, args=(0.1,), daemon=True).start()
@@ -362,13 +399,26 @@ class _Server(ThreadingHTTPServer):
             if change < 0:
                 self.last_closed = time.monotonic()
 
-    def open(self, browser):
-        shown = browser and webbrowser.open(self.address)
-        print(f"The plot is {'in your browser' if shown else 'ready'}: {self.address}", flush=True)
+    def together(self):
+        """A page with all the plots beside each other, each in a frame of its own."""
+        plots = [p for p in self.plot._group.plots if p._server is not None]
+        frames = "\n".join(f'<iframe src="{p._server.address}" title="Plot {k + 1}"></iframe>'
+                           for k, p in enumerate(plots))
+        return ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>ashmath plots</title>\n'
+                '<link rel="icon" href="data:,">\n<link rel="stylesheet" href="style.css">\n</head>\n'
+                f'<body class="together">\n{frames}\n</body>\n</html>\n')
 
-    def wait(self):
-        """Until the page is closed. Loading it again takes a moment, so that doesn't count."""
-        self.answers.waiting = True
+    def open(self, browser):
+        many = len(self.plot._group.plots) > 1
+        address = self.address + ("beside" if many else "")
+        shown = browser and webbrowser.open(address)
+        print(f"The plot{'s are' if many else ' is'} {'in your browser' if shown else 'ready'}: {address}", flush=True)
+
+    def wait(self, servers):
+        """Until the page is closed. Loading it again takes a moment, so that doesn't count. servers has
+        those of the plots beside this one too."""
+        for server in servers:
+            server.answers.waiting = True
         try:
             while not self.done.wait(0.2):
                 if self.open_pages == 0 and self.last_closed is not None \
@@ -376,7 +426,6 @@ class _Server(ThreadingHTTPServer):
                     break
         except KeyboardInterrupt:
             pass
-        self.stop()
 
     def stop(self):
         self.done.set()

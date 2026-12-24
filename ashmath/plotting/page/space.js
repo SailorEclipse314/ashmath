@@ -4,7 +4,7 @@
 import { colorOf, rgb, themes } from "./colors.js";
 import { drawWords, FONT, outlined } from "./flat.js";
 import { lengthsOf, levelColor, lookOf, pictureBytes, toneOf } from "./heat.js";
-import { ticks, write } from "./ticks.js";
+import { marksOf, nameOf, write } from "./ticks.js";
 import { drawNotes } from "./values.js";
 
 const SURFACE = [`#version 300 es
@@ -14,7 +14,8 @@ const SURFACE = [`#version 300 es
   layout(location = 3) in vec2 spotted;
   uniform mat4 camera;
   uniform vec3 stretch, shift, sides;
-  out vec3 inside, across, spot;
+  out vec3 across, spot;
+  centroid out vec3 inside;     // so that the edge of a triangle never counts as outside
   out float tone;
   out vec2 at;
   void main() {
@@ -26,17 +27,18 @@ const SURFACE = [`#version 300 es
     gl_Position = camera * vec4(spot, 1.0);
   }`, `#version 300 es
   precision highp float;
-  in vec3 inside, across, spot;
+  in vec3 across, spot;
+  centroid in vec3 inside;
   in float tone;
   in vec2 at;
-  uniform vec3 color, eye;
+  uniform vec3 color, eye, low, high;
   uniform bool useMap, light, isLine, byLevel, painted;
   uniform float side;
   uniform float opacity;
   uniform sampler2D map;
   out vec4 result;
   void main() {
-    if (any(greaterThan(abs(inside), vec3(1.0001)))) discard;
+    if (any(lessThan(inside, low)) || any(greaterThan(inside, high))) discard;
     if (side != 0.0 && dot(across, eye - spot) * side < 0.0) discard;
     float value = byLevel ? tone : inside.z * 0.5 + 0.5;
     if (byLevel && value < -0.5) discard;
@@ -103,12 +105,12 @@ const LINE = [`#version 300 es
 const DOT = [`#version 300 es
   layout(location = 0) in vec3 place;
   uniform mat4 camera;
-  uniform vec3 stretch, shift, sides;
+  uniform vec3 stretch, shift, sides, low, high;
   uniform float width;
   void main() {
     vec3 inside = place * stretch + shift;
     gl_Position = camera * vec4(inside * sides, 1.0);
-    if (any(greaterThan(abs(inside), vec3(1.0001)))) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
+    if (any(lessThan(inside, low)) || any(greaterThan(inside, high))) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
     gl_PointSize = width + 1.0;
   }`, `#version 300 es
   precision highp float;
@@ -131,7 +133,7 @@ const DOT = [`#version 300 es
 const PICTURE = [`#version 300 es
   uniform mat4 camera;
   uniform vec3 corner, first, second, sides;
-  out vec3 inside;
+  centroid out vec3 inside;
   out vec2 at;
   void main() {
     at = vec2(gl_VertexID & 1, gl_VertexID >> 1);
@@ -139,13 +141,14 @@ const PICTURE = [`#version 300 es
     gl_Position = camera * vec4(inside * sides, 1.0);
   }`, `#version 300 es
   precision highp float;
-  in vec3 inside;
+  centroid in vec3 inside;
   in vec2 at;
   uniform sampler2D map;
   uniform float opacity;
+  uniform vec3 low, high;
   out vec4 result;
   void main() {
-    if (any(greaterThan(abs(inside), vec3(1.0001)))) discard;
+    if (any(lessThan(inside, low)) || any(greaterThan(inside, high))) discard;
     vec4 c = texture(map, at);
     if (c.a < 0.02) discard;
     result = c * opacity;
@@ -158,7 +161,7 @@ const ARROW = [`#version 300 es
   layout(location = 2) in vec4 way;       // its direction and length
   layout(location = 3) in float level;
   uniform mat4 camera;
-  uniform vec3 stretch, shift, sides;
+  uniform vec3 stretch, shift, sides, low, high;
   uniform float thick, head, sizes;
   out vec3 across, spot;
   out float tone;
@@ -174,7 +177,7 @@ const ARROW = [`#version 300 es
     across = round + to * shape.w;
     tone = level;
     gl_Position = camera * vec4(spot, 1.0);
-    if (any(greaterThan(abs(inside), vec3(1.0001)))) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
+    if (any(lessThan(inside, low)) || any(greaterThan(inside, high))) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
   }`, `#version 300 es
   precision highp float;
   in vec3 across, spot;
@@ -220,7 +223,7 @@ const CLOUD = [`#version 300 es
   precision highp float;
   precision highp sampler3D;
   in vec3 spot;
-  uniform vec3 eye, sides, toCloud, cloudShift;
+  uniform vec3 eye, sides, toCloud, cloudShift, low, high;
   uniform sampler3D cloud;
   uniform sampler2D map;
   uniform float opacity;
@@ -236,7 +239,8 @@ const CLOUD = [`#version 300 es
     float step = (to - from) / 128.0;
     vec4 sum = vec4(0.0);
     for (int i = 0; i < 128; i++) {
-      vec3 p = (eye + way * (from + (float(i) + 0.5) * step)) / sides * toCloud + cloudShift;
+      vec3 inside = (eye + way * (from + (float(i) + 0.5) * step)) / sides, p = inside * toCloud + cloudShift;
+      if (any(lessThan(inside, low)) || any(greaterThan(inside, high))) continue;
       if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) continue;
       vec2 found = texture(cloud, p).rg;
       if (found.g < 0.5) continue;
@@ -429,6 +433,12 @@ export class Space {
     this.canvas.height = Math.round(height * ratio);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     scene.uniforms.size = [this.canvas.width, this.canvas.height];
+    // What is cut away: from where to where the box is shown, each way.
+    const cuts = view.ranges.map(([a, b], d) => (plot.cuts?.[d] || [null, null]).map((v, i) => {
+      const at = v === null ? (i ? 1 : -1) : (2 * v - a - b) / (b - a);
+      return Math.max(-1, Math.min(1, at)) + (i ? 1e-4 : -1e-4);
+    }));
+    const low = scene.uniforms.low = cuts.map(c => c[0]), high = scene.uniforms.high = cuts.map(c => c[1]);
     const [r, g, b] = rgb(paper).map(v => v / 255);
     gl.clearColor(...(clear ? [0, 0, 0, 0] : [r, g, b, 1]));
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -437,7 +447,7 @@ export class Space {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LEQUAL);
 
-    this.frame(text, scene, view, settings, look, paper);
+    this.frame(text, scene, view, plot, look, paper);
 
     const depth = layer => layer.kind === "heatmap" && layer.style.show === "cloud" ? 2 : layer.style.opacity < 1 ? 1 : 0;
     const order = layers.map((layer, k) => k)
@@ -454,8 +464,8 @@ export class Space {
       if (shape.textures && !part.paint) { this.heat(scene, view, layers[k], shape, part); continue; }
       if (part.arrows) { this.arrows(scene, layers[k], shape, part, moved, color); continue; }
       if (shape.curves) {
-        const key = [...stretch, ...shift].join();
-        shape.curves.forEach((curve, n) => this.strokes(shape.lines3[n], shape.key === key ? null : cut(curve, stretch, shift), scene,
+        const key = [...stretch, ...shift, ...low, ...high].join();
+        shape.curves.forEach((curve, n) => this.strokes(shape.lines3[n], shape.key === key ? null : cut(curve, stretch, shift, low, high), scene,
           levelColor(layers[k], part, n, color), style.width, { opacity: style.opacity, lift: 0.0005, upload: shape.key !== key }));
         shape.key = key;
         continue;
@@ -463,22 +473,33 @@ export class Space {
       if (shape.points) {
         const isDots = kind === "points";
         if (!isDots || style.line) {
-          const key = [...stretch, ...shift].join(), dashed = !isDots && style.dash !== "solid";
+          const key = [...stretch, ...shift, ...low, ...high].join(), dashed = !isDots && style.dash !== "solid";
           const upload = shape.key !== key || dashed;
-          this.strokes(shape.line, upload ? cut(shape.points, stretch, shift) : null, scene, color, style.width,
+          this.strokes(shape.line, upload ? cut(shape.points, stretch, shift, low, high) : null, scene, color, style.width,
             { dash: isDots ? "solid" : style.dash, opacity: style.opacity, lift: 0.0005, upload });
           shape.key = dashed ? null : key;
         }
         if (shape.sticks) {                   // error bars
           const all = [];
           for (let i = 0; i < shape.sticks.length; i += 6) all.push(...shape.sticks.subarray(i, i + 6), NaN, NaN, NaN);
-          this.strokes(shape.bars, cut(all, stretch, shift), scene, color, style.width, { opacity: style.opacity, lift: 0.0005 });
+          this.strokes(shape.bars, cut(all, stretch, shift, low, high), scene, color, style.width, { opacity: style.opacity, lift: 0.0005 });
         }
         if (isDots) {
+          if (layers[k].drag) {               // a ring around what can be dragged
+            this.use("dot", { ...moved, color: [...rgb(color).map(v => v / 255), style.opacity * 0.25], width: (style.size + 10) * ratio, shape: 0 });
+            gl.bindVertexArray(shape.array);
+            gl.depthMask(false);
+            gl.drawArrays(gl.POINTS, 0, 1);
+          }
           gl.depthMask(solid);
           this.use("dot", { ...moved, color: [...rgb(color).map(v => v / 255), style.opacity], width: style.size * ratio, shape: ["circle", "square", "cross"].indexOf(style.shape) });
           gl.bindVertexArray(shape.array);
           gl.drawArrays(gl.POINTS, 0, shape.points.length / 3);
+          if (part.hollow?.length) {
+            this.use("dot", { ...moved, color: [...rgb(paper).map(v => v / 255), style.opacity], width: style.size * 0.5 * ratio, shape: 0 });
+            gl.bindVertexArray(shape.array);
+            for (const i of part.hollow) gl.drawArrays(gl.POINTS, i, 1);
+          }
         }
         continue;
       }
@@ -617,9 +638,10 @@ export class Space {
   }
 
   // The box, the grids on the three walls behind the plot, the axes and their numbers.
-  frame(c, scene, view, settings, look, paper) {
+  frame(c, scene, view, plot, look, paper) {
+    const { settings } = plot;
     const strong = [], thin = [], axes = [];
-    const marks = view.ranges.map((range, d) => ticks(range, Math.max(scene.sides[d], 0.3) * scene.zoom * 2, 55));
+    const marks = view.ranges.map((range, d) => marksOf(plot, d, range, Math.max(scene.sides[d], 0.3) * scene.zoom * 2, 55));
     const at = (d, value) => (2 * value - view.ranges[d][0] - view.ranges[d][1]) / (view.ranges[d][1] - view.ranges[d][0]);
     const back = [0, 1, 2].map(d => scene.toEye[d] > 0 ? -1 : 1);     // the wall further away
     const piece = (d, fixed, list) => {      // a line along d, where fixed has the other two
@@ -649,6 +671,14 @@ export class Space {
     this.strokes(this.scratch, strong, scene, look.soft, 1.2);
     this.gl.depthMask(true);
     this.strokes(this.scratch, axes, scene, look.axis, 1.8);
+    const edges = [];                        // around each plane that cuts something off
+    const [from, to] = [scene.uniforms.low, scene.uniforms.high];
+    for (let d = 0; d < 3; d++) for (const v of [from[d], to[d]]) {
+      if (Math.abs(v) > 0.999) continue;
+      const [a, b] = [0, 1, 2].filter(k => k !== d), spots = [[from[a], from[b]], [to[a], from[b]], [to[a], to[b]], [from[a], to[b]]];
+      spots.forEach((spot, i) => { for (const [p, q] of [spot, spots[(i + 1) % 4]]) { const s = [0, 0, 0]; s[d] = v; s[a] = p; s[b] = q; edges.push(...s); } });
+    }
+    if (edges.length) this.strokes(this.scratch, edges, scene, look.ink, 1.5);
 
     c.font = `${settings.text_size}px ${FONT}`;
     const middle = scene.project(0, 0, 0);
@@ -681,14 +711,14 @@ export class Space {
         outlined(c, text, x + out[0] * 10, y + out[1] * 14, align, "middle", look.soft, paper);
       }
       const away = settings.numbers ? 24 + widest * Math.abs(out[0]) + settings.text_size * Math.abs(out[1]) : 16;
-      const label = settings[`${n}_label`];
+      const label = nameOf(plot, d);
       if (label) outlined(c, label, edge.seen[0] + out[0] * away, edge.seen[1] + out[1] * away, align, "middle", look.ink, paper, "italic ");
     });
   }
 }
 
 // A curve moved to the ranges shown now, and cut off where it leaves the box.
-function cut(points, stretch, shift) {
+function cut(points, stretch, shift, low, high) {
   const out = [];
   let before = null;
   for (let i = 0; i < points.length; i += 3) {
@@ -699,7 +729,7 @@ function cut(points, stretch, shift) {
       for (let d = 0; d < 3; d++) {
         const way = now[d] - before[d];
         for (const side of [-1, 1]) {
-          const room = 1 - side * before[d], speed = side * way;
+          const room = (side > 0 ? high[d] : -low[d]) - side * before[d], speed = side * way;
           if (speed > 0) to = Math.min(to, room / speed);
           else if (speed < 0) from = Math.max(from, room / speed);
           else if (room < 0) to = -1;

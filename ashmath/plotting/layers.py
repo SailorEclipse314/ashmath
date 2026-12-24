@@ -1,13 +1,12 @@
 """What a plot can hold: curves, surfaces and points. levels.py has the rest."""
 
 from array import array
-from math import log10
 
 from ..calculus.piecewise import _Piecewise
 from ..core.num import Num
 from ..core.state import _Live
 from ..core.vector import Vector
-from .axes import ORDINARY
+from .axes import _simplest, ORDINARY
 from .coordinates import _moved
 from .drawing import _Function
 from .sliders import _real
@@ -458,20 +457,6 @@ def _near(found):
         limits.append((a - (b - a), b + (b - a)) if b > a else (values[0], values[-1]))
     points = [p for p in zip(*found) if all(a <= v <= b for v, (a, b) in zip(p, limits))]
     return [[p[d] for p in points] for d in range(len(found))]
-
-
-def _simplest(a, b):
-    """The number with the fewest digits from a to b, or None if it takes many."""
-    if not a < b:
-        return None
-    if a <= 0 <= b:
-        return 0.0
-    first = -int(log10(max(abs(a), abs(b)))) - 1
-    for digits in range(first, first + 8):
-        x = round((a + b) / 2, digits)
-        if a <= x <= b:
-            return x
-    return None
 
 
 def _grid(ranges, n):

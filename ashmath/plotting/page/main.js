@@ -17,7 +17,7 @@ let view = null;                    // ranges, and in 3D the angle and the sides
 let data = [];                      // the points of each layer
 let version = null, shape = null;
 const still = $("still") && JSON.parse($("still").textContent);    // a saved page has its numbers in it
-const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {}, added: [], pins: [] };    // for "Copy as code"
+const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {}, added: [], cuts: false };    // for "Copy as code"
 
 // ---- talking to Python ----
 
@@ -45,6 +45,12 @@ async function stillAnswer(what) {
 }
 
 const sliderValues = () => Object.fromEntries(plot.sliders.map(s => [s.name, s.value]));
+// Only what Python doesn't know yet, because a plot beside this one may have moved the others.
+function newValues() {
+  const changed = plot.sliders.filter(s => s.value !== s.known);
+  changed.forEach(s => { s.known = s.value; });
+  return Object.fromEntries(changed.map(s => [s.name, s.value]));
+}
 
 async function getPoints(rough) {
   const box = stage.getBoundingClientRect();
@@ -57,12 +63,12 @@ async function getPoints(rough) {
   }
   for (const [name, value] of news) {         // sliders that the user's function wants to hear about
     news.delete(name);
-    const state = await (await ask("event", { event: "slider", name, sliders: { ...sliderValues(), [name]: value } })).json();
+    const state = await (await ask("event", { event: "slider", name, sliders: { ...newValues(), [name]: value } })).json();
     if (state.shape !== shape) { setTimeout(() => load().catch(failed)); return; }     // it asks for the points itself
     await follow(state);
   }
   const answer = await ask("points", {
-    styles: touched.styles, ranges: view.ranges, base: view.base, size: [Math.max(box.width, 50), Math.max(box.height, 50)], rough, layers, sliders: sliderValues(),
+    styles: touched.styles, ranges: view.ranges, base: view.base, size: [Math.max(box.width, 50), Math.max(box.height, 50)], rough, layers, sliders: newValues(),
   });
   const bytes = await answer.arrayBuffer();
   if (from !== plot || base !== view.base) return;    // it changed in the meantime
@@ -70,6 +76,15 @@ async function getPoints(rough) {
   const parts = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, length)));
   const start = 4 + length;
   const problems = [], far = [];
+  const more = parts.pop();                 // about the axes
+  plot.ticks = more.ticks;
+  if (JSON.stringify(more.cuts) !== plot.given) {
+    if (plot.given !== null || !plot.cuts) {      // those of the page stay otherwise
+      plot.cuts = more.cuts || null;
+      if (present) present = JSON.stringify({ ...JSON.parse(present), cuts: plot.cuts });      // nothing to undo
+    }
+    plot.given = JSON.stringify(more.cuts);
+  }
   for (const part of parts) {
     if (part.problem || part.note) problems.push(`${plot.layers[part.layer].label}: ${part.problem || part.note}`);
     const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
@@ -103,7 +118,9 @@ async function follow(state) {
   if (state.shape !== shape) { await load(); return; }
   for (const slider of plot.sliders) {
     const value = state.sliders[slider.name];
-    if (value !== undefined && value !== slider.value) { slider.value = value; slider.show?.(); }
+    if (value === undefined || (slider.value !== slider.known && slider.value !== value)) continue;    // it has moved on here
+    slider.known = value;
+    if (value !== slider.value) { slider.value = value; slider.show?.(); }
   }
 }
 
@@ -115,7 +132,7 @@ async function frames() {
   try {
     while (plot.events.includes("frame") && !paused) {
       await new Promise(requestAnimationFrame);
-      await follow(await (await ask("event", { event: "frame", seconds: (performance.now() - opened) / 1000, sliders: sliderValues() })).json());
+      await follow(await (await ask("event", { event: "frame", seconds: (performance.now() - opened) / 1000, sliders: newValues() })).json());
       await refresh(true);
     }
     refresh(false);
@@ -241,7 +258,7 @@ function reset() {
 async function fit() {
   if (view.base) { reset(); return; }
   try {
-    const { ranges, equal } = await (await ask("fit", { ranges: view.ranges, sliders: sliderValues(), styles: touched.styles })).json();
+    const { ranges, equal } = await (await ask("fit", { ranges: view.ranges, sliders: newValues(), styles: touched.styles })).json();
     if (plot.dimensions === 2 && plot.equal) {
       const box = stage.getBoundingClientRect();
       level(ranges, box.height / box.width);
@@ -261,7 +278,7 @@ const past = [], future = [];
 let present = null, remembering = 0;
 const copy = v => JSON.parse(JSON.stringify(v));
 const snapshot = () => JSON.stringify({ view, equal: plot.equal, settings: plot.settings, styles: plot.layers.map(l => l.style),
-  sliders: sliderValues(), pins: plot.pins, touched: { settings: touched.settings, styles: touched.styles, view: touched.view, sliders: touched.sliders } });
+  sliders: sliderValues(), pins: plot.pins, cuts: plot.cuts, touched: { cuts: touched.cuts, settings: touched.settings, styles: touched.styles, view: touched.view, sliders: touched.sliders } });
 function remember() {
   clearTimeout(remembering);
   remembering = setTimeout(() => {
@@ -286,6 +303,7 @@ function step(from, to) {
   view = old.view;
   plot.equal = old.equal;
   plot.pins = old.pins;
+  plot.cuts = old.cuts;
   Object.assign(plot.settings, old.settings);
   Object.assign(touched, old.touched);
   plot.layers.forEach((layer, k) => {
@@ -378,12 +396,12 @@ async function saveHtml() {
   say("Making the page\u2026", "save", true);
   const box = stage.getBoundingClientRect();
   const answer = await ask("html", { ranges: view.ranges, size: [box.width, box.height], sliders: sliderValues(), settings: plot.settings,
-    styles: plot.layers.map(l => l.style), equal: plot.equal, angle: view.angle || [0, 0], pins: plot.pins });
+    styles: plot.layers.map(l => l.style), equal: plot.equal, angle: view.angle || [0, 0], pins: plot.pins, cuts: plot.cuts });
   saveFile(await answer.blob(), "html");
 }
 
 async function savePython() {
-  const text = await (await ask("program", { sliders: sliderValues() })).text(), more = code(true);
+  const text = await (await ask("program", { sliders: newValues() })).text(), more = code(true);
   saveFile(new Blob([more ? text.replace("\n\nif __name__", () => `\n${more}\n\nif __name__`) : text], { type: "text/x-python" }), "py");
 }
 
@@ -441,6 +459,7 @@ stage.addEventListener("pointerdown", e => {
   stage.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId, spot(e));
   pressed = fingers.size === 1 ? spot(e) : null;
+  dragged = fingers.size === 1 && e.button === 0 ? grabbed(spot(e), e.pointerType === "touch" ? 24 : 6) : null;
   hover(null);
   stage.classList.add("dragging");
 });
@@ -452,7 +471,8 @@ stage.addEventListener("pointermove", e => {
   if (!before) { showPlace(now); look(now); return; }
   if (pressed && Math.hypot(now[0] - pressed[0], now[1] - pressed[1]) > 4) pressed = null;
   const dx = now[0] - before[0], dy = now[1] - before[1];
-  if (fingers.size === 1) {
+  if (dragged && fingers.size === 1) dragTo(now, dx, dy);
+  else if (fingers.size === 1) {
     if (!space) shift([-dx / now[2], dy / now[3]]);
     else if (e.shiftKey || e.buttons === 2 || e.buttons === 4) slide(dx, dy);
     else {
@@ -473,15 +493,74 @@ stage.addEventListener("pointermove", e => {
 for (const name of ["pointerup", "pointercancel"]) stage.addEventListener(name, e => {
   fingers.delete(e.pointerId);
   if (!fingers.size) stage.classList.remove("dragging");
+  if (dragged && !pressed) { dragged = null; remember(); refresh(false); }
+  dragged = null;
   if (name === "pointerup" && pressed && e.button === 0) click(pressed).catch(problem => say(problem.message, "click"));
   pressed = null;
 });
+
+// ---- points that can be dragged ----
+
+let dragged = null;                 // the number of the layer, and where the point is
+const placeOf = k => { const part = data[k]; return part?.points && part.center.map((v, d) => v + part.points[d] / part.scale[d]); };
+
+// The point at this spot, or null. room is how far from its edge still counts.
+function grabbed([x, y, width, height], room) {
+  if (still || view.base) return null;
+  for (let k = plot.layers.length - 1; k >= 0; k--) {
+    const layer = plot.layers[k], place = layer.drag && layer.style.visible && placeOf(k);
+    if (!place || place.some(v => v !== v)) continue;
+    if (space && place.some((v, d) => plot.cuts?.[d] && (v < (plot.cuts[d][0] ?? v) || v > (plot.cuts[d][1] ?? v)))) continue;
+    const part = place.map((v, d) => (v - view.ranges[d][0]) / (view.ranges[d][1] - view.ranges[d][0]));
+    const at = space ? scene.project(...part.map(v => 2 * v - 1)) : [part[0] * width, (1 - part[1]) * height];
+    if (Math.hypot(at[0] - x, at[1] - y) < layer.style.size / 2 + room) return { k, place };
+  }
+  return null;
+}
+
+function dragTo([x, y, width, height], dx, dy) {
+  const { k, place } = dragged;
+  if (space) {                      // across the screen
+    const across = dx / scene.zoom, up = -dy / scene.zoom;
+    dragged.place = place.map((v, d) => {
+      const [a, b] = view.ranges[d];
+      return Math.max(a, Math.min(b, v + (scene.right[d] * across + scene.top[d] * up) / scene.sides[d] / 2 * (b - a)));
+    });
+  } else {
+    dragged.place = [x / width, 1 - y / height].map((part, d) => view.ranges[d][0] + (view.ranges[d][1] - view.ranges[d][0]) * Math.max(0, Math.min(1, part)));
+    if (plot.layers[k].drag.length === 2) {
+      const part = data[k];
+      dragged.place.forEach((v, d) => { part.points[d] = (v - part.center[d]) * part.scale[d]; });
+      redraw();
+    }
+  }
+  for (const name of plot.layers[k].drag) touched.sliders[name] = true;
+  dragNow(k).catch(problem => say(problem.message, "drag"));
+}
+
+// Python hears about the last place only, once it has answered the one before.
+let telling = false;
+async function dragNow(k) {
+  if (telling) return;
+  telling = true;
+  try {
+    let sent = null;
+    while (dragged && dragged.place !== sent) {
+      sent = dragged.place;
+      const from = plot;
+      await follow(await (await ask("event", { event: "drag", point: k, place: sent, sliders: newValues() })).json());
+      if (from !== plot) break;                // the user's function made something new
+      await refresh(true);
+    }
+  } finally { telling = false; }
+  refresh(false);
+}
 
 // The values of what is under the mouse, in a small label.
 let looking = 0, found = null;
 function look(at) {
   cancelAnimationFrame(looking);
-  looking = requestAnimationFrame(() => { if (plot && !fingers.size) hover(pick(at)); });
+  looking = requestAnimationFrame(() => { if (!plot || fingers.size) return; hover(pick(at)); stage.classList.toggle("near", !!grabbed(at, 6)); });
 }
 const pick = ([x, y, width, height]) => view.base ? null : nearest(x, y, width, height, view, plot, data, space && scene);
 function hover(now) {
@@ -501,7 +580,7 @@ async function click(at) {
     const [x, y, width, height] = at, part = [x / width, 1 - y / height];
     if (space && !here || view.base) return;
     const place = space ? here.place : view.ranges.map(([a, b], d) => a + (b - a) * part[d]);
-    await follow(await (await ask("event", { event: "click", place, sliders: sliderValues() })).json());
+    await follow(await (await ask("event", { event: "click", place, sliders: newValues() })).json());
     refresh(false);
     return;
   }
@@ -618,8 +697,9 @@ function control(name, value, change, { choices, low, high, step, type } = {}) {
 const playing = new Map();          // the names of the sliders that move by themselves, and which way
 
 function buildSliders() {
-  $("sliders-part").hidden = !plot.sliders.length;
-  $("sliders").replaceChildren(...plot.sliders.map(slider => {
+  const shown = plot.sliders.filter(s => !s.point);      // points are dragged in the plot
+  $("sliders-part").hidden = !shown.length;
+  $("sliders").replaceChildren(...shown.map(slider => {
     const range = make("input", { type: "range", min: slider.low, max: slider.high, step: "any", value: slider.value, ariaLabel: slider.name });
     const number = make("input", { type: "number", step: "any", value: Number(slider.value.toPrecision(10)), ariaLabel: `Value of ${slider.name}` });
     const set = value => {
@@ -792,6 +872,20 @@ function buildSettings() {
     rangeInputs[d] = ends;
     return make("div", { className: "row" }, `${name} from`, ends[0], "to", ends[1]);
   });
+  // Three sliders that cut away what is further along each axis.
+  const cuts = axes.map((name, d) => {
+    const now = plot.cuts?.[d]?.[1] ?? null, [a, b] = view.ranges[d];
+    const input = make("input", { type: "range", min: 0, max: 1, step: 0.005, value: now === null ? 1 : (now - a) / (b - a), ariaLabel: `Show ${name} up to` });
+    input.oninput = () => {
+      const v = Number(input.value), [low, high] = view.ranges[d];
+      plot.cuts = [0, 1, 2].map(k => plot.cuts?.[k] || null);
+      plot.cuts[d] = v >= 1 ? plot.cuts[d]?.[0] == null ? null : [plot.cuts[d][0], null] : [plot.cuts[d]?.[0] ?? null, low + (high - low) * v];
+      touched.cuts = true;
+      remember();
+      redraw();
+    };
+    return make("label", { className: "row cut" }, `Show ${name} up to`, input);
+  });
   const equal = make("button", { textContent: "Equal axes", title: "Make 1 as long on each axis" });
   equal.onclick = () => {
     plot.equal = true;
@@ -808,7 +902,9 @@ function buildSettings() {
     ...axes.map(a => row(`${a} axis`, `${a}_axis`)), ...(still ? [] : axes.map(scaleRow)), row("Numbers", "numbers"),
     row("Grid", "grid"), ...(space ? [row("Box", "box"), row("Perspective", "perspective")] : [row("Small grid", "small_grid"), row("Polar grid", "polar_grid")]),
     row("Legend", "legend"), ...axes.map(a => row(`Name of ${a}`, `${a}_label`)),
-    row("Text size", "text_size", { low: 5, high: 60, step: 1 }), ...ranges, equal);
+    row("Text size", "text_size", { low: 5, high: 60, step: 1 }),
+    ...axes.map(a => row(`Numbers on ${a}`, `${a}_ticks`, { choices: [["", "ordinary"], ["pi", "multiples of \u03c0"]] })),
+    ...(plot.scales.some(s => s.plain !== undefined) ? [row("True numbers", "true_numbers")] : []), ...ranges, ...(space ? cuts : []), equal);
   fillRanges();
 }
 
@@ -847,6 +943,10 @@ function code(whole = false) {
   }
   if (Object.keys(touched.settings).length) lines.push(`p.settings(${words(touched.settings)})`);
   for (const [k, style] of Object.entries(touched.styles)) lines.push(`p.layers[${k}].style(${words(style)})`);
+  if (touched.cuts) {
+    const cuts = (plot.cuts || []).map((c, d) => c && `${"xyz"[d]}=${c[0] === null ? Number(c[1].toPrecision(5)) : `(${c.map(v => v === null ? view.ranges[plot.cuts.indexOf(c)][1] : v).map(v => Number(v.toPrecision(5))).join(", ")})`}`).filter(Boolean);
+    lines.push(`p.cut(${cuts.join(", ")})`);
+  }
   for (const { place, words } of plot.pins) lines.push(`p.text(${JSON.stringify(words)}, ${place.map(v => Number(v.toPrecision(7))).join(", ")})`);
   return [...whole ? [] : touched.added, ...lines].join("\n");
 }
@@ -868,7 +968,7 @@ async function runCode() {
   if (!text.trim()) return;
   $("run").disabled = true;
   try {
-    const answer = await (await ask("run", { code: text, sliders: sliderValues() })).json();
+    const answer = await (await ask("run", { code: text, sliders: newValues() })).json();
     $("said").hidden = !answer.text;
     $("said").textContent = answer.text;
     $("said").classList.toggle("bad", !answer.good);
@@ -882,6 +982,12 @@ $("run").onclick = runCode;
 $("program").addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCode(); }
 });
+for (const button of $("along").children) button.onclick = () => {
+  view.angle = { x: [0, 0], y: [-90, 0], z: [-90, 90] }[button.dataset.axis];
+  touched.view = true;
+  remember();
+  redraw();
+};
 $("closer").onclick = () => zoom(0.7);
 $("further").onclick = () => zoom(1 / 0.7);
 $("reset").onclick = reset;
@@ -925,13 +1031,19 @@ async function load() {
     layer.mesh = layer.style.mesh;
   }
   if (space) space.shapes.forEach((_, k) => space.load(k, "", null));
-  next.sliders.forEach(s => { s.start = s.value; });
+  next.sliders.forEach(s => { s.start = s.known = s.value; });
+  next.given = null;                          // what Python says about cuts
+  next.cuts = touched.cuts && plot ? plot.cuts : next.cuts || null;     // a saved page brings its own
   // Pins stay where they are as long as the same things are in the plot.
   const same = plot && plot.layers.every((l, k) => next.layers[k]?.kind === l.kind);
   next.pins = same ? plot.pins : next.pins || [];
   plot = next;
   data = [];
   if (plot.dimensions === 3 && !space) space = new Space($("space"));
+  if (first && plot.beside) {                 // the first plot has the sliders
+    $("panel").hidden = true;
+    $("open").setAttribute("aria-expanded", "false");
+  }
   if (first || !touched.view) view = startView();
   document.title = plot.settings.title || "ashmath plot";
   build();
@@ -955,7 +1067,8 @@ function build() {
   $("code-part").hidden = !!still || !plot.settings.code_box;
   for (const id of ["fit", "html", "python", "code"]) $(id).hidden = !!still;
   $("svg").hidden = !!space;
-  const choices = [...plot.sliders.map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
+  $("along").hidden = !space;
+  const choices = [...plot.sliders.filter(s => !s.point).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
   $("what").replaceChildren(...choices.map(([value, text]) => make("option", { value, textContent: text })));
   if (choices.some(([v]) => v === before)) $("what").value = before;
   $("video-row").hidden = !choices.length;

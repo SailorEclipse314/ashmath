@@ -17,6 +17,8 @@ body { display: flex; font: 14px/1.4 system-ui, sans-serif; color: var(--ink); b
 #stage.dragging { cursor: grabbing; }
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #tools { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 4px; flex-wrap: wrap; }
+#along { display: flex; gap: 4px; }
+#stage.near { cursor: move; }
 #open { position: absolute; right: 12px; bottom: 12px; }
 #place:empty { display: none; }
 #place { position: absolute; left: 10px; bottom: 48px; padding: 2px 5px; border-radius: 4px; background: color-mix(in srgb, var(--paper, #fff) 85%, transparent); font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; pointer-events: none; }
@@ -61,3 +63,6 @@ input[type="color"] { width: 34px; height: 24px; padding: 1px; border: 1px solid
   body { flex-direction: column; }
   #panel { width: 100%; max-height: 42%; border-left: 0; border-top: 1px solid var(--edge); }
 }
+body.together > iframe { flex: 1 1 0; min-width: 0; height: 100%; border: 0; border-right: 1px solid var(--edge); }
+body.together > iframe:first-child { flex-basis: 300px; }
+@media (max-width: 700px) { body.together > iframe { flex-basis: 0; border-bottom: 1px solid var(--edge); } body.together > iframe:first-child { flex-basis: 0; } }

@@ -1,7 +1,7 @@
 """Formulas: tracing a function, simplifying it and printing it."""
 
 from .integers import _digits, _gcd, _int_to_str, _product
-from .state import LIBRARY, _Live, _naming, _tracing
+from .state import _comparing, LIBRARY, _Live, _naming, _tracing
 from .num import Num
 from .functions import imag, real, root, _SLOPES
 from .dual import _Dual
@@ -24,6 +24,55 @@ class _CantWrite(Exception):
     """f did something (like an if statement) that a formula can't record."""
 
 
+class _Condition:
+    """An inequality between formulas, such as x**2 + y**2 < 4. It holds where `inside` is above 0,
+    or where it is 0 too if it isn't strict. Join two with & or |, and turn one around with ~."""
+
+    __slots__ = ("inside", "strict", "parts")
+
+    def __init__(self, inside, strict, *parts):
+        self.inside, self.strict = inside, strict
+        self.parts = parts            # how it was written: "<" and its two sides, "&" and two
+        #                               conditions, or "~" and one
+
+    def _text(self, var):
+        op, *parts = self.parts
+        texts = [_text(p, var)[0] if isinstance(p, Expr) else p._text(var) for p in parts]
+        if op == "~":
+            return f"~({texts[0]})"
+        if op in "&|":                # < binds less than &, so each needs brackets
+            texts = [f"({t})" if p.parts[0] not in ("~", op) else t for p, t in zip(parts, texts)]
+        return f"{texts[0]} {op} {texts[1]}"
+
+    def _with(self, other, sign):
+        if not isinstance(other, _Condition):
+            return NotImplemented
+        a, b = self.inside, other.inside          # the lower or the higher of the two
+        return _Condition((a + b + sign * abs(a - b)) / 2, self.strict and other.strict,
+                          "&" if sign < 0 else "|", self, other)
+
+    def __and__(self, other):
+        return self._with(other, -1)
+
+    def __or__(self, other):
+        return self._with(other, 1)
+
+    def __invert__(self):
+        return _Condition(-self.inside, not self.strict, "~", self)
+
+    def __bool__(self):                           # "and" and "a < x < b" need a yes or no
+        raise _CantWrite
+
+
+def _comparison(op):
+    def compare(self, other):
+        other = _as_expr(other) if _comparing[0] else None
+        if other is None:
+            raise _CantWrite
+        return _Condition(self - other if op[0] == ">" else other - self, len(op) == 1, op, self, other)
+    return compare
+
+
 class Expr:
     """A piece of a formula. derivative() and formula() make these."""
 
@@ -42,7 +91,8 @@ class Expr:
         raise _CantWrite
 
     __bool__ = __float__ = __int__ = __complex__ = __index__ = _stop
-    __lt__ = __le__ = __gt__ = __ge__ = __eq__ = __ne__ = _stop
+    __lt__, __le__, __gt__, __ge__ = map(_comparison, ("<", "<=", ">", ">="))
+    __eq__ = __ne__ = _stop
     __floordiv__ = __rfloordiv__ = __mod__ = __rmod__ = __round__ = _stop
     is_real = is_integer = _stop
     __hash__ = None

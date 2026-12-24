@@ -10,7 +10,8 @@ export const themes = {
 };
 
 export const colorOf = (layer, number, theme) =>
-  layer.style.color || (theme === "dark" ? DARK : LIGHT)[number % LIGHT.length];
+  (layer.style.color === "black" || layer.style.color === "#000000") && theme === "dark" ? "#ffffff" :        // it couldn't be seen
+    layer.style.color || (theme === "dark" ? DARK : LIGHT)[number % LIGHT.length];
 
 const MAPS = {
   viridis: ["#440154", "#472d7b", "#3b528b", "#2c728e", "#21918c", "#28ae80", "#5ec962", "#addc30", "#fde725"],

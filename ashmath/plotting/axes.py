@@ -2,6 +2,7 @@
 
 import struct
 from array import array
+from math import log10
 
 from ..core.num import Num
 from ..core.state import _Live, LIBRARY
@@ -158,6 +159,20 @@ class _Axes:
         return (low if a <= self.shown(d, low) else self.number(d, a),
                 high if b >= self.shown(d, high) else self.number(d, b))
 
+    def ticks(self, d, a, b, many=40):
+        """[[place, number], ...] for round numbers from place a to place b on axis d, about evenly
+        apart as they are shown."""
+        found, step = [], (b - a) / many
+        for k in range(many):
+            low, high = self.numbers(d, a + step * k, a + step * (k + 1))
+            x = _simplest(float(low), float(high)) if low < high else None
+            if x is None:
+                continue
+            place = self.places(d, [x])[0]
+            if abs(place) < float("inf") and (not found or place - found[-1][0] > step * 0.45):
+                found.append([place, x])
+        return found
+
     def places(self, d, numbers):
         """Where these numbers are on axis d, NaN if the axis doesn't have them."""
         if not self.axes[d]:
@@ -165,6 +180,20 @@ class _Axes:
         _, _, low, high = self.axes[d].data()
         return [v if low <= x <= high else float("nan")
                 for x, v in zip(numbers, self.axes[d]._at(numbers))]
+
+
+def _simplest(a, b):
+    """The number with the fewest digits from a to b, or None if it takes many."""
+    if not a < b:
+        return None
+    if a <= 0 <= b:
+        return 0.0
+    first = -int(log10(max(abs(a), abs(b)))) - 1
+    for digits in range(first, first + 8):
+        x = round((a + b) / 2, digits)
+        if a <= x <= b:
+            return x
+    return None
 
 
 class _DeepAxes(_Axes):
