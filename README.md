@@ -9,6 +9,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     integral(0, pi(), sin)                       # 2
     integral(-inf, inf, lambda x: exp(-x**2))    # sqrt(pi). I*inf works too
     antiderivative(lambda x: x * exp(x))         # lambda x: exp(x)*(x - 1)
+    exact_sum(lambda k: k**2)                    # lambda n: n*(n + 1)*(2*n + 1)/6, for 1 + 4 + 9 + ... + n**2
+    difference(lambda x: x**3)                   # lambda x: 3*x**2 + 3*x + 1, which is f(x + 1) - f(x)
     power_series(lambda x: x/(exp(x) - 1))       # 1 - x/2 + x**2/12 - ..., exact, and as long as you like
     a = UnknownFunction("a")                     # a function you haven't chosen yet
     derivative(lambda t: a(t)**2)                # lambda t: 2*a(t)*derivative(a)(t)
@@ -234,7 +236,7 @@ Other coordinates and complex functions work too:
 |---|---|
 | `core` | Num, Interval, ComplexInterval, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
-| `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, limits |
+| `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, sums as formulas, finite differences, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
@@ -282,6 +284,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_partitions.py
     python tests/test_linear_algebra.py
     python tests/test_calculus.py
+    python tests/test_differences.py        # finite differences and sums as formulas
     python tests/test_infinite_integrals.py
     python tests/test_unknown_functions.py
     python tests/test_power_series.py

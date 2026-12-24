@@ -467,6 +467,7 @@ def nsum(f, start, end=inf):
 
     See Also
     --------
+    exact_sum : Sums as formulas.
     nprod : Products.
     limit : Limits.
     shanks, richardson, levin : Speed up a list of running totals yourself.

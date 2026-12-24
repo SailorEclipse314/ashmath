@@ -61,6 +61,51 @@ x + x**3/3 + 2*x**5/15 + 17*x**7/315 + 62*x**9/2835 + 1382*x**11/155925 + ...
 >>> s[15]
 929569/638512875
 
+Exact sums and differences
+--------------------------
+
+`nsum` gives a number. `exact_sum` gives a formula in n, for the sum up to n:
+
+>>> exact_sum(lambda k: k**2)
+lambda n: n*(n + 1)*(2*n + 1)/6
+>>> exact_sum(lambda k: k * 2**k)
+lambda n: (n - 1)*2**(n + 1) + 2
+>>> exact_sum(lambda k: 1 / (4*k**2 - 1))
+lambda n: n/(2*n + 1)
+
+With an end it gives the sum. It uses the formula, so the number of terms doesn't matter:
+
+>>> exact_sum(lambda k: k, 1, 10**12)
+Num('500000000000500000000000')
+
+Sums and differences work like integrals and derivatives, but with whole steps. `difference` is
+``f(x + 1) - f(x)``, and `antidifference` goes back:
+
+>>> difference(lambda x: x**3)
+lambda x: 3*x**2 + 3*x + 1
+>>> F = antidifference(lambda k: k**3)
+>>> F
+lambda k: k**2*(k - 1)**2/4
+>>> F(11) - F(1)                   # 1 + 8 + 27 + ... + 1000
+Num('3025')
+
+`falling_factorial` takes the place of powers, because its difference follows the same rule as
+the derivative of ``x**n``. `falling_powers` writes a polynomial with them:
+
+>>> difference(lambda x: falling_factorial(x, 3))
+lambda x: 3*x*(x - 1)
+>>> falling_powers(lambda x: x**3)    # x**3 = x + 3*x*(x - 1) + x*(x - 1)*(x - 2)
+[Num('0'), Num('1'), Num('3'), Num('1')]
+
+When you only have values of a function, `difference_weights` turns them into a derivative. Here
+is the second derivative from three values, at -1, 0 and 1:
+
+>>> difference_weights([-1, 0, 1], 2)
+[Num('1'), Num('-2'), Num('1')]
+
+Factorials come out as gamma, where ``gamma(n + 1)`` is n!. Many sums have no formula, such as that of
+``1/k**2``. Then you get a ``ValueError``, and `nsum` still gives the value.
+
 Equations
 ---------
 
