@@ -42,6 +42,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> a = UnknownFunction("a")                  # a function that isn't chosen yet
     >>> derivative(lambda t: a(t)**2)
     lambda t: 2*a(t)*derivative(a)(t)
+    >>> exact_sum(lambda k: k**2)                 # 1 + 4 + 9 + ... + n**2
+    lambda n: n*(n + 1)*(2*n + 1)/6
     >>> cross(Vector(1, 2, 3), Vector(4, 5, 6))
     Vector(-3, 6, -3)
     >>> derivative(Vector(cos, sin, lambda t: t))  # vector functions
@@ -185,6 +187,8 @@ for _module in (
     calculus.vector_calculus,
     calculus.series,
     calculus.limits,
+    calculus.exact_sums,
+    calculus.differences,
     calculus.taylor_series,
     calculus.power_series,
     calculus.piecewise,

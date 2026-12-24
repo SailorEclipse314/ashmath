@@ -1,5 +1,5 @@
 ASHMATH - PROJECT SUMMARY
-As of December 23, 2026
+As of December 24, 2026
 
 
 1. WHAT IT IS
@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 680 public names in about 55,500 lines of Python and 16,200 of C++.
-It began as one file, num.py, and is now a package of 175 Python files in
+It has 688 public names in about 76,400 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 177 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -192,6 +192,18 @@ proven_contour_integral(f, path)
 vector calculus        gradient  divergence  curl  laplacian
                        directional_derivative  jacobian
 sums and limits        nsum  nprod  limit  inf
+exact_sum(f, lower)    f(lower) + ... + f(n) as a formula in n. With upper
+                       too, the sum itself, however many terms it has
+antidifference(f)      F with F(k + 1) - F(k) = f(k), as a formula: fractions
+                       of polynomials, powers like 2**k, factorials (Gosper's
+                       algorithm), cos and sin, harmonic numbers, ln
+difference(f, n, step, kind)
+                       f(x + step) - f(x), n times, as a formula. kind is
+                       forward, backward or central. Also of a list
+falling powers         falling_factorial(x, n) is x*(x - 1)*(x - 2)*...
+                       rising_factorial  falling_powers  from_falling_powers
+difference_weights(points, n, at)
+                       turns values at some points into the n-th derivative
 acceleration           shanks  richardson  levin
 
     derivative(lambda x: x**2 * sin(x))
@@ -218,6 +230,10 @@ acceleration           shanks  richardson  levin
     derivative(lambda t: a(t)**2)                 2*a(t)*derivative(a)(t)
     nsum(lambda n: 1/n**2, 1, inf)                pi^2/6
     limit(lambda n: (1 + 1/n)**n, inf)            e
+    exact_sum(lambda k: k**2)                     n*(n + 1)*(2*n + 1)/6
+    exact_sum(lambda k: 1/(k*(k + 1)))            n/(n + 1)
+    difference(lambda x: x**3)                    3*x**2 + 3*x + 1
+    falling_powers(lambda x: x**3)                [0, 1, 3, 1]
 
 
 6. DIFFERENTIAL EQUATIONS AND CALCULUS OF VARIATIONS
@@ -1070,7 +1086,8 @@ test_ashmath.py (quick checks), test_interval.py and
 test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
-the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
+the C++ core), test_differences.py (finite differences and sums as formulas) and
+test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes, test_special and test_polynomials check the C++ core, mostly against
 the Python version. README.md lists the commands.
@@ -1149,6 +1166,9 @@ separate scripts that are not part of the package.
   has at pi; F(b) - F(a) is wrong across such a jump.
 - lerchphi covers |z| < 1 and the region where |ln z| < 2 pi.
 - jacobi_am is for real u and real m < 1. erfinv is for real x.
+- exact_sum has no formula for sums of 1/k**2 and other higher powers below the line,
+  because formulas can't hold polygamma. nsum gives their values. Its functions have one
+  variable, so sums over k of r**k need a number for r. Factorials show as gamma.
 - nsum raises an error when it can't confirm an answer. That includes some
   sums that do converge: ones that oscillate very slowly, and ones whose
   terms grow for hundreds of steps before they shrink.
@@ -1287,6 +1307,8 @@ ashmath_project/
             vector_calculus.py  VectorField, gradient, curl, line_integral
             series.py           inf, nsum, nprod, shanks, richardson, levin
             limits.py           limit
+            exact_sums.py       exact_sum, antidifference
+            differences.py      difference, falling_factorial, falling_powers
             taylor_series.py    taylor
             power_series.py     PowerSeries, power_series
             piecewise.py        piecewise

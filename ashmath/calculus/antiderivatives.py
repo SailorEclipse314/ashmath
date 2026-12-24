@@ -57,6 +57,7 @@ def antiderivative(f):
     --------
     integral : The integral between two limits.
     derivative : The opposite.
+    antidifference : The same for sums.
 
     Notes
     -----

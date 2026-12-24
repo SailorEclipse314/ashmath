@@ -249,6 +249,7 @@ def permutations(n, k=None):
     --------
     binomial : When the order doesn't matter.
     factorial : The same as permutations(n).
+    falling_factorial : The same product for any number n.
 
     Examples
     --------

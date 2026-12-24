@@ -112,6 +112,7 @@ def derivative(f, n=1):
     partial : Derivatives of functions of several variables.
     antiderivative : The opposite.
     taylor : All derivatives at one point, as a polynomial.
+    difference : f(x + 1) - f(x), and other steps.
 
     Notes
     -----

@@ -651,8 +651,8 @@ def _pythagoras(s):
                 partner = Expr("f", "cos", b.args[1])
                 pk = repr(partner.key)
                 rest = {kk: v for kk, v in f.items() if kk != k}
-                other = dict(rest)
-                other[pk] = (partner, Num(2))
+                other = dict(rest)               # R may have a cos(u) in it as well
+                _merge(other, pk, partner, Num(2))
                 ok = _term_key(other)
                 if ok in s and s[ok][0] == c:
                     del s[key], s[ok]
@@ -770,6 +770,8 @@ def _factor_out(s, numbers_alone=False):
         inner = _sum_scale(inner, (Num(-1), Num(1)))
     if len(inner) > 1:                 # what's left may share something too
         inner = _atomize(inner)
+        if not inner:                  # 1 - sin(x)**2 - cos(x)**2 is 0
+            return (Num(0), Num(1)), {}
     for c, f in inner.values():
         coef = _f_mul(coef, c)
         for k, (b, p) in f.items():
