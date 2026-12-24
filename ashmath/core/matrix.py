@@ -17,25 +17,58 @@ __all__ = ["Matrix", "det", "solve", "inverse"]
 
 
 class Matrix:
-    """A matrix of numbers: Matrix([[1, 2], [3, 4]]).
+    """A matrix of numbers.
 
-        A, B = Matrix([[1, 2], [3, 4]]), Matrix([[0, 1], [1, 0]])
-        A + B, A - B, 2 * A, A / 2
-        A * B  or  A @ B          # matrix product
-        A * Vector(1, 1)          # matrix times vector: a Vector
-        A ** 3, A ** -1           # powers (negative means inverse)
-        A ** 0.5                  # other powers work too, see powm
-        A.T                       # transpose
-        det(A), inverse(A), solve(A, Vector(5, 6))
-        A[0, 1], A[0] (a row, as a Vector), A.shape
-        Matrix.identity(3)
+    Parameters
+    ----------
+    rows : list of lists of numbers, or Matrix
+        The rows, which all have the same length.
+    fast : bool, optional
+        True uses ordinary floats with 15 digits, see below. False turns a fast matrix back.
 
-    For big jobs where 15 digits are enough, Matrix(rows, fast=True) uses
-    ordinary floats, whatever Num.precision is. That's much faster for + - * @,
-    powers, det, solve, inverse and eigenvalues, and their results are fast
-    matrices too, also when only one of the matrices was fast. Numbers you
-    take out are Nums again, rounded to 15 digits. All other functions work,
-    but at their usual speed. Matrix(A, fast=False) turns A back.
+    Raises
+    ------
+    ValueError
+        If the rows have different lengths, or there is nothing in them.
+
+    See Also
+    --------
+    det, inverse, solve : Determinants, inverses and linear systems.
+    eigenvalues, eigenvectors : Its eigenvalues and eigenvectors.
+    rref, rank : Row reduction and rank.
+    Vector : A vector of numbers.
+
+    Notes
+    -----
+    For matrices A and B and a number k:
+
+    * ``A + B``, ``A - B``, ``k*A`` and ``A/k`` work number by number.
+    * ``A*B`` and ``A @ B`` are the matrix product, and ``A*v`` multiplies by a Vector v.
+    * ``A**3`` is a power, ``A**-1`` the inverse and ``A**0.5`` a square root.
+    * A[0, 1] is the number in row 0 and column 1, and A[0] is row 0 as a Vector.
+
+    **Fast matrices.** For big jobs where 15 digits are enough, Matrix(rows, fast=True) uses
+    ordinary floats, whatever Num.precision is. That's much faster for ``+ - * @``, powers, det,
+    solve, inverse and eigenvalues, and their results are fast matrices too, also when only one of
+    the matrices was fast. Numbers you take out are Nums again, rounded to 15 digits. All other
+    functions work, but at their usual speed.
+
+    Examples
+    --------
+    >>> A, B = Matrix([[1, 2], [3, 4]]), Matrix([[0, 1], [1, 0]])
+    >>> A*B
+    Matrix([[2, 1],
+            [4, 3]])
+    >>> A*Vector(1, 1)
+    Vector(3, 7)
+    >>> A**-1
+    Matrix([[ -2,    1],
+            [1.5, -0.5]])
+    >>> A.T
+    Matrix([[1, 3],
+            [2, 4]])
+    >>> A[0, 1], A[0], A.shape
+    (Num('2'), Vector(1, 2), (2, 2))
     """
 
     __slots__ = ("_entries", "_floats")
@@ -82,10 +115,12 @@ class Matrix:
 
     @staticmethod
     def identity(n):
+        """The n x n matrix with 1 on the diagonal and 0 elsewhere."""
         return Matrix([[1 if i == j else 0 for j in range(n)] for i in range(n)])
 
     @staticmethod
     def zeros(rows, cols=None):
+        """A matrix of zeros, rows x cols, or square without cols."""
         return Matrix([[0] * (rows if cols is None else cols) for _ in range(rows)])
 
     @staticmethod
@@ -119,12 +154,15 @@ class Matrix:
                    for r, s_ in zip(self.entries, other.entries) for a, b in zip(r, s_))
 
     def is_square(self):
+        """Does it have as many rows as columns?"""
         return self.shape[0] == self.shape[1]
 
     def is_symmetric(self):
+        """Is it the same as its transpose?"""
         return self.is_square() and self._close(self.T)
 
     def is_hermitian(self):
+        """Is it the same as its conjugate transpose?"""
         return self.is_square() and self._close(self.H)
 
     def is_orthogonal(self):
@@ -133,15 +171,19 @@ class Matrix:
             and (self.T @ self)._close(Matrix.identity(self.shape[0]))
 
     def is_unitary(self):
+        """Is its conjugate transpose its inverse? For a real matrix, the same as is_orthogonal."""
         return self.is_square() and (self.H @ self)._close(Matrix.identity(self.shape[0]))
 
     def is_diagonal(self):
+        """Are all numbers off the diagonal 0?"""
         return all(not c for i, r in enumerate(self.entries) for j, c in enumerate(r) if i != j)
 
     def is_upper_triangular(self):
+        """Are all numbers below the diagonal 0?"""
         return all(not c for i, r in enumerate(self.entries) for j, c in enumerate(r) if i > j)
 
     def is_lower_triangular(self):
+        """Are all numbers above the diagonal 0?"""
         return all(not c for i, r in enumerate(self.entries) for j, c in enumerate(r) if i < j)
 
     def is_positive_definite(self):
@@ -156,14 +198,17 @@ class Matrix:
             return False
 
     def is_invertible(self):
+        """Is it square, with an inverse?"""
         from ..linear_algebra.row_reduction import rank
         return self.is_square() and rank(self) == self.shape[0]
 
     def rank(self):
+        """How many of its rows are independent. The same as rank(A)."""
         from ..linear_algebra.row_reduction import rank
         return rank(self)
 
     def rref(self):
+        """The reduced row echelon form, without the pivots that rref(A) also gives."""
         from ..linear_algebra.row_reduction import rref
         return rref(self)[0]
 
@@ -171,6 +216,7 @@ class Matrix:
 
     @property
     def shape(self):
+        """(rows, columns)."""
         if self.is_fast:
             return self._floats.shape
         return len(self.entries), len(self.entries[0])
@@ -190,15 +236,18 @@ class Matrix:
         return (Vector(r) for r in self.entries)
 
     def column(self, j):
+        """Column j as a Vector, counted from 0."""
         return Vector([r[j] for r in self.entries])
 
     @property
     def T(self):
+        """The transpose: rows become columns."""
         if self.is_fast:
             return Matrix._of_floats(self._floats.transpose())
         return Matrix(list(zip(*self.entries)))
 
     def transpose(self):
+        """The same as A.T."""
         return self.T
 
     def __repr__(self):
@@ -317,6 +366,7 @@ class Matrix:
         return result
 
     def trace(self):
+        """The sum of the numbers on the diagonal."""
         return sum(self.entries[i][i] for i in range(min(self.shape)))
 
 
@@ -517,7 +567,41 @@ def _rounded(x):
 
 
 def det(A):
-    """The determinant of a square matrix."""
+    """The determinant of a square matrix.
+
+    Parameters
+    ----------
+    A : Matrix or list of rows
+        A square matrix.
+
+    Returns
+    -------
+    Num
+        The determinant. It is 0 exactly when the matrix has no inverse.
+
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square.
+
+    See Also
+    --------
+    inverse : The inverse.
+    cofactor : The cofactors.
+    Matrix.trace : The sum of the diagonal.
+
+    Notes
+    -----
+    Worked out by LU factorization, with extra digits when many of them cancel. A matrix that seems
+    to have no inverse is checked exactly.
+
+    Examples
+    --------
+    >>> det(Matrix([[1, 2], [3, 4]]))
+    Num('-2')
+    >>> det(Matrix([[1, 2], [2, 4]]))
+    Num('0')
+    """
     from ..linear_algebra.linear_maps import _matrix_of
     A = _matrix_of(A, fast=None)
     _square(A, "det")
@@ -542,7 +626,45 @@ def det(A):
 
 
 def solve(A, b):
-    """Solve A x = b for x. b is a Vector (or a Matrix, column by column)."""
+    """Solve the linear system A x = b.
+
+    Parameters
+    ----------
+    A : Matrix or list of rows
+        A square matrix.
+    b : Vector, list or Matrix
+        The right side. A Matrix is solved column by column.
+
+    Returns
+    -------
+    Vector or Matrix
+        x, of the same kind as b.
+
+    Raises
+    ------
+    ZeroDivisionError
+        If A has no inverse, so that there isn't exactly one solution.
+    ValueError
+        If A isn't square, or b has the wrong size.
+
+    See Also
+    --------
+    inverse : The inverse, to use for many right sides.
+    least_squares : The closest answer when there is no solution.
+    null_space : The solutions of A x = 0.
+    find_root : Equations that aren't linear.
+
+    Examples
+    --------
+    These are the equations 2x + y = 3 and x + 3y = 5:
+
+    >>> A = Matrix([[2, 1], [1, 3]])
+    >>> x = solve(A, Vector(3, 5))
+    >>> x
+    Vector(0.8, 1.4)
+    >>> A*x
+    Vector(3, 5)
+    """
     from ..linear_algebra.linear_maps import _matrix_of
     A = _matrix_of(A, fast=None)
     n = _square(A, "solve")
@@ -564,7 +686,41 @@ def solve(A, b):
 
 
 def inverse(A):
-    """The inverse of a square matrix."""
+    """The inverse of a square matrix.
+
+    Parameters
+    ----------
+    A : Matrix or list of rows
+        A square matrix.
+
+    Returns
+    -------
+    Matrix
+        The matrix whose product with A is the identity.
+
+    Raises
+    ------
+    ZeroDivisionError
+        If A has no inverse.
+    ValueError
+        If A isn't square.
+
+    See Also
+    --------
+    solve : Faster and more direct for a single system.
+    pinv : A stand-in for matrices that have no inverse.
+    det : 0 exactly when there is no inverse.
+
+    Examples
+    --------
+    >>> A = Matrix([[1, 2], [3, 4]])
+    >>> inverse(A)
+    Matrix([[ -2,    1],
+            [1.5, -0.5]])
+    >>> A*inverse(A)
+    Matrix([[1, 0],
+            [0, 1]])
+    """
     from ..linear_algebra.linear_maps import _matrix_of
     A = _matrix_of(A, fast=None)
     n = _square(A, "inverse")

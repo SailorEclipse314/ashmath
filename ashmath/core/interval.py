@@ -385,6 +385,7 @@ class PythonInterval:
         return cls._make(_pi(Num._p()))
 
     def sqrt(self):
+        """The square root."""
         low, high = self._ends
         _need(low[0] >= 0, "sqrt needs an interval without negative numbers")
         p = Num._p()
@@ -401,6 +402,7 @@ class PythonInterval:
         return self._make(first if low == high else (first[0], _root_at(high, n, p)[1]))
 
     def exp(self):
+        """e to this power."""
         return self._make(_rising(_exp, self._ends, Num._p()))
 
     def _ln(self, p):
@@ -408,6 +410,7 @@ class PythonInterval:
         return _rising(_ln, self._ends, p)
 
     def ln(self):
+        """The natural log."""
         return self._make(self._ln(Num._p()))
 
     def log(self, base=10):
@@ -419,12 +422,15 @@ class PythonInterval:
         return self._make(_over(self._ln(p + 10), base._ln(p + 10), p))
 
     def sin(self):
+        """The sine, in radians."""
         return self._make(_wave(_sin_at, self._ends, Num._p(), 1))
 
     def cos(self):
+        """The cosine, in radians."""
         return self._make(_wave(_cos_at, self._ends, Num._p(), 0))
 
     def tan(self):
+        """The tangent, in radians."""
         x = self._ends
         if not _is_wide(x):
             result = _rising(_tan_at, x, Num._p())
@@ -433,6 +439,7 @@ class PythonInterval:
         raise ZeroDivisionError("tan is infinite somewhere in this interval")
 
     def cot(self):
+        """The cotangent, in radians."""
         x = self._ends
         if not _is_wide(x) and not _has_zero(x):
             result = _falling(_cot_at, x, Num._p())
@@ -441,13 +448,16 @@ class PythonInterval:
         raise ZeroDivisionError("cot is infinite somewhere in this interval")
 
     def sinh(self):
+        """The hyperbolic sine."""
         return self._make(_rising(lambda x, p: _sinh_cosh(x, p)[0], self._ends, Num._p()))
 
     def cosh(self):
+        """The hyperbolic cosine."""
         low, high = _rising(lambda x, p: _sinh_cosh(x, p)[1], _size(self._ends), Num._p())
         return self._make((_larger(low, ONE), high))
 
     def tanh(self):
+        """The hyperbolic tangent."""
         low, high = _rising(_tanh_at, self._ends, Num._p())
         return self._make((_larger(low, MINUS_ONE), _smaller(high, ONE)))
 
@@ -457,25 +467,31 @@ class PythonInterval:
               f"{name} needs an interval between -1 and 1")
 
     def asin(self):
+        """The inverse sine."""
         self._need_within_1("asin")
         return self._make(_rising(_asin_real, self._ends, Num._p()))
 
     def acos(self):
+        """The inverse cosine."""
         self._need_within_1("acos")
         return self._make(_falling(_acos_real, self._ends, Num._p()))
 
     def atan(self):
+        """The inverse tangent."""
         return self._make(_rising(lambda x, p: _atan2(x, ONE, p), self._ends, Num._p()))
 
     def asinh(self):
+        """The inverse hyperbolic sine."""
         return self._make(_rising(_asinh_real, self._ends, Num._p()))
 
     def acosh(self):
+        """The inverse hyperbolic cosine."""
         _need(_cmp(self._ends[0], ONE) >= 0,
               "acosh needs an interval of numbers that are 1 or more")
         return self._make(_rising(_acosh_real, self._ends, Num._p()))
 
     def atanh(self):
+        """The inverse hyperbolic tangent."""
         low, high = self._ends
         _need(_cmp(low, MINUS_ONE) > 0 and _cmp(high, ONE) < 0,
               "atanh needs an interval between -1 and 1, without those two")
@@ -540,24 +556,59 @@ except ImportError:            # not built, or built from older code
 class Interval(IntervalNumber):
     """All the real numbers from lower to upper, both included.
 
-        Interval(1, 2) + Interval(3, 5)      [4, 7]
-        Interval("9.79", "9.83")             a measurement with its error
-        sqrt(Interval(2))                    two numbers with sqrt(2) between them
+    Whatever numbers you take from the intervals you start with, the answer is sure to be in the
+    interval you get: every lower end is rounded down and every upper end up.
 
-    Whatever numbers you take from the intervals you start with, the answer is
-    sure to be in the interval you get: every lower end is rounded down and every
-    upper end up. The functions sqrt, exp, sin, ... take intervals too.
+    Parameters
+    ----------
+    lower : number, str or Interval
+        The lower end. Without upper, the one number that the interval holds, exactly as written:
+        ``Interval("0.1")`` is exactly 0.1.
+    upper : number, str or Interval, optional
+        The upper end.
 
-    Interval(x) holds only x, exactly as written: Interval("0.1") is exactly 0.1.
-    pi() and e() are rounded numbers, so use Interval.pi() and Interval.e().
+    Raises
+    ------
+    ValueError
+        If the lower end is above the upper end.
+    TypeError
+        If an end isn't real.
 
-    x < y is True or False only if that holds for all numbers in x and y. If it
-    depends on which ones you take, it raises a ValueError. x == y asks if both
-    ends are the same. y in x asks if x holds all of y.
+    See Also
+    --------
+    ComplexInterval : The same for complex numbers.
+    proven_roots : All the roots of a function, with proof.
+    proven_integral : An interval that is sure to hold an integral.
 
-    Intervals don't know where they came from. If x is [1, 2] then x - x is
-    [-1, 1], as if they were two different numbers, and x*x can be wider than
-    x**2. Use each variable once where you can.
+    Notes
+    -----
+    Interval works with ``+ - * / **`` and abs, and with sqrt, exp, ln, sin and many other
+    functions.
+
+    pi() and e() are rounded numbers, so use Interval.pi() and Interval.e() here.
+
+    x < y is True or False only if that holds for all numbers in x and y. If it depends on which
+    ones you take, it raises a ValueError. x == y asks if both ends are the same. y in x asks if
+    x holds all of y.
+
+    Intervals don't know where they came from. If x is [1, 2] then ``x - x`` is [-1, 1], as if they
+    were two different numbers, and ``x*x`` can be wider than ``x**2``. Use each variable once where you
+    can.
+
+    Examples
+    --------
+    >>> Interval(1, 2) + Interval(3, 5)
+    Interval('4', '7')
+    >>> sqrt(Interval(2))
+    Interval('1.4142135623730950488016887242096980785696718753769', '1.414213562373095048801688724209698078569671875377')
+    >>> sin(Interval(1, 2))
+    Interval('0.84147098480789650665250232163029899962256306079837', '1')
+    >>> Interval("9.79", "9.83") < 10
+    True
+    >>> 3 in Interval(1, 2)
+    False
+    >>> Interval(1, 2) - Interval(1, 2)
+    Interval('-1', '1')
     """
 
     __slots__ = ()
@@ -592,9 +643,11 @@ class Interval(IntervalNumber):
         return Interval(1).exp()
 
     def sec(self):
+        """The secant, 1/cos, in radians."""
         return 1 / self._with_more_digits("cos")
 
     def csc(self):
+        """The cosecant, 1/sin, in radians."""
         return 1 / self._with_more_digits("sin")
 
     def _with_more_digits(self, name):

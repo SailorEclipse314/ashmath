@@ -23,21 +23,53 @@ def _is_function(c):
 
 
 class Vector:
-    """A vector of numbers: Vector(1, 2, 3) or Vector([1, 2, 3]).
+    """A vector of numbers.
 
-        v, w = Vector(1, 2, 3), Vector(4, 5, 6)
-        v + w, v - w, 2 * v, v / 2, -v
-        dot(v, w)       or v.dot(w)       # 32
-        cross(v, w)     or v.cross(w)     # Vector(-3, 6, -3), 3 or 7 parts
-        abs(v)                            # length, sqrt(14)
-        v.unit()                          # same direction, length 1
-        v[0], len(v), list(v)
+    If any part is a function of one variable, like in Vector(cos, sin), you get a VectorFunction
+    instead, and with functions of several variables a VectorField.
 
-    With functions as parts, Vector(cos, sin, lambda t: t), you get a
-    VectorFunction instead.
+    Parameters
+    ----------
+    *parts : number
+        The parts of the vector, or one list or tuple of them.
+
+    Raises
+    ------
+    ValueError
+        If there are no parts.
+
+    See Also
+    --------
+    dot, cross : The two products of vectors.
+    norm : Other ways to measure the length.
+    VectorFunction : A vector whose parts are functions.
+    Matrix : A matrix of numbers.
+
+    Notes
+    -----
+    For vectors v and w and a number k, ``v + w``, ``v - w``, ``k*v``, ``v/k`` and ``-v`` work part
+    by part. abs(v) is the length. ``v*w`` is an error, because it could mean dot or cross.
+
+    v[0] is the first part, len(v) says how many there are, and you can loop over them.
+
+    Examples
+    --------
+    >>> v, w = Vector(1, 2, 3), Vector(4, 5, 6)
+    >>> v + w
+    Vector(5, 7, 9)
+    >>> 2*v
+    Vector(2, 4, 6)
+    >>> v.dot(w)
+    Num('32')
+    >>> v.cross(w)
+    Vector(-3, 6, -3)
+    >>> abs(Vector(3, 4))
+    Num('5')
+    >>> Vector(3, 4).unit()
+    Vector(0.6, 0.8)
     """
 
-    __slots__ = ("parts",)
+    __slots__ = {"parts": "The parts, a tuple of Nums."}
 
     def __new__(cls, *parts):
         from ..calculus.vector_calculus import VectorField
@@ -131,14 +163,11 @@ class Vector:
         return Vector([a / k for a in self])
 
     def dot(self, other):
-        """The dot product: v[0]*w[0] + v[1]*w[1] + ...
-
-        With complex parts nothing is conjugated (use conjugate on one of
-        them first if you want the complex inner product)."""
+        """The dot product with another vector, the same as dot(v, w)."""
         return dot(self, other)
 
     def cross(self, other):
-        """The cross product, for 3 or 7 parts."""
+        """The cross product with another vector, for 3 or 7 parts. The same as cross(v, w)."""
         return cross(self, other)
 
     def __abs__(self):
@@ -148,7 +177,9 @@ class Vector:
         return sqrt(sum(c * c for c in self))        # inside derivative()
 
     def unit(self):
-        """The vector of length 1 pointing the same way."""
+        """The vector of length 1 that points the same way. The zero vector has none, so that
+        raises a ZeroDivisionError.
+        """
         size = abs(self)
         if not size:
             raise ZeroDivisionError("the zero vector has no direction")
@@ -161,7 +192,44 @@ _SEVEN = ((0, 1, 3), (1, 2, 4), (2, 3, 5), (3, 4, 6), (4, 5, 0), (5, 6, 1), (6, 
 
 
 def dot(v, w):
-    """The dot product of two vectors (or vector functions, or vector fields)."""
+    """The dot product of two vectors.
+
+    Parameters
+    ----------
+    v, w : Vector, VectorFunction or VectorField
+        Two vectors of the same size.
+
+    Returns
+    -------
+    Num
+        ``v[0]*w[0] + v[1]*w[1] + ...``. For vectors of functions, a function.
+
+    Raises
+    ------
+    ValueError
+        If they have different sizes.
+    TypeError
+        If one of them isn't a vector.
+
+    See Also
+    --------
+    cross : The cross product.
+    inner : The inner product, also for complex vectors.
+    angle : The angle between two vectors.
+
+    Notes
+    -----
+    Two real vectors are perpendicular when this is 0. With complex parts nothing is conjugated.
+
+    Examples
+    --------
+    >>> dot(Vector(1, 2, 3), Vector(4, 5, 6))
+    Num('32')
+    >>> dot(Vector(1, 0), Vector(0, 1))
+    Num('0')
+    >>> dot(Vector(cos, sin), Vector(1, 2))
+    lambda t: cos(t) + 2*sin(t)
+    """
     from ..calculus.vector_calculus import VectorField
     if isinstance(v, VectorField) or isinstance(w, VectorField):
         return (v if isinstance(v, VectorField) else w).dot(w if isinstance(v, VectorField) else v)
@@ -178,7 +246,41 @@ def dot(v, w):
 
 
 def cross(v, w):
-    """The cross product of two vectors with 3 or 7 parts."""
+    """The cross product of two vectors with 3 or 7 parts.
+
+    Parameters
+    ----------
+    v, w : Vector, VectorFunction or VectorField
+        Two vectors of the same size, 3 or 7.
+
+    Returns
+    -------
+    Vector
+        A vector perpendicular to both. Its length is the area of the parallelogram they make.
+        For vectors of functions, a VectorFunction or VectorField.
+
+    Raises
+    ------
+    ValueError
+        If they don't both have 3 parts or both have 7.
+    TypeError
+        If one of them isn't a vector.
+
+    See Also
+    --------
+    dot : The dot product.
+
+    Notes
+    -----
+    The order matters: cross(w, v) is -cross(v, w).
+
+    Examples
+    --------
+    >>> cross(Vector(1, 0, 0), Vector(0, 1, 0))
+    Vector(0, 0, 1)
+    >>> cross(Vector(1, 2, 3), Vector(4, 5, 6))
+    Vector(-3, 6, -3)
+    """
     from ..calculus.vector_calculus import VectorField
     if isinstance(v, VectorField):
         return v.cross(w)
@@ -221,17 +323,44 @@ def _constant_part(c):
 
 
 class VectorFunction:
-    """A vector whose parts are functions of one variable.
+    """A vector whose parts are functions of one variable, such as a curve in space.
 
-        r = Vector(cos, sin, lambda t: t)    # a helix
-        r(0)                                 # Vector(1, 0, 0)
-        derivative(r)                        # lambda t: Vector(-sin(t), cos(t), 1)
-        integral(0, pi(), r)                 # Vector(0, 2, 4.93480220054468)
-        dot(r, derivative(r))                # a function of t
-        cross(r, derivative(r))              # another vector function
+    Vector(cos, sin) makes one too.
 
-    Parts can also be plain numbers (they stay constant). A Python
-    function that returns a Vector works anywhere a VectorFunction does.
+    Parameters
+    ----------
+    *parts : function or number
+        The parts, or one list or tuple of them. Numbers stay constant.
+
+    Raises
+    ------
+    ValueError
+        If there are no parts.
+
+    See Also
+    --------
+    Vector : A vector of numbers.
+    VectorField : Parts that are functions of several variables.
+    Curve : The curvature, torsion and length of a curve.
+
+    Notes
+    -----
+    Call it to get its Vector at a point. ``+ - * /`` work like for a Vector, and you can also
+    multiply or divide by a function.
+
+    A Python function that returns a Vector works anywhere a VectorFunction does.
+
+    Examples
+    --------
+    >>> r = Vector(cos, sin, lambda t: t)
+    >>> r(0)
+    Vector(1, 0, 0)
+    >>> derivative(r)
+    lambda t: Vector(-sin(t), cos(t), 1)
+    >>> dot(r, derivative(r))
+    lambda t: t
+    >>> integral(0, pi(), r)
+    Vector(0, 2, 4.93480220054468)
     """
 
     def __init__(self, *parts):
@@ -321,12 +450,13 @@ class VectorFunction:
         return VectorFunction(*[_part(lambda t, f=f: f(t) / k) for f in self])
 
     def dot(self, other):
-        """dot(r, s)(t) = r(t) . s(t), as a function of t."""
+        """The dot product with another vector or vector function, as a function of t."""
         other = VectorFunction._lift(other)
         result = lambda t: dot(self(t), other(t))
         return _as_formula(result)
 
     def cross(self, other):
+        """The cross product with another vector or vector function, for 3 or 7 parts."""
         other = VectorFunction._lift(other)
         if len(other) != len(self) or len(self) not in (3, 7):
             raise ValueError("the cross product needs 3 or 7 parts on both sides")
@@ -338,10 +468,12 @@ class VectorFunction:
         return _as_formula(lambda t: abs(self(t)))
 
     def derivative(self, n=1):
+        """The n-th derivative, part by part. The same as derivative(r, n)."""
         from ..calculus.derivatives import derivative
         return VectorFunction(*[derivative(f, n) for f in self])
 
     def integral(self, lower, upper, precision=15):
+        """The integral from lower to upper, part by part. The same as integral(lower, upper, r)."""
         from ..calculus.integrals import integral
         return Vector([integral(lower, upper, f, precision=precision) for f in self])
 
