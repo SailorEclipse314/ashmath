@@ -1,4 +1,5 @@
-"""Derivatives, integrals, roots, vector calculus, sums, limits and finite differences."""
+"""Derivatives, integrals, roots, vector calculus, sums, limits, finite differences and umbral
+calculus."""
 
 from .derivatives import derivative, formula, hessian, jacobian, partial, UnknownFunction
 from .integrals import integral
@@ -13,6 +14,9 @@ from .exact_sums import antidifference, exact_sum
 from .differences import (
     difference, difference_weights, falling_factorial, falling_powers, from_falling_powers,
     rising_factorial)
+from .umbral import (
+    appell_sequence, binomial_sequence, ShefferSequence, ShiftInvariantOperator, umbral,
+    umbral_sequence)
 from .taylor_series import taylor, Taylor
 from .power_series import power_series, PowerSeries
 from .piecewise import piecewise
@@ -31,7 +35,8 @@ __all__ = ["UnknownFunction", "derivative", "formula", "partial", "jacobian", "h
            "directional_derivative", "inf", "nsum", "nprod", "shanks", "richardson", "levin",
            "limit", "antidifference", "exact_sum", "difference",
            "difference_weights", "falling_factorial", "rising_factorial", "falling_powers",
-           "from_falling_powers", "taylor", "Taylor", "power_series", "PowerSeries", "piecewise",
+           "from_falling_powers", "ShefferSequence", "appell_sequence", "binomial_sequence",
+           "umbral_sequence", "ShiftInvariantOperator", "umbral", "taylor", "Taylor", "power_series", "PowerSeries", "piecewise",
            "generalized_continued_fraction", "FunctionFraction", "minimize", "maximize", "gauss_rule", "gauss_quadrature",
            "proven_roots", "proven_integral", "proven_minimum", "proven_maximum",
            "proven_zeros", "proven_poles", "count_zeros", "count_poles", "proven_residue",

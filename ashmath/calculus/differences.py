@@ -273,17 +273,17 @@ def _steps_down(x, n, step, sign, name):
     return out if isinstance(step, int) and step == 1 else out * step ** n
 
 
-def _polynomial_in(f):
+def _polynomial_in(f, what="falling_powers"):
     """The coefficients of a polynomial function, lowest power first, as fractions."""
     if isinstance(f, Polynomial):
         return _trim([_Q(p, q) for p, q in f.exact])
     if not callable(f) or isinstance(f, Num):
-        raise TypeError("falling_powers() needs a polynomial, like falling_powers(lambda x: x**3)")
+        raise TypeError(f"{what}() needs a polynomial, like lambda x: x**3")
     tree, var = _trace(f)
     if tree is None:
         raise ValueError(f"this function can't be written as one formula: {_trace.why}")
     if len(var) != 1:
-        raise TypeError(f"f has {len(var)} variables, but falling_powers() takes a function of one")
+        raise TypeError(f"f has {len(var)} variables, but {what}() takes a function of one")
     try:
         ratio = _as_ratio(_recognized(tree))
     except _NoFormula:
