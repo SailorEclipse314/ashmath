@@ -12,8 +12,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from glob import glob
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-NEEDS_CORE = {"test_complex_analysis.py", "test_plotting.py", "test_plotting_data.py",
-              "test_plotting_extras.py", "test_plotting_more.py", "test_proven_special.py",
+NEEDS_CORE = {"test_complex_analysis.py", "test_fractals.py", "test_plotting.py",
+              "test_plotting_data.py", "test_plotting_extras.py", "test_plotting_more.py", "test_proven_special.py",
               "test_special.py"}             # no --python
 SLOWEST = "test_transforms.py"      # started first, so that nothing waits for it at the end
 

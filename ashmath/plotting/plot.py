@@ -15,6 +15,7 @@ from .complex_plane import _DomainLayer, _LinesLayer
 from .coordinates import _coordinates, _two
 from .drawing import _Function, _is_complex_path, _names_of, _need_core, _parts
 from .flows import _ArrowLayer, _names, _PathLayer
+from .fractals import _FractalLayer
 from .key_points import _KeyLayer, _WHAT
 from .layers import _CurveLayer, _ends, _pair, Layer, _PointsLayer, _spread, _SurfaceLayer, _TextLayer
 from .levels import _ContourLayer, _EquationLayer, _HeatLayer
@@ -106,6 +107,7 @@ class Plot:
         p.in_coordinates(c, f)     a graph in other coordinates, also your own
         p.grid_lines(c)            the lines of a coordinate system or of a complex function
         p.domain_coloring(f)       a complex function in colors
+        p.mandelbrot()             the Mandelbrot set. Also p.julia(c) and p.burning_ship()
         p.region(lambda x, y: x < y)       where an inequality holds, or a solid shape in 3D
         p.point("A", (1, 2))       a point that you can drag, for use in functions
         p.tangent(f, 1)            the tangent there, or in 3D the plane
@@ -500,6 +502,88 @@ class Plot:
         mesh and light."""
         return self._add(_DomainLayer(f, self._intervals(x, y, None) + [None] * (self.dimensions - 2),
                                       self.dimensions, self.sliders, self._changed, style))
+
+    def _fractal(self, name, x, y, power, fixed, number, fold, upright, style):
+        if self.dimensions != 2:
+            raise ValueError("a fractal needs a 2D plot")
+        return self._add(_FractalLayer(name, self._intervals(x, y, None), power, fixed, number, fold, upright,
+                                       self._changed, style))
+
+    @_kept
+    def mandelbrot(self, power=2, start=0, x=None, y=None, **style):
+        """The Mandelbrot set, or the same for another power. In 2D.
+
+            p.mandelbrot()
+            p.mandelbrot(power=3, colors="ice")
+            p.mandelbrot(coloring="distance")
+
+        Each place is a number c. z begins at start and becomes z**power + c again and again. If it
+        never gets large, c is in the set, which is black. The other colors say how many steps it
+        takes until z is further than 2 from 0. Zoom in to see more: it's worked out again for what
+        you see. The mouse shows the steps for a place.
+
+        power is a number from 1.1 to 64, and start a number, a pair or a point. Both can be sliders.
+        x and y are the intervals to draw it in, if not everywhere. To start further in, give them to
+        Plot() instead.
+
+        coloring says what the colors mean:
+            "smooth"        the number of steps, without edges between one number and the next
+            "bands"         one color for each number of steps
+            "distance"      as "smooth", but darker close to the set, so that thin parts show
+            "trap"          how close z came to something, inside the set too. trap="point" is for 0,
+                            "cross" for the two axes, and "circle" for the circle with radius 1
+            a function      your own: g(n, z) gives [red, green, blue] from 0 to 1 for the number of
+                            steps and the last z
+
+        Other styles: colors ("fire", "ice", "ember", "rainbow", or a color map of function()), cycle
+        (how many steps until the colors begin again, which takes longer each time after that), shift (where they begin, from 0 to 1), inside
+        (the color of the set, or None to see through it), max_steps (how many to try before a place
+        counts as inside, more when you zoom in if you don't say), orbit_color, opacity, detail, label,
+        visible. cycle, shift and max_steps can be sliders too.
+
+        .orbit(c) on the result draws the path of z for one c, which can be a point that you drag:
+
+            m = p.mandelbrot()
+            c = p.point("c", (-0.5, 0.5))
+            m.orbit(c)"""
+        return self._fractal("Mandelbrot set", x, y, power, False, start, False, False, style)
+
+    @_kept
+    def julia(self, c, power=2, x=None, y=None, **style):
+        """The Julia set of a number c. In 2D.
+
+            p.julia(-0.8 + 0.156*I)
+            p.julia((-0.4, 0.6), coloring="trap")
+
+        Each place is the first z, which becomes z**power + c again and again. The places where it
+        never gets large are black. c is a number, a pair of numbers or sliders, or a point. To see
+        how the Julia sets belong to the Mandelbrot set, drag c over it:
+
+            p = Plot()
+            p.mandelbrot()
+            c = p.point("c", (-0.8, 0.156))
+            q = p.beside()
+            q.julia(c)
+            p.show()
+
+        The power, the styles and .orbit(z) are those of mandelbrot()."""
+        return self._fractal("Julia set", x, y, power, True, c, False, False, style)
+
+    @_kept
+    def burning_ship(self, power=2, c=None, start=0, upright=True, x=None, y=None, **style):
+        """The Burning Ship, a fractal like the Mandelbrot set with sharp corners. In 2D.
+
+            p.burning_ship()
+            p = Plot(x=(-1.81, -1.69), y=(-0.01, 0.08))      # the ship that it's named after
+            p.burning_ship(colors="ember")
+
+        z = x + i*y becomes (abs(x) - i*abs(y))**power + c again and again. The usual formula has a
+        plus there, which draws the ship upside down when y goes up. upright=False uses that one.
+        With a number, a pair or a point for c, you get its Julia set instead.
+
+        The power, start, the styles and .orbit(c) are those of mandelbrot()."""
+        return self._fractal("Burning Ship", x, y, power, c is not None, start if c is None else c, True,
+                             bool(upright), style)
 
     @staticmethod
     def _colorer(f):
@@ -1402,15 +1486,15 @@ class Plot:
         # A polynomial or a line that gets far away doesn't choose the view.
         shown = [l for l in shown if not isinstance(l, (_TaylorLayer, _Touching))] or shown
         graphs, others = [l for l in shown if l.graph], [l for l in shown if not l.graph]
-        filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer, _DomainLayer))]
+        filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer, _DomainLayer, _FractalLayer))]
         equal = self._settings["equal"]
         if equal is None:
             equal = not any(l.kind == "points" for l in shown) and (self.dimensions == 2 or not graphs)
-            equal = equal and self._ranges.count(None) > 0
+            equal = equal and (self._ranges.count(None) > 0 or any(l.kind == "fractal" for l in shown))
             equal = equal and not any(l.kind == "solution" and not l.graph for l in shown)
             equal = equal and not any(l.kind in ("field", "slopes") and l.ranges.count(None) == 0
                                       for l in shown)
-            equal = equal and not any(r is not None for l in filled if l.kind != "domain" and not l.even
+            equal = equal and not any(r is not None for l in filled if not l.complex and not l.even
                                       for r in l.ranges)
             equal = equal and not any(l.uneven for l in shown)
             equal = equal and not any(self.dimensions == 3 and l.complex

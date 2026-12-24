@@ -768,6 +768,12 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     resting_points(F)             where F is 0, filled if stable: node, spiral, saddle or center
     section(F, (1, 1, 1), z=27)   where a path in space goes up through a plane, up=False for down
     bifurcation(f, r=(2.5, 4))    where x ends up when it becomes f(r, x) again and again
+    mandelbrot()                  the Mandelbrot set, or for power=3 and so on. In 2D, as the next two
+    julia(-0.8 + 0.156*I)         the Julia set of a number, a pair such as (a, 0.1) or a point
+    burning_ship()                the Burning Ship. With c= its Julia sets
+                                  These have coloring="smooth", "bands", "distance", "trap" or your
+                                  own g(n, z), colors="fire", "ice", "ember", "rainbow" or a color map,
+                                  cycle, shift, inside and max_steps. .orbit(c) draws the path of z
     text("words", 1, 2)           words at a place. A click in the page pins the values there
     on("click", f)                runs f(x, y) for a click, f(name, value) for "slider"
                                   (with a point's name and place when you drag it), and
@@ -1161,7 +1167,8 @@ separate scripts that are not part of the package.
   about 9 digits, and less in chaotic systems, where only the shape is right after
   a while. Stiff equations can take too many steps, and then the page says so.
   Beyond about 11 digits, 2D zooming works for functions, equations, heat maps and domain
-  coloring, but not for the rest. Key points take at most about a second, and say when
+  coloring, but not for the rest, such as fractals. In a fractal, a place counts as inside if
+  z has not left after max_steps, so close to the edge it may be wrong. Key points take at most about a second, and say when
   they aren't proven. Resting points are found from many starts, so one can be missed. A saved
   web page has only the part around what you saw, its sliders have a few places, and its
   points can't be dragged. The picture comes from many points, not from a
@@ -1391,6 +1398,7 @@ ashmath_project/
             slopes.py           tangents, Taylor polynomials and Riemann sums
             regions.py          inequalities
             systems.py          resting points, flow lines, slices and bifurcation diagrams
+            fractals.py         the Mandelbrot set, Julia sets and the Burning Ship
             movable.py          points that can be dragged
             saving.py           saves plots as Python and as one HTML file
             axes.py             axes that show a function of the numbers

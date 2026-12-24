@@ -414,6 +414,55 @@ The numbers that ``x = r*x*(1 - x)`` comes back to, for each r. Zoom in to see s
    p.bifurcation(lambda r, x: r*x*(1 - x), r=(2.8, 4))
    p.show()
 
+Fractals
+--------
+
+.. image:: _static/gallery/mandelbrot.png
+   :alt: The Mandelbrot set in black, with a bright edge on a blue background
+
+The Mandelbrot set. The path shows where z goes for one c, which can be dragged:
+
+.. code-block:: python
+
+   p = Plot(title="The Mandelbrot set")
+   m = p.mandelbrot()
+   c = p.point("c", (-0.5, 0.5))
+   m.orbit(c)
+   p.show()
+
+.. image:: _static/gallery/julia.png
+   :alt: Spirals of orange and white on dark blue
+
+One of its Julia sets:
+
+.. code-block:: python
+
+   p = Plot(title="The Julia set of -0.8 + 0.156i")
+   p.julia(-0.8 + 0.156*I, colors="ice", detail=2)
+   p.show()
+
+.. image:: _static/gallery/burning_ship.png
+   :alt: A ship with tall burning masts
+
+The Burning Ship, close to the ship that it's named after:
+
+.. code-block:: python
+
+   p = Plot(x=(-1.81, -1.69), y=(-0.01, 0.08), x_axis=False, y_axis=False)
+   p.burning_ship(colors="ember", detail=2)
+   p.show()
+
+.. image:: _static/gallery/seahorses.png
+   :alt: Spirals with many arms, with dark lines through them
+
+Far into the Mandelbrot set, with a dark line around its thin parts:
+
+.. code-block:: python
+
+   p = Plot(x=(-0.7445, -0.7425), y=(0.1310, 0.1325))
+   p.mandelbrot(coloring="distance", detail=2)
+   p.show()
+
 Surfaces
 --------
 

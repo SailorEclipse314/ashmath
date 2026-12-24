@@ -1,0 +1,275 @@
+"""Fractals: the Mandelbrot set, Julia sets, the Burning Ship and their paths.
+
+Run: python tests/test_fractals.py [names of tests]   (needs the C++ core)
+"""
+
+import json
+import os
+import tempfile
+from array import array
+from math import hypot, isclose, log, pi as PI, sqrt as fsqrt
+
+from checks import raises, run
+from test_plotting import ask, open_pages
+
+from ashmath import I, log as log10, Num, Plot
+from ashmath.plotting.layers import _Bytes
+
+VIEW = {"ranges": [(-2.0, 2.0), (-2.0, 2.0)], "size": [400, 400], "rough": False}
+
+
+def told(layer, view=VIEW):
+    """What the page gets about a fractal, and a function for the values nearest to a place."""
+    out = _Bytes()
+    about = layer.points(dict(view), out)
+    data = b"".join(out.pieces)
+    picture, = about["pictures"]
+    (columns, rows), (start, length) = picture["counts"], picture["values"]
+    values, width = array("f", data[start:start + length]), about["width"]
+    (a, b), (low, high) = picture["box"]
+    assert len(values) == columns * rows * width
+
+    def at(x, y):
+        """The place in the middle of that cell, and its values."""
+        i, j = int((x - a) / (b - a) * columns), int((y - low) / (high - low) * rows)
+        k = (j * columns + i) * width
+        return complex(a + (b - a) * (i + 0.5) / columns, low + (high - low) * (j + 0.5) / rows), values[k:k + width]
+    return about, at
+
+
+PLACES = [(x / 7, y / 7) for x in range(-13, 14, 2) for y in range(-13, 14, 3)]
+
+
+def test_known_places():
+    _, at = told(Plot().mandelbrot())
+    for x, y in [(0, 0), (-1, 0.01), (-0.12, 0.74), (0.2, 0.2), (-1.3, 0.01)]:
+        assert at(x, y)[1][0] == -1, (x, y)
+    for x, y in [(1, 0), (0.3, 0.7), (-1.9, 0.3), (1.9, 1.9)]:
+        assert at(x, y)[1][0] >= 1, (x, y)
+    # 0, 1, 2, 5: at c = 1 it's above 2 after 3 steps
+    p = Plot()
+    m, out = p.mandelbrot(), _Bytes()
+    m._style["detail"] = 1
+    about, near = told(m, dict(VIEW, ranges=[(1 - 1e-9, 1 + 1e-9), (-1e-9, 1e-9)]))
+    assert near(1 + 1e-10, 1e-10)[1][0] in (2, 3)
+    # The Julia set of 0 is the circle.
+    _, at = told(Plot().julia(0))
+    for x, y in PLACES:
+        place, (steps, _) = at(x, y)
+        assert (steps == -1) == (abs(place) < 1), place
+
+
+def steps_in_python(layer, z, most):
+    path = layer.path(z, most)
+    c = layer.now()[1] if layer.fixed else z
+    limit = max(2, 2 ** (1 / (layer.now()[0] - 1)))
+    return next((k for k, w in enumerate(path) if abs(w) > limit and abs(w) >= abs(c) * (1 - 1e-15)), -1)
+
+
+def test_cpp_and_python_agree():
+    c = -0.4 + 0.6 * I
+    for name, inputs in [("mandelbrot", {}), ("mandelbrot", {"power": 3}), ("mandelbrot", {"power": 2.5}),
+                         ("mandelbrot", {"start": (0.1, 0.2)}), ("julia", {"c": c}), ("julia", {"c": c, "power": 5}),
+                         ("julia", {"c": 3}), ("burning_ship", {}), ("burning_ship", {"upright": False}),
+                         ("burning_ship", {"c": c, "power": 3})]:
+        layer = getattr(Plot(), name)(max_steps=40, **inputs)
+        _, at = told(layer)
+        for x, y in PLACES:
+            place, (steps, _) = at(x, y)
+            assert steps == steps_in_python(layer, place, 40), (name, inputs, place, steps)
+
+
+def test_ship_is_turned_around():
+    up, down = (told(Plot().burning_ship(upright=u))[1] for u in (True, False))
+    for x, y in PLACES:
+        assert up(x, y)[1][0] == down(x, -y - 1e-9)[1][0]
+    assert up(-1.0, 0.7)[1][0] == -1 or up(-0.5, 0.5)[1][0] == -1
+
+
+def test_smooth_steps():
+    """The fraction must not jump where the whole number does."""
+    for layer in [Plot().mandelbrot(), Plot().mandelbrot(power=4), Plot().julia(0.3), Plot().burning_ship()]:
+        view = dict(VIEW, ranges=[(1.2, 1.9), (0.8, 1.5)])
+        _, at = told(layer, view)
+        row = [at(1.2 + 0.7 * k / 400, 1.1)[1] for k in range(400)]
+        assert len({v[0] for v in row}) > 1, layer
+        assert max(abs(v[1] - w[1]) for v, w in zip(row, row[1:])) < 0.05, layer
+
+
+def test_distance():
+    # The Julia set of 0 is the circle, and this estimate is |z| ln|z|, right close to it.
+    about, at = told(Plot().julia(0, coloring="distance"))
+    for x, y in [(1.2, 0), (0.8, 0.9), (-1.5, 1)]:
+        place, values = at(x, y)
+        assert isclose(values[2], abs(place) * log(abs(place)), rel_tol=1e-5)
+    assert at(0.1, 0.1)[1][2] == 0 and isclose(about["pixel"], 0.01)
+    # Elsewhere it must follow the slope of the smooth steps: d = ln 2**(v - n) / (slope of it).
+    for layer in [Plot().mandelbrot(coloring="distance", power=3), Plot().burning_ship(coloring="distance"),
+                  Plot().burning_ship(coloring="distance", c=(-0.3, 0.4), upright=False),
+                  Plot().julia((0.3, 0.5), coloring="distance", power=2.5)]:
+        power, size = layer.now()[0], 1e-4
+        x, y = 1.1, 1.3
+        view = dict(VIEW, ranges=[(x - size, x + size), (y - size, y + size)])
+        _, at = told(layer, view)
+        step = size / 2
+        across = at(x + step, y)[1][1] - at(x - step, y)[1][1]
+        along = at(x, y + step)[1][1] - at(x, y - step)[1][1]
+        steep = hypot(across, along) / (2 * step) * log(power)        # of ln(ln|z|)
+        assert isclose(at(x, y)[1][2], 1 / steep, rel_tol=0.02), layer
+
+
+def test_traps():
+    for trap, far in [("point", abs), ("cross", lambda z: min(abs(z.real), abs(z.imag))), ("circle", lambda z: abs(abs(z) - 1))]:
+        for layer in [Plot().julia((-0.4, 0.6), coloring="trap", trap=trap, max_steps=30),
+                      Plot().mandelbrot(coloring="trap", trap=trap, max_steps=30)]:
+            _, at = told(layer)
+            for x, y in PLACES[::5]:
+                place, (steps, _, nearest) = at(x, y)
+                path = layer.path(place, 30 if steps < 0 else int(steps))
+                assert isclose(nearest, min(map(far, path if layer.fixed else path[1:] or path)), rel_tol=1e-4, abs_tol=1e-6)
+
+
+def test_own_colors():
+    layer = Plot().mandelbrot(coloring=lambda n, z: [n / 100, abs(z) / 10, 0.5])
+    about, at = told(layer)
+    assert about["width"] == 4 and about["coloring"] == "custom"
+    place, (steps, red, green, blue) = at(0.5, 0.6)
+    assert isclose(red, steps / 100, rel_tol=1e-6) and blue == 0.5
+    assert isclose(green, abs(layer.path(place, int(steps))[-1]) / 10, rel_tol=1e-5)
+    raises(ValueError, Plot().mandelbrot, coloring=lambda n: [n, n, n])
+    raises(ValueError, Plot().mandelbrot, coloring=lambda n, z: n)
+    raises(ValueError, Plot().mandelbrot, coloring="custom")
+    raises(ValueError, layer.style, coloring=lambda n, z: [0, 0, 0])
+
+
+def test_steps_go_up_further_in():
+    p = Plot()
+    m = p.mandelbrot()
+    first = told(m)[0]["most"]
+    deep = dict(VIEW, ranges=[(-0.75, -0.75 + 1e-6), (0.1, 0.1 + 1e-6)])
+    assert first < 300 < 1000 < told(m, deep)[0]["most"]
+    m.style(max_steps=77)
+    assert told(m)[0]["most"] == told(m, deep)[0]["most"] == 77
+
+
+def test_things_that_move():
+    p = Plot()
+    a, n = p.slider("a", 0.25, low=-1, high=1), p.slider("n", 2, low=0, high=6)
+    c = p.point("c", (-0.8, 0.156))
+    by_point = p.beside().julia(c)
+    pair, power, cycle = p.julia((a, 0.5)), p.mandelbrot(power=n), p.mandelbrot(shift=a, cycle=n)
+    alone = p.julia(a)
+    assert by_point.now() == (2, -0.8 + 0.156j) and pair.now() == (2, 0.25 + 0.5j) and alone.now()[1] == 0.25
+    c.value, a.value, n.value = (0.1, 0.2), 0.5, 3
+    assert by_point.now() == (2, 0.1 + 0.2j) and pair.now() == (2, 0.5 + 0.5j)
+    assert by_point.text() == "Julia set, c = 0.1 + 0.2i" and power.text() == "Mandelbrot set, power 3"
+    about = told(cycle)[0]
+    assert about["shift"] == 0.5 and about["cycle"] == 3 and cycle.about()["style"]["shift"] == 0.5
+    json.dumps([layer.about() for layer in p.layers])
+    n.value = 1                                  # not a power that works
+    raises(ValueError, power.points, dict(VIEW), _Bytes())
+
+
+def test_orbits():
+    p = Plot()
+    m = p.mandelbrot()
+    c = p.point("c", (-1, 0))
+    assert m.orbit(c, steps=4) is m and m.orbit(1) is m
+    assert m.path(-1, 4) == [0, -1, 0, -1, 0]
+    about = told(m)[0]
+    assert about["marks"][:3] == [[0, 0], [-100, 0], [0, 0]]
+    c.value = (0, 0)
+    assert told(m)[0]["marks"][:3] == [[0, 0]] * 3
+    assert 5 < len(m.path(1, 50)) < 12             # it stops when it's far away
+    j = p.julia(-1).orbit(0.5 * I)
+    assert j.path(0.5j, 2) == [0.5j, -1.25, 0.5625]
+    raises(ValueError, m.orbit, 0, steps=0)
+    raises(ValueError, m.orbit, (1, 2, 3))
+
+
+def test_view():
+    p = Plot()
+    p.mandelbrot()
+    p.point("c", (-0.8, 0.156))
+    (x, y), equal = p._start()
+    assert equal and x == (-2.2, 0.8) and y == (-1.25, 1.25)
+    q = Plot(x=(-1.81, -1.69), y=(-0.01, 0.08))
+    q.burning_ship()
+    assert q._start() == ([(-1.81, -1.69), (-0.01, 0.08)], True)
+    q = Plot()
+    q.julia(2)
+    (low, high), _ = q._start()[0]
+    assert 2 < high < 2.4 and low == -high
+    box = told(Plot().mandelbrot(x=(-1, 0)))[0]["pictures"][0]["box"]
+    assert box[0] == [-1, 0] and box[1][0] < -2
+    assert told(Plot().mandelbrot(), dict(VIEW, rough=True))[0]["pictures"][0]["counts"][0] < 200
+
+
+def test_other_axes():
+    p = Plot()
+    p.scale(x=log10)
+    m = p.julia(0)
+    _, at = told(m, dict(VIEW, axes=p._axes_now()))
+    assert at(-0.5, 0.1)[1][0] == -1 and at(0.3, 0.1)[1][0] >= 0          # 10**-0.5 and 10**0.3
+
+
+def test_mistakes():
+    p = Plot()
+    for bad in [{"power": 1}, {"power": 65}, {"start": (1, 2, 3)}, {"start": "x"}, {"cycle": 0}, {"max_steps": 0},
+                {"colors": "blue"}, {"coloring": "rings"}, {"trap": "line"}, {"inside": 3}, {"shift": float("nan")}]:
+        raises(ValueError, p.mandelbrot, **bad)
+    raises(TypeError, p.mandelbrot, width=3)
+    raises(ValueError, p.julia, lambda z: z)
+    raises(ValueError, Plot(3).mandelbrot)
+    raises(ValueError, p.heatmap, lambda x, y: x, colors="fire")
+    assert not p.layers
+
+
+def test_saving():
+    p = Plot()
+    a = p.slider("a", 0.3, low=-1, high=1)
+    m = p.mandelbrot(colors="ice", coloring=lambda n, z: [n / 50, abs(z) / 9, 0.5])
+    c = p.point("c", (-0.8, 0.156))
+    m.orbit(c).orbit(0.1 * I, 20)
+    p.julia((a, 0.1), power=3, shift=a).style(cycle=20)
+    p.beside().burning_ship(c=c)
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "f.py")
+        p.save(path)
+        q = Plot.open(path)
+        assert [repr(l) for l in q.layers] == [repr(l) for l in p.layers]
+        for old, new in zip(p.layers, q.layers):
+            if old.kind == "fractal":
+                assert old.points(dict(VIEW), _Bytes()) == new.points(dict(VIEW), _Bytes())
+        q.sliders["a"].value = 0.7
+        assert q.layers[2].now()[1] == 0.7 + 0.1j
+        p.save(os.path.join(folder, "f.html"), steps=2)
+        with open(os.path.join(folder, "f.html"), encoding="utf-8") as file:
+            assert "modules.fractal" in file.read()
+
+
+def test_page():
+    p = Plot()
+    m = p.mandelbrot()
+    m.orbit(p.point("c", (-0.5, 0.5)))
+    p.show(wait=False, browser=False)
+    try:
+        about = json.loads(ask(p._server.address + "about", {}))
+        assert about["settings"]["x_label"] == "Re" and "fire" in about["layers"][0]["maps"]
+        ask(p._server.address + "points", dict(VIEW, layers=[0], styles={"0": {"coloring": "bands", "cycle": 9, "max_steps": 60}}))
+        assert m._style["coloring"] == "bands" and m._style["cycle"] == 9 and m._style["max_steps"] == 60
+    finally:
+        p.close()
+
+
+def test_page_in_a_browser():
+    p = Plot()
+    p.mandelbrot().orbit(0.1)
+    p.julia(0.3, coloring="trap")
+    p.burning_ship(coloring="distance", inside=None)
+    p.mandelbrot(coloring=lambda n, z: [n / 50, 0, 0])
+    open_pages(p)
+
+
+if __name__ == "__main__":
+    run(globals())

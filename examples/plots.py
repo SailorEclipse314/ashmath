@@ -122,6 +122,15 @@ p = Plot(title="From order to chaos", x_label="r")
 p.bifurcation(lambda r, x: r*x*(1 - x), r=(2.5, 4))
 p.show()
 
+# Drag c over the Mandelbrot set to see its Julia sets.
+p = Plot(title="Drag c")
+m = p.mandelbrot()
+c = p.point("c", (-0.8, 0.156))
+m.orbit(c)
+q = p.beside(title="Its Julia set")
+q.julia(c)
+p.show()
+
 # Rabbits and foxes against time, and against each other.
 p = Plot(title="Predator and prey")
 c = p.slider("c", 1, 0.2, 3)

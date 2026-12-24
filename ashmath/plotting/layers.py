@@ -89,6 +89,7 @@ class Layer:
     axis_names = None           # what its axes are called, if not x, y and z
     uneven = False              # do its axes have different units, so that equal ones look bad?
     follows = False             # does it only show things in the part that others chose?
+    _add_name = "add"           # the method that puts more in it, for Plot.save()
     even = False                # or should they be equal, although it has a range?
 
     def __init__(self, changed, style):

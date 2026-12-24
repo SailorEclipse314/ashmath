@@ -24,3 +24,4 @@ Read :doc:`Getting started <../getting_started>` first. The
    topology
    proofs
    plotting
+   fractals
