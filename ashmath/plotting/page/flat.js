@@ -140,6 +140,11 @@ export function drawFlat(c, width, height, view, plot, data) {
       for (const [x, y] of part.marks) mark(c, dx + x * kx, dy - y * ky, { shape: "circle", size: layer.style.size ?? 6 });
       c.fill();
     }
+    if (part.words) {                         // names beside points
+      c.font = `${settings.text_size}px ${FONT}`;
+      for (const [x, y, text] of part.words) outlined(c, text, dx + x * kx + 7, dy - y * ky - 5, "left", "bottom", look.ink, settings.background || look.paper);
+      c.strokeStyle = c.fillStyle = colorOf(layer, k, settings.theme);
+    }
     if (layer.drag) {                         // a ring around what can be dragged
       const x = dx + p[0] * kx, y = dy - p[1] * ky;
       if (x > -99 && x < width + 99 && y > -99 && y < height + 99) {
@@ -348,7 +353,7 @@ function drawLegend(c, width, { settings, layers }, paper) {
     } else if (style.head !== undefined) {
       if (style.colors) c.strokeStyle = c.fillStyle = `rgb(${layer.ramp.slice(600, 603).join()})`;
       arrow(c, style.head ? x + 8 : x + 18, y, 20, 0, Math.min(style.width, 4), style.head && size * 0.6);
-    } else if (style.fill !== undefined) {
+    } else if (style.fill || style.fill === 0 && layer.kind !== "shape") {
       c.globalAlpha *= Math.max(style.fill, 0.1);
       c.fillRect(x + 8, y - size * 0.35, 20, size * 0.7);
       c.globalAlpha = Math.max(style.opacity, 0.25);

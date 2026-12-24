@@ -71,6 +71,8 @@ What you can add
      - where an inequality holds, or a solid shape in 3D
    * - ``p.point("A", (1, 2))``
      - a point that you can drag, for use in functions
+   * - ``p.draw(Circle((0, 0), 1))``
+     - an object of :doc:`geometry <geometry>`: a line, triangle, conic, sphere, hyperbolic tiling and so on
    * - ``p.tangent(f, 1)``
      - the tangent line there, or in 3D the plane
    * - ``p.taylor(f, 0, degree=5)``
@@ -123,6 +125,24 @@ sliders, so everything that uses them follows. With ``on=f`` the point stays on 
    p.show()
 
 In your program, ``B.value`` has the coordinates, and ``B.value = 0, 1`` moves the point.
+
+Shapes
+------
+
+``p.draw`` draws the objects of :doc:`Euclidean, affine, projective, non-Euclidean and metric geometry <geometry>`.
+Give it the objects themselves, or a function of points and sliders. The names of its inputs say which ones:
+
+.. code-block:: python
+
+   p = Plot()
+   p.point("A", (0, 0)), p.point("B", (4, 0)), p.point("C", (1, 3))
+   p.draw(lambda A, B, C: Triangle(A, B, C))
+   p.draw(lambda A, B, C: Triangle(A, B, C).incircle(), color="red")
+   p.draw(Circle((0, 0), 5), dash="dashed")
+   p.show()
+
+Here A is the whole point, a `Vector`. When there is nothing to draw, for example because the three points are
+on one line, the shape is gone until there is again.
 
 Inequalities
 ------------

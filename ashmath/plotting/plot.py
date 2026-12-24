@@ -24,6 +24,7 @@ from .movable import _MovablePoint
 from .pdes import _Moving, _SolutionCurve, _SolutionHeat, _SolutionSurface, _Solver
 from .regions import _RegionLayer
 from .saving import _kept, _program, _standalone
+from .shapes import _ShapeLayer
 from .sliders import _real, Slider
 from .slopes import _RiemannLayer, _RULES, _tangent_line, _tangent_plane, _TaylorLayer, _Touching
 from .statistics import (
@@ -114,6 +115,7 @@ class Plot:
         p.copies([f, g])           a shape made of smaller copies of itself, such as a fern
         p.region(lambda x, y: x < y)       where an inequality holds, or a solid shape in 3D
         p.point("A", (1, 2))       a point that you can drag, for use in functions
+        p.draw(Circle((0, 0), 1))  an object of geometry: a line, triangle, conic, sphere, tiling, ...
         p.tangent(f, 1)            the tangent there, or in 3D the plane
         p.taylor(f, 0, degree=5)   a Taylor polynomial
         p.riemann(f, x=(0, 1), n=10)       the bars of a Riemann sum
@@ -954,6 +956,52 @@ class Plot:
         return self._add(_KeyLayer(made, show, self._intervals(x, y, None)[:self.dimensions - 1],
                                    self.dimensions, self.sliders, self._changed, style))
 
+    # ---- geometry ----
+
+    @_kept
+    def draw(self, *things, **style):
+        """Objects of geometry: lines, circles, triangles, conics, planes, spheres and so on.
+
+            p.draw(Circle((0, 0), 2), Line((0, 0), (1, 1)))
+            p.draw(HyperbolicPlane(), color="gray")
+            p.draw(HyperbolicPlane().tiling(7, 3))                 # a list is one layer
+
+        For something that moves, give a function. Its inputs are the names of sliders, and of points
+        from point():
+
+            A, B, C = p.point("A", (0, 0)), p.point("B", (4, 0)), p.point("C", (1, 3))
+            p.draw(lambda A, B, C: Triangle(A, B, C))
+            p.draw(lambda A, B, C: Triangle(A, B, C).circumcircle(), color="red")
+
+        These can be drawn: a point (x, y), and
+
+            Euclidean        Line, Segment, Ray, Circle, Polygon, Triangle, Conic, and in 3D also Plane,
+                             Sphere and Quadric
+            affine           AffineSubspace, and an AffineMap, which shows what it does to a grid from -5 to 5
+                             and to the square between 0 and 1, or in 3D to the cube
+            projective       ProjectiveMap, also as a grid, and the ProjectivePlane of a finite field. A
+                             ProjectivePoint or ProjectiveLine is an ordinary one in 2D. In 3D it is the line or
+                             the plane through the origin that it stands for
+            non-Euclidean    HyperbolicPlane, SphericalPlane, and their lines, segments, polygons, circles and
+                             tilings. A sphere and the model "hyperboloid" need a 3D plot, the others a 2D one
+            metric           MetricBall, and a FiniteMetricSpace, with lines between points that have no other
+                             one on the way. Points that aren't coordinates are placed as well as
+                             the distances allow
+
+        Each thing is a layer of its own, and you get the layer, or a list of them. A list of things is one
+        layer. In 3D it can't mix surfaces with lines and points.
+
+        Styles: color, width, dash, opacity, label, visible, fill (how solid the inside is, from 0 to 1)
+        and size (of dots). For surfaces: color, opacity, light, mesh (0 for no lines on it), label, visible.
+        Points have the styles of points(), a MetricBall those of region(), and a Quadric those of implicit()."""
+        if not things:
+            raise ValueError("draw needs something to draw")
+        # All of them are made before the first one is added, so that a mistake adds nothing.
+        made = [_ShapeLayer(thing, self.dimensions, self, self._changed, style) for thing in things]
+        for layer in made:
+            self._add(layer)
+        return made[0] if len(made) == 1 else made
+
     # ---- inequalities and calculus ----
 
     @_kept
@@ -1583,6 +1631,7 @@ class Plot:
             equal = equal and not any(r is not None for l in filled if not l.complex and not l.even
                                       for r in l.ranges)
             equal = equal and not any(l.uneven for l in shown)
+            equal = equal or any(l.true_shape for l in shown) and not any(l.uneven for l in shown)
             equal = equal and not any(self.dimensions == 3 and l.complex
                                       and l._style.get("surface") != "sphere" for l in shown)
         if None not in ranges:

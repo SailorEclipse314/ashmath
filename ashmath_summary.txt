@@ -551,8 +551,10 @@ Multilinear algebra, with tensors of numbers:
     polarization(lambda x, y: x**2 + 3*x*y)       [[1, 1.5], [1.5, 0]]
 
 
-14. DIFFERENTIAL AND RIEMANNIAN GEOMETRY
-========================================
+14. GEOMETRY
+============
+
+Differential and Riemannian geometry:
 
 curves          Curve(f)            in the plane, in space or in more dimensions
                 speed  curvature  signed_curvature  torsion  tangent  normal
@@ -595,6 +597,76 @@ spaces          sphere(n, radius)   hyperbolic_space(n, radius, model)
 
     sphere().distance([0, 0], [pi()/2, 1])        pi/2
     sphere(3).killing_fields()                    the 6 ways to turn it
+
+Euclidean and analytic geometry. Points are pairs, triples or Vectors:
+
+in the plane    Line(p, q)  Line.from_equation(a, b, c)  Line.from_slope(m, height)
+and in space    Segment(p, q)  Ray(p, q)  Polygon(p, q, r, ...)  Polygon.regular(n)
+                Circle(center, radius)  Circle.through(p, q, r)  in space also a normal
+only in space   Plane(point, normal)  Plane.through(p, q, r)  Sphere(center, radius)
+all of them     a.intersection(b)   a list, empty if they don't meet
+                contains(p)  equation()   and a == b for the same set of points
+lines, planes   distance  angle  closest  reflect  is_parallel  is_perpendicular
+circles         tangents(p)  power(p)  invert(p)  radical_axis(c)  encloses(p)
+triangles       Triangle(p, q, r)  Triangle.from_sides(3, 4, 5)
+                circumcircle  incircle  excircles  nine_point_circle  euler_line
+                centroid  orthocenter  medians  altitudes  angle_bisectors
+                angles  area  describe  is_similar  is_congruent
+conics          Conic(lambda x, y: x**2 + 4*y**2 - 4)   or from its 6 numbers
+                Conic.ellipse  .hyperbola  .parabola  .from_focus  .through(5 points)
+                describe  center  semi_axes  foci  vertices  directrices
+                asymptotes  eccentricity  polar(p)  pole(line)  tangents(p)
+in space        Quadric(f)          describe  center  semi_axes  tangent_plane(p)
+
+Affine geometry:
+
+maps            AffineMap(matrix, shift)   works on points and shapes. f @ g
+                .translation  .rotation  .scaling  .shear  .reflection
+                .from_points(points, images)  inverse  fixed_points  describe
+subspaces       AffineSubspace(point, *directions)   in any dimension
+                intersection  span  distance  is_parallel  dimension
+points          affine_combination(points, weights)  barycentric(p, corners)
+                convex_hull(points)
+
+Projective geometry, over the real numbers or a finite field:
+
+                ProjectivePoint(x, y, w)  ProjectiveLine(a, b, c)
+                p.join(q)  l.meet(m)  is_infinite  affine  dual
+                ProjectiveMap(rows)  ProjectiveMap.from_points(4 points, images)
+                cross_ratio(a, b, c, d)  harmonic_conjugate(a, b, c)
+                pascal_line(six points)  desargues(triangle, triangle)
+                ProjectivePlane(q)  the plane over the field with q elements
+
+Non-Euclidean geometry:
+
+                H = HyperbolicPlane(model, radius)   "disk", "half", "klein"
+                                                      or "hyperboloid"
+                S = SphericalPlane(radius)            elliptic=True for the elliptic plane
+                distance  midpoint  angle  line  segment  polygon  triangle  circle
+                regular_polygon(n, angle)  triangle_from_angles  triangle_from_sides
+                translation  rotation  reflection   motions, f(thing) and f @ g
+                tiling(p, q)  triangle_tiling(p, q, r)
+                H.parallels(line, p)  H.angle_of_parallelism(d)  H.convert(p, model)
+                S.at(latitude, longitude)  S.antipode(p)
+
+Metric geometry:
+
+                minkowski_distance(p, q, power)   power 1, 2, ... or inf
+                MetricBall(center, radius, distance)
+                FiniteMetricSpace(points, distance)  .from_matrix  .from_graph(edges)
+                ball  diameter  radius  center  isometries  is_ultrametric
+                hyperbolicity  is_tree_like  euclidean_dimension  coordinates(2)
+                is_curved_at_least(k)
+                hausdorff_distance(a, b)  gromov_hausdorff_distance(X, Y)
+                comparison_angle(opposite, first, second, curvature)
+
+    Triangle((0, 0), (4, 0), (0, 3)).incircle()   Circle((1, 1), 1)
+    Conic(lambda x, y: x*y - 1).describe()        'hyperbola'
+    cross_ratio((0, 0), (1, 0), (2, 0), (3, 0))   4/3
+    HyperbolicPlane("half").distance((0, 1), (0, 5))   ln(5)
+    len(SphericalPlane().tiling(5, 3))            12, as a dodecahedron has
+
+Plot().draw(...) shows all of these (section 17).
 
 
 15. ABSTRACT ALGEBRA
@@ -803,6 +875,11 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   edge doesn't belong to it. In 3D a solid shape
     point("A", (1, 2))            a point that you can drag. A.x and A.y work in functions like
                                   sliders. point("A", 1, on=f) stays on the graph of f
+    draw(Circle((0, 0), 1))       an object of geometry (section 14): lines, triangles, conics, planes,
+                                  spheres, affine and projective maps, hyperbolic and spherical shapes
+                                  and tilings, metric balls and finite metric spaces. A list is one
+                                  layer. draw(lambda A, r: Circle(A, r)) follows the point A and the
+                                  slider r
     tangent(f, 1)                 the tangent at x = 1, a number, a slider or a point, with its
                                   slope. In 3D the tangent plane
     taylor(f, 0, degree=5)        a Taylor polynomial. The degree can be a slider too
@@ -1102,7 +1179,9 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
+test_umbral.py (umbral calculus), test_euclidean.py, test_affine_projective.py,
+test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
+objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes, test_special and test_polynomials check the C++ core, mostly against
 the Python version. README.md lists the commands.
@@ -1213,6 +1292,10 @@ separate scripts that are not part of the package.
   decompose need triangles whose corners aren't too wide.
 - killing_fields tries products of simple functions of the coordinates. What it
   returns is checked exactly, but it can miss some.
+- Objects of geometry count two numbers as the same if they agree to 4/5 of Num.precision, so
+  points that are closer than that are one point. Where two conics touch, half of the digits are lost.
+- gromov_hausdorff_distance and isometries try the ways to match the points, so they are for
+  about ten points.
 - legenp raises an error at z = 1 or -1 where the function is infinite.
 - Groups are worked out element by element, so most methods need one of up to
   about a million elements, and subgroups() far fewer. Orders, membership,
@@ -1424,6 +1507,14 @@ ashmath_project/
             potentials.py       finds potentials of closed forms
             meshes.py           Mesh, DiscreteForm
             spaces.py           sphere, hyperbolic_space, product_space
+            shapes.py           what all objects of geometry share
+            euclidean.py        Line, Circle, Polygon, Triangle, Plane, Sphere
+            conics.py           Conic, Quadric
+            intersections.py    where two shapes meet
+            affine.py           AffineMap, AffineSubspace, barycentric, convex_hull
+            projective.py       ProjectivePoint, ProjectiveMap, cross_ratio, ProjectivePlane
+            geodesics.py        HyperbolicPlane, SphericalPlane, their lines and tilings
+            metric_spaces.py    FiniteMetricSpace, MetricBall, hausdorff_distance
 
         abstract_algebra/
             __init__.py
@@ -1476,6 +1567,7 @@ ashmath_project/
             systems.py          resting points, flow lines, slices and bifurcation diagrams
             fractals.py         the Mandelbrot set, Newton's method and other fractals
             copies.py           shapes made of smaller copies of themselves
+            shapes.py           the objects of geometry
             movable.py          points that can be dragged
             saving.py           saves plots as Python and as one HTML file
             axes.py             axes that show a function of the numbers
