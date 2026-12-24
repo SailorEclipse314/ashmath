@@ -17,6 +17,7 @@ version = release = ashmath.__version__
 extensions = ["sphinx.ext.autodoc", "sphinx.ext.viewcode", "numpydoc"]
 exclude_patterns = ["_build"]
 default_role = "py:obj"
+smartquotes = False                      # so that code copied from the text works
 
 autodoc_typehints = "none"
 numpydoc_show_class_members = False      # autodoc lists the methods already

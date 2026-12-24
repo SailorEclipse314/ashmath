@@ -109,67 +109,182 @@ possible: boxes that hold all other ones, if there are any."""
 
 
 def proven_zeros(f, region, precision=None):
-    """Find all the zeros of f in a region of the complex plane, with proof.
+    """Find all the zeros of a function in a region of the complex plane, with proof.
 
-        square = ComplexInterval(Interval(-5, 5), Interval(-5, 5))
-        proven_zeros(lambda z: z**3 - 1, square).proven
-        proven_zeros(lambda z: exp(z) - z, circle(0, 10))
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z.
+    region : ComplexInterval or Path
+        A rectangle, or a circle for everything inside it. The edge belongs to it.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    The region is a rectangle or the inside of a circle, with its edge. The
-    answer has two lists:
-        proven      the zeros, each with .where (a ComplexInterval) and .order
-        possible    any other zeros are in these boxes. Nothing is known about
-                    them: each may hold no zero, one or several.
+    Returns
+    -------
+    ProvenPoints
+        Two lists. proven has the zeros, each with where, a ComplexInterval, and order, which says how
+        often it is repeated. Any other zeros are in the boxes of possible: each of those may hold no
+        zero, one or several.
 
-    So if possible is empty, proven has all the zeros there are. In possible you
-    find zeros that may be just outside the region, and places where f isn't
-    analytic, such as the branch cuts of ln and sqrt.
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ValueError
+        If region isn't a rectangle or a circle.
+    RuntimeError
+        Without the C++ core, which this needs.
 
-    order counts how often the zero is repeated: it is 2 for (z - 1)**2 at 1. If
-    where isn't a single point, that may also be two zeros very close together. A
-    point where f has no value but could be given one, like sin(z)/z at 0, counts
-    as if it had that value.
+    See Also
+    --------
+    proven_roots : Real roots.
+    count_zeros : Only how many there are.
+    proven_poles : Where f is infinite.
+    find_root : One root, without proof.
 
-    f can use +, -, *, /, **, sqrt, exp, ln, sin and so on, pi() and e(), and
-    many special functions such as gamma, zeta, erf and besselj. A
-    constant counts as exactly the number it is, so write z/3 or Interval(1)/3
-    rather than Num(1)/3, which is rounded.
+    Notes
+    -----
+    If possible is empty, proven has all the zeros there are. In possible you find zeros that may be just
+    outside the region, and places where f isn't analytic, such as the branch cuts of ln and sqrt.
 
-    precision is the number of significant digits (Num.precision if left out).
+    The order of ``(z - 1)**2`` at 1 is 2. If where isn't a single point, that may also be two zeros very
+    close together. A point where f has no value but could be given one, like sin(z)/z at 0, counts as if
+    it had that value.
+
+    f can use ``+ - * / **``, sqrt, exp, ln, sin and so on, pi() and e(), and many special functions such as
+    gamma, zeta, erf and besselj. A constant counts as exactly the number it is, so write z/3 or
+    Interval(1)/3 rather than Num(1)/3, which is rounded.
+
+    Examples
+    --------
+    >>> found = proven_zeros(lambda z: z**2 + 4, circle(0, 10))
+    >>> found.proven
+    [ProvenPoint(where=ComplexInterval(Interval('0'), Interval('-2')), order=1), ProvenPoint(where=ComplexInterval(Interval('0'), Interval('2')), order=1)]
+    >>> found.possible
+    []
+    >>> len(proven_zeros(lambda z: exp(z) - z, circle(0, 10)).proven)
+    4
     """
     return _points(f, region, precision, 1)
 
 
 def proven_poles(f, region, precision=None):
-    """Find all the poles of f in a region of the complex plane, with proof.
+    """Find all the poles of a function in a region of the complex plane, with proof.
 
-        proven_poles(lambda z: 1/(z**2 + 1), circle(0, 2))
-        proven_poles(tan, ComplexInterval(Interval(0, 10), Interval(-1, 1)))
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z, as in proven_zeros.
+    region : ComplexInterval or Path
+        A rectangle, or a circle for everything inside it. The edge belongs to it.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    The region and the answer are like those of proven_zeros. The order is 2 for
-    1/z**2 at 0. An essential singularity, like that of exp(1/z), isn't a pole and
-    ends up in possible.
+    Returns
+    -------
+    ProvenPoints
+        Two lists, proven and possible, as in proven_zeros. The order is 2 for ``1/z**2`` at 0.
+
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ValueError
+        If region isn't a rectangle or a circle.
+    RuntimeError
+        Without the C++ core, which this needs.
+
+    See Also
+    --------
+    proven_zeros : The zeros, with more about the answer.
+    count_poles : Only how many there are.
+    proven_residue : The residue at a pole.
+
+    Notes
+    -----
+    An essential singularity, like that of exp(1/z), isn't a pole and ends up in possible.
+
+    Examples
+    --------
+    >>> proven_poles(lambda z: 1/z**2, circle(0, 2)).proven
+    [ProvenPoint(where=ComplexInterval(Interval('0'), Interval('0')), order=2)]
+    >>> len(proven_poles(tan, ComplexInterval(Interval(0, 10), Interval(-1, 1))).proven)
+    3
     """
     return _points(f, region, precision, -1)
 
 
 def count_zeros(f, region):
-    """The number of zeros of f in a region, with proof. A double zero counts twice.
+    """The number of zeros of a function in a region, with proof.
 
-        count_zeros(lambda z: z**5 - z + 1, circle(0, 2))        # 5
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z, as in proven_zeros.
+    region : ComplexInterval or Path
+        A rectangle, or a circle for everything inside it. The edge belongs to it.
 
-    It raises a ValueError if the number can't be proven, for example because of
-    a zero on the edge. proven_zeros shows where that is.
+    Returns
+    -------
+    int
+        How many there are. A double zero counts twice.
+
+    Raises
+    ------
+    ValueError
+        If the number can't be proven, for example because of a zero on the edge.
+    TypeError
+        If f isn't a function that the proofs can follow.
+    RuntimeError
+        Without the C++ core, which this needs.
+
+    See Also
+    --------
+    proven_zeros : Where they are.
+    count_poles : The number of poles.
+
+    Examples
+    --------
+    >>> count_zeros(lambda z: z**5 - z + 1, circle(0, 2))
+    5
     """
     return _count(f, region, 1)
 
 
 def count_poles(f, region):
-    """The number of poles of f in a region, with proof. A double pole counts twice.
+    """The number of poles of a function in a region, with proof.
 
-        count_poles(tan, circle(0, 10))                          # 6
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z, as in proven_zeros.
+    region : ComplexInterval or Path
+        A rectangle, or a circle for everything inside it. The edge belongs to it.
 
-    It raises a ValueError if the number can't be proven, like count_zeros.
+    Returns
+    -------
+    int
+        How many there are. A double pole counts twice.
+
+    Raises
+    ------
+    ValueError
+        If the number can't be proven, for example because of a pole on the edge.
+    TypeError
+        If f isn't a function that the proofs can follow.
+    RuntimeError
+        Without the C++ core, which this needs.
+
+    See Also
+    --------
+    proven_poles : Where they are.
+    count_zeros : The number of zeros.
+
+    Examples
+    --------
+    >>> count_poles(tan, circle(0, 10))
+    6
     """
     return _count(f, region, -1)
 
@@ -220,19 +335,52 @@ def _place(at):
 
 
 def proven_residue(f, at, precision=None):
-    """The residue of f at a pole, as a ComplexInterval that is sure to hold it.
+    """The residue of a function at a pole, with proof.
 
-        proven_residue(lambda z: 1/(z**2 + 1), I)        # -i/2
-        proven_residue(lambda z: 1/sin(z), pi())         # -1
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z, as in proven_zeros.
+    at : number or ComplexInterval
+        The pole, or a rectangle with the pole inside.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    A number as close to a pole as pi() is to the true one stands for that pole:
-    closer than 10**-12 (times its size, if above 1). If at is a ComplexInterval,
-    you get the residue at the pole inside. Where there is no pole, it is 0.
-    Several poles that are too close together to tell apart give the sum of their
-    residues.
+    Returns
+    -------
+    ComplexInterval
+        It is sure to hold the residue. Where there is no pole, that is 0.
 
-    For other singularities, as exp(1/z) has at 0, divide
-    proven_contour_integral(f, circle(0, 1)) by 2*pi*i.
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ZeroDivisionError
+        If f has an essential singularity there, as exp(1/z) has at 0.
+    RuntimeError
+        Without the C++ core, which this needs.
+
+    See Also
+    --------
+    proven_laurent : The whole series around a pole.
+    proven_poles : Finds the poles.
+    proven_contour_integral : An integral around poles is ``2*pi*i`` times the sum of their residues.
+
+    Notes
+    -----
+    A number as close to a pole as pi() is to the true one stands for that pole: closer than ``10**-12``
+    (times its size, if above 1). Several poles that are too close together to tell apart give the sum of
+    their residues.
+
+    For other singularities, as exp(1/z) has at 0, divide proven_contour_integral(f, circle(0, 1)) by
+    ``2*pi*i``.
+
+    Examples
+    --------
+    >>> proven_residue(lambda z: 1/(z**2 + 1), I)
+    ComplexInterval(Interval('0'), Interval('-0.5'))
+    >>> -1 in proven_residue(lambda z: 1/sin(z), pi())
+    True
     """
     p = _digits(precision)
     function, _ = _read(f, p)
@@ -241,14 +389,45 @@ def proven_residue(f, at, precision=None):
 
 
 def proven_taylor(f, at, last=5, precision=None):
-    """The Taylor coefficients of f around a point, from (z - at)**0 to (z - at)**last.
+    """The Taylor coefficients of a function around a point, with proof.
 
-        proven_taylor(exp, 0, 4)                         # 1, 1, 1/2, 1/6, 1/24
-        proven_taylor(lambda z: sin(z)/z, 0)             # 1, 0, -1/6, 0, 1/120, 0
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z, as in proven_zeros.
+    at : number or ComplexInterval
+        The point. For a ComplexInterval the coefficients hold for every point in it.
+    last : int, optional
+        The highest power.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    You get a list of ComplexIntervals. Coefficient k is the k-th derivative
-    divided by k!. If at is a ComplexInterval, the coefficients hold for every
-    point in it.
+    Returns
+    -------
+    list of ComplexInterval
+        The coefficients of ``(z - at)**0`` to ``(z - at)**last``. Coefficient k is the k-th derivative divided
+        by k!.
+
+    Raises
+    ------
+    ValueError
+        If f has a pole there. Use proven_laurent for that.
+    TypeError
+        If f isn't a function that the proofs can follow.
+    RuntimeError
+        Without the C++ core, which this needs.
+
+    See Also
+    --------
+    taylor : A polynomial, without proof.
+    proven_laurent : Around a pole.
+
+    Examples
+    --------
+    >>> proven_taylor(exp, 0, 2)
+    [ComplexInterval(Interval('1'), Interval('0')), ComplexInterval(Interval('1'), Interval('0')), ComplexInterval(Interval('0.5'), Interval('0'))]
+    >>> proven_taylor(lambda z: sin(z)/z, 0, 2, precision=10)
+    [ComplexInterval(Interval('1'), Interval('0')), ComplexInterval(Interval('0'), Interval('0')), ComplexInterval(Interval('-0.1666666667', '-0.1666666666'), Interval('0'))]
     """
     p, last = _digits(precision), _last(last, 0)
     function, _ = _read(f, p)
@@ -291,22 +470,61 @@ class ProvenLaurent:
 
 
 def proven_laurent(f, at, last=5, precision=None, *, radius=None, first=-5):
-    """The Laurent series of f around a pole, up to (z - at)**last.
+    """The Laurent series of a function around a pole, with proof.
 
-        s = proven_laurent(lambda z: 1/(z**2 * (z - 1)), 0)
-        s[-2], s[-1], s[0]                               # -1, -1, -1
-        proven_laurent(lambda z: 1/sin(z), pi()).residue
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z, as in proven_zeros.
+    at : number or ComplexInterval
+        The pole, or the center for a radius.
+    last : int, optional
+        The highest power.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
+    radius : number, optional
+        Gives the series that is right on the circle around at with this radius.
+    first : int, optional
+        The lowest power, only used with a radius.
 
-    s[k] is a ComplexInterval that is sure to hold the coefficient of
-    (z - center)**k. As in proven_residue, a number next to a pole stands for that
-    pole, and s.center holds the true one.
+    Returns
+    -------
+    series
+        s[k] is a ComplexInterval that is sure to hold the coefficient of ``(z - center)**k``. s.residue is
+        s[-1], and s.center holds the true pole.
 
-    With radius=r you get the series that is right on the circle around at with
-    that radius, from the exponent first to last. That works for any singularity
-    inside, and for a ring between singularities:
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ValueError
+        If it can't be proven, radius isn't positive, or last is too low.
+    RuntimeError
+        Without the C++ core, which this needs.
 
-        proven_laurent(lambda z: exp(1/z), 0, 0, radius=1)       # 1/k! at -k
-        proven_laurent(lambda z: 1/(z*(z - 1)), 0, radius=2)
+    See Also
+    --------
+    proven_residue : Only the residue.
+    proven_taylor : Where there is no pole.
+
+    Notes
+    -----
+    As in proven_residue, a number next to a pole stands for that pole.
+
+    With a radius it works for any singularity inside, and for a ring between singularities.
+
+    Examples
+    --------
+    >>> s = proven_laurent(lambda z: 1/(z**2*(z - 1)), 0)
+    >>> s[-2]
+    ComplexInterval(Interval('-1'), Interval('0'))
+    >>> s.residue
+    ComplexInterval(Interval('-1'), Interval('0'))
+
+    The coefficient of ``z**-2`` in exp(1/z) is 1/2:
+
+    >>> 0.5 in proven_laurent(lambda z: exp(1/z), 0, 0, radius=1)[-2]
+    True
     """
     p = _digits(precision)
     if radius is None:
@@ -340,23 +558,51 @@ def _last(n, least=None):
 # ---------------------------------------------------------------------------
 
 def proven_contour_integral(f, path, precision=None):
-    """The integral of f(z) dz along a path, as a ComplexInterval sure to hold it.
+    """The integral of a function along a path in the complex plane, with proof.
 
-        proven_contour_integral(lambda z: 1/z, circle(0, 1))             # 2*pi*i
-        proven_contour_integral(exp, line(0, 1+I))
-        half = arc(0, 9, 0, Interval.pi()) + line(-9, 9)
-        proven_contour_integral(lambda z: exp(I*z)/(z**2 + 1), half)     # pi/e
+    Parameters
+    ----------
+    f : function
+        A function of a complex number z, as in proven_zeros. It must be analytic everywhere on the path.
+    path : Path or list of numbers
+        A path from circle, arc, line or curve, or a list of points. Join paths with +.
+    precision : int, optional
+        How many digits to aim for, 15 if left out.
 
-    The paths are those of contour_integral: circle, arc, line, curve or a list of
-    points, joined with +. circle is a whole turn exactly. For an arc or a curve
-    that ends at the true pi, write Interval.pi(), since pi() is rounded.
+    Returns
+    -------
+    ComplexInterval
+        It holds the integral. If that many digits can't be reached, it is wider, but still right.
 
-    precision is how many digits to aim for, 15 if left out. If that can't be
-    reached, the answer is wider, but still sure to hold the integral. f must be
-    analytic everywhere on the path. If it may not be, as with a pole or a branch
-    cut there, you get a ValueError.
+    Raises
+    ------
+    ValueError
+        If f may not be analytic on the path, as with a pole or a branch cut there.
+    TypeError
+        If f isn't a function that the proofs can follow.
+    RuntimeError
+        Without the C++ core, which this needs.
 
-    f can use the same things as in proven_zeros.
+    See Also
+    --------
+    contour_integral : A number, without proof.
+    proven_residue : Residues.
+    proven_integral : Real integrals.
+
+    Notes
+    -----
+    circle is a whole turn exactly. For an arc or a curve that ends at the true pi, write Interval.pi(),
+    since pi() is rounded.
+
+    Examples
+    --------
+    The first is ``2*pi*i``, the second pi/e:
+
+    >>> proven_contour_integral(lambda z: 1/z, circle(0, 1)).imag
+    Interval('6.283185307179586', '6.283185307179587')
+    >>> half = arc(0, 9, 0, Interval.pi()) + line(-9, 9)
+    >>> proven_contour_integral(lambda z: exp(I*z)/(z**2 + 1), half).real
+    Interval('1.155727349790921', '1.155727349790922')
     """
     p = _digits(precision, 15)
     function, _ = _read(f, p)

@@ -14,23 +14,52 @@ __all__ = ["UnknownFunction", "derivative", "formula", "partial", "jacobian", "h
 class UnknownFunction:
     """A function that hasn't been chosen yet, to use inside formulas.
 
-        a = UnknownFunction("a")
-        f = derivative(lambda t: a(t)**2)
-        f                                    # lambda t: 2*a(t)*derivative(a)(t)
-        f.replace(a=lambda t: t**3)          # lambda t: 6*t**5
+    Parameters
+    ----------
+    name : str
+        Its name in the formulas.
+    variables : str, optional
+        The names of its variables, like "x, t".
 
-    derivative(a)(t) is its derivative at t, and derivative(a, 2)(t) the second one.
-    With several variables, name them:
+    Raises
+    ------
+    ValueError
+        If the name can't be used, or already means something in ashmath.
 
-        u = UnknownFunction("u", "x, t")
-        partial(u, "x")                      # lambda x, t: partial(u, "x")(x, t)
-        partial(lambda x, t: u(x - 3*t, 0), "t")
-                                             # lambda x, t: -3*partial(u, "x")(x - 3*t, 0)
+    See Also
+    --------
+    derivative, partial : Its derivatives.
+    euler_lagrange : The equation for the function that makes an integral smallest.
+    Metric : Curvature with unknown functions in it.
 
-    It works in derivative, partial, formula, gradient and so on, and in Metric,
-    TensorField, Curve, Surface and differential forms. It has no values until you
-    replace it: a(2) raises a ValueError, and so do integral, find_root and others
-    that need numbers. Unknown functions with the same name are the same function.
+    Notes
+    -----
+    If a is an UnknownFunction, derivative(a)(t) is its derivative at t, and derivative(a, 2)(t) the
+    second one. With several variables, use partial(u, "x").
+
+    It works in derivative, partial, formula, gradient and so on, and in Metric, TensorField, Curve,
+    Surface and differential forms. A formula f with a in it has f.replace(a=...), which puts a real
+    function in its place.
+
+    It has no values until you replace it: a(2) raises a ValueError, and so do integral, find_root and
+    others that need numbers. Unknown functions with the same name are the same function.
+
+    Examples
+    --------
+    >>> a = UnknownFunction("a")
+    >>> f = derivative(lambda t: a(t)**2)
+    >>> f
+    lambda t: 2*a(t)*derivative(a)(t)
+    >>> f.replace(a=lambda t: t**3)
+    lambda t: 6*t**5
+
+    With two variables:
+
+    >>> u = UnknownFunction("u", "x, t")
+    >>> partial(u, "x")
+    lambda x, t: partial(u, "x")(x, t)
+    >>> partial(lambda x, t: u(x - 3*t, 0), "t")
+    lambda x, t: -3*partial(u, "x")(x - 3*t, 0)
     """
 
     def __init__(self, name, variables="x"):
@@ -56,19 +85,53 @@ class UnknownFunction:
 
 
 def derivative(f, n=1):
-    """Return the derivative of f as a new function you can call and print.
+    """The derivative of a function, as a new function you can call and print.
 
-        f = lambda x: x**2 * sin(x)
-        df = derivative(f)
-        print(df)                 # lambda x: x**2*cos(x) + 2*x*sin(x)
-        df(3)                     # its value at 3
-        derivative(f, 2)          # second derivative
+    Parameters
+    ----------
+    f : function
+        A function of one variable. It can use ``+ - * / **``, abs and the functions in ashmath. It can
+        also be a VectorFunction or a Polynomial.
+    n : int, optional
+        Which derivative: 2 for the second one. 0 gives f itself.
 
-    f can be any Python function of one number that uses +, -, *, /, **,
-    abs and the functions in this file. Complex numbers work too.
+    Returns
+    -------
+    function
+        The n-th derivative of f. It prints as a formula.
 
-    If f uses an if statement or a comparison on x, the derivative still
-    works and is still exact, but it can't be printed as one formula.
+    Raises
+    ------
+    TypeError
+        If f isn't a function, or has several variables.
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    partial : Derivatives of functions of several variables.
+    antiderivative : The opposite.
+    taylor : All derivatives at one point, as a polynomial.
+
+    Notes
+    -----
+    The derivative is exact. It comes from the rules of calculus and not from small steps.
+
+    If f has an if statement or a comparison on x, the derivative still works and is still exact, but
+    it can't be printed as one formula. Complex numbers work too.
+
+    Examples
+    --------
+    >>> f = lambda x: x**2 * sin(x)
+    >>> df = derivative(f)
+    >>> df
+    lambda x: x**2*cos(x) + 2*x*sin(x)
+    >>> df(3)
+    Num('-8.0632124210448057828396863357326900424615122840267')
+    >>> derivative(f, 2)
+    lambda x: 4*x*cos(x) - x**2*sin(x) + 2*sin(x)
+    >>> derivative(Vector(cos, sin))
+    lambda x: Vector(-sin(x), cos(x))
     """
     if not callable(f):
         raise TypeError("derivative() needs a function, like derivative(sin)")
@@ -98,7 +161,34 @@ def derivative(f, n=1):
 
 
 def formula(f):
-    """Turn a Python function into a printable formula: formula(lambda x: x*x)."""
+    """Turn a Python function into a formula you can print.
+
+    Parameters
+    ----------
+    f : function
+        A function of one or more variables.
+
+    Returns
+    -------
+    function
+        The same function, simplified. It prints as a formula.
+
+    Raises
+    ------
+    ValueError
+        If f can't be written as one formula, for example because it has an if statement.
+
+    See Also
+    --------
+    derivative : Its answers print as formulas too.
+
+    Examples
+    --------
+    >>> formula(lambda x: x*x + x*x)
+    lambda x: 2*x**2
+    >>> formula(lambda x, y: (x + y)/(x + y)**2)
+    lambda x, y: 1/(x + y)
+    """
     tree, var = _trace(f)
     if tree is None:
         raise ValueError(f"this function can't be written as one formula: "
@@ -131,19 +221,53 @@ def _value_and_slope(f, x):
 
 
 def partial(f, *wrt):
-    """Partial derivative of a function of several variables.
+    """A partial derivative of a function of several variables.
 
-        f = lambda x, y: x**2 * y + sin(x * y)
-        partial(f, "x")           # lambda x, y: 2*x*y + y*cos(x*y)
-        partial(f, "y")           # lambda x, y: x**2 + x*cos(x*y)
-        partial(f, "x", "y")      # mixed: first by x, then by y
-        partial(f, "x", "x")      # second partial by x
-        partial(f, "x")(1, 2)     # its value at x=1, y=2
+    Parameters
+    ----------
+    f : function
+        A function of several variables.
+    *wrt : str or int
+        The variables to take the derivative by, in order. Name each as written in f, or give its
+        position, 0 for the first.
 
-    Name each variable as written in f, or give its position (0 for the
-    first). The result can be called with all of f's variables, and prints
-    as a formula. As with derivative(), a function with an if statement on
-    its variables still works but can't be printed.
+    Returns
+    -------
+    function
+        The partial derivative, a function of all of f's variables. It prints as a formula.
+
+    Raises
+    ------
+    TypeError
+        If f isn't a function, or you don't say which variable.
+    ValueError
+        If a name isn't one of the variables.
+
+    See Also
+    --------
+    derivative : For functions of one variable.
+    gradient : All first partial derivatives.
+    hessian : All second partial derivatives.
+
+    Notes
+    -----
+    As with derivative, a function with an if statement on its variables still works but can't be
+    printed.
+
+    Examples
+    --------
+    >>> f = lambda x, y: x**2 * y + sin(x*y)
+    >>> partial(f, "x")
+    lambda x, y: 2*x*y + y*cos(x*y)
+    >>> partial(f, "y")
+    lambda x, y: x**2 + x*cos(x*y)
+    >>> partial(f, "x")(1, 0)
+    Num('0')
+
+    First by x, then by y:
+
+    >>> partial(f, "x", "y")
+    lambda x, y: 2*x - x*y*sin(x*y) + cos(x*y)
     """
     if not callable(f):
         raise TypeError("partial() needs a function, like partial(f, 'x')")
@@ -254,12 +378,38 @@ class _MatrixFormula:
 
 
 def jacobian(F):
-    """The Jacobian matrix of a vector field (or a function returning a Vector):
-    row i holds the partial derivatives of part i.
+    """The Jacobian matrix: all first partial derivatives of a vector field.
 
-        J = jacobian(Vector(lambda x, y: x*y, lambda x, y: x + y**2))
-        J            # lambda x, y: Matrix([[y, x], [1, 2*y]])
-        J(1, 2)      # the matrix at x=1, y=2
+    Parameters
+    ----------
+    F : VectorField or function
+        A vector field, or a function that returns a Vector.
+
+    Returns
+    -------
+    function
+        A function of the same variables that gives a Matrix. Row i holds the partial derivatives of
+        part i.
+
+    Raises
+    ------
+    TypeError
+        If F isn't a vector field or a function that returns a Vector.
+
+    See Also
+    --------
+    gradient : For a function that returns a number.
+    hessian : Second partial derivatives.
+    det : The Jacobian determinant is det(J(x, y)).
+
+    Examples
+    --------
+    >>> J = jacobian(Vector(lambda x, y: x*y, lambda x, y: x + y**2))
+    >>> J
+    lambda x, y: Matrix([[y, x], [1, 2*y]])
+    >>> J(1, 2)
+    Matrix([[2, 1],
+            [1, 4]])
     """
     from .vector_calculus import _n_part, _vector_field_of
     field = _vector_field_of(F)
@@ -285,15 +435,42 @@ def jacobian(F):
 
 
 def hessian(f):
-    """The Hessian matrix of a function of several variables: all its second
-    partial derivatives. Row i, column j has the one by variables i and j.
+    """The Hessian matrix: all second partial derivatives of a function.
 
-        H = hessian(lambda x, y: x**2 * y + y**3)
-        H            # lambda x, y: Matrix([[2*y, 2*x], [2*x, 6*y]])
-        H(1, 2)      # the matrix at x=1, y=2
+    Parameters
+    ----------
+    f : function
+        A function of several variables that returns a number.
 
-    Where the gradient is 0, H says what kind of point it is: a lowest point if
-    H(...).is_positive_definite(), a highest point if that's true of -H(...).
+    Returns
+    -------
+    function
+        A function of the same variables that gives a Matrix. Row i, column j has the derivative by
+        variables i and j.
+
+    Raises
+    ------
+    TypeError
+        If f isn't a function with named variables.
+
+    See Also
+    --------
+    gradient : First partial derivatives.
+    minimize : Finds the lowest point.
+
+    Notes
+    -----
+    Where the gradient is 0, the Hessian H says what kind of point it is: a lowest point if
+    H(...).is_positive_definite(), and a highest point if that's true of -H(...).
+
+    Examples
+    --------
+    >>> H = hessian(lambda x, y: x**2 * y + y**3)
+    >>> H
+    lambda x, y: Matrix([[2*y, 2*x], [2*x, 6*y]])
+    >>> H(1, 2)
+    Matrix([[4,  2],
+            [2, 12]])
     """
     if not _is_function(f):
         raise TypeError("hessian needs a function, like hessian(lambda x, y: x*y)")

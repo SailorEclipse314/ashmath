@@ -106,12 +106,36 @@ def _fraction(x, digits):
 
 
 class Taylor:
-    """A Taylor polynomial, from taylor(). Call it like a function, or print it.
+    """A Taylor polynomial, which taylor makes.
 
-        t(x)
-        t[k]                the coefficient of (x - at)**k
-        t.coefficients      all of them, in a list
-        t.at                the point it was made at
+    Parameters
+    ----------
+    coefficients : list of numbers
+        The coefficients of ``(x - at)**0``, ``(x - at)**1`` and so on.
+    at : number
+        The point it is made at.
+    exact : optional
+        The coefficients as fractions, if known, for printing. taylor fills this in.
+
+    See Also
+    --------
+    taylor : Makes one from a function.
+
+    Notes
+    -----
+    Call t(x) for its value. t[k] is the coefficient of ``(x - at)**k``, and t.at is the point.
+
+    Examples
+    --------
+    >>> t = taylor(ln, 1, 3)
+    >>> t
+    lambda x: (x - 1) - (x - 1)**2/2 + (x - 1)**3/3
+    >>> t(1.1)
+    Num('0.095333333333333333333333333333333333333333333333333')
+    >>> t.at
+    Num('1')
+    >>> taylor(exp, 0, 2).coefficients
+    [Num('1'), Num('1'), Num('0.5')]
     """
 
     def __init__(self, coefficients, at, exact=None):
@@ -119,6 +143,7 @@ class Taylor:
 
     @property
     def coefficients(self):
+        """All coefficients in a list, lowest power first."""
         return [c + 0 for c in self._c]
 
     def __getitem__(self, k):
@@ -172,17 +197,51 @@ class Taylor:
 
 
 def taylor(f, at=0, last=5):
-    """The Taylor polynomial of f around a point, up to the power (x - at)**last.
+    """The Taylor polynomial of a function around a point.
 
-        taylor(sin)                 # x - x**3/6 + x**5/120
-        taylor(ln, 1, 3)            # (x - 1) - (x - 1)**2/2 + (x - 1)**3/3
-        t = taylor(exp, 0, 10)
-        t(1)                        # close to e
-        t[3]                        # the coefficient of x**3: 1/6
+    Parameters
+    ----------
+    f : function
+        A function of one variable.
+    at : number, optional
+        The point.
+    last : int, optional
+        The highest power in it.
 
-    Coefficient k is the k-th derivative at the point, divided by k!. If f has no
-    value there only because it would be 0/0, like sin(x)/x at 0, it still works.
-    Use proven_taylor for intervals that are sure to hold the true coefficients.
+    Returns
+    -------
+    Taylor
+        A polynomial you can call and print. t[k] is the coefficient of ``(x - at)**k``.
+
+    Raises
+    ------
+    ValueError
+        If f has no Taylor series at that point, or last is below 0.
+    TypeError
+        If f isn't a function.
+
+    See Also
+    --------
+    power_series : Exact series without a last term.
+    proven_taylor : Intervals that are sure to hold the coefficients.
+    pade : A fraction of polynomials, which is often closer to f.
+
+    Notes
+    -----
+    Coefficient k is the k-th derivative at the point, divided by k!. If f has no value there only
+    because it would be 0/0, like sin(x)/x at 0, it still works.
+
+    Examples
+    --------
+    >>> taylor(sin)
+    lambda x: x - x**3/6 + x**5/120
+    >>> taylor(ln, 1, 3)
+    lambda x: (x - 1) - (x - 1)**2/2 + (x - 1)**3/3
+    >>> t = taylor(exp, 0, 10)
+    >>> t(1)
+    Num('2.7182818011463844797178130511463844797178130511464')
+    >>> t[3]
+    Num('0.16666666666666666666666666666666666666666666666667')
     """
     if not _is_function(f):
         raise TypeError("f must be a function, like taylor(sin, 0, 5)")

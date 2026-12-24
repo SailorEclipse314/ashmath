@@ -63,16 +63,48 @@ def _limit_at_infinity(f, sign, digits):
 
 
 def limit(f, x0, direction=0):
-    """The limit of f(x) as x goes to x0, a number or inf or -inf:
+    """The limit of a function or a sequence.
 
-        limit(lambda x: sin(x) / x, 0)              # 1
-        limit(lambda n: (1 + 1/n)**n, inf)          # e
-        limit(lambda x: abs(x) / x, 0, direction=1) # 1 (from above)
+    Parameters
+    ----------
+    f : function
+        A function of one variable.
+    x0 : number, inf or -inf
+        Where x goes.
+    direction : int, optional
+        1 comes from above, -1 from below, and 0 from both sides, which must agree.
 
-    direction: 1 comes from above, -1 from below, 0 (the default) from both
-    sides, which must agree. For inf, f is only looked at on whole numbers,
-    so sequences work too. Raises ArithmeticError when f doesn't settle
-    down to one number, or does so too slowly to be sure."""
+    Returns
+    -------
+    Num
+        The number that f(x) gets closer and closer to.
+
+    Raises
+    ------
+    ArithmeticError
+        If f doesn't settle down to one number, or does so too slowly to be sure, or if the limits from
+        above and below are different.
+    ValueError
+        If direction isn't 1, -1 or 0.
+
+    See Also
+    --------
+    nsum : Sums without end.
+    derivative : The limit that gives the slope.
+
+    Notes
+    -----
+    For inf, f is only looked at on whole numbers, so sequences work too.
+
+    Examples
+    --------
+    >>> limit(lambda x: sin(x)/x, 0)
+    Num('1')
+    >>> limit(lambda n: (1 + 1/n)**n, inf)
+    Num('2.7182818284590452353602874713526624977572470937')
+    >>> limit(lambda x: abs(x)/x, 0, direction=1)
+    Num('1')
+    """
     old = Num.precision
     digits = old + 5
     Num.precision = old + 10

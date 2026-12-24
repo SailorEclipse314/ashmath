@@ -446,18 +446,47 @@ def _sum_any(f, a, b, digits):
 
 
 def nsum(f, start, end=inf):
-    """The sum of f(n) for n = start, start + 1, ..., end, where end is
-    usually inf. Slowly converging sums are accelerated, so they come out
-    to the full precision too:
+    """The sum of f(n) over whole numbers n, usually without end.
 
-        nsum(lambda n: 1 / n**2, 1, inf)              # pi**2/6
-        nsum(lambda n: (-1)**n / (2*n + 1), 0, inf)   # pi/4
-        nsum(lambda n: ln(n) / n**2, 1, inf)          # -zeta'(2)
-        nsum(lambda n: 1 / (n**2 + 1), -inf, inf)     # pi coth(pi)
+    Parameters
+    ----------
+    f : function
+        The term for n. It gets n as a Num, and is called with a higher Num.precision than yours.
+    start, end : int, inf or -inf
+        The first and the last n.
 
-    An answer is only given when separate estimates agree; a sum that
-    diverges (or that can't be confirmed) raises ArithmeticError. f gets n
-    as a Num, and is called with a higher Num.precision than yours."""
+    Returns
+    -------
+    Num
+        The sum, to Num.precision digits.
+
+    Raises
+    ------
+    ArithmeticError
+        If the sum diverges, or the answer can't be confirmed.
+
+    See Also
+    --------
+    nprod : Products.
+    limit : Limits.
+    shanks, richardson, levin : Speed up a list of running totals yourself.
+
+    Notes
+    -----
+    Slowly converging sums are accelerated, so they come out to the full precision too. An answer is
+    only given when separate estimates agree.
+
+    Examples
+    --------
+    The first is ``pi**2/6``, the second pi/4:
+
+    >>> nsum(lambda n: 1/n**2, 1, inf)
+    Num('1.6449340668482264364724151666460251892189499012068')
+    >>> nsum(lambda n: (-1)**n/(2*n + 1), 0, inf)
+    Num('0.78539816339744830961566084581987572104929234984378')
+    >>> nsum(lambda n: n, 1, 100)
+    Num('5050')
+    """
     a, b = _sum_bounds(start, end, "nsum")
     old = Num.precision
     Num.precision = old + 10
@@ -473,13 +502,43 @@ class _ZeroFactor(Exception):
 
 
 def nprod(f, start, end=inf):
-    """The product of f(n) for n = start, ..., end (usually inf):
+    """The product of f(n) over whole numbers n, usually without end.
 
-        nprod(lambda n: 4*n**2 / (4*n**2 - 1), 1, inf)    # pi/2 (Wallis)
-        nprod(lambda n: 1 - 1/n**2, 2, inf)               # 1/2
+    Parameters
+    ----------
+    f : function
+        The factor for n. It gets n as a Num, and is called with a higher Num.precision than yours.
+    start, end : int, inf or -inf
+        The first and the last n.
 
-    Works like nsum, on the logarithms. A product whose factors don't go
-    to 1, or that shrinks to 0 or grows without end, raises ArithmeticError."""
+    Returns
+    -------
+    Num
+        The product, to Num.precision digits.
+
+    Raises
+    ------
+    ArithmeticError
+        If the factors don't go to 1, if the product shrinks to 0 or grows without end, or if the
+        answer can't be confirmed.
+
+    See Also
+    --------
+    nsum : Sums.
+
+    Notes
+    -----
+    It works like nsum, on the logarithms of the factors.
+
+    Examples
+    --------
+    The first is pi/2, which is Wallis's product:
+
+    >>> nprod(lambda n: 4*n**2/(4*n**2 - 1), 1, inf)
+    Num('1.5707963267948966192313216916397514420985846996876')
+    >>> nprod(lambda n: 1 - 1/n**2, 2, inf)
+    Num('0.5')
+    """
     a, b = _sum_bounds(start, end, "nprod")
     old = Num.precision
     Num.precision = old + 10
@@ -519,16 +578,86 @@ def _sequence(seq, least, name):
 
 @_special_guard
 def shanks(seq):
-    """The repeated Shanks transformation (Wynn's epsilon algorithm) of a list
-    of running totals: a guess at where they are heading. Best for
-    alternating and geometric-like series."""
+    """Guess where a list of running totals is heading, with the Shanks transformation.
+
+    Parameters
+    ----------
+    seq : list of numbers
+        The running totals s1, s2, ... of a series, or any sequence.
+
+    Returns
+    -------
+    Num
+        The estimate of the limit.
+
+    Raises
+    ------
+    ValueError
+        If there are too few values.
+
+    See Also
+    --------
+    levin, richardson : Other methods.
+    nsum : Chooses a method by itself, and checks the answer.
+
+    Notes
+    -----
+    Best for alternating series and those that shrink like a geometric one. It repeats the
+    transformation with Wynn's epsilon algorithm. The answer isn't checked.
+
+    Examples
+    --------
+    Ten terms of 1 - 1/2 + 1/3 - ..., which is ln(2) = 0.693147...:
+
+    >>> totals = [sum(Num(-1)**(k + 1)/k for k in range(1, n + 1)) for n in range(1, 11)]
+    >>> print(f"{totals[-1]:.10f}")
+    0.6456349206
+    >>> print(f"{shanks(totals):.10f}")
+    0.6931471425
+    """
     return _wynn_epsilon(_sequence(seq, 3, "shanks"))
 
 
 @_special_guard
 def richardson(seq):
-    """Richardson extrapolation of s_1, s_2, ..., s_N, assuming
-    s_n = S + c1/n + c2/n**2 + ...; the first value must be the n = 1 one."""
+    """Guess where a list of running totals is heading, with Richardson extrapolation.
+
+    Parameters
+    ----------
+    seq : list of numbers
+        The running totals s1, s2, ... of a series, or any sequence. The first must be the one
+        for n = 1.
+
+    Returns
+    -------
+    Num
+        The estimate of the limit.
+
+    Raises
+    ------
+    ValueError
+        If there are too few values.
+
+    See Also
+    --------
+    shanks, levin : Other methods.
+    nsum : Chooses a method by itself, and checks the answer.
+
+    Notes
+    -----
+    It assumes that the n-th value is ``S + c1/n + c2/n**2 + ...``, where S is the limit. The answer isn't
+    checked.
+
+    Examples
+    --------
+    Ten terms of 1 + 1/4 + 1/9 + ..., which is ``pi**2/6`` = 1.644934...:
+
+    >>> totals = [sum(1/Num(k)**2 for k in range(1, n + 1)) for n in range(1, 11)]
+    >>> print(f"{totals[-1]:.10f}")
+    1.5497677312
+    >>> print(f"{richardson(totals):.10f}")
+    1.6449340662
+    """
     seq = _sequence(seq, 2, "richardson")
     N = len(seq) - 1
     total, c, fact = Num(0), 1, 1
@@ -542,9 +671,43 @@ def richardson(seq):
 
 @_special_guard
 def levin(seq):
-    """Levin's u-transform of a list of running totals: the strongest
-    general method, for alternating, geometric and power-like series. It
-    also gives values to some divergent series."""
+    """Guess where a list of running totals is heading, with Levin's u-transform.
+
+    Parameters
+    ----------
+    seq : list of numbers
+        The running totals s1, s2, ... of a series, or any sequence.
+
+    Returns
+    -------
+    Num
+        The estimate of the limit.
+
+    Raises
+    ------
+    ValueError
+        If there are too few values.
+    ArithmeticError
+        If two values after each other are the same, or the method breaks down on this list.
+
+    See Also
+    --------
+    shanks, richardson : Other methods.
+    nsum : Chooses a method by itself, and checks the answer.
+
+    Notes
+    -----
+    This is the strongest general method, for alternating series and those that shrink like a
+    geometric one or a power. It also gives values to some divergent series. The answer isn't checked.
+
+    Examples
+    --------
+    Ten terms of 1 - 1/2 + 1/3 - ..., which is ln(2) = 0.693147...:
+
+    >>> totals = [sum(Num(-1)**(k + 1)/k for k in range(1, n + 1)) for n in range(1, 11)]
+    >>> print(f"{levin(totals):.10f}")
+    0.6931471806
+    """
     seq = _sequence(seq, 3, "levin")
     terms = [seq[0]] + [seq[i] - seq[i - 1] for i in range(1, len(seq))]
     start = 0 if terms[0] else 1

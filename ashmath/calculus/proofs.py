@@ -104,26 +104,51 @@ _CUTS = 500                  # and how many more to see where the lowest points 
 
 
 def proven_roots(f, lower, upper, precision=None):
-    """Find all the roots of f from lower to upper, with proof.
+    """Find all the roots of a function in an interval, with proof.
 
-        proven_roots(lambda x: x**2 - 2, -5, 5)
-        proven_roots(lambda x: exp(x) - 3*x, 0, 2).proven
+    Parameters
+    ----------
+    f : function
+        A function of one variable.
+    lower, upper : number
+        The ends of the interval.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    The answer has two lists of intervals:
-        proven      each holds exactly one root
-        possible    any other roots are in these. Nothing is known about them:
-                    each may hold no root, one or several.
+    Returns
+    -------
+    ProvenRoots
+        Two lists of intervals. Each in proven holds exactly one root. Any other roots are in possible:
+        each of those may hold no root, one or several.
 
-    So if possible is empty, proven has all the roots there are. Double roots,
-    where f touches 0 without crossing it, are always in possible, and so are
-    places where f may be infinite or have no value.
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ValueError
+        If lower is above upper, or precision isn't a whole number of 1 or more.
 
-    f can use +, -, *, /, **, abs, sqrt, exp, sin and so on, pi() and e(), if
-    statements, and with the C++ core many special functions such as gamma, zeta,
-    erf and besselj. A constant counts as exactly the number it is, so write
-    Interval(1)/3 or x/3 rather than Num(1)/3, which is rounded.
+    See Also
+    --------
+    find_root : One root, without proof.
+    proven_zeros : Complex zeros.
+    polyroots : All roots of a polynomial.
 
-    precision is the number of significant digits (Num.precision if left out).
+    Notes
+    -----
+    If possible is empty, proven has all the roots there are. Double roots, where f touches 0 without
+    crossing it, are always in possible, and so are places where f may be infinite or have no value.
+
+    f can use ``+ - * / **``, abs, sqrt, exp, sin and so on, pi() and e(), if statements, and with the C++
+    core many special functions such as gamma, zeta, erf and besselj. A constant counts as exactly the
+    number it is, so write Interval(1)/3 or x/3 rather than Num(1)/3, which is rounded.
+
+    Examples
+    --------
+    >>> proven_roots(lambda x: x**2 - 4, -5, 5)
+    ProvenRoots(proven=[Interval('-2'), Interval('2')], possible=[])
+    >>> proven_roots(lambda x: exp(x) - 3*x, 0, 2, precision=10).proven
+    [Interval('0.6190612867', '0.6190612868'), Interval('1.512134551', '1.512134552')]
     """
     lower, upper, p = _checked(f, lower, upper, precision, "proven_roots(sin, 1, 9)")
     low, high = _range(lower, upper)
@@ -272,16 +297,46 @@ class _Roots:
 # ---------------------------------------------------------------------------
 
 def proven_integral(lower, upper, f, precision=None):
-    """The integral of f from lower to upper, as an interval sure to hold it.
+    """The integral of a function, as an interval that is sure to hold it.
 
-        proven_integral(0, 1, lambda x: exp(-x**2))
-        proven_integral(0, Interval.pi(), sin)       # up to the true pi
+    Parameters
+    ----------
+    lower, upper : number
+        The ends of the interval.
+    f : function
+        A function of one variable. It must have a value everywhere from lower to upper.
+    precision : int, optional
+        How many digits to aim for, 15 if left out.
 
-    precision is how many digits to aim for, 15 if left out. If that takes too
-    long, the interval is wider, but still sure to hold the answer.
+    Returns
+    -------
+    Interval
+        It holds the integral. If that many digits take too long, it is wider, but still right.
 
-    f can use the same things as in proven_roots. It must have a value
-    everywhere from lower to upper. If it jumps, split the integral there.
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ValueError
+        If lower is above upper, or precision isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    integral : A number, without proof, also to infinity.
+    proven_contour_integral : Along a path in the complex plane.
+
+    Notes
+    -----
+    f can use the same things as in proven_roots. If it jumps, split the integral there.
+
+    pi() is rounded, so use Interval.pi() to go up to the true pi.
+
+    Examples
+    --------
+    >>> proven_integral(0, 1, lambda x: exp(-x**2))
+    Interval('0.74682413281242702', '0.74682413281242703')
+    >>> proven_integral(0, Interval.pi(), sin)
+    Interval('1.9999999999999994', '2.0000000000000001')
     """
     lower, upper, p = _checked(f, lower, upper, 15 if precision is None else precision,
                                "proven_integral(0, 1, exp)")
@@ -382,30 +437,89 @@ value: an interval that holds the value there."""
 
 
 def proven_minimum(f, lower, upper, precision=None):
-    """Find the lowest value f has from lower to upper, with proof.
+    """Find the lowest value of a function in an interval, with proof.
 
-        proven_minimum(lambda x: x**4 - 3*x**2 + x, -2, 2)
-        proven_minimum(cos, 0, 10).value              # -1
+    Parameters
+    ----------
+    f : function
+        A function of one variable. It must have a value everywhere from lower to upper.
+    lower, upper : number
+        The ends of the interval.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    This is the lowest of all, not only of the points nearby. The answer has:
-        x        a list of intervals. Every place where f is lowest is in one of
-                 them. If there are several, f may be equally low in each, or
-                 so nearly that these digits can't tell.
-        value    an interval that holds the lowest value
+    Returns
+    -------
+    ProvenExtremum
+        x, a list of intervals, and value, an interval that holds the lowest value. Every place where f
+        is lowest is in one of the intervals of x.
 
-    f can use the same things as in proven_roots, and must have a value
-    everywhere from lower to upper. If the proof takes too long, the intervals
-    are wider, but still right.
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ValueError
+        If lower is above upper, or precision isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    proven_maximum : The highest value.
+    minimize : Without proof, also for several variables.
+
+    Notes
+    -----
+    This is the lowest of all, not only of the points nearby. If x has several intervals, f may be
+    equally low in each, or so nearly that these digits can't tell. If the proof takes too long, the
+    intervals are wider, but still right.
+
+    f can use the same things as in proven_roots.
+
+    Examples
+    --------
+    >>> proven_minimum(cos, 0, 10).value
+    Interval('-1', '-0.99999999999999999999999999999999999999999999999999')
+    >>> proven_minimum(lambda x: x**2 - 2*x, -2, 2, precision=10)
+    ProvenExtremum(x=[Interval('1')], value=Interval('-1'))
     """
     return _extremum(f, lower, upper, precision, 1)
 
 
 def proven_maximum(f, lower, upper, precision=None):
-    """Find the highest value f has from lower to upper, with proof.
+    """Find the highest value of a function in an interval, with proof.
 
-        proven_maximum(lambda x: x * (10 - 2*x)**2, 0, 5)
+    Parameters
+    ----------
+    f : function
+        A function of one variable. It must have a value everywhere from lower to upper.
+    lower, upper : number
+        The ends of the interval.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    The answer is like that of proven_minimum.
+    Returns
+    -------
+    ProvenExtremum
+        x, a list of intervals that hold every place where f is highest, and value, an interval that
+        holds the highest value.
+
+    Raises
+    ------
+    TypeError
+        If f isn't a function that the proofs can follow.
+    ValueError
+        If lower is above upper, or precision isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    proven_minimum : The lowest value, with more about the answer.
+    maximize : Without proof, also for several variables.
+
+    Examples
+    --------
+    The biggest open box from a square of 10 by 10:
+
+    >>> proven_maximum(lambda x: x*(10 - 2*x)**2, 0, 5, precision=10)
+    ProvenExtremum(x=[Interval('1.666666666', '1.666666667')], value=Interval('74.07407407', '74.07407408'))
     """
     return _extremum(f, lower, upper, precision, -1)
 

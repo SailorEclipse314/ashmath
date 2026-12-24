@@ -110,27 +110,58 @@ def _bracket(f, slope, a, b, wp):
 
 
 def find_root(f, start, precision=None, _scale=None):
-    """Find x where f(x) = 0, to `precision` correct digits.
+    """Find where a function is 0, or solve several equations.
 
-        find_root(lambda x: x**2 - 2, 1)            # sqrt(2)
-        find_root(cos, 1)                           # pi/2
-        find_root(lambda x: x**2 + 1, 1 + I)        # i (complex guess)
-        find_root(lambda x: x**3 - x - 1, (1, 2))   # a root between 1 and 2
+    Parameters
+    ----------
+    f : function or list of functions
+        The function that must be 0. For several equations with as many unknowns, a function that
+        returns a list of what must be 0, or a list of functions.
+    start : number, (a, b) or list
+        Where to look: a guess, or an interval (a, b) where f changes sign. For several unknowns, a
+        list with a guess for each. For a complex root, give a complex guess.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    start is either a starting guess, or an interval (a, b) where f changes
-    sign. With an interval, a root inside it is guaranteed. With a guess, it
-    finds the root that the guess leads to, usually the nearest one. To find
-    a complex root, give a complex guess.
+    Returns
+    -------
+    Num or Vector
+        The root, or a Vector with one number for each unknown.
 
-    For several equations with as many unknowns, f returns a list of what must
-    be 0, and start has a guess for each unknown. The answer is a Vector:
+    Raises
+    ------
+    ArithmeticError
+        If it finds no root.
+    ValueError
+        If f has the same sign at both ends of the interval, or start doesn't fit f.
 
-        find_root(lambda x, y: [x + y - 3, x*y - 2], [0, 5])     # Vector(1, 2)
-        find_root([f, g], [1, 1])                   # f(x, y) = 0 and g(x, y) = 0
+    See Also
+    --------
+    polyroots : All roots of a polynomial.
+    proven_roots : All roots in an interval, with proof.
+    proven_zeros : All complex zeros in a region, with proof.
+    solve : Linear systems.
 
-    precision is the number of significant digits (Num.precision if left
-    out). Every digit returned has been checked by finding the root again
-    with more working digits.
+    Notes
+    -----
+    With an interval, a root inside it is guaranteed. With a guess, it finds the root that the guess
+    leads to, which is usually the nearest one.
+
+    Every digit has been checked by finding the root again with more working digits.
+
+    Examples
+    --------
+    >>> find_root(lambda x: x**2 - 2, 1)
+    Num('1.4142135623730950488016887242096980785696718753769')
+    >>> find_root(lambda x: x**3 - x - 1, (1, 2))
+    Num('1.3247179572447460259609088544780973407344040569017')
+    >>> find_root(lambda x: x**2 + 1, 1 + I)
+    Num('i')
+
+    The equations x + y = 3 and ``x*y = 2``:
+
+    >>> find_root(lambda x, y: [x + y - 3, x*y - 2], [0, 5])
+    Vector(1, 2)
     """
     if not callable(f) and not isinstance(f, (list, tuple)):
         raise TypeError("f must be a function, like find_root(cos, 1)")
@@ -216,14 +247,44 @@ def find_root(f, start, precision=None, _scale=None):
 # ---------------------------------------------------------------------------
 
 def polyroots(coefficients, precision=None):
-    """All roots of a polynomial, repeated roots listed as often as they occur.
+    """All the roots of a polynomial, real and complex.
 
-        polyroots([1, 0, -2])        # x**2 - 2: [-1.41421..., 1.41421...]
-        polyroots([1, -3, 3, -1])    # (x - 1)**3: [1, 1, 1]
-        polyroots([1, 0, 1])         # x**2 + 1: [-i, i]
+    Parameters
+    ----------
+    coefficients : list of numbers
+        The coefficients from the highest power down: [1, 0, -2] is ``x**2 - 2``.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    Coefficients go from the highest power down. Real roots come first,
-    smallest to largest, then complex ones. Every digit is checked.
+    Returns
+    -------
+    list of Num
+        The roots, real ones first from smallest to largest, then complex ones. Repeated roots are
+        listed as often as they occur.
+
+    Raises
+    ------
+    ValueError
+        For the zero polynomial, which has every number as a root.
+
+    See Also
+    --------
+    find_root : A root of any function.
+    Polynomial : A polynomial with exact coefficients, lowest power first.
+    factor : Factors a polynomial.
+
+    Notes
+    -----
+    Every digit is checked.
+
+    Examples
+    --------
+    >>> polyroots([1, 0, -2])
+    [Num('-1.4142135623730950488016887242096980785696718753769'), Num('1.4142135623730950488016887242096980785696718753769')]
+    >>> polyroots([1, -3, 3, -1])
+    [Num('1'), Num('1'), Num('1')]
+    >>> polyroots([1, 0, 1])
+    [Num('-i'), Num('i')]
     """
     p = Num.precision if precision is None else precision
     if not isinstance(p, int) or p < 1:

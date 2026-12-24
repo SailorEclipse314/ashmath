@@ -121,20 +121,44 @@ class _Piecewise:
 
 
 def piecewise(*pieces, otherwise=None):
-    """A function made of pieces. Each is a pair: a function or a number, and where it holds.
+    """A function made of pieces.
 
-        f = piecewise((lambda x: x**2, (None, 0)),       # x < 0
-                      (sin, (0, pi())),                  # 0 <= x < pi
-                      otherwise=1)
-        f(-3), f(1), f(10)                               # 9, 0.84..., 1
+    Parameters
+    ----------
+    *pieces : pairs
+        (function or number, where it holds). The first piece that holds is used. Where it holds is
 
-    Where it holds can be:
+        * (0, 5) for 0 up to 5, without 5 itself, and None for no end
+        * "(0, 5]" or a RealSet for any intervals and points
+        * a function such as ``lambda x: x**2 < 2`` for a condition
+        * ((0, 1), (0, 5)) for x and y from these, if the function has two variables
+    otherwise : function or number, optional
+        What to use in all other places.
 
-        (0, 5)                      from 0 up to 5, without 5 itself. None means no end
-        "(0, 5]", RealSet(...)      any intervals and points
-        lambda x: x**2 < 2          a condition
-        ((0, 1), (0, 5))            for a function of x and y: x and y from these
+    Returns
+    -------
+    function
+        The function. Without otherwise it doesn't exist in other places: calling it there is a
+        ValueError, and a plot shows nothing.
 
-    The first piece that holds is used. Without `otherwise` the function doesn't exist in
-    other places: calling it there is a ValueError, and a plot shows nothing."""
+    Raises
+    ------
+    ValueError
+        If a piece isn't a pair like that, or the pieces have different variables.
+
+    See Also
+    --------
+    RealSet : Sets of real numbers.
+    Plot : Shows the pieces.
+
+    Examples
+    --------
+    >>> f = piecewise((lambda x: x**2, (None, 0)), (sin, (0, pi())), otherwise=1)
+    >>> f(-3)
+    9
+    >>> f(1)
+    Num('0.84147098480789650665250232163029899962256306079837')
+    >>> f(10)
+    Num('1')
+    """
     return _Piecewise(pieces, otherwise)
