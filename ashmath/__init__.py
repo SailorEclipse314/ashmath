@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-abstract algebra, topology, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -248,6 +248,12 @@ for _module in (
     geometry.forms,
     geometry.meshes,
     geometry.spaces,
+    geometry.euclidean,
+    geometry.conics,
+    geometry.affine,
+    geometry.projective,
+    geometry.geodesics,
+    geometry.metric_spaces,
     abstract_algebra.modular,
     abstract_algebra.rings,
     abstract_algebra.polynomial_rings,

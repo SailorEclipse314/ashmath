@@ -90,6 +90,7 @@ class Layer:
     uneven = False              # do its axes have different units, so that equal ones look bad?
     follows = False             # does it only show things in the part that others chose?
     _add_name = "add"           # the method that puts more in it, for Plot.save()
+    true_shape = False          # must the axes be equal, so that a circle looks like one?
     even = False                # or should they be equal, although it has a range?
 
     def __init__(self, changed, style):

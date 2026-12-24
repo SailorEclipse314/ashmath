@@ -1,0 +1,275 @@
+"""Tests for Plot.draw: the objects of geometry in a plot. It needs the C++ core.
+
+Run with: python tests/test_plotting_geometry.py [names of tests]"""
+
+import os
+import re
+import shutil
+import tempfile
+from math import cos, hypot, isclose, log, pi
+
+from checks import raises, run
+from test_plotting import drawn, FLAT, open_pages, SPACE
+
+from ashmath import (AffineMap, AffineSubspace, Circle, Conic, cosh, FiniteMetricSpace, HyperbolicPlane, inf, Line, ln,
+                     MetricBall, Num, Plane, Plot, Polygon, ProjectiveLine, ProjectiveMap, ProjectivePlane,
+                     ProjectivePoint, Quadric, Ray, Segment, sinh, Sphere, SphericalPlane, Triangle, Vector)
+from ashmath.plotting.layers import _Bytes
+
+
+def on(layer, view=FLAT):
+    """The places on its lines."""
+    return [p for p in drawn(layer, view) if p is not None]
+
+
+def about(layer, view=FLAT):
+    return layer.points(view, _Bytes())
+
+
+def marks(layer, view=FLAT):
+    """Its dots."""
+    part = about(layer, view)
+    return [tuple(v / s + c for v, s, c in zip(p, part["scale"], part["center"])) for p in part.get("marks", [])]
+
+
+def near(p, q, tiny=1e-4):
+    return all(isclose(a, float(b), abs_tol=tiny) for a, b in zip(p, q))
+
+
+def test_flat_objects():
+    p = Plot()
+    assert all(isclose(hypot(x - 1, y - 2), 3, abs_tol=1e-4) for x, y in on(p.draw(Circle((1, 2), 3))))
+    line = on(p.draw(Line((0, 0), (1, 1))))
+    assert all(isclose(x, y, abs_tol=1e-4) for x, y in line)
+    assert min(x for x, _ in line) < -6 and max(x for x, _ in line) > 6           # out of the view on both sides
+    ray = p.draw(Ray((1, 0), (2, 0)))
+    assert near(min(on(ray)), (1, 0)) and max(on(ray))[0] > 10 and near(marks(ray)[0], (1, 0))
+    part = p.draw(Segment((1, 0), (2, 0)))
+    assert near(min(on(part)), (1, 0)) and near(max(on(part)), (2, 0)) and len(marks(part)) == 2
+    corners = [(0, 0), (4, 0), (1, 3)]
+    assert all(any(near(p, q) for q in corners) for p in on(p.draw(Triangle(*corners))))
+    assert "fill" in about(p.layers[-1]) and p.layers[-1].kind == "shape"
+    for conic in (Conic.ellipse((0, 0), 4, 2, 1), Conic.hyperbola((0, 1), 1, 2), Conic.parabola((0, 0), (1, 1)),
+                  Conic(lambda x, y: (x - y) * (x + y - 1))):
+        points = on(p.draw(conic))
+        assert len(points) >= 4
+        for x, y in points:
+            if abs(x) < 10 and abs(y) < 6:
+                a, b, c, d, e, f = map(float, conic.numbers)
+                assert abs(a*x*x + b*x*y + c*y*y + d*x + e*y + f) < 1e-3 * max(
+                    1, abs(a) * x * x, abs(c) * y * y)
+    dots = p.draw([(1, 2), Vector(3, 4)])
+    assert dots.kind == "points" and near(on(dots)[1], (3, 4))
+    two = p.draw(Circle((0, 0), 1), Line((0, 0), (1, 1)), color="red")
+    assert [layer.kind for layer in two] == ["shape", "shape"]
+
+
+def test_in_space():
+    p = Plot(3)
+    points, corners = drawn(p.draw(Sphere((1, 0, 0), 2)), SPACE)
+    assert all(isclose(hypot(x - 1, y, z), 2, abs_tol=1e-4) for (x, y, z), _ in points) and len(corners) > 500
+    points, _ = drawn(p.draw(Plane((0, 0, 1), (1, 1, 1))), SPACE)
+    assert all(isclose(sum(q), 1, abs_tol=1e-4) for q, _ in points)
+    assert all(isclose(x + y + z, 1, abs_tol=1e-4)
+               for x, y, z in on(p.draw(Line((1, 0, 0), (0, 1, 0))), SPACE))
+    circle, = Sphere((0, 0, 0), 2).intersection(Plane((0, 0, 1), (0, 0, 1)))
+    assert all(isclose(z, 1, abs_tol=1e-4) for _, _, z in on(p.draw(circle), SPACE))
+    # a corner that points in, so that a fan of triangles from the first corner would be wrong
+    points, corners = drawn(p.draw(Polygon((2, 1, 0), (4, 4, 0), (0, 4, 0), (0, 0, 0), (4, 0, 0))), SPACE)
+    areas = []
+    for i, j, k in corners:
+        (ax, ay, _), (bx, by, _), (cx, cy, _) = [points[n][0] for n in (i, j, k)]
+        areas.append(((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2)
+    assert isclose(sum(map(abs, areas)), 12, abs_tol=1e-3) and isclose(abs(sum(areas)), 12, abs_tol=1e-3), areas
+    assert p.draw(Quadric(lambda x, y, z: x**2 + y**2 - z**2 - 1)).kind == "equation"
+    assert p.draw(AffineMap([[1, 0, 0], [0, 2, 0], [0, 0, 3]])).kind == "surface"
+
+
+def test_affine_and_projective():
+    p = Plot()
+    points = on(p.draw(AffineMap([[1, 1], [0, 1]], (1, 0))))
+    assert any(near(q, (11, 5)) for q in points) and any(near(q, (-9, -5)) for q in points)          # the corners of the grid
+    horizon = p.draw(ProjectiveMap([[1, 0, 0], [0, 1, 0], [0, 1, 1]]))            # y goes to y/(1 + y)
+    drawn(horizon, FLAT)
+    assert on(p.draw(AffineSubspace.through((0, 0), (1, 1))))
+    assert near(marks(p.draw([ProjectivePoint(2, 4, 2), Circle((0, 0), 1)]))[0], (1, 2))
+    assert on(p.draw(ProjectiveLine(1, 1, 1)))
+    fano = about(p.draw(ProjectivePlane(2)))
+    assert len(fano["marks"]) == 7 and len(fano["words"]) == 7
+    q = Plot(3)
+    assert all(near((x, 2 * x, 3 * x), (x, y, z)) for x, y, z in on(q.draw(ProjectivePoint(1, 2, 3)), SPACE))
+    points, _ = drawn(q.draw(ProjectiveLine(1, 2, 3)), SPACE)
+    assert all(abs(x + 2 * y + 3 * z) < 1e-3 for (x, y, z), _ in points)
+
+
+def test_hyperbolic():
+    disk, half = HyperbolicPlane(), HyperbolicPlane("half")
+    p = Plot()
+    assert all(isclose(hypot(*q), 1, abs_tol=1e-4) for q in on(p.draw(disk)))
+    line = half.line((-1, 1), (1, 1))                                             # a half circle around 0
+    points = on(p.draw(line))
+    assert all(isclose(hypot(*q), 2**0.5, abs_tol=1e-4) for q in points)
+    assert all(any(near(q, (x, 0)) for q in points) for x in (-2**0.5, 2**0.5))       # up to the edge
+    assert all(abs(x - 3) < 1e-4 for x, _ in on(p.draw(half.line((3, 1), (3, 2)))))
+    center = disk.circle((Num("0.3"), 0), 1)
+    for x, y in on(p.draw(center))[::20]:
+        assert isclose(float(disk.distance((Num("0.3"), 0), (x, y))), 1, abs_tol=1e-3)
+    tiles = p.draw(disk.tiling(7, 3, 30))
+    assert "30 hyperbolic polygons" in str(tiles) and all(hypot(*q) < 1 for q in on(tiles))
+    q = Plot(3)
+    sheet = HyperbolicPlane("hyperboloid")
+    points, _ = drawn(q.draw(sheet), SPACE)
+    assert all(isclose(z * z - x * x - y * y, 1, abs_tol=1e-3) for (x, y, z), _ in points)
+    assert q.draw(sheet.line((0, 0, 1), (sinh(1), 0, cosh(1)))).kind == "curve"
+    raises(ValueError, q.draw, disk)
+    raises(ValueError, p.draw, sheet)
+
+
+def test_spheres():
+    p, ball = Plot(3), SphericalPlane(2)
+    assert all(isclose(hypot(*q), 2, abs_tol=0.01) for q in on(p.draw(ball.line((2, 0, 0), (0, 2, 0))), SPACE))
+    points, _ = drawn(p.draw(ball.triangle((2, 0, 0), (0, 2, 0), (0, 0, 2))), SPACE)
+    assert all(isclose(hypot(*q), 2, abs_tol=0.01) and min(q) > -1e-3 for q, _ in points)
+    one, two = p.draw(*ball.triangle_tiling(2, 3, 5))
+    assert one.kind == two.kind == "surface"
+    cap = on(p.draw(ball.circle((0, 0, 2), pi / 3)), SPACE)                        # 1/6 of the way around
+    assert all(isclose(z, 2 * cos(pi / 6), abs_tol=0.01) for _, _, z in cap)
+
+
+def test_metric():
+    p = Plot()
+    for power, inside, outside in ((1, (0.45, 0.45), (0.6, 0.6)), (inf, (0.95, 0.95), (1.1, 0))):
+        ball = p.draw(MetricBall((0, 0), 1, power))
+        assert ball.kind == "region" and MetricBall((0, 0), 1, power).contains(inside)
+        assert not MetricBall((0, 0), 1, power).contains(outside)
+        about(ball)
+        reach = [max(map(abs, side)) for side in ball.some_points(FLAT["ranges"], FLAT.get("axes") or _ordinary())]
+        assert all(1 <= r <= 1.5 for r in reach)
+    tree = FiniteMetricSpace.from_graph([("a", "b"), ("b", "c"), ("b", "d", 2), ("d", "e"), ("d", "f")])
+    part = about(p.draw(tree))
+    assert [w[2] for w in part["words"]] == list("abcdef") and len(part["marks"]) == 6
+    places = marks(p.layers[-1])
+    assert all(not near(a, b, 0.3) for i, a in enumerate(places) for b in places[:i])          # no two in one place
+    placed = FiniteMetricSpace([(0, 0), (3, 0), (0, 4)])                          # points that have places stay there
+    layer = p.draw(placed)
+    assert near(marks(layer)[2], (0, 4)) and "words" not in about(layer)
+
+
+def _ordinary():
+    from ashmath.plotting.axes import ORDINARY
+    return ORDINARY
+
+
+def test_live():
+    p = Plot()
+    A, B, C = p.point("A", (0, 0)), p.point("B", (4, 0)), p.point("C", (0, 3))
+    r = p.slider("r", 1, 0, 5)
+    circle = p.draw(lambda A, B, C: Triangle(A, B, C).circumcircle())
+    ball = p.draw(lambda A, r: MetricBall(A, r, 1))
+    round_ = p.draw(lambda A, r: Circle(A, r))
+    assert all(isclose(hypot(x - 2, y - 1.5), 2.5, abs_tol=1e-4) for x, y in on(circle))
+    C.value = 4, 3
+    B.value = 0, 3
+    A.value = 8, 0
+    x, y = map(float, Triangle((8, 0), (0, 3), (4, 3)).circumcenter())
+    size = hypot(x - 4, y - 3)
+    assert all(isclose(hypot(a - x, b - y), size, abs_tol=1e-3) for a, b in on(circle))
+    r.value = 2
+    assert all(isclose(hypot(x - 8, y), 2, abs_tol=1e-4) for x, y in on(round_))
+    about(ball)
+    C.value = 4, Num("1.5")                                                      # all on one line: nothing to draw
+    assert on(circle) == []
+    r.value = 0
+    assert on(round_) == []
+    about(ball)
+    r.value, C.value = 1, (4, 3)
+    assert on(circle) and on(round_)
+    raises(ValueError, p.draw, lambda Q: Circle(Q, 1))
+    raises(TypeError, p.draw, lambda A: Circle(A, B.x))
+    raises(TypeError, Circle, A, 1)
+
+
+def test_mistakes_and_view():
+    p = Plot()
+    count = len(p.layers)
+    raises(ValueError, p.draw)
+    raises(TypeError, p.draw, 5)
+    raises(TypeError, p.draw, "circle")
+    raises(ValueError, p.draw, [])
+    raises(ValueError, p.draw, Circle((0, 0), 1), Sphere((0, 0, 0), 1))           # nothing is added
+    raises(TypeError, p.draw, Circle((0, 0), 1), wdth=3)
+    raises(ValueError, p.draw, [MetricBall((0, 0), 1), MetricBall((1, 1), 1)])
+    raises(ValueError, Plot(3).draw, [Sphere((0, 0, 0), 1), Line((0, 0, 0), (1, 1, 1))])
+    assert len(p.layers) == count
+    p.draw(Circle((3, 4), 1))
+    (x, y), equal = p._start()
+    assert x[0] <= 2 and x[1] >= 4 and (y is None or y[0] <= 3 and y[1] >= 5) and equal
+    assert Plot(x=(0, 1), y=(0, 9)).draw(Circle((3, 4), 1)).plot._start()[1]       # round, also in this view
+    # on an axis with another scale, straight lines bend
+    logs = Plot(x=(1, 100), y=(1, 100))
+    logs.scale(y=ln)
+    view = {"ranges": [(1.0, 10.0), (0.0, 3.0)], "size": [1000, 600], "rough": False, "axes": logs._axes_now()}
+    points = [q for q in on(logs.draw(Line((0, 0), (1, 1))), view) if 1 < q[0] < 10]
+    assert len(points) > 5 and all(isclose(y, log(x), abs_tol=1e-3) for x, y in points)
+
+
+def step(A):
+    return Circle(A, 2)
+
+
+def test_saving():
+    p = Plot(title="Geometry")
+    A = p.point("A", (0, 0))
+    disk = HyperbolicPlane()
+    p.draw(lambda A: Circle(A, 3), color="red")
+    p.draw(step)
+    p.draw(lambda A: Circle(A, 4), lambda A: Circle(A, 5),
+           lambda A: [Circle(A, k)                                                 # more than one line
+                      for k in (6, 7)])
+    p.draw(Conic.ellipse((0, 0), Num(1) / 3, 2), Polygon((0, 0), (1, 0), (0, 1)), fill=0.5)
+    p.draw([(1, 2), (3, 4)], size=5)
+    p.draw(disk, disk.line((0, 0), (Num(1) / 2, 0)), disk.triangle((0, 0), (Num(1) / 2, 0), (0, Num(1) / 2)))
+    p.draw(MetricBall((0, 0), 1, inf), ProjectivePlane(3), AffineMap([[1, 2], [3, 4]], (1, 1)))
+    p.draw(FiniteMetricSpace.from_graph([("a", "b"), ("b", "c", 2)]), FiniteMetricSpace([(0, 0), (1, 1)], 1))
+    A.value = 1, 1
+    space = Plot(3)
+    ball = SphericalPlane(2)
+    space.draw(Sphere((0, 0, 0), 1), Quadric(lambda x, y, z: x * y - z), ball.circle((0, 0, 2), 1), ball)
+    space.draw(ball.tiling(3, 3))
+    folder = tempfile.mkdtemp()
+    try:
+        for plot in (p, space):
+            one, two = os.path.join(folder, "one.py"), os.path.join(folder, "two.py")
+            plot.save(one)
+            again = Plot.open(one)
+            again.save(two)
+            with open(one, encoding="utf-8") as first, open(two, encoding="utf-8") as second:
+                texts = [re.sub(r"(\.\d{45})\d+", r"\1", file.read()) for file in (first, second)]     # rounding
+                assert texts[0] == texts[1]
+            assert [str(layer) for layer in again.layers] == [str(layer) for layer in plot.layers]
+            view = FLAT if plot is p else SPACE
+            for a, b in zip(plot.layers, again.layers):
+                if "fill" not in about(a, view) and a.kind != "region":
+                    assert drawn(a, view) == drawn(b, view), a
+            page = os.path.join(folder, "page.html")
+            plot.save(page, steps=0)
+            assert os.path.getsize(page) > 10000
+        size = 3
+        p.draw(lambda A: Circle(A, size))                                        # size is not in the file
+        raises(ValueError, p.save, one)
+    finally:
+        shutil.rmtree(folder)
+
+
+def test_pages():
+    p, q = Plot(), Plot(3)
+    p.point("A", (0, 0))
+    p.draw(lambda A: Circle(A, 3), Triangle((0, 0), (1, 0), (0, 1)), HyperbolicPlane().tiling(7, 3, 20), ProjectivePlane(2),
+           [(1, 2), (3, 4)], MetricBall((0, 0), 1, 1), Segment((0, 0), (1, 1)))
+    q.draw(Sphere((0, 0, 0), 1), Plane((0, 0, 0), (0, 0, 1)), Line((0, 0, 0), (1, 1, 1)), (1, 1, 1),
+           SphericalPlane().tiling(3, 5), Quadric(lambda x, y, z: x * y - z), MetricBall((0, 0, 0), 1, 1))
+    open_pages(p, q)
+
+
+if __name__ == "__main__":
+    run(globals())

@@ -32,6 +32,9 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "elliptic": "Elliptic integrals and functions",
           "theta_modular": "Theta functions and modular forms",
           "orthogonal": "Orthogonal polynomials",
+          "euclidean": "Euclidean and analytic geometry", "conics": "Conics and quadrics",
+          "affine": "Affine geometry", "projective": "Projective geometry",
+          "geodesics": "Non-Euclidean geometry", "metric_spaces": "Metric geometry",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
 # Objects that are neither functions nor classes: their file, and what they are.

@@ -248,6 +248,157 @@ What ``z**2`` does to a square grid, and a complex curve:
    p.parametric(lambda t: exp(I*t) + exp(-3*I*t)/2, width=3)
    p.show()
 
+Geometry
+--------
+
+.. image:: _static/gallery/triangle.png
+   :alt: A triangle with its circumcircle, its incircle, its nine-point circle and a dashed line through their centers
+
+A triangle with three of its circles and the Euler line. The corners can be dragged:
+
+.. code-block:: python
+
+   p = Plot(title="A triangle")
+   p.point("A", (0, 0)), p.point("B", (6, 0)), p.point("C", (1, 4))
+   p.draw(lambda A, B, C: Triangle(A, B, C), label="triangle")
+   p.draw(lambda A, B, C: Triangle(A, B, C).circumcircle(), label="circumcircle")
+   p.draw(lambda A, B, C: Triangle(A, B, C).incircle(), label="incircle")
+   p.draw(lambda A, B, C: Triangle(A, B, C).nine_point_circle(), label="nine-point circle")
+   p.draw(lambda A, B, C: Triangle(A, B, C).euler_line(), dash="dashed", label="Euler line")
+   p.show()
+
+.. image:: _static/gallery/conics.png
+   :alt: An ellipse and a hyperbola with their four common points and the four tangents of the ellipse there
+
+An ellipse and a hyperbola with the same foci always cross at right angles. Here are the tangents of the ellipse
+where they meet:
+
+.. code-block:: python
+
+   e, h = Conic.ellipse((0, 0), 5, 3), Conic.hyperbola((0, 0), 2, sqrt(12))
+   p = Plot(title="Conics with the same foci", x=(-9, 9), y=(-7, 7))
+   p.draw(e, h)
+   p.draw(e.foci(), label="foci")
+   p.draw([e.polar(q) for q in e.intersection(h)], dash="dashed", label="tangents")
+   p.draw(e.intersection(h), color="black", label="where they meet")
+   p.show()
+
+.. image:: _static/gallery/affine_map.png
+   :alt: A circle and its image, an ellipse, over a slanted grid
+
+An affine map turns a square grid into a slanted one, and a circle into an ellipse:
+
+.. code-block:: python
+
+   f = AffineMap([[1, 0.5], [0.2, 0.8]], (1, 0))
+   circle = Circle((0, 0), 2)
+   p = Plot(title="An affine map", x=(-6, 6), y=(-5, 5))
+   p.draw(f, color="gray", width=1)
+   p.draw(circle, dash="dashed", label="circle")
+   p.draw(f(circle), width=4, label="its image")
+   p.show()
+
+.. image:: _static/gallery/projective_map.png
+   :alt: A grid in perspective whose lines lead to a point on the horizon
+
+What a photo does to a square grid. Its parallel lines meet on the horizon:
+
+.. code-block:: python
+
+   f = ProjectiveMap([[1, 0.3, 0], [0, 0.6, -2], [0, 0.12, 1]])
+   horizon = f(ProjectiveLine(0, 0, 1))
+   p = Plot(title="A projective map", x=(-8, 11), y=(-6, 7))
+   p.draw(f, width=1.5)
+   p.draw(horizon, label="horizon")
+   p.draw(f(ProjectivePoint(0, 1, 0)).affine(), size=12, label="where the lines meet")
+   p.show()
+
+.. image:: _static/gallery/hyperbolic.png
+   :alt: A disk full of triangles in two colors that get smaller towards the edge
+
+Triangles with the angles pi/2, pi/3 and pi/7 fill the hyperbolic plane. In it they all have the same size:
+
+.. code-block:: python
+
+   H = HyperbolicPlane()
+   one, two = H.triangle_tiling(2, 3, 7, count=1500)
+   p = Plot(title="The hyperbolic plane", x_axis=False, y_axis=False, grid=False, legend=False)
+   p.draw(H, color="black")
+   p.draw(one, color="navy", fill=1, width=0.5)
+   p.draw(two, color="navy", fill=0.12, width=0.5)
+   p.show()
+
+.. image:: _static/gallery/parallels.png
+   :alt: Many half circles through one point above another half circle that none of them crosses
+
+In the half-plane, lines are half circles. Through the point P there are many that never meet the first one. The two
+in red only touch it at infinity. P can be dragged:
+
+.. code-block:: python
+
+   H = HyperbolicPlane("half")
+   line = H.line((-1, 1), (1, 1))
+   p = Plot(title="Parallels", x=(-7, 7), y=(-0.5, 7))
+   p.draw(H, color="black", label="infinity")
+   p.draw(line, width=4)
+   p.point("P", (0.5, 3))
+   p.draw(lambda P: H.parallels(line, P), color="red", label="the two limits")
+   middle = lambda P: line.perpendicular(P).perpendicular(P)
+   p.draw(lambda P: [H.rotation(P, a)(middle(P)) for a in (-0.4, -0.2, 0, 0.2, 0.4)],
+          dash="dashed", width=1.5, label="some between")
+   p.show()
+
+.. image:: _static/gallery/sphere_tiling.png
+   :alt: A ball covered with triangles in two colors
+
+On a sphere, the triangles with the angles pi/2, pi/3 and pi/5 fit 120 times:
+
+.. code-block:: python
+
+   one, two = SphericalPlane().triangle_tiling(2, 3, 5)
+   p = Plot(dimensions=3, title="A sphere", legend=False)
+   p.draw(one, color="navy", opacity=1)
+   p.draw(two, color="gold", opacity=1)
+   p.show()
+
+.. image:: _static/gallery/space.png
+   :alt: A ball cut by a plane, with the circle where they meet
+
+A sphere, a plane, and the circle that they share. The slider moves the plane:
+
+.. code-block:: python
+
+   ball = Sphere((0, 0, 0), 2)
+   p = Plot(dimensions=3, x=(-3, 3), y=(-3, 3), z=(-3, 3))
+   p.slider("h", 1, low=-2, high=2)
+   p.draw(ball)
+   p.draw(lambda h: Plane((0, 0, h), (1, 1, 3)), label="plane")
+   p.draw(lambda h: ball.intersection(Plane((0, 0, h), (1, 1, 3))), color="black", width=5, label="circle")
+   p.show()
+
+.. image:: _static/gallery/metric_balls.png
+   :alt: A square on its corner, a shape between that and a circle, a circle and a square
+
+All points with a distance of at most 1 from the middle, for four ways to measure it:
+
+.. code-block:: python
+
+   p = Plot(title="Balls for the powers 1, 1.5, 2 and infinity")
+   for k, power in enumerate((1, 1.5, 2, inf)):
+       p.draw(MetricBall((2.5*k, 0), 1, power), label=f"power {power}")
+   p.show()
+
+.. image:: _static/gallery/fano.png
+   :alt: Seven points, six straight lines and a circle
+
+The smallest projective plane has 7 points and 7 lines, one of which is drawn as a circle:
+
+.. code-block:: python
+
+   p = Plot(x_axis=False, y_axis=False, grid=False)
+   p.draw(ProjectivePlane(2), width=3, size=14)
+   p.show()
+
 Statistics
 ----------
 

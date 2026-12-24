@@ -1,9 +1,12 @@
 """Saving a plot: as the Python that makes it again, or as a web page that works by itself."""
 
+import ast
 import base64
+import builtins
 import functools
 import inspect
 import json
+import linecache
 import os
 import re
 import struct
@@ -11,6 +14,7 @@ import textwrap
 import zlib
 
 from ..calculus.piecewise import _Piecewise
+from ..calculus.series import inf
 from ..core.expressions import _as_expr, _Condition, _text, Expr
 from ..core.num import Num
 from ..core.state import _comparing, _drawing, _Live, _naming, _tracing, LIBRARY
@@ -43,6 +47,12 @@ def _kept(method):
             self._group.calls.append((self, method.__name__, args, kwargs, layers, [dict(l._style) for l in layers]))
         return made
     return keeping
+
+
+def _does(code):
+    """What compiled code does, without where it was written."""
+    return code.co_code, code.co_names, [_does(c) if hasattr(c, "co_code") else (type(c), c) for c in code.co_consts
+                                         if not isinstance(c, str) or "<locals>" not in c and "<lambda>" not in c]
 
 
 class _Writer:
@@ -80,6 +90,13 @@ class _Writer:
             return "{" + ", ".join(f"{self.value(k)}: {self.value(x)}" for k, x in v.items()) + "}"
         if isinstance(v, RealSet):
             return repr(v)
+        if hasattr(v, "_made_by"):                    # an object of geometry
+            maker, inputs = v._made_by()
+            if isinstance(maker, tuple):
+                maker = f"{self.value(maker[0])}.{maker[1]}"
+            return f"{maker}({', '.join(map(self.value, inputs))})"
+        if v is inf:
+            return "inf"
         if isinstance(v, Coordinates) or not callable(v):
             raise ValueError(f"{v!r} can't be written as Python")
         return self.function(v)
@@ -139,7 +156,37 @@ class _Writer:
             self.before.append(text)
         return f.__name__
 
+    def drawn(self, f):
+        """A function for p.draw. Its inputs are points and sliders, so it can't become a formula. This
+        looks up how it was written."""
+        code = getattr(f, "__code__", None)
+        if code is None or code.co_name != "<lambda>":
+            return self.source(f)
+        text = "".join(linecache.getlines(code.co_filename, f.__globals__))
+        try:
+            found = [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Lambda) and n.lineno == code.co_firstlineno
+                     and tuple(a.arg for a in n.args.args) == code.co_varnames[:code.co_argcount]]
+        except SyntaxError:
+            found = []
+        # Two on the same line are told apart by what they do.
+        texts = {}
+        for n in found:
+            part = ast.get_source_segment(text, n)
+            same = next(c for c in compile(f"({part})", "", "eval").co_consts if hasattr(c, "co_code"))
+            if _does(same) == _does(code):
+                texts[part] = n
+        words = [m for n in texts.values() for m in ast.walk(n.body) if isinstance(m, ast.Name)]
+        names = {m.id for m in words} - {m.id for m in words if isinstance(m.ctx, ast.Store)} - set(code.co_varnames)
+        if len(texts) != 1 or code.co_freevars or f.__defaults__ or any(
+                n not in dir(builtins) and (n not in LIBRARY or LIBRARY[n] is not f.__globals__.get(n, LIBRARY[n])) for n in names):
+            raise ValueError("a function for p.draw can't be saved if it uses more than its inputs and ashmath, or if it "
+                             "wasn't written in a file. Try to make it with def")
+        return texts.popitem()[0]
+
     def call(self, name, args, kwargs):
+        if name == "draw":
+            words = [self.drawn(v) if callable(v) and hasattr(v, "__code__") else self.value(v) for v in args]
+            return f"{self.me}.draw({', '.join(words + [f'{k}={self.value(v)}' for k, v in kwargs.items()])})"
         words = [self.function(args[0], True) if name == "pde" and k == 0 and callable(v) else self.value(v)
                  for k, v in enumerate(args)]
         words += [f"{k}={self.value(v)}" for k, v in kwargs.items()]

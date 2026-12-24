@@ -32,6 +32,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Metric(lambda u, v: [1, sin(u)**2]).scalar_curvature()   # lambda u, v: 2, the curvature of a sphere
     Curve(lambda t, a: [a*cos(t), a*sin(t), t]).torsion()    # lambda t, a: 1/(a**2 + 1)
     hyperbolic_space().distance([0, 1], [0, 2])  # ln(2), and spheres, surfaces, differential forms
+    Triangle((0, 0), (4, 0), (0, 3)).incircle()  # Circle((1, 1), 1), and conics, planes, spheres, ...
+    HyperbolicPlane().tiling(7, 3)               # affine, projective, non-Euclidean and metric geometry
     symmetric_group(4).character_table()         # groups, their subgroups and representations
     galois_group(lambda x: x**4 - 2)             # D4
     factor(lambda x: x**4 + 1, GF(5))            # (x**2 + 2)*(x**2 + 3), modulo 5
@@ -160,6 +162,19 @@ and inequalities:
     p.region(lambda x, y: (y > x) & (x**2 + y**2 <= 9))
     p.show()
 
+`p.draw` draws lines, circles, triangles, conics, planes and spheres, and the objects of affine, projective,
+hyperbolic, spherical and metric geometry. Give it a function of points and sliders for shapes that follow them:
+
+    p = Plot()
+    p.point("A", (0, 0)), p.point("B", (4, 0)), p.point("C", (1, 3))
+    p.draw(lambda A, B, C: Triangle(A, B, C))
+    p.draw(lambda A, B, C: Triangle(A, B, C).circumcircle())
+    p.show()
+
+    p = Plot()
+    p.draw(HyperbolicPlane().tiling(7, 3))       # heptagons, three at each corner
+    p.show()
+
 Differential equations are solved while you watch, so a slider changes the solution at once:
 
     p = Plot(dimensions=3)                       # the Lorenz attractor
@@ -247,9 +262,9 @@ Other coordinates and complex functions work too:
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
 | `tensors` | Tensor, multilinear algebra (exterior and symmetric powers, tensor rank, CP and Tucker decompositions), tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
-| `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
+| `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces; Euclidean and analytic geometry (lines, circles, triangles, conics, planes, spheres, quadrics); affine and projective maps, cross ratios and finite projective planes; the hyperbolic plane, spheres and the elliptic plane, with tilings; finite metric spaces and the distances between them |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, split-complex, dual and other hypercomplex numbers, quaternion matrices, motions in space, number systems with your own rules |
-| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, points and sliders |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.
@@ -299,6 +314,10 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_tensors.py
     python tests/test_variations.py
     python tests/test_geometry.py
+    python tests/test_euclidean.py          # also conics and quadrics
+    python tests/test_affine_projective.py
+    python tests/test_non_euclidean.py
+    python tests/test_metric_spaces.py
     python tests/test_abstract_algebra.py
     python tests/test_quaternions.py
     python tests/test_topology.py
@@ -321,5 +340,6 @@ These need the C++ core. Most check that it agrees with the Python version:
     python tests/test_plotting_data.py      # so does this one: statistics and PDEs
     python tests/test_plotting_extras.py    # and this one: key points, saving, code in the page
     python tests/test_plotting_more.py      # and this one: dragging, inequalities, dynamical systems
+    python tests/test_plotting_geometry.py  # and this one: the objects of geometry
     python tests/test_fractals.py           # and this one: fractals
     python tests/test_copies.py             # and this one: shapes made of smaller copies
