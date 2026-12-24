@@ -149,6 +149,20 @@ The heat maps, equations and contours work in 3D too: as cuts or a cloud, and as
 `p.scale(x=log)` shows log(x) along an axis, so that 100 is where it says 2, and
 `p.scale(x=3)` makes it three times as long.
 
+Partial differential equations move, with a slider for the time and a button to play it.
+There are histograms, distributions and fitted curves too:
+
+    p = Plot(dimensions=3)                                      # a wave on a square
+    p.pde(lambda t, x, y, u, D: D("x", "x") + D("y", "y"), [(0, 1), (0, 1)], {"all": 0},
+          [lambda x, y: exp(-50*((x - 0.3)**2 + (y - 0.4)**2)), 0], t=(0, 2))
+    p.show()
+
+    data = normal_sample(500, 100, 15)
+    p = Plot()
+    p.histogram(data, density=True)
+    p.distribution("normal", 100, 15, area=(85, 115))           # the legend has the chance
+    p.show()
+
 The points are worked out in C++, so plots need the C++ core. The page comes from a small
 server that only your own computer can reach. `python examples/plots.py` shows a few plots,
 and `help(Plot)` has the rest.
@@ -182,7 +196,7 @@ Other coordinates and complex functions work too:
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
-| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, other coordinates, complex functions, points and sliders |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, other coordinates, complex functions, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 
 `ashmath_summary.txt` lists every function.
@@ -249,3 +263,4 @@ These need the C++ core. Most check that it agrees with the Python version:
     python tests/test_special.py
     python tests/test_polynomials.py
     python tests/test_plotting.py           # also opens the page in Chrome, if you have it
+    python tests/test_plotting_data.py      # so does this one: statistics and PDEs

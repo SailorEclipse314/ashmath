@@ -12,7 +12,8 @@ export function limitsOf(layer, part) {
   const key = `${colors} ${scale}`;
   if (part.limitsFor === key) return part.limits;
   const all = [];
-  if (part.levels && layer.kind === "contours") {
+  if (part.span) all.push(...part.span.map(v => scale === "log" ? Math.log10(v) : v).filter(Number.isFinite));   // the same at all times
+  else if (part.levels && layer.kind === "contours") {
     const levels = part.levels, step = levels.length > 1 ? levels[1] - levels[0] : 1;
     all.push(levels[0] - step / 2, levels[levels.length - 1] + step / 2);
   } else for (const { values } of part.pictures || [part.cloud || part]) {

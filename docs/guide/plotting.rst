@@ -31,7 +31,17 @@ What you can add
    * - ``p.heatmap(f)``
      - colors for the values of f, or for rows of data
    * - ``p.points(xs, ys)``
-     - data points
+     - data points, also with error bars
+   * - ``p.fit(xs, ys, 1)``
+     - the line, or another curve or surface, that fits points best
+   * - ``p.histogram(data)``
+     - how many numbers are in each interval, in 3D for two variables
+   * - ``p.bars(names, heights)``
+     - bars. ``p.box(data)`` makes a box plot
+   * - ``p.distribution("normal")``
+     - a probability distribution
+   * - ``p.area(f, x=(0, 1))``
+     - the area under a curve with its integral, or the volume in 3D
    * - ``p.field(F)``
      - arrows of a vector field
    * - ``p.slopes(f)``
@@ -40,6 +50,8 @@ What you can add
      - a solution of a differential equation against t
    * - ``p.trajectory(f, start)``
      - the path of a system
+   * - ``p.pde(F, domain, ...)``
+     - the solution of a partial differential equation, which moves
    * - ``p.polar(f)``
      - r = f(theta), or in 3D the surface z = f(r, theta)
    * - ``p.cylindrical(f)``, ``p.spherical(f)``
@@ -122,6 +134,54 @@ numbers, cyan for negative ones. ``coloring`` chooses what else to show: "phase"
 In 3D, ``surface`` is what the height shows: "size", "log", "real", "imag" or "flat". Or "sphere", for
 all complex numbers on a ball. A function t -> complex number in ``p.parametric`` is a complex curve,
 and ``p.grid_lines(lambda z: z**2)`` shows what a complex function does to a square grid.
+
+Statistics
+----------
+
+A histogram with ``density=True`` has the area 1, so a distribution fits on top. ``area`` shades a
+part of it, and the legend says how likely that is:
+
+.. code-block:: python
+
+   data = normal_sample(500, 100, 15)
+   p = Plot()
+   p.histogram(data, density=True)
+   p.distribution("normal", mean(data), standard_deviation(data), area=(85, 115))
+   p.show()
+
+The parameters can be sliders. Distributions for counts, "binomial" and "poisson", are bars, and
+``show="cumulative"`` shows the chance of being at most x. In 3D there are two variables: a pair such
+as ``p.distribution("normal", (0, 1), (1, 2), correlation=0.7)`` has the parameters for x and for y.
+
+``p.fit`` takes the degree of a polynomial, or a function with parameters as in `curve_fit`:
+
+.. code-block:: python
+
+   xs, ys = [0, 1, 2, 3, 4], [2.1, 2.8, 5.2, 6.9, 11.5]
+   p = Plot()
+   p.points(xs, ys, error=0.5)
+   p.fit(xs, ys, 1, dash="dashed")
+   p.fit(xs, ys, lambda x, a, b: a*exp(b*x), start=[1, 1])
+   p.show()
+
+Partial differential equations
+------------------------------
+
+``p.pde`` takes the equation, the domain, the sides and the start in the same way as `solve_pde`:
+
+.. code-block:: python
+
+   p = Plot()
+   k = p.slider("k", 1, low=0.1, high=3)
+   p.pde(lambda t, x, u, D: k*D("x", "x"), (0, 1), {"all": 0}, lambda x: sin(pi()*x), t=(0, 0.3))
+   p.show()
+
+This is a heat map with x across and the time t up. ``show="curve"`` makes it a curve that moves, and
+in 3D it's a surface. With x and y, the plot shows one moment as a heat map or in 3D as a surface. What
+moves has a slider t, and its Play button plays it.
+
+The plot solves the equation in ordinary floats, on a grid, so it's right to about 3 digits. For values
+with checked digits, use `solve_pde`. What that returns can go into ``p.pde`` too.
 
 In the page
 -----------

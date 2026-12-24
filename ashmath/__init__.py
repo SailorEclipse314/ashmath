@@ -213,6 +213,7 @@ for _module in (
     differential_equations.pde_series,
     differential_equations.pde,
     statistics.descriptive,
+    statistics.drawn,
     statistics.distributions,
     statistics.samples,
     statistics.hypothesis,
@@ -276,6 +277,8 @@ for _module in (
     plotting.levels,
     plotting.flows,
     plotting.complex_plane,
+    plotting.statistics,
+    plotting.pdes,
     plotting.plot,
 ):
     for _name, _value in vars(_module).items():

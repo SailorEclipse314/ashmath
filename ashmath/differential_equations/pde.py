@@ -459,6 +459,7 @@ class PDESolution:
         self._solver, self.names, self.time = solver, names, time
         self.precision, self.description = precision, description
         self.notes = []
+        self.problem = None            # what solve_pde was given, for plots
 
     def __call__(self, *args):
         if any(isinstance(a, Expr) for a in args):
@@ -613,6 +614,13 @@ def solve_pde(F, domain, boundary=None, initial=None, precision=10, t0=0):
     """
     if not isinstance(precision, int) or precision < 1:
         raise ValueError("precision must be a whole number, 1 or more")
+    solution = _solved(F, domain, boundary, initial, precision, t0)
+    if not Num(t0):
+        solution.problem = F, domain, boundary, initial
+    return solution
+
+
+def _solved(F, domain, boundary, initial, precision, t0):
     domain, dims, time, space, conditions, periodic_dims, initial, order = \
         _pde_setup(F, domain, boundary, initial)
     t0 = Num(t0)

@@ -6,6 +6,7 @@ from math import log10
 from ..calculus.piecewise import _Piecewise
 from ..core.num import Num
 from ..core.state import _Live
+from ..core.vector import Vector
 from .axes import ORDINARY
 from .coordinates import _moved
 from .drawing import _Function
@@ -31,7 +32,7 @@ _FIELD = {"color": None, "colors": "viridis", "limits": None, "density": 20, "le
 _DOMAIN = {"coloring": "rings", "wheel": "rainbow", "surface": "size", "opacity": 1, "mesh": 0,
            "light": True, "detail": 1, "label": None, "visible": True}
 _POINTS = {"color": None, "size": 8, "opacity": 1, "shape": "circle", "line": False, "width": 2,
-           "label": None, "visible": True}
+           "label": None, "visible": True}          # width is also that of the error bars
 
 _CHOICES = {"dash": ("solid", "dashed", "dotted"), "shape": ("circle", "square", "cross"),
             "colors": COLOR_MAPS, "scale": ("normal", "log"), "show": ("slices", "cloud"),
@@ -40,7 +41,7 @@ _CHOICES = {"dash": ("solid", "dashed", "dotted"), "shape": ("circle", "square",
             "surface": ("size", "log", "real", "imag", "flat", "sphere")}
 _LIMITS = {"width": (0.1, 50), "size": (0.5, 200), "opacity": (0, 1), "mesh": (0, 200),
            "detail": (0.1, 4), "density": (1, 100), "length": (0.01, 20), "head": (0, 100),
-           "lines": (1, 100)}
+           "lines": (1, 100), "fill": (0, 1)}
 
 
 def _pair(range_, what):
@@ -84,6 +85,9 @@ class Layer:
     _written = None             # the text for the legend, if it isn't that of the function
     system = None               # the name of its coordinates
     complex = False             # are x and y the parts of a complex number?
+    axis_names = None           # what its axes are called, if not x, y and z
+    uneven = False              # do its axes have different units, so that equal ones look bad?
+    even = False                # or should they be equal, although it has a range?
 
     def __init__(self, changed, style):
         self._changed, self._style = changed, dict(self._defaults)
@@ -122,6 +126,10 @@ class Layer:
 
     def __repr__(self):
         return f"<{self.kind} {self.text()}>"
+
+    def wanted(self):
+        """The ranges of x (and y) that a graph should be seen in, None if any will do."""
+        return None
 
     def _takes_places(self):
         return False
@@ -339,7 +347,7 @@ class _PointsLayer(Layer):
 
     kind, _defaults, graph = "points", _POINTS, False
 
-    def __init__(self, coordinates, changed, style, system=None):
+    def __init__(self, coordinates, changed, style, system=None, errors=()):
         super().__init__(changed, style)
         self.dimensions, self._system = len(coordinates), system
         lists = [list(c) for c in coordinates]
@@ -350,6 +358,33 @@ class _PointsLayer(Layer):
         # Sliders stay as they are, so that the points move with them.
         self.numbers = [[v if isinstance(v, _Live) else _real(v, "a coordinate") for v in c]
                         for c in lists]
+        self.errors = [None if e is None else self._error(e) for e in errors]
+
+    def _error(self, error):
+        """How far an error bar goes (down, up) at each point."""
+        count = len(self.numbers[0])
+        listed = list(error) if isinstance(error, (list, tuple, Vector)) else [error] * count
+        if len(listed) != count:
+            raise ValueError("there must be an error for every point")
+        pairs = []
+        for e in listed:
+            pair = tuple(_real(v, "an error") for v in (e if isinstance(e, (list, tuple)) else (e, e)))
+            if len(pair) != 2 or min(pair) < 0:
+                raise ValueError("an error must be 0 or more, or two such numbers: (down, up)")
+            pairs.append(pair)
+        return pairs
+
+    def _bars(self, axes):
+        """The two ends of each error bar, as places on the axes."""
+        for d, pairs in enumerate(self.errors):
+            if pairs is None:
+                continue
+            ends = []
+            for side, sign in ((0, -1), (1, 1)):
+                moved = [[float(v) for v in c] for c in self.numbers]
+                moved[d] = [v + sign * pair[side] for v, pair in zip(moved[d], pairs)]
+                ends.append(list(zip(*[axes.places(k, c) for k, c in enumerate(moved)])))
+            yield from zip(*ends)
 
     def _usual_text(self):
         n = len(self.numbers[0])
@@ -368,10 +403,20 @@ class _PointsLayer(Layer):
         for d, places in enumerate(self._places(view.get("axes", ORDINARY))):
             numbers[d::len(center)] = array(
                 "f", [v if v != v else max(-1e6, min(1e6, (v - center[d]) * scale[d])) for v in places])
-        return {"center": center, "scale": scale, "points": out.add(numbers.tobytes())}
+        found = {"center": center, "scale": scale, "points": out.add(numbers.tobytes())}
+        if any(self.errors):
+            axes, sticks = view.get("axes", ORDINARY), array("f")
+            for a, b in self._bars(axes):
+                if all(v == v for v in b):                # a log axis may not have the lower end
+                    a = [v if v == v else r[0] - 2 * (r[1] - r[0]) for v, r in zip(a, view["ranges"])]
+                    for end in (a, b):
+                        sticks.extend(max(-1e6, min(1e6, (v - c) * s)) for v, c, s in zip(end, center, scale))
+            found["sticks"] = out.add(sticks.tobytes())
+        return found
 
     def some_points(self, ranges, axes):
-        points = [p for p in zip(*self._places(axes)) if all(v == v for v in p)]
+        points = [*zip(*self._places(axes)), *[p for pair in self._bars(axes) for p in pair]]
+        points = [p for p in points if all(v == v for v in p)]
         return [[p[d] for p in points] for d in range(self.dimensions)]
 
 

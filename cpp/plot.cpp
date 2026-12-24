@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <unordered_map>
 
+#include "float_special.hpp"
 #include "parallel.hpp"
 
 namespace ash {
@@ -44,81 +45,6 @@ C complex_atanh(C z) {
     return z.imag() == 0 && z.real() > 1 ? -std::atanh(-z) : std::atanh(z);
 }
 
-const double PI = std::acos(-1.0);
-
-// ln(sin(pi z)), with some multiple of 2 pi i. sin itself is too large far from the real axis.
-C ln_sin_pi(C z) {
-    if (std::fabs(z.imag()) < 3) {
-        double x = z.real() - 2 * std::round(z.real() / 2);      // exact, unlike pi * z
-        return std::log(std::sin(PI * C(x, z.imag())));
-    }
-    C turn = z.imag() > 0 ? C(0, PI) : C(0, -PI);
-    return -turn * z - std::log(2.0) + turn / 2.0 + std::log(1.0 - std::exp(2.0 * turn * z));
-}
-
-// ln(gamma(z)) for real parts of 1/2 or more, by Lanczos' method.
-C ln_gamma(C z) {
-    static const double parts[] = {
-        0.99999999999999709182, 57.156235665862923517, -59.597960355475491248,
-        14.136097974741747174, -0.49191381609762019978, 0.33994649984811888699e-4,
-        0.46523628927048575665e-4, -0.98374475304879564677e-4, 0.15808870322491248884e-3,
-        -0.21026444172410488319e-3, 0.21743961811521264320e-3, -0.16431810653676389022e-3,
-        0.84418223983852743293e-4, -0.26190838401581408670e-4, 0.36899182659531624704e-5};
-    C sum = parts[0];
-    for (int k = 1; k < 15; k++) sum += parts[k] / (z - 1.0 + (double)k);
-    C t = z + 4.7421875 - 0.5;
-    return (z - 0.5) * std::log(t) - t + std::log(2.5066282746310005024 * sum);
-}
-
-bool is_pole_of_gamma(C z) {
-    return z.imag() == 0 && z.real() <= 0 && z.real() == std::floor(z.real());
-}
-
-C complex_gamma(C z) {
-    if (is_pole_of_gamma(z)) return {NONE, NONE};
-    if (z.real() < 0.5) return std::exp(std::log(PI) - ln_sin_pi(z) - ln_gamma(1.0 - z));
-    return std::exp(ln_gamma(z));
-}
-
-// The Riemann zeta function, by the Euler-Maclaurin formula.
-C complex_zeta(C s) {
-    if (s == 1.0) return {NONE, NONE};
-    if (s.real() < 0) {                 // by its value on the other side of 1/2
-        if (is_pole_of_gamma(s / 2.0)) return 0;
-        return std::exp(s * std::log(2.0) + (s - 1.0) * std::log(PI) + ln_sin_pi(s / 2.0) +
-                        ln_gamma(1.0 - s)) * complex_zeta(1.0 - s);
-    }
-    if (s.real() > 60) return 1.0 + std::exp(-s * std::log(2.0));
-    double high = std::fabs(s.imag());
-    if (high > 1e5) return {NONE, NONE};         // that would take too long for a picture
-    std::size_t n = 12 + (std::size_t)(high * 0.6);
-    static const std::vector<double> logs = [] {
-        std::vector<double> r(60100);
-        for (std::size_t k = 1; k < r.size(); k++) r[k] = std::log((double)k);
-        return r;
-    }();
-    C sum = 0;
-    for (std::size_t k = 1; k < n; k++) sum += std::exp(-s * logs[k]);
-    double top = (double)n;
-    C power = std::exp(-s * logs[n]);
-    sum += power * top / (s - 1.0) + power / 2.0;
-    // Bernoulli number 2k divided by (2k)!
-    static const double parts[] = {
-        8.3333333333333333e-2, -1.3888888888888889e-3, 3.3068783068783069e-5,
-        -8.2671957671957672e-7, 2.0876756987868099e-8, -5.2841901386874932e-10,
-        1.3382536530684679e-11, -3.3896802963225829e-13, 8.5860620562778446e-15,
-        -2.1748686985580619e-16, 5.5090028283602295e-18, -1.3954464685812523e-19};
-    C term = power * s / top;
-    for (int k = 0; k < 12; k++) {
-        sum += parts[k] * term;
-        term *= (s + (double)(2 * k + 1)) * (s + (double)(2 * k + 2)) / (top * top);
-    }
-    return sum;
-}
-
-double real_gamma(double x) {
-    return x <= 0 && x == std::floor(x) ? NONE : std::tgamma(x);
-}
 
 }  // namespace
 
@@ -130,6 +56,8 @@ FloatStep::Kind float_step_kind(const std::string& name) {
         {"root", S::root}, {"real", S::real}, {"imag", S::imaginary},
         {"conjugate", S::conjugate}, {"abs", S::absolute}, {"arg", S::argument},
         {"atan2", S::atan2}, {"gamma", S::gamma}, {"zeta", S::zeta},
+        {"loggamma", S::log_gamma}, {"erf", S::erf}, {"erfc", S::erfc},
+        {"gamma_part", S::gamma_part}, {"beta_part", S::beta_part},
         {"floor", S::floor}, {"ceil", S::ceil}, {"sign", S::sign},
         {"sqrt", S::sqrt}, {"exp", S::exp}, {"ln", S::ln}, {"sin", S::sin}, {"cos", S::cos},
         {"tan", S::tan}, {"sec", S::sec}, {"csc", S::csc}, {"cot", S::cot}, {"asin", S::asin},
@@ -159,7 +87,11 @@ FloatFormula::FloatFormula(std::vector<FloatStep> steps, std::vector<std::size_t
             case FloatStep::multiply:
             case FloatStep::divide:
             case FloatStep::atan2:
+            case FloatStep::gamma_part:
             case FloatStep::power: need(s.a < i && s.b < i); break;
+            case FloatStep::beta_part:
+                need(s.a < i && s.b < i && s.n >= 0 && (std::size_t)s.n < i);
+                break;
             default: need(s.a < i);
         }
         if (s.kind == FloatStep::power && steps_[s.b].kind == FloatStep::constant) {
@@ -238,6 +170,16 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
                 case FloatStep::gamma: each([](double x) { return real_gamma(x); }); break;
                 case FloatStep::zeta:
                     each([](double x) { return x == x ? complex_zeta(x).real() : NONE; });
+                    break;
+                case FloatStep::log_gamma:
+                    each([](double x) { return x > 0 ? std::lgamma(x) : NONE; });
+                    break;
+                case FloatStep::erf: each([](double x) { return std::erf(x); }); break;
+                case FloatStep::erfc: each([](double x) { return std::erfc(x); }); break;
+                case FloatStep::gamma_part: both(gamma_part); break;
+                case FloatStep::beta_part:
+                    for (std::size_t k = 0; k < count; k++)
+                        r[k] = beta_part(a[k], b[k], results[(std::size_t)s.n * LANES + k]);
                     break;
                 case FloatStep::floor: each([](double x) { return std::floor(x); }); break;
                 case FloatStep::ceil: each([](double x) { return std::ceil(x); }); break;
@@ -320,6 +262,18 @@ const C* FloatFormula::with_complex(const double* in, const std::vector<double>&
             case FloatStep::atan2: r = std::arg(tidy(b + C(0, 1) * a)); break;
             case FloatStep::gamma: r = complex_gamma(a); break;
             case FloatStep::zeta: r = complex_zeta(a); break;
+            case FloatStep::log_gamma: r = complex_log_gamma(a); break;
+            case FloatStep::erf: r = complex_erf(a); break;
+            case FloatStep::erfc: r = complex_erfc(a); break;
+            case FloatStep::gamma_part:
+                r = a.imag() == 0 && b.imag() == 0 ? gamma_part(a.real(), b.real()) : NONE;
+                break;
+            case FloatStep::beta_part: {
+                C c = results[(std::size_t)s.n];
+                bool real = a.imag() == 0 && b.imag() == 0 && c.imag() == 0;
+                r = real ? beta_part(a.real(), b.real(), c.real()) : NONE;
+                break;
+            }
             case FloatStep::floor: r = a.imag() == 0 ? std::floor(a.real()) : NONE; break;
             case FloatStep::ceil: r = a.imag() == 0 ? std::ceil(a.real()) : NONE; break;
             case FloatStep::sign: r = a == 0.0 ? C(0) : a / std::abs(a); break;
@@ -351,11 +305,15 @@ const C* FloatFormula::with_complex(const double* in, const std::vector<double>&
 // Tables and axes
 // ---------------------------------------------------------------------------
 
-void Table::operator()(std::size_t count, const double* in, double* out) const {
+void Table::operator()(std::size_t count, const double* in, double* all) const {
     auto value = [&](std::size_t i, std::size_t j) { return values[j * columns + i]; };
+    std::size_t before = graph ? inputs : 0, width = before + 1;
     for (std::size_t k = 0; k < count; k++) {
-        double x = (in[2 * k] - range[0]) / (range[1] - range[0]) * (double)columns;
-        double y = (in[2 * k + 1] - range[2]) / (range[3] - range[2]) * (double)rows;
+        const double* place = in + k * inputs;
+        std::copy(place, place + before, all + k * width);
+        double* out = all + k * width + before - k;            // so that out[k] is the value
+        double x = (place[0] - range[0]) / (range[1] - range[0]) * (double)columns;
+        double y = ((inputs > 1 ? place[1] : (range[2] + range[3]) / 2) - range[2]) / (range[3] - range[2]) * (double)rows;
         if (!(x >= 0 && x <= (double)columns && y >= 0 && y <= (double)rows)) {
             out[k] = NONE;
             continue;

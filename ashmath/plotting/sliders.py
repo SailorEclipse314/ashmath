@@ -29,9 +29,9 @@ class Slider(_Live):
     a.value is the number now. The page changes it, and so can you: a.value = 2
     """
 
-    __slots__ = ("name", "low", "high", "step", "_value", "_changed")
+    __slots__ = ("name", "low", "high", "step", "loop", "_value", "_changed")
 
-    def __init__(self, name, value, low, high, step, changed):
+    def __init__(self, name, value, low, high, step, changed, loop=False):
         if not isinstance(name, str) or not name.isidentifier():
             raise ValueError(f"{name!r} can't be a name, use something like 'a'")
         value = _real(value, "a slider's value")
@@ -48,6 +48,7 @@ class Slider(_Live):
         if step <= 0:
             raise ValueError("step must be more than 0")
         self.name, self.low, self.high, self.step = name, low, high, step
+        self.loop = bool(loop)           # does playing start again at low, or go back?
         self._value, self._changed = value, changed
 
     @property

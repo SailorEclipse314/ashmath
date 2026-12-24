@@ -859,6 +859,8 @@ def _evaluate(t, x, memo):
         v = _unknown_value(args[0], args[1], args[2], [_evaluate(a, x, memo) for a in args[3:]])
     elif op == "root":
         v = root(_evaluate(args[0], x, memo), args[1])
+    elif op == "of":                      # normal_pdf and so on, in a plot
+        v = LIBRARY[args[0]](*[_evaluate(a, x, memo) for a in args[1:]])
     else:
         a, b = _evaluate(args[0], x, memo), _evaluate(args[1], x, memo)
         if op == "+":
@@ -974,6 +976,8 @@ def _text(t, var):
         return op + "()", 5
     if op == "f":
         return f"{args[0]}({_text(args[1], var)[0]})", 5
+    if op == "of":
+        return f"{args[0]}({', '.join(_text(a, var)[0] for a in args[1:])})", 5
     if op == "u":                           # derivative(a, 2)(t), partial(u, "x")(x, y)
         name, names, orders, *inside = args
         if len(names) == 1 and orders[0]:

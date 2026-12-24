@@ -4,6 +4,7 @@
 #include <cstring>
 #include <memory>
 
+#include "pde.hpp"
 #include "plot.hpp"
 #include "python.hpp"
 
@@ -124,7 +125,7 @@ void destroy(PyObject* self) {
 Points points_of(PyObject* self, std::size_t inputs, std::vector<double> more) {
     Object& o = object(self);
     if (o.table) {
-        if (inputs != 2) wrong_type("data on a grid needs 2 numbers");
+        if (inputs != o.table->inputs) wrong_type("wrong number of values for data on a grid");
         const Table* table = o.table;
         return [table](std::size_t count, const double* in, double* out) { (*table)(count, in, out); };
     }
@@ -203,8 +204,11 @@ PyObject* table(PyObject*, PyObject* args) {
     return guard([&]() -> PyObject* {
         Py_ssize_t columns, rows;
         PyObject *range, *data;
-        int smooth;
-        if (!PyArg_ParseTuple(args, "nnOpO", &columns, &rows, &range, &smooth, &data)) return nullptr;
+        int smooth, graph = 0;
+        Py_ssize_t inputs = 2;
+        if (!PyArg_ParseTuple(args, "nnOpO|np", &columns, &rows, &range, &smooth, &data, &inputs,
+                              &graph))
+            return nullptr;
         auto made = std::make_unique<Table>();
         made->values = from_bytes(data);
         if (columns < 1 || rows < 1 || made->values.size() != (std::size_t)columns * (std::size_t)rows)
@@ -213,8 +217,10 @@ PyObject* table(PyObject*, PyObject* args) {
         made->rows = (std::size_t)rows;
         made->range = numbers<4>(range);
         made->smooth = smooth != 0;
+        made->graph = graph != 0;
+        made->inputs = inputs == 1 ? 1 : 2;
         Ref o(PyType_GenericAlloc(drawer_type, 0));
-        object(o.get()).outputs = 1;
+        object(o.get()).outputs = made->graph ? made->inputs + 1 : 1;
         object(o.get()).table = made.release();
         return o.release();
     });
@@ -432,6 +438,69 @@ PyObject* grid(PyObject* self, PyObject* args) {   // range, how many each way, 
     });
 }
 
+// (Drawer, more), a function of `inputs` numbers and then the sliders.
+Points given_function(PyObject* o, std::size_t inputs) {
+    if (!PyTuple_Check(o) || PyTuple_Size(o) != 2 || Py_TYPE(PyTuple_GetItem(o, 0)) != drawer_type)
+        wrong_type("a function is a tuple of 2");
+    PyObject* drawer = PyTuple_GetItem(o, 0);
+    if (object(drawer).outputs != 1) throw std::invalid_argument("the function must give a number");
+    return points_of(drawer, inputs, doubles(PyTuple_GetItem(o, 1)));
+}
+
+// low, high, cells, f, derivatives (orders in x and y), sides, order in time, start, times,
+// accuracy, most work: (values, how many frames, did it take too long?). A side is None,
+// "around" or (a, b, g).
+PyObject* run_solve_equation(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *low, *high, *cells, *f, *derivatives, *sides, *start, *times;
+        Py_ssize_t order;
+        double accuracy, most;
+        if (!PyArg_ParseTuple(args, "OOOOOOnOOdd", &low, &high, &cells, &f, &derivatives, &sides,
+                              &order, &start, &times, &accuracy, &most))
+            return nullptr;
+        Equation e;
+        std::vector<double> from = doubles(low), to = doubles(high), sizes = doubles(cells);
+        e.dimensions = from.size();
+        if (e.dimensions < 1 || e.dimensions > 2 || to.size() != from.size() ||
+            sizes.size() != from.size() || order < 0 || order > 2 || !(accuracy > 0))
+            throw std::invalid_argument("wrong numbers for an equation");
+        for (std::size_t d = 0; d < e.dimensions; d++) {
+            if (!(from[d] < to[d] && sizes[d] >= 1 && sizes[d] <= 2000))
+                throw std::invalid_argument("wrong domain");
+            e.low[d] = from[d], e.high[d] = to[d], e.cells[d] = (std::size_t)sizes[d];
+        }
+        e.order = (std::size_t)order;
+        Ref all(PySequence_Tuple(derivatives));
+        for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) {
+            auto n = numbers<2>(PyTuple_GetItem(all.get(), i));
+            if (!(n[0] >= 0 && n[1] >= 0 && n[0] <= 4 && n[1] <= 4 && (n[1] == 0 || e.dimensions == 2)))
+                throw std::invalid_argument("wrong derivative");
+            e.derivatives.push_back({(int)n[0], (int)n[1]});
+        }
+        std::size_t place = e.dimensions + (order ? 1 : 0);
+        e.f = given_function(f, place + 1 + e.derivatives.size());
+        Ref four(PySequence_Tuple(sides));
+        if (PyTuple_Size(four.get()) != 4) throw std::invalid_argument("there are 4 sides");
+        for (std::size_t i = 0; i < 2 * e.dimensions; i++) {
+            PyObject* side = PyTuple_GetItem(four.get(), (Py_ssize_t)i);
+            if (side == Py_None) continue;
+            if (PyUnicode_Check(side)) { e.sides[i].kind = Side::around; continue; }
+            if (!PyTuple_Check(side) || PyTuple_Size(side) != 3) wrong_type("a side is a tuple of 3");
+            e.sides[i].kind = Side::given;
+            e.sides[i].a = PyFloat_AsDouble(PyTuple_GetItem(side, 0));
+            e.sides[i].b = PyFloat_AsDouble(PyTuple_GetItem(side, 1));
+            if (PyErr_Occurred()) throw PythonError();
+            e.sides[i].g = given_function(PyTuple_GetItem(side, 2), place);
+        }
+        Ref starts(PySequence_Tuple(start));
+        for (Py_ssize_t i = 0; i < PyTuple_Size(starts.get()); i++)
+            e.start.push_back(given_function(PyTuple_GetItem(starts.get(), i), e.dimensions));
+        Frames r = solve_equation(e, doubles(times), accuracy, most);
+        Ref values(bytes_of(r.values));
+        return Py_BuildValue("Oni", values.get(), (Py_ssize_t)r.count, (int)r.tired);
+    });
+}
+
 PyMethodDef methods[] = {
     {"values", values, METH_VARARGS, "The values at many points."},
     {"curve", curve, METH_VARARGS, "(points of a curve, the places of its jumps)."},
@@ -442,6 +511,8 @@ PyMethodDef methods[] = {
     {"solve", run_solve, METH_VARARGS, "The steps of a solution of differential equations."},
     {"path", path, METH_VARARGS | METH_STATIC, "The points of a curve from such a solution."},
     {"states", states, METH_VARARGS | METH_STATIC, "The values of such a solution at some times."},
+    {"solve_equation", run_solve_equation, METH_VARARGS | METH_STATIC,
+     "The values of the solution of a partial differential equation on a grid."},
     {"inverse", inverse, METH_VARARGS | METH_STATIC, "The number at a place on a scaled axis."},
     {"table", table, METH_VARARGS | METH_STATIC, "A Drawer for data on a grid."},
     {nullptr, nullptr, 0, nullptr},

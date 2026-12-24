@@ -138,3 +138,35 @@ p = Plot(title="z^2")
 p.grid_lines(lambda z: z**2, x=(0, 2), y=(0, 2))
 p.parametric(lambda t: exp(I*t) + exp(-3*I*t)/2)
 p.show()
+
+# A histogram with a distribution on top, whose chance from 85 to 115 is in the legend.
+data = normal_sample(500, 100, 15)
+p = Plot(title="A sample")
+p.histogram(data, density=True)
+p.distribution("normal", mean(data), standard_deviation(data), area=(85, 115))
+p.show()
+
+# Points with error bars, and two fits.
+xs, ys = [0, 1, 2, 3, 4], [2.1, 2.8, 5.2, 6.9, 11.5]
+p = Plot(title="Fits")
+p.points(xs, ys, error=0.5)
+p.fit(xs, ys, 1, dash="dashed")
+p.fit(xs, ys, lambda x, a, b: a*exp(b*x), start=[1, 1])
+p.show()
+
+# Two variables that go up together.
+p = Plot(dimensions=3, title="Two variables")
+r = p.slider("r", 0.7, low=-0.95, high=0.95)
+p.distribution("normal", 0, 1, correlation=r)
+p.show()
+
+# Partial differential equations: heat in a bar, over time, and a wave. Press Play.
+p = Plot(title="Heat in a bar")
+k = p.slider("k", 1, low=0.1, high=3)
+p.pde(lambda t, x, u, D: k*D("x", "x"), (0, 1), {"all": 0}, lambda x: sin(pi()*x), t=(0, 0.3))
+p.show()
+
+p = Plot(dimensions=3, title="A wave")
+p.pde(lambda t, x, y, u, D: D("x", "x") + D("y", "y"), [(0, 1), (0, 1)], {"all": 0},
+      [lambda x, y: exp(-80*((x - 0.35)**2 + (y - 0.5)**2)), 0], t=(0, 2))
+p.show()

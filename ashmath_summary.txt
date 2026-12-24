@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 670 public names in about 52,400 lines of Python and 15,400 of C++.
-It began as one file, num.py, and is now a package of 161 Python files in
+It has 670 public names in about 53,600 lines of Python and 16,200 of C++.
+It began as one file, num.py, and is now a package of 164 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -708,7 +708,8 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     p.show()
 
     slider(name, value, low, high, step)
-                     a number for your functions that you can change in the page
+                     a number for your functions that you can change in the page.
+                     Play moves it back and forth, or with loop=True always up
     function(f, x=(0, 5))         y = f(x), or z = f(x, y) in 3D
     parametric(f, t=(0, 1))       the points f(t), or the surface f(u, v) in 3D.
                                   Curve and Surface work too
@@ -726,7 +727,21 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     trajectory(f, (1, 1, 1))      the path of a system such as Lorenz's, for t=(0, 50)
                                   .add(x, y) on these four starts another solution, and so
                                   does a double click in a 2D plot
-    points(xs, ys)                data points, or points([(x, y), ...])
+    points(xs, ys, error=0.5)     data points, or points([(x, y), ...]), with error bars if you like
+    fit(xs, ys, 2)                the polynomial of degree 2 that fits points best, or
+                                  fit(xs, ys, lambda x, a, b: a*exp(b*x), start=[1, 1]). In 3D
+                                  fit(xs, ys, zs, 2). .found has the numbers, the legend R**2
+    histogram(data, bins=20)      density=True, cumulative=True. In 3D histogram(xs, ys)
+    bars(["a", "b"], [3, 5])      in 3D bars(xs, ys, heights)
+    box([first, second])          a box plot, only in 2D
+    distribution("normal", 0, 1)  its density, or show="cumulative". area=(-1, 1) shades a part and
+                                  shows its chance. In 3D for two variables, with correlation=0.7
+    area(f, x=(0, 1), to=0)       between f and a number or function, with the integral. In 3D
+                                  the volume, for x and y
+    pde(F, (0, 1), {"all": 0}, sin, t=(0, 1))
+                                  a partial differential equation, written as for solve_pde. x and t
+                                  give a heat map, a moving curve (show="curve") or a surface. x and
+                                  y give a heat map or a surface that moves with the slider t
     polar(f)                      r = f(theta), or in 3D the surface z = f(r, theta)
     cylindrical(f), spherical(f)  surfaces r = f(theta, z) and r = f(theta, phi). theta is the
                                   angle from the z axis in spherical, or around with swap=True
@@ -762,8 +777,9 @@ parametric(f) draws a complex curve if f(t) is one complex number, with t as the
 
 A line is broken at jumps and poles, with a filled dot for the value at a jump, and stops where the function has no real
 value. Your functions run in C++ with ordinary 16-digit floats. Those with an if,
-or with special functions other than gamma and zeta, are called in Python for every point,
-which gives the same picture but slower.
+or with special functions other than gamma, loggamma, zeta, erf, erfc, and the _pdf, _pmf and
+_cdf of the distributions, are called in Python for every point, which gives the same picture
+but slower.
 
 
 18. CONSTANTS
@@ -879,7 +895,8 @@ same answers as the Python version and is used for:
     algebra        factoring polynomials modulo a prime, Groebner bases, finding
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
-    plots          the points and triangles, with ordinary floats
+    plots          the points and triangles, and solving differential equations
+                   for them, with ordinary floats
 
 Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
 installs as Python only. To see which one you have:
@@ -1109,7 +1126,9 @@ separate scripts that are not part of the package.
 - FiniteSpace is for finitely many points, and open_sets can have 2**n sets.
   RealSet is for finitely many intervals, so not for all the fractions 1/n, and
   its end points are rounded numbers.
-- Plots: PDEs and distributions aren't there yet. The solutions of ODEs have
+- Plots: The solutions of PDEs come from a grid and have about 3 digits, less where
+  they are steep. p.pde needs an equation without an if, and with derivatives up to
+  order 4. The solutions of ODEs have
   about 9 digits, and less in chaotic systems, where only the shape is right after
   a while. Stiff equations can take too many steps, and then the page says so.
   2D zooming stops at about 11 digits. The picture comes from many points, not from a
@@ -1117,7 +1136,7 @@ separate scripts that are not part of the package.
   part of an equation that is smaller than a few pixels, such as a single point.
   See-through surfaces show only their nearest side, except those of contours.
   A cloud is drawn over what is inside it. Equations and heat maps of functions
-  that only run in Python, like erf, are slow, in 3D up to a few seconds.
+  that only run in Python, like lambertw, are slow, in 3D up to a few seconds.
 
 
 23. PACKAGE LAYOUT
@@ -1247,6 +1266,7 @@ ashmath_project/
             __init__.py
             descriptive.py      mean, variance, quantile, correlation, skewness
             distributions.py    normal, gamma, beta, t, binomial and others
+            drawn.py            the same as formulas, for plots
             samples.py          random numbers from them, random_sample
             hypothesis.py       t_test, chi_square_test
             regression.py       linear_regression
@@ -1332,6 +1352,8 @@ ashmath_project/
             flows.py            vector fields and solutions of ODEs
             coordinates.py      polar, spherical and other coordinates
             complex_plane.py    domain coloring, and the lines of coordinates
+            statistics.py       distributions, areas, histograms, bars, box plots and fits
+            pdes.py             solves PDEs for plots, and shows the solutions
             axes.py             axes that show a function of the numbers
             sliders.py          the sliders
             drawing.py          turns your functions into something C++ can draw

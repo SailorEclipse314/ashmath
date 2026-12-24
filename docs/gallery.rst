@@ -204,6 +204,106 @@ What ``z**2`` does to a square grid, and a complex curve:
    p.parametric(lambda t: exp(I*t) + exp(-3*I*t)/2, width=3)
    p.show()
 
+Statistics
+----------
+
+.. image:: _static/gallery/histogram.png
+   :alt: A histogram under a bell curve, whose middle part is shaded
+
+A histogram, and the normal distribution with the same mean and standard deviation. The legend has the
+chance of the shaded part:
+
+.. code-block:: python
+
+   set_seed(1)
+   data = normal_sample(600, 100, 15)
+   p = Plot(title="A sample of 600")
+   p.histogram(data, density=True)
+   p.distribution("normal", mean(data), standard_deviation(data), area=(85, 115), width=3)
+   p.show()
+
+.. image:: _static/gallery/counts.png
+   :alt: Bars for a binomial distribution next to a smooth normal curve
+
+A binomial distribution looks more and more like a normal one as n grows:
+
+.. code-block:: python
+
+   p = Plot(title="Heads in n throws of a coin")
+   n = p.slider("n", 20, low=1, high=100, step=1)
+   p.distribution("binomial", n, 0.5)
+   p.function(lambda x: normal_pdf(x, n/2, sqrt(n)/2), width=3)
+   p.show()
+
+.. image:: _static/gallery/joint.png
+   :alt: A long bell-shaped hill that lies across the axes
+
+Two normal variables that go up together:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="Two variables")
+   r = p.slider("r", 0.7, low=-0.95, high=0.95)
+   p.distribution("normal", 0, 1, correlation=r)
+   p.view(angle=(-90, 50))
+   p.show()
+
+.. image:: _static/gallery/box.png
+   :alt: Three box plots with whiskers and some dots
+
+Box plots of three samples:
+
+.. code-block:: python
+
+   set_seed(2)
+   samples = [normal_sample(200, 10, 2), exponential_sample(200, 4), uniform_sample(200, 0, 20)]
+   p = Plot()
+   p.box(samples, names=["normal", "exponential", "uniform"])
+   p.show()
+
+Partial differential equations
+------------------------------
+
+.. image:: _static/gallery/shock.png
+   :alt: A heat map in red and blue whose colors meet in a sharp line
+
+Burgers' equation. The high and the low part move towards each other until they meet in a steep step.
+The time goes up:
+
+.. code-block:: python
+
+   p = Plot(title="Burgers' equation")
+   v = p.slider("v", 0.02, low=0.005, high=0.2)
+   p.pde(lambda t, x, u, D: v*D("x", "x") - u*D("x"), (-1, 1), {"all": 0},
+         lambda x: -sin(pi()*x), t=(0, 1.5), colors="coolwarm")
+   p.show()
+
+.. image:: _static/gallery/drum.png
+   :alt: A surface with round waves
+
+A wave on a square whose edges stay in place. Press Play to see it move:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="A wave")
+   p.pde(lambda t, x, y, u, D: D("x", "x") + D("y", "y"), [(0, 1), (0, 1)], {"all": 0},
+         [lambda x, y: exp(-80*((x - 0.35)**2 + (y - 0.5)**2)), 0], t=(0, 2), colors="turbo")
+   p.sliders["t"].value = 0.3
+   p.show()
+
+.. image:: _static/gallery/solitons.png
+   :alt: A surface with a tall ridge that overtakes a low one
+
+The Korteweg-De Vries equation: a tall wave overtakes a low one, and both keep their shape.
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="Two waves in shallow water")
+   p.view(angle=(-105, 45))
+   p.pde(lambda t, x, u, D: -6*u*D("x") - D("x", "x", "x"), (0, 30), {"all": periodic()},
+         lambda x: 2/cosh(x - 5)**2 + 0.5/cosh((x - 12)/2)**2, t=(0, 5))
+   p.show()
+
 Differential equations
 ----------------------
 
