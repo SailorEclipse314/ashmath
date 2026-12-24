@@ -6,6 +6,7 @@ that can't be done, because it has an if statement or uses gamma, C++ calls back
 to Python for every point. That gives the same picture, only slower.
 """
 
+import re
 from array import array
 
 from ..core.compiled import _steps
@@ -43,6 +44,18 @@ def _names_of(f):
 
 def _parts(value):
     return list(value) if isinstance(value, (Vector, list, tuple)) else [value]
+
+
+def _is_complex_path(f, places):
+    """Does f(t) return one number instead of a point? places has some t to try."""
+    if isinstance(f, VectorFunction):
+        return False
+    for t in places:
+        try:
+            return len(_parts(f(Num(t)))) == 1
+        except (ArithmeticError, ValueError):
+            pass
+    return False
 
 
 class _Function:
@@ -174,8 +187,17 @@ class _Function:
         text = texts[0] if len(texts) == 1 else f"({', '.join(texts)})"
         for name in self.sliders:
             text = text.replace(f"{name}()", name)
+        text = re.sub(r"Num\('([^']*)'\)", _short, text)
         text = text.replace("pi()", "pi").replace("**", "^")
         return text if len(text) <= 60 else text[:57] + "..."
+
+
+def _short(found):
+    """A Num in a text as an ordinary number, with no more digits than one wants to read."""
+    try:
+        return f"{float(found[1]):.6g}"
+    except ValueError:                          # a complex one
+        return f"({found[1]})"
 
 
 class _Data:
@@ -211,10 +233,23 @@ def _float_steps(trees, order, n):
         if t.op == "c":
             return "c", None, None, complex(t.args[0])
         return None
-    steps, ends = _steps(trees, special)
+    memo = {}
+    steps, ends = _steps([_with_atan2(t, memo) for t in trees], special)
     # The names of the functions are steps themselves here.
     return [(name, a, b, None) if kind == "call" else (kind, a, b, name)
             for kind, a, b, name in steps], ends
+
+
+def _with_atan2(t, memo):
+    """Formula t with atan2(y, x) in place of arg(x + i*y), which needs slower complex numbers."""
+    if id(t) not in memo:
+        op, args = t.op, t.args
+        if op == "f" and args[0] == "arg" and args[1].op == "+":
+            x, y = args[1].args
+            if y.op == "*" and y.args[0].op == "c" and y.args[0].args[0] == Num(0, 1):
+                op, args = "atan2", (y.args[1], x)
+        memo[id(t)] = Expr(op, *[_with_atan2(a, memo) if isinstance(a, Expr) else a for a in args])
+    return memo[id(t)]
 
 
 def _filled(t, sliders, memo):

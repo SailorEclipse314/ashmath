@@ -61,9 +61,7 @@ class _ArrowLayer(Layer):
     def _takes_places(self):
         return self.dimensions == 2
 
-    def text(self):
-        if self._style["label"]:
-            return self._style["label"]
+    def _usual_text(self):
         text = self.written.text()
         return f"slopes {text}" if self.slopes else text
 
@@ -282,9 +280,7 @@ class _PathLayer(Layer):
         points = [p for p in zip(*found) if all(abs(v) < 1e300 for v in p)]
         return [[p[d] for p in points] for d in range(self.dimensions)]
 
-    def text(self):
-        if self._style["label"]:
-            return self._style["label"]
+    def _usual_text(self):
         if self.against_time:
             names = self.names[1:]
             return names[self.part] + f"({self.names[0]})" if self.dimensions == 2 else \

@@ -20,6 +20,13 @@ const MAPS = {
   gray: ["#202020", "#f0f0f0"],
 };
 
+// Colours for angles, from 0 all the way around. The soft ones look equally bright.
+export const WHEELS = {
+  rainbow: ["#ff0000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff", "#ff0000"],
+  soft: ["#e9857f", "#cd9a45", "#94ad4b", "#45b68a", "#2bafc6", "#7c9ee4", "#c687c9", "#e9857f"],
+  "blue-orange": ["#d55e00", "#f6d7a7", "#4aa3d8", "#0b2f52", "#d55e00"],
+};
+
 const tiny = Object.assign(document.createElement("canvas"), { width: 1, height: 1 })
   .getContext("2d", { willReadFrequently: true });
 
@@ -35,7 +42,7 @@ export const hex = color => "#" + rgb(color).map(v => v.toString(16).padStart(2,
 
 // 256 colours, as bytes of red, green, blue and opacity.
 export function mapBytes(name) {
-  const stops = MAPS[name].map(rgb), bytes = new Uint8Array(1024);
+  const stops = (MAPS[name] || WHEELS[name]).map(rgb), bytes = new Uint8Array(1024);
   for (let i = 0; i < 256; i++) {
     const at = i / 255 * (stops.length - 1), k = Math.min(Math.floor(at), stops.length - 2);
     for (let c = 0; c < 3; c++) bytes[4 * i + c] = stops[k][c] + (stops[k + 1][c] - stops[k][c]) * (at - k);

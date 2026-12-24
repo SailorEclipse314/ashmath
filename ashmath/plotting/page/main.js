@@ -2,6 +2,7 @@
 
 import { colorOf, hex, mapBytes, themes } from "./colors.js";
 import { drawFlat } from "./flat.js";
+import { numberAt } from "./domain.js";
 import { valueAt } from "./heat.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
@@ -40,9 +41,9 @@ async function getPoints(rough) {
   for (const part of parts) {
     if (part.problem || part.note) problems.push(`${plot.layers[part.layer].label}: ${part.problem || part.note}`);
     const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
-    for (const name of ["points", "vertices", "values"]) if (part[name]) part[name] = numbers(part[name]);
+    for (const name of ["points", "vertices", "values", "spots"]) if (part[name]) part[name] = numbers(part[name]);
     for (const name of ["corners", "lines"]) if (part[name]) part[name] = numbers(part[name], Uint32Array);
-    for (const one of [...part.pictures || [], ...part.cloud ? [part.cloud] : []]) one.values = numbers(one.values);
+    for (const one of [...part.pictures || [], ...part.cloud ? [part.cloud] : [], ...part.paint ? [part.paint] : []]) one.values = numbers(one.values);
     if (part.arrows) {
       const one = plot.dimensions * 2 + 1;
       part.arrows = numbers(part.arrows);
@@ -144,12 +145,15 @@ function reset() {
 
 async function fit() {
   try {
-    const ranges = await (await ask("fit", { ranges: view.ranges, sliders: sliderValues() })).json();
+    const { ranges, equal } = await (await ask("fit", { ranges: view.ranges, sliders: sliderValues(), styles: touched.styles })).json();
     if (plot.dimensions === 2 && plot.equal) {
       const box = stage.getBoundingClientRect();
       level(ranges, box.height / box.width);
     }
-    if (plot.dimensions === 3 && plot.equal) view.sides = ranges.map(([a, b]) => b - a);
+    if (plot.dimensions === 3) {
+      plot.equal = equal || !!touched.settings.equal;
+      view.sides = plot.equal ? ranges.map(([a, b]) => b - a) : [1, 1, 0.75];
+    }
     setView(ranges);
   } catch (problem) { say(problem.message, "fit"); }
 }
@@ -284,7 +288,13 @@ function showPlace([x, y, width, height]) {
   plot.layers.forEach((layer, k) => {
     const value = layer.kind === "heatmap" && layer.style.visible ? valueAt(data[k], ...place) : NaN;
     if (value === value) names.push(`value = ${Number(value.toPrecision(4))}`);
+    const number = layer.kind === "domain" && layer.style.visible ? numberAt(data[k], ...place) : "";
+    if (number) names.push(`f = ${number}`);
   });
+  if (plot.settings.polar_grid) {
+    const r = Math.hypot(...place), turn = (Math.atan2(place[1], place[0]) / Math.PI + 2) % 2;
+    names.push(`r = ${Number(r.toPrecision(4))}`, `\u03b8 = ${turn.toFixed(3)}\u03c0`);
+  }
   $("place").textContent = names.join("   ");
 }
 stage.addEventListener("pointerleave", () => { $("place").textContent = ""; });
@@ -394,6 +404,7 @@ function restyle(layer, name, value) {
   const { style } = layer;
   style[name] = value;
   if (name === "color" && value && style.colors !== undefined) style.colors = null;
+  if (name === "wheel") layer.ramp = mapBytes(value);
   if (name === "colors" && value) { if (style.color !== undefined) style.color = null; layer.ramp = mapBytes(value); }
 }
 
@@ -416,6 +427,16 @@ function buildLayers() {
     let maps = null;
     if (style.colors !== undefined) more.push(maps = control("Colors", style.colors, change("colors"), { choices: [...style.color === undefined ? [] : [["", "one color"]], ...plot.maps.map(m => [m, m])] }));
     if (style.limits !== undefined && (layer.kind !== "function" && layer.kind !== "surface" || data[k]?.values)) more.push(limitsRow(style, change("limits")));
+    if (style.coloring !== undefined) {
+      const kinds = ["phase", "rings", "tiles", "lines", "checkerboard", "brightness", ...layer.painted ? ["custom"] : []];
+      more.push(control("Show", style.coloring, change("coloring", layer.painted), { choices: kinds.map(v => [v, v === "phase" ? "angle only" : v]) }));
+      more.push(control("Colors", style.wheel, change("wheel"), { choices: ["rainbow", "soft", "blue-orange"].map(v => [v, v]) }));
+    }
+    if (style.surface !== undefined) {
+      const choose = change("surface");
+      more.push(control("Height", style.surface, value => { choose(value); fit(); }, { choices: [["size", "size"], ["log", "ln(1 + size)"], ["real", "real part"], ["imag", "imaginary part"], ["flat", "flat"], ["sphere", "on a sphere"]] }));
+    }
+    if (style.lines !== undefined) number("Lines each way", "lines", 1, 100, 1, true);
     if (style.scale !== undefined) more.push(control("Color scale", style.scale, change("scale"), { choices: ["normal", "log"].map(v => [v, v]) }));
     if (style.show !== undefined) more.push(control("Show", style.show, change("show", true), { choices: ["slices", "cloud"].map(v => [v, v]) }));
     if (style.filled !== undefined) more.push(control("Fill", style.filled, change("filled", true)));
@@ -500,7 +521,7 @@ function buildSettings() {
   $("settings").replaceChildren(
     row("Title", "title"), row("Theme", "theme", { choices: [["light", "light"], ["dark", "dark"]] }),
     ...axes.map(a => row(`${a} axis`, `${a}_axis`)), ...axes.map(scaleRow), row("Numbers", "numbers"),
-    row("Grid", "grid"), ...(space ? [row("Box", "box"), row("Perspective", "perspective")] : [row("Small grid", "small_grid")]),
+    row("Grid", "grid"), ...(space ? [row("Box", "box"), row("Perspective", "perspective")] : [row("Small grid", "small_grid"), row("Polar grid", "polar_grid")]),
     row("Legend", "legend"), ...axes.map(a => row(`Name of ${a}`, `${a}_label`)),
     row("Text size", "text_size", { low: 5, high: 60, step: 1 }), ...ranges, equal);
   fillRanges();
@@ -586,7 +607,8 @@ async function load() {
   if (said && JSON.stringify(said.scales) !== JSON.stringify(next.scales)) touched.view = false;
   said = JSON.parse(text);
   for (const layer of next.layers) {
-    if (layer.style.colors) layer.ramp = mapBytes(layer.style.colors);
+    layer.painted = layer.style.coloring === "custom";
+    if (layer.style.colors || layer.style.wheel) layer.ramp = mapBytes(layer.style.colors || layer.style.wheel);
     layer.mesh = layer.style.mesh;
   }
   if (space) space.shapes.forEach((shape, k) => space.load(k, "", null));

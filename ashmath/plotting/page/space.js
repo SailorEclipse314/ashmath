@@ -10,12 +10,15 @@ const SURFACE = [`#version 300 es
   layout(location = 0) in vec3 place;
   layout(location = 1) in vec3 normal;
   layout(location = 2) in float level;
+  layout(location = 3) in vec2 spotted;
   uniform mat4 camera;
   uniform vec3 stretch, shift, sides;
   out vec3 inside, across, spot;
   out float tone;
+  out vec2 at;
   void main() {
     tone = level;
+    at = spotted;
     inside = place * stretch + shift;
     spot = inside * sides;
     across = normal / (stretch * sides);
@@ -24,8 +27,9 @@ const SURFACE = [`#version 300 es
   precision highp float;
   in vec3 inside, across, spot;
   in float tone;
+  in vec2 at;
   uniform vec3 color, eye;
-  uniform bool useMap, light, isLine, byLevel;
+  uniform bool useMap, light, isLine, byLevel, painted;
   uniform float side;
   uniform float opacity;
   uniform sampler2D map;
@@ -33,9 +37,14 @@ const SURFACE = [`#version 300 es
   void main() {
     if (any(greaterThan(abs(inside), vec3(1.0001)))) discard;
     if (side != 0.0 && dot(across, eye - spot) * side < 0.0) discard;
-    float at = byLevel ? tone : inside.z * 0.5 + 0.5;
-    if (byLevel && at < -0.5) discard;
-    vec3 c = useMap ? texture(map, vec2(clamp(at, 0.0, 1.0) * 0.996 + 0.002, 0.5)).rgb : color;
+    float value = byLevel ? tone : inside.z * 0.5 + 0.5;
+    if (byLevel && value < -0.5) discard;
+    vec3 c = useMap ? texture(map, vec2(clamp(value, 0.0, 1.0) * 0.996 + 0.002, 0.5)).rgb : color;
+    if (painted) {                    // a picture that covers the surface
+      vec4 found = texture(map, at);
+      if (found.a < 0.5) discard;
+      c = found.rgb;
+    }
     if (light) {
       vec3 n = normalize(across), look = normalize(eye - spot);
       if (dot(n, look) < 0.0) n = -n;
@@ -340,9 +349,14 @@ export class Space {
         gl.enableVertexAttribArray(2);
         gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 4, 0);
       }
+      if (part.spots) {
+        buffers.push(buffer(gl.ARRAY_BUFFER, part.spots));
+        gl.enableVertexAttribArray(3);
+        gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 8, 0);
+      }
       gl.bindVertexArray(null);
       const lines = buffer(gl.ELEMENT_ARRAY_BUFFER, part.lines || new Uint32Array(0));
-      this.shapes[k] = { array, buffers: [...buffers, lines], corners: buffers[1], lines, count: part.corners.length, lineCount: part.lines?.length || 0 };
+      this.shapes[k] = { array, buffers: [...buffers, lines], corners: buffers[1], lines, count: part.corners.length, lineCount: part.lines?.length || 0, textures: part.paint && [gl.createTexture()] };
     }
   }
 
@@ -434,7 +448,7 @@ export class Space {
       const stretch = [0, 1, 2].map(d => 2 / (view.ranges[d][1] - view.ranges[d][0]) / part.scale[d]);
       const shift = [0, 1, 2].map(d => (part.center[d] - (view.ranges[d][0] + view.ranges[d][1]) / 2) * 2 / (view.ranges[d][1] - view.ranges[d][0]));
       const moved = { ...scene.uniforms, stretch, shift };
-      if (shape.textures) { this.heat(scene, view, layers[k], shape, part); continue; }
+      if (shape.textures && !part.paint) { this.heat(scene, view, layers[k], shape, part); continue; }
       if (part.arrows) { this.arrows(scene, layers[k], shape, part, moved, color); continue; }
       if (shape.curves) {
         const key = [...stretch, ...shift].join();
@@ -464,6 +478,18 @@ export class Space {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.mapTexture(style.colors, ramp));
       }
+      if (part.paint) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, shape.textures[0]);
+        if (shape.look !== lookOf(layers[k])) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...part.paint.counts, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(pictureBytes(layers[k], part, part.paint).buffer));
+          for (const what of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, what, gl.CLAMP_TO_EDGE);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          shape.look = lookOf(layers[k]);
+        }
+      }
       const byLevel = !!part.values, nested = kind === "contours" && !solid;
       if (byLevel && style.colors && shape.look !== lookOf(layers[k])) {
         const tone = toneOf(layers[k], part), tones = Float32Array.from(part.values, v => { const t = tone(v); return t === t ? t : -9; });
@@ -471,7 +497,7 @@ export class Space {
         gl.bufferData(gl.ARRAY_BUFFER, tones, gl.STATIC_DRAW);
         shape.look = lookOf(layers[k]);
       }
-      this.use("surface", { ...moved, byLevel, side: 0, color: rgb(color).map(v => v / 255), useMap: !!style.colors, map: 0, light: style.light, isLine: false, opacity: style.opacity, eye: scene.eye });
+      this.use("surface", { ...moved, byLevel, side: 0, color: rgb(color).map(v => v / 255), useMap: !!style.colors, painted: !!part.paint, map: 0, light: style.light && !(part.paint && style.surface === "flat"), isLine: false, opacity: style.opacity, eye: scene.eye });
       gl.bindVertexArray(shape.array);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shape.corners);
       gl.enable(gl.POLYGON_OFFSET_FILL);

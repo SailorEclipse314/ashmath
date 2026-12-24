@@ -105,6 +105,105 @@ Elliptic curves ``y**2 = x**3 - 3*x + c``. At c = 2 the two pieces meet:
    p.contours(lambda x, y: y**2 - x**3 + 3*x, levels=[-1, 0, 1, 2, 4])
    p.show()
 
+Polar and other coordinates
+---------------------------
+
+.. image:: _static/gallery/polar.png
+   :alt: A flower with eight petals and a heart-shaped curve on a round grid
+
+Curves where the distance r depends on the angle. The slider n changes the petals:
+
+.. code-block:: python
+
+   p = Plot(title="Polar curves", x=(-3, 3), y=(-2.2, 2.2), equal=True)
+   n = p.slider("n", 4, low=1, high=9, step=1)
+   p.polar(lambda theta: 2*cos(n*theta), theta=(0, 2*pi()), width=3)
+   p.polar(lambda theta: 1 - sin(theta), color="crimson", width=3)
+   p.show()
+
+.. image:: _static/gallery/polar_heat.png
+   :alt: Red and blue patches arranged around the middle, with less color further out
+
+A heat map in polar coordinates:
+
+.. code-block:: python
+
+   p = Plot(title="exp(-r/6) sin(r) cos(3 theta)", x=(-10, 10), y=(-6, 6), equal=True)
+   p.heatmap(lambda r, theta: exp(-r/6)*sin(r)*cos(3*theta), coordinates="polar", colors="coolwarm")
+   p.show()
+
+.. image:: _static/gallery/bipolar.png
+   :alt: Two families of circles around two points
+
+The lines of a coordinate system, here bipolar coordinates:
+
+.. code-block:: python
+
+   p = Plot(title="Bipolar coordinates", x=(-3.4, 3.4), y=(-2.2, 2.2), equal=True)
+   p.grid_lines("bipolar", lines=24)
+   p.show()
+
+.. image:: _static/gallery/spherical.png
+   :alt: A ball with bumps all over it
+
+A surface in spherical coordinates, where theta is the angle from the z axis:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="r = 1 + sin(5 phi) sin(theta)^5 / 3")
+   m = p.slider("m", 5, low=0, high=12, step=1)
+   p.spherical(lambda theta, phi: 1 + sin(m*phi)*sin(theta)**5/3)
+   p.show()
+
+Complex functions
+-----------------
+
+.. image:: _static/gallery/domain.png
+   :alt: Colors that turn around zeros and poles, with a net of small squares
+
+Each place z has a color for the angle of f(z). All colors meet at the zeros and at the poles:
+
+.. code-block:: python
+
+   p = Plot(title="Three zeros and two poles", x=(-3.5, 3.5), y=(-2.2, 2.2),
+            equal=True)
+   p.domain_coloring(lambda z: (z**2 - 1)*(z - 2 - I)**2/(z**2 + 2 + 2*I), coloring="tiles")
+   p.show()
+
+.. image:: _static/gallery/gamma.png
+   :alt: The gamma function as a landscape with a row of towers
+
+The size of the gamma function as the height, with a tower at each pole:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="gamma(z)", x=(-4, 4), y=(-3, 3), z=(0, 6))
+   p.domain_coloring(gamma)
+   p.show()
+
+.. image:: _static/gallery/sphere.png
+   :alt: A colored ball
+
+All complex numbers on a ball, with 0 at the bottom and infinity at the top:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="z^3 - 1 on the Riemann sphere")
+   p.domain_coloring(lambda z: z**3 - 1, surface="sphere")
+   p.show()
+
+.. image:: _static/gallery/square_map.png
+   :alt: A square grid bent into parabolas
+
+What ``z**2`` does to a square grid, and a complex curve:
+
+.. code-block:: python
+
+   p = Plot(title="z^2", x=(-7, 7), y=(-2, 9), equal=True)
+   p.grid_lines(lambda z: z**2, x=(0, 2), y=(0, 2), label="a square grid after z^2")
+   p.parametric(lambda t: exp(I*t) + exp(-3*I*t)/2, width=3)
+   p.show()
+
 Differential equations
 ----------------------
 

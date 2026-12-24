@@ -44,6 +44,82 @@ C complex_atanh(C z) {
     return z.imag() == 0 && z.real() > 1 ? -std::atanh(-z) : std::atanh(z);
 }
 
+const double PI = std::acos(-1.0);
+
+// ln(sin(pi z)), with some multiple of 2 pi i. sin itself is too large far from the real axis.
+C ln_sin_pi(C z) {
+    if (std::fabs(z.imag()) < 3) {
+        double x = z.real() - 2 * std::round(z.real() / 2);      // exact, unlike pi * z
+        return std::log(std::sin(PI * C(x, z.imag())));
+    }
+    C turn = z.imag() > 0 ? C(0, PI) : C(0, -PI);
+    return -turn * z - std::log(2.0) + turn / 2.0 + std::log(1.0 - std::exp(2.0 * turn * z));
+}
+
+// ln(gamma(z)) for real parts of 1/2 or more, by Lanczos' method.
+C ln_gamma(C z) {
+    static const double parts[] = {
+        0.99999999999999709182, 57.156235665862923517, -59.597960355475491248,
+        14.136097974741747174, -0.49191381609762019978, 0.33994649984811888699e-4,
+        0.46523628927048575665e-4, -0.98374475304879564677e-4, 0.15808870322491248884e-3,
+        -0.21026444172410488319e-3, 0.21743961811521264320e-3, -0.16431810653676389022e-3,
+        0.84418223983852743293e-4, -0.26190838401581408670e-4, 0.36899182659531624704e-5};
+    C sum = parts[0];
+    for (int k = 1; k < 15; k++) sum += parts[k] / (z - 1.0 + (double)k);
+    C t = z + 4.7421875 - 0.5;
+    return (z - 0.5) * std::log(t) - t + std::log(2.5066282746310005024 * sum);
+}
+
+bool is_pole_of_gamma(C z) {
+    return z.imag() == 0 && z.real() <= 0 && z.real() == std::floor(z.real());
+}
+
+C complex_gamma(C z) {
+    if (is_pole_of_gamma(z)) return {NONE, NONE};
+    if (z.real() < 0.5) return std::exp(std::log(PI) - ln_sin_pi(z) - ln_gamma(1.0 - z));
+    return std::exp(ln_gamma(z));
+}
+
+// The Riemann zeta function, by the Euler-Maclaurin formula.
+C complex_zeta(C s) {
+    if (s == 1.0) return {NONE, NONE};
+    if (s.real() < 0) {                 // by its value on the other side of 1/2
+        if (is_pole_of_gamma(s / 2.0)) return 0;
+        return std::exp(s * std::log(2.0) + (s - 1.0) * std::log(PI) + ln_sin_pi(s / 2.0) +
+                        ln_gamma(1.0 - s)) * complex_zeta(1.0 - s);
+    }
+    if (s.real() > 60) return 1.0 + std::exp(-s * std::log(2.0));
+    double high = std::fabs(s.imag());
+    if (high > 1e5) return {NONE, NONE};         // that would take too long for a picture
+    std::size_t n = 12 + (std::size_t)(high * 0.6);
+    static const std::vector<double> logs = [] {
+        std::vector<double> r(60100);
+        for (std::size_t k = 1; k < r.size(); k++) r[k] = std::log((double)k);
+        return r;
+    }();
+    C sum = 0;
+    for (std::size_t k = 1; k < n; k++) sum += std::exp(-s * logs[k]);
+    double top = (double)n;
+    C power = std::exp(-s * logs[n]);
+    sum += power * top / (s - 1.0) + power / 2.0;
+    // Bernoulli number 2k divided by (2k)!
+    static const double parts[] = {
+        8.3333333333333333e-2, -1.3888888888888889e-3, 3.3068783068783069e-5,
+        -8.2671957671957672e-7, 2.0876756987868099e-8, -5.2841901386874932e-10,
+        1.3382536530684679e-11, -3.3896802963225829e-13, 8.5860620562778446e-15,
+        -2.1748686985580619e-16, 5.5090028283602295e-18, -1.3954464685812523e-19};
+    C term = power * s / top;
+    for (int k = 0; k < 12; k++) {
+        sum += parts[k] * term;
+        term *= (s + (double)(2 * k + 1)) * (s + (double)(2 * k + 2)) / (top * top);
+    }
+    return sum;
+}
+
+double real_gamma(double x) {
+    return x <= 0 && x == std::floor(x) ? NONE : std::tgamma(x);
+}
+
 }  // namespace
 
 FloatStep::Kind float_step_kind(const std::string& name) {
@@ -53,6 +129,7 @@ FloatStep::Kind float_step_kind(const std::string& name) {
         {"sub", S::subtract}, {"mul", S::multiply}, {"div", S::divide}, {"power", S::power},
         {"root", S::root}, {"real", S::real}, {"imag", S::imaginary},
         {"conjugate", S::conjugate}, {"abs", S::absolute}, {"arg", S::argument},
+        {"atan2", S::atan2}, {"gamma", S::gamma}, {"zeta", S::zeta},
         {"floor", S::floor}, {"ceil", S::ceil}, {"sign", S::sign},
         {"sqrt", S::sqrt}, {"exp", S::exp}, {"ln", S::ln}, {"sin", S::sin}, {"cos", S::cos},
         {"tan", S::tan}, {"sec", S::sec}, {"csc", S::csc}, {"cot", S::cot}, {"asin", S::asin},
@@ -81,6 +158,7 @@ FloatFormula::FloatFormula(std::vector<FloatStep> steps, std::vector<std::size_t
             case FloatStep::subtract:
             case FloatStep::multiply:
             case FloatStep::divide:
+            case FloatStep::atan2:
             case FloatStep::power: need(s.a < i && s.b < i); break;
             default: need(s.a < i);
         }
@@ -154,6 +232,13 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
                 case FloatStep::argument:
                     each([](double x) { return x != x ? NONE : x < 0 ? std::acos(-1.0) : 0; });
                     break;
+                case FloatStep::atan2:             // +0 because -0 has another angle
+                    both([](double y, double x) { return std::atan2(y + 0.0, x + 0.0); });
+                    break;
+                case FloatStep::gamma: each([](double x) { return real_gamma(x); }); break;
+                case FloatStep::zeta:
+                    each([](double x) { return x == x ? complex_zeta(x).real() : NONE; });
+                    break;
                 case FloatStep::floor: each([](double x) { return std::floor(x); }); break;
                 case FloatStep::ceil: each([](double x) { return std::ceil(x); }); break;
                 case FloatStep::sign:
@@ -183,28 +268,37 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
             for (std::size_t k = 0; k < count; k++)
                 out[k * width + j] = results[outputs_[j] * LANES + k];
     }
-    for (std::size_t k = 0; k < count; k++)
+    for (std::size_t k = 0; k < count; k++) {
+        const C* complex = nullptr;
         for (std::size_t j = 0; j < width; j++) {
             double& r = out[k * width + j];
             if (real_ && r == r) {
                 if (std::isinf(r)) r = NONE;
                 continue;
             }
-            C z = with_complex(j, in + k * given, more);
+            if (!complex) complex = with_complex(in + k * given, more);
+            C z = complex[outputs_[j]];
             bool real = is_finite(z) && std::fabs(z.imag()) <= 1e-12 * std::fabs(z.real());
             r = real ? z.real() : NONE;
         }
+    }
 }
 
-C FloatFormula::with_complex(std::size_t output, const double* in,
-                             const std::vector<double>& more) const {
-    std::size_t given = variables_ - more.size(), last = outputs_[output];
+// The results of all steps at one point.
+const C* FloatFormula::with_complex(const double* in, const std::vector<double>& more) const {
+    std::size_t given = variables_ - more.size();
     thread_local std::vector<C> results;
     results.resize(steps_.size());
-    for (std::size_t i = 0; i <= last; i++) {
+    for (std::size_t i = 0; i < steps_.size(); i++) {
         const FloatStep& s = steps_[i];
         C a, b, r;
-        if (s.kind != FloatStep::variable) a = results[s.a], b = results[s.b];
+        if (s.kind != FloatStep::variable && s.kind != FloatStep::constant) {
+            a = results[s.a], b = results[s.b];      // b is the first step if it isn't needed
+            if (!is_finite(a)) {
+                results[i] = {NONE, NONE};
+                continue;
+            }
+        }
         switch (s.kind) {
             case FloatStep::variable: r = s.a < given ? in[s.a] : more[s.a - given]; break;
             case FloatStep::constant: r = s.value; break;
@@ -223,6 +317,9 @@ C FloatFormula::with_complex(std::size_t output, const double* in,
             case FloatStep::conjugate: r = std::conj(a); break;
             case FloatStep::absolute: r = std::abs(a); break;
             case FloatStep::argument: r = std::arg(a); break;
+            case FloatStep::atan2: r = std::arg(tidy(b + C(0, 1) * a)); break;
+            case FloatStep::gamma: r = complex_gamma(a); break;
+            case FloatStep::zeta: r = complex_zeta(a); break;
             case FloatStep::floor: r = a.imag() == 0 ? std::floor(a.real()) : NONE; break;
             case FloatStep::ceil: r = a.imag() == 0 ? std::ceil(a.real()) : NONE; break;
             case FloatStep::sign: r = a == 0.0 ? C(0) : a / std::abs(a); break;
@@ -245,10 +342,9 @@ C FloatFormula::with_complex(std::size_t output, const double* in,
             case FloatStep::acosh: r = std::acosh(a); break;
             case FloatStep::atanh: r = complex_atanh(a); break;
         }
-        if (!is_finite(r)) return {NONE, NONE};
-        results[i] = tidy(r);
+        results[i] = is_finite(r) ? tidy(r) : C(NONE, NONE);
     }
-    return results[last];
+    return results.data();
 }
 
 // ---------------------------------------------------------------------------
@@ -1171,13 +1267,13 @@ Solution solve(const Points& f, bool timed, std::size_t unknowns, const std::vec
 }
 
 std::vector<float> grid_values(const Points& f, const std::vector<double>& range,
-                               const std::vector<std::size_t>& counts) {
+                               const std::vector<std::size_t>& counts, std::size_t outputs) {
     std::size_t inputs = counts.size(), count = 1;
     for (std::size_t n : counts) {
         if (n < 1) throw std::invalid_argument("a grid needs 1 point or more");
         count *= n;
     }
-    std::vector<double> in(count * inputs), out(count);
+    std::vector<double> in(count * inputs), out(count * outputs);
     for (std::size_t k = 0; k < count; k++) {
         std::size_t rest = k;
         for (std::size_t d = 0; d < inputs; d++) {

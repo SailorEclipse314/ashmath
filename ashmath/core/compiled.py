@@ -19,7 +19,8 @@ except ImportError:            # not built, or built from older code
 __all__ = []
 
 
-_OPERATIONS = {"+": "add", "-": "sub", "*": "mul", "/": "div", "**": "power"}
+_OPERATIONS = {"+": "add", "-": "sub", "*": "mul", "/": "div", "**": "power",
+               "atan2": "atan2"}               # only for plots
 _PARTS = ("real", "imag", "conjugate", "abs")
 
 

@@ -17,6 +17,7 @@ class _FieldLayer(Layer):
     """A layer for a function of the places in the plot, or for data on a grid."""
 
     graph = False
+    _step = 1.5                 # pixels for each value of a picture
 
     def _use(self, f, ranges, dimensions, sliders, smooth=True):
         """Take f, a function of x and y (and z), or rows of data."""
@@ -67,7 +68,7 @@ class _FieldLayer(Layer):
         if isinstance(self.function, _Data):
             step = 3 if rough else 1
         elif self.function.fast:
-            step = 5 if rough else 1.5
+            step = 5 if rough else self._step
         else:
             step = 24 if rough else 9
         step /= self._style["detail"]
@@ -180,10 +181,8 @@ class _EquationLayer(_FieldLayer):
         self.right = _Function(equals, n, 1, sliders) if callable(equals) else None
         self.left = _Function(f, n, 1, sliders)
 
-    def text(self):
+    def _usual_text(self):
         f, equals = self.sides
-        if self._style["label"]:
-            return self._style["label"]
         if self.left.trees is None:
             return "equation"
         right = self.right.text() if self.right else equals.name if isinstance(equals, _Live) \
@@ -260,8 +259,8 @@ class _ContourLayer(_EquationLayer):
             raise ValueError("levels must be how many, from 1 to 200, or a list of them")
         self.levels = levels
 
-    def text(self):
-        return self._style["label"] or self.function.text()
+    def _usual_text(self):
+        return self.function.text()
 
     def _chosen(self, view, box):
         """The levels. If only their number is known, they are round numbers, so that most of

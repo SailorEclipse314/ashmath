@@ -17,10 +17,12 @@ from array import array
 
 from checks import raises, run
 
-from ashmath import (arg, asin, asinh, acos, acosh, atan, atanh, ceil, conjugate, cos, cosh, cot,
-                     csc, Curve, derivative, exp, floor, gamma, gradient, I, imag, integral, Interval, ln, log, Num, pi,
+from ashmath import (arc, arg, asin, asinh, acos, acosh, atan, atan2, atanh, ceil, circle, conjugate,
+                     Coordinates, cos, cosh, cot, csc, Curve, derivative, erf, exp, floor, gamma, gradient, I, imag, integral, Interval, lambertw,
+                     line, ln, log, Num, pi,
                      piecewise, Plot, primepi, real, RealSet, root, sec, sign, sin, sinh, solve_ode, sqrt, Surface, tan, tanh, UnknownFunction,
-                     Vector, VectorField)
+                     Vector, VectorField, zeta)
+from ashmath.plotting.coordinates import _SYSTEMS
 from ashmath.plotting.drawing import _Function
 from ashmath.plotting.layers import _Bytes
 
@@ -311,9 +313,9 @@ def test_equations():
     moved = p.implicit(lambda x, y: x**2 + y**2, r, x=(0, 5))
     assert moved.text() == "x^2 + y^2 = r"
     assert all(abs(x * x + y * y - 2) < 1e-3 and x > -1e-6 for x, y in filter(None, drawn(moved, FLAT)))
-    slow = p.implicit(lambda x, y: gamma(x) - y, x=(1, 4))
+    slow = p.implicit(lambda x, y: erf(x) - y, x=(1, 4))
     assert not slow.function.fast
-    assert all(abs(y - float(gamma(x))) < 0.01 for x, y in filter(None, drawn(slow, dict(FLAT, rough=True))))
+    assert all(abs(y - float(erf(x))) < 0.01 for x, y in filter(None, drawn(slow, dict(FLAT, rough=True))))
 
     s = Plot(3)
     ball = s.implicit(lambda x, y, z: x**2 + y**2 + z**2, 9)
@@ -566,18 +568,18 @@ def test_sliders():
     assert Num(a) == 2 and float(a) == 2 and Vector(a, 1)[0] == 2 and round(a) == 2
     f = p.function(lambda x: sin(a * x) + b)
     slope = p.function(derivative(lambda x: sin(a * x) + b))
-    special = p.function(lambda x: gamma(a * x))
+    special = p.function(lambda x: erf(a * x))
     choice = p.function(lambda x: a * x if x > b else b)
     assert f.function.fast and slope.function.fast
     assert not special.function.fast and not choice.function.fast
-    assert f.text() == "sin(a*x) + b" and special.text() == "gamma(a*x)"
+    assert f.text() == "sin(a*x) + b" and special.text() == "erf(a*x)"
     for value in (2, 3.5):
         a.value = value
         at = lambda layer, x: floats(layer.function.drawer.values(
             array("d", [x]).tobytes(), 1, layer.function.slider_values()), "d")[1]
         assert abs(at(f, 0.3) - float(sin(value * 0.3) + 0.5)) < 1e-12
         assert abs(at(slope, 0.3) - float(value * cos(value * 0.3))) < 1e-12
-        assert abs(at(special, 0.3) - float(gamma(value * 0.3))) < 1e-9
+        assert abs(at(special, 0.3) - float(erf(value * 0.3))) < 1e-9
         assert abs(at(choice, 0.7) - value * 0.7) < 1e-12 and at(choice, 0.2) == 0.5
     late = p.slider("c", 1)                          # doesn't upset the functions before it
     assert abs(at(f, 0.3) - float(sin(3.5 * 0.3) + 0.5)) < 1e-12
@@ -598,7 +600,7 @@ def test_mistakes():
     raises(ValueError, q.function, lambda x: x)
     raises(ValueError, q.function, lambda x, y: a * x)            # a slider of another plot
     raises(ValueError, p.function, lambda x: [x, x])
-    raises(ValueError, p.parametric, lambda t: t)
+    raises(ValueError, p.parametric, lambda t: [t, t, t])
     raises(ValueError, p.parametric, lambda t: [t, t], (1, 0))
     raises(ValueError, p.function, UnknownFunction("f"))
     raises(NameError, p.parametric, lambda t: [t, nonsense(t)])   # noqa: F821
@@ -653,7 +655,7 @@ def test_start_and_fit():
     assert r._start()[0][:2] == [(0, 1), (0, 1)] and -0.2 < r._start()[0][2][0] < 0
     s = Plot()
     s.function(lambda x: 100 * x)
-    low, high = s._fitted([(0.0, 1.0), (0.0, 1.0)])[1]
+    low, high = s._fitted([(0.0, 1.0), (0.0, 1.0)])[0][1]
     assert low < 1 and high > 99
 
 
@@ -716,10 +718,256 @@ def test_server():
         p.scale(x=1)
         p.remove(p.layers[-1])
         ranges = json.loads(ask(address + "fit", {"ranges": [[-1, 1], [-1, 1]]}))
+        ranges = ranges["ranges"]
         assert ranges[0][0] < 1 < ranges[0][1]
     finally:
         p.close()
     raises(urllib.error.URLError, ask, address)
+
+
+# ---- coordinates and complex functions ----
+
+def colors(layer, view):
+    """The numbers that the page colors: for each place, the values there."""
+    out = _Bytes()
+    about = layer.points(view, out)
+    picture, width = about.get("paint") or about["pictures"][0], about["width"]
+    start, length = picture["values"]
+    values = floats(b"".join(out.pieces)[start:start + length])
+    (a, b), (low, high) = picture["box"]
+    columns, rows = picture["counts"]
+    assert len(values) == columns * rows * width
+    for k in range(0, len(values), width * max(1, columns * rows // 300)):
+        j, i = divmod(k // width, columns)
+        yield a + (b - a) * (i + 0.5) / columns, low + (high - low) * (j + 0.5) / rows, values[k:k + width]
+
+
+def test_gamma_and_zeta():
+    """The versions with floats, against the exact ones."""
+    rng = random.Random(8)
+    for f, ranges in ((gamma, ((-8, 8, 6), (-60, 60, 2), (-3, 3, 50))),
+                      (zeta, ((-15, 15, 10), (0, 1, 100), (-3, 3, 1)))):
+        flat = _Function(lambda x, y: [real(f(x + I * y)), imag(f(x + I * y))], 2, 2, {})
+        line_ = _Function(f, 1, 1, {})
+        assert flat.fast and line_.fast
+        for a, b, high in ranges:
+            places = [(rng.uniform(a, b), rng.uniform(-high, high)) for _ in range(12)]
+            found = floats(flat.drawer.values(array("d", [v for p in places for v in p]).tobytes(), 2, []), "d")
+            for k, (x, y) in enumerate(places):
+                right = f(Num(x) + I * Num(y))
+                assert abs(Num(found[2 * k]) + I * Num(found[2 * k + 1]) - right) < abs(right) * 1e-11, (f, x, y)
+            found = floats(line_.drawer.values(array("d", [x for x, _ in places]).tobytes(), 1, []), "d")
+            assert all(abs(v / float(f(Num(x))) - 1) < 1e-11 for v, (x, _) in zip(found, places))
+    values = floats(_Function(gamma, 1, 1, {}).drawer.values(array("d", [-2, 0, 5, 200]).tobytes(), 1, []), "d")
+    assert values[2] == 24 and all(values[k] != values[k] for k in (0, 1, 3))
+    values = floats(_Function(zeta, 1, 1, {}).drawer.values(array("d", [1, 0, -4]).tobytes(), 1, []), "d")
+    assert values[0] != values[0] and abs(values[1] + 0.5) < 1e-14 and values[2] == 0
+
+
+def test_coordinate_systems():
+    """Going there and back gives the same point, and the ranges have everything."""
+    rng = random.Random(4)
+    for name, (_, _, _, _, sized) in _SYSTEMS.items():
+        c = Coordinates(name, a=2) if sized else Coordinates(name)
+        for _ in range(8):
+            p = [Num(rng.uniform(-3, 3)) for _ in range(c.dimensions)]
+            q = c.find(*p)
+            assert all(abs(a - b) < 1e-40 for a, b in zip(c(*q), p)), name
+            for v, (low, high) in zip(q, c.ranges.values()):
+                assert name == "log-polar" or float(v) >= float(low) - 1e-12, name
+    assert Coordinates("spherical")(1, 0, 0) == Vector([0, 0, 1])
+    assert Coordinates("spherical-math")(1, 0, pi() / 2)[0] == 1
+    assert Coordinates("elliptic").find(0, 0)[0] == 0
+    skew = Coordinates(lambda u, v: [u + v, v], u=(0, 1))
+    assert skew.ranges["u"] == (0, 1) and skew(1, 2) == Vector([3, 2])
+    raises(ValueError, skew.find, 1, 2)
+    raises(ValueError, skew, 1)
+    raises(ValueError, Coordinates, "round")
+    raises(ValueError, Coordinates, "elliptic", a=0)
+    raises(TypeError, Coordinates, skew, x=(0, 1))
+    raises(TypeError, Coordinates, "polar", x=(0, 1))
+    assert Coordinates(lambda z: z**2)(1, 2) == Vector([-3, 4])
+
+
+def test_atan2_is_fast():
+    """It needs no complex numbers in C++, but gives the same as with them."""
+    f = _Function(lambda x, y: atan2(y, x), 2, 1, {})
+    assert f.fast
+    places = [(1, 2), (-1, 2), (-1, -2), (-1, 0), (0, 0), (0, -3), (-1, -0.0)]
+    found = floats(f.drawer.values(array("d", [v for p in places for v in p]).tobytes(), 2, []), "d")
+    for (x, y), v in zip(places, found):
+        assert abs(v - float(atan2(y, x))) < 1e-15
+
+
+def test_polar():
+    p = Plot()
+    a = p.slider("a", 1)
+    heart = p.polar(lambda theta: a + cos(theta))
+    assert repr(heart) == "<curve r = a + cos(theta)>"
+    for value in (1, 2):
+        a.value = value
+        points = [q for q in drawn(heart, FLAT) if q]
+        assert len(points) > 500 and max(x for x, _ in points) > value + 0.99
+        for x, y in points[::20]:
+            r = (x * x + y * y)**0.5
+            assert abs(r * r - value * r - x) < 1e-4
+    raises(ValueError, p.polar, sin, r=(0, 1))
+    raises(ValueError, p.polar, lambda r, theta: r)
+    raises(ValueError, p.spherical, lambda theta, phi: 1)
+    # 1/sin(theta) is the line y = 1, however far it goes.
+    line_ = p.polar(lambda theta: 1 / sin(theta))
+    assert all(abs(q[1] - 1) < 1e-3 for q in drawn(line_, FLAT) if q and abs(q[0]) < 10)
+    assert max(abs(v) for v in p.layers[1].some_points([None, None], p._axes_now())[0]) < 30
+    p = Plot(3)
+    ground = p.polar(lambda r, theta: r**2, r=(0, 2))
+    assert repr(ground) == "<surface z = r^2>"
+    assert all(abs(x * x + y * y - z) < 1e-4 and z < 4.001 for (x, y, z), _ in drawn(ground, SPACE)[0])
+
+
+def test_other_coordinates():
+    p = Plot(3)
+    ball = p.spherical(lambda theta, phi: 2)
+    assert all(abs(x * x + y * y + z * z - 4) < 1e-4 for (x, y, z), _ in drawn(ball, SPACE)[0])
+    for swap, height in ((False, lambda theta, phi: 2 * cos(theta)), (True, lambda theta, phi: 2 * cos(phi))):
+        egg = p.spherical(height, swap=swap)              # a ball around (0, 0, 1), or two
+        assert all(abs(x * x + y * y + (abs(z) - 1)**2 - 1) < 1e-4 for (x, y, z), _ in drawn(egg, SPACE)[0])
+    pipe = p.cylindrical(lambda theta, z: 2 + sin(z), z=(-3, 3))
+    for (x, y, z), _ in drawn(pipe, SPACE)[0][::50]:
+        assert abs((x * x + y * y)**0.5 - 2 - float(sin(z))) < 1e-4 and abs(z) < 3.001
+    ring = p.in_coordinates("toroidal", lambda sigma, phi: 1, gives="tau")
+    radius, thick = float(cosh(1) / sinh(1)), float(1 / sinh(1))
+    for (x, y, z), _ in drawn(ring, SPACE)[0][::50]:
+        assert abs(((x * x + y * y)**0.5 - radius)**2 + z * z - thick**2) < 1e-4
+    coil = p.parametric(lambda t: [2, t, t / 5], t=(-10, 10), coordinates="cylindrical")
+    points = [q for q in drawn(coil, SPACE) if q]
+    assert all(abs(x - 2 * float(cos(5 * z))) < 1e-4 for x, _, z in points[::20])
+    raises(ValueError, p.in_coordinates, "spherical", sin)
+    raises(ValueError, p.in_coordinates, "spherical", lambda a, b: 1, gives="x")
+    raises(ValueError, p.in_coordinates, "spherical", lambda a, b: 1, r=(0, 1))
+
+    p = Plot()
+    raises(ValueError, p.in_coordinates, "spherical", lambda a, b: 1)
+    leaf = p.implicit(lambda r, theta: r**2, lambda r, theta: 9 * cos(2 * theta), coordinates="polar")
+    assert repr(leaf) == "<equation r^2 = 9*cos(2*theta)>"
+    points = [q for q in drawn(leaf, FLAT) if q]
+    assert len(points) > 100 and all(
+        abs((x * x + y * y)**2 - 9 * (x * x - y * y)) < 0.5 for x, y in points)
+    # r = theta: one turn, without a false line where theta starts again.
+    spiral = p.implicit(lambda r, theta: r - theta, coordinates="polar")
+    assert not any(q and 0.5 < q[0] < 6 and abs(q[1]) < 0.01 for q in drawn(spiral, FLAT)[5:-5])
+    heat = p.heatmap(lambda r, theta: r * sin(theta), coordinates="polar")
+    out = _Bytes()
+    picture = heat.points(FLAT, out)["pictures"][0]
+    values, (columns, rows) = floats(b"".join(out.pieces)), picture["counts"]
+    low, high = picture["box"][1]
+    assert all(abs(values[j * columns + 7] - (low + (high - low) * (j + 0.5) / rows)) < 1e-4
+               for j in range(rows))
+    raises(ValueError, p.heatmap, [[1, 2]], coordinates="polar")
+    raises(ValueError, p.heatmap, lambda u, v: u, coordinates=lambda u, v: [u + v, v])
+    whirl = p.field(lambda r, theta: [0, 1 / r], coordinates="polar")
+    same = p.field(lambda x, y: [-y / (x * x + y * y), x / (x * x + y * y)])
+    for one, other in zip(arrows(whirl, FLAT), arrows(same, FLAT)):
+        one, other = (list(place) + way + [size] for place, way, size in (one, other))
+        assert all(abs(a - b) < 1e-3 for a, b in zip(one, other)), (one, other)
+    dots_ = p.points([1, 2], [0, pi() / 2], coordinates="polar")
+    assert [round(v, 9) for c in dots_.some_points([None, None], p._axes_now()) for v in c] == [1, 0, 0, 2]
+
+
+def test_grid_lines():
+    p = Plot()
+    squares = p.grid_lines(lambda z: z**2, x=(0, 2), y=(0, 2), lines=4)
+    out = _Bytes()
+    about = squares.points(FLAT, out)
+    data = b"".join(out.pieces)
+    assert len(about["curves"]) == 10
+    start, length = about["curves"][2]                     # y = 1: x = t**2 - 1, y = 2t
+    points = floats(data[start:start + length])
+    for x, y in list(zip(points[::2], points[1::2]))[::10]:
+        x, y = (v / s + c for v, s, c in zip((x, y), about["scale"], about["center"]))
+        assert x != x or abs(y * y / 4 - 1 - x) < 1e-3
+
+    def odd(u, v):
+        return [u, v if v > 0 else -v]
+    assert len(p.grid_lines(odd, lines=3).points(FLAT, _Bytes())["curves"]) == 8
+    assert len(Plot(3).grid_lines("spherical", lines=2).points(SPACE, _Bytes())["curves"]) == 27
+
+
+def test_complex_curves():
+    p = Plot()
+    curve = p.parametric(lambda t: exp(I * t) + exp(3 * I * t) / 2)
+    assert repr(curve) == "<curve exp(I*t) + exp(3*I*t)/2>"
+    points = [q for q in drawn(curve, FLAT) if q]
+    assert abs(points[0][0] - 1.5) < 1e-4 and max(y for _, y in points) < 1.51
+    path = p.parametric(circle(1, 2))
+    assert all(abs((x - 1)**2 + y * y - 4) < 1e-4 for x, y in drawn(path, FLAT))
+    both = p.parametric(arc(0, 1, 0, pi()) + line(-1, 1))
+    points = [q for q in drawn(both, FLAT) if q]
+    assert all(abs(y) < 1e-4 or abs(x * x + y * y - 1) < 1e-4 for x, y in points)
+    spring = Plot(3).parametric(lambda t: exp(I * t), t=(0, 4))
+    assert all(abs(x - float(cos(t))) < 1e-4 for x, _, t in drawn(spring, SPACE)[::50])
+
+
+def test_domain_coloring():
+    def f(z):
+        return (z**2 - 1) / (z**2 + 1)
+    p = Plot()
+    assert repr(p.domain_coloring(f)) == "<domain (z^2 - 1)/(z^2 + 1)>"
+    assert p._start()[0] == [(-3.0, 3.0), (-3.0, 3.0)]
+    for x, y, (re, im) in colors(p.layers[0], FLAT):
+        right = complex(f(complex(x, y)))
+        assert abs(complex(re, im) - right) < 1e-3 * max(1, abs(right))
+    mine = p.domain_coloring(f, coloring=lambda w: [abs(w), real(w), 1])
+    for x, y, rgb in colors(mine, FLAT):
+        assert abs(rgb[0] - abs(f(complex(x, y)))) < 1e-3 * max(1, rgb[0]) and rgb[2] == 1
+    mine.style(coloring="tiles")
+    assert len(next(colors(mine, FLAT))[2]) == 2
+    slow = p.domain_coloring(lambertw, x=(0, 1), y=(0, 1), detail=0.3)
+    for x, y, (re, im) in list(colors(slow, dict(FLAT, rough=True)))[::9]:
+        w = complex(re, im)
+        assert abs(w * complex(exp(Num(w))) - complex(x, y)) < 1e-4
+    raises(ValueError, p.domain_coloring, lambda x, y: x)
+    raises(ValueError, p.domain_coloring, f, coloring="pretty")
+    raises(TypeError, p.domain_coloring, f, surface="size")
+    raises(ValueError, p.layers[0].style, coloring="custom")
+
+    p, seen = Plot(3), dict(SPACE, ranges=[(-2.0, 2.0)] * 3)
+    heights = {"size": abs, "log": lambda w: float(ln(1 + abs(w))), "real": lambda w: w.real,
+               "imag": lambda w: w.imag, "flat": lambda w: 0}
+    layer = p.domain_coloring(f)
+    for kind, height in heights.items():
+        layer.style(surface=kind)
+        for (x, y, z), _ in drawn(layer, seen)[0][::999]:
+            if abs(z) < 5:
+                assert abs(z - height(f(complex(x, y)))) < 1e-2, kind
+    layer.style(surface="sphere")
+    assert all(abs(x * x + y * y + z * z - 1) < 1e-4 for (x, y, z), _ in drawn(layer, seen)[0])
+    for around, up, (re, im) in colors(layer, seen):
+        z = complex(Num(sin(up / 2) / cos(up / 2)) * exp(I * around))
+        assert abs(complex(re, im) - f(z)) < 1e-2 * max(1, abs(f(z)))
+
+
+def test_what_the_page_hears():
+    """The polar grid and the names of the axes, that depend on what is shown."""
+    p = Plot()
+    p.polar(sin)
+    p.show(wait=False, browser=False)
+
+    def settings():
+        return json.loads(ask(p._server.address + "about", {}))["settings"]
+    try:
+        assert settings()["polar_grid"] is True
+        p.settings(polar_grid=False)
+        assert settings()["polar_grid"] is False
+        p.settings(polar_grid=None)
+        p.function(sin)
+        assert settings()["polar_grid"] is False
+        p.layers.clear()
+        p.domain_coloring(sin)
+        assert (settings()["x_label"], settings()["y_label"]) == ("Re", "Im")
+        p.settings(x_label="u")
+        assert settings()["x_label"] == "u"
+    finally:
+        p.close()
 
 
 def find_browser():
@@ -755,7 +1003,15 @@ def test_page_in_a_browser():
     space.heatmap(lambda x, y, z: x * y * z, show="cloud")
     space.contours(lambda x, y, z: x * y * z)
     space.function(lambda x, y: x, color_by=lambda x, y: y)
-    for p in (flat, space):
+    space.domain_coloring(lambda z: z**2, surface="sphere")
+    space.domain_coloring(gamma, mesh=4)
+    space.grid_lines("spherical", lines=3)
+    round_, plane = Plot(), Plot()
+    round_.polar(lambda theta: 1 + cos(theta))
+    for coloring in ("phase", "rings", "tiles", "lines", "checkerboard", "brightness", lambda w: [abs(w), 0, 1]):
+        plane.domain_coloring(lambda z: (z**2 - 1)/(z**2 + 1), coloring=coloring)
+    plane.grid_lines(lambda z: z**2)
+    for p in (flat, space, round_, plane):
         p.show(wait=False, browser=False)
         folder = tempfile.mkdtemp()
         chrome = subprocess.Popen(

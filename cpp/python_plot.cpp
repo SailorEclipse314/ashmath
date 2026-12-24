@@ -419,7 +419,6 @@ PyObject* grid(PyObject* self, PyObject* args) {   // range, how many each way, 
     return guard([&]() -> PyObject* {
         PyObject *range, *counts, *more, *axes;
         if (!PyArg_ParseTuple(args, "OOOO", &range, &counts, &more, &axes)) return nullptr;
-        need_a_number(self);
         std::vector<double> r = doubles(range);
         std::vector<std::size_t> n;
         double total = 1;
@@ -428,7 +427,8 @@ PyObject* grid(PyObject* self, PyObject* args) {   // range, how many each way, 
             n.push_back((std::size_t)c);
         }
         if (n.empty() || r.size() != 2 * n.size()) throw std::invalid_argument("wrong range");
-        return bytes_of(grid_values(scaled(self, n.size(), more, axes, n.size(), false), r, n));
+        return bytes_of(grid_values(scaled(self, n.size(), more, axes, n.size(), false), r, n,
+                                    object(self).outputs));
     });
 }
 
