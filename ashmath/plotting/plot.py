@@ -1,7 +1,12 @@
 """Plot: functions, curves, surfaces, equations, heat maps and points in one picture."""
 
+import json
+import runpy
+import sys
+from math import floor, log10
+
 from ..calculus.contours import Path
-from ..core.functions import floor
+from ..core import functions
 from ..core.num import Num
 from ..core.vector import Vector
 from .axes import _Axes, _Axis
@@ -9,9 +14,11 @@ from .complex_plane import _DomainLayer, _LinesLayer
 from .coordinates import _coordinates, _two
 from .drawing import _Function, _is_complex_path, _names_of, _need_core, _parts
 from .flows import _ArrowLayer, _PathLayer
-from .layers import _CurveLayer, _ends, _pair, _PointsLayer, _spread, _SurfaceLayer
+from .key_points import _KeyLayer, _WHAT
+from .layers import _CurveLayer, _ends, _pair, Layer, _PointsLayer, _spread, _SurfaceLayer, _TextLayer
 from .levels import _ContourLayer, _EquationLayer, _HeatLayer
 from .pdes import _Moving, _SolutionCurve, _SolutionHeat, _SolutionSurface, _Solver
+from .saving import _kept, _program, _standalone
 from .sliders import _real, Slider
 from .statistics import (
     _AreaLayer, _BoxLayer, _CountLayer, _Distribution, _DistributionLayer, _fit, _GivenBars,
@@ -24,7 +31,7 @@ _SETTINGS = {
     "polar_grid": None,
     "x_axis": True, "y_axis": True, "z_axis": True, "x_label": "x", "y_label": "y", "z_label": "z",
     "numbers": True, "text_size": 13, "legend": True, "box": True, "perspective": True,
-    "equal": None,
+    "equal": None, "code_box": True,
 }
 _THEMES = ("light", "dark")
 
@@ -73,6 +80,8 @@ class Plot:
         p.solution(f, (0, 1))      a solution of a differential equation, against t
         p.trajectory(f, (1, 1, 1)) the path of a system, such as the Lorenz attractor
         p.points(xs, ys)           data points, also with error bars
+        p.text("words", 1, 2)      words at a place
+        p.key_points(f)            roots, highest and lowest points, and crossings
         p.fit(xs, ys, 1)           the line, or another curve, that fits points best
         p.histogram(data)          how many numbers are in each interval
         p.bars(names, heights)     bars, and p.box(data) makes a box plot
@@ -85,7 +94,8 @@ class Plot:
         p.domain_coloring(f)       a complex function in colors
 
     Each of them returns what it added. .style(color="red") on that changes how it looks, and
-    p.remove takes it out again. p.scale(x=log) shows log(x) along the x axis.
+    p.remove takes it out again. p.scale(x=log) shows log(x) along the x axis. p.save("plot.html")
+    makes a file that works without Python, and p.on("click", f) runs f when you click.
 
     Examples
     --------
@@ -114,10 +124,13 @@ class Plot:
         if z is not None and dimensions == 2:
             raise ValueError("a 2D plot has no z, use Plot(dimensions=3)")
         self.dimensions, self.layers, self.sliders = dimensions, [], {}
-        self._version = 0                    # goes up when something changes
+        self._version = self._shape = 0      # they go up when something changes, _shape not for sliders
+        self._calls, self._depth = [], 0     # what was added and how, for save()
+        self._events, self._running = {}, False
         self._scales = [None] * dimensions   # an _Axis for each axis that isn't ordinary
+        self._base = None                    # what the ranges count from, in a very small view
         self._ranges, self._angle = [None] * dimensions, (-60.0, 25.0)
-        self._settings, self._server = dict(_SETTINGS), None
+        self._settings, self._server, self._program = dict(_SETTINGS), None, {}
         self.view(x=x, y=y, z=z)
         self.settings(**settings)
 
@@ -126,6 +139,11 @@ class Plot:
         return f"<{self.dimensions}D plot of {n} thing{'' if n == 1 else 's'}>"
 
     def _changed(self):
+        self._version += 1
+        self._shape += 1
+
+    def _moved(self):
+        """A slider has another value. The page can show that without asking for everything again."""
         self._version += 1
 
     # ---- what is in it ----
@@ -144,11 +162,12 @@ class Plot:
         at low instead."""
         if name in self.sliders:
             raise ValueError(f"there is already a slider {name}")
-        made = Slider(name, value, low, high, step, self._changed, loop)
+        made = Slider(name, value, low, high, step, self._moved, loop)
         self.sliders[name] = made
         self._changed()
         return made
 
+    @_kept
     def function(self, f, x=None, y=None, color_by=None, **style):
         """The graph y = f(x), or z = f(x, y) in 3D.
 
@@ -184,6 +203,7 @@ class Plot:
         return self._add(_SurfaceLayer(f, (x, y), True, self._colorer(color_by), self.sliders,
                                        self._changed, style))
 
+    @_kept
     def parametric(self, f, t=None, u=None, v=None, color_by=None, coordinates=None, **style):
         """The points f(t), or the surface f(u, v) in 3D. Or the complex numbers f(t).
 
@@ -264,6 +284,7 @@ class Plot:
         system = _coordinates(coordinates, n)
         return system, system._of_places(f)
 
+    @_kept
     def in_coordinates(self, coordinates, f, gives=None, color_by=None, **ranges_and_style):
         """The graph of a function in other coordinates, where one coordinate depends on the others.
 
@@ -303,6 +324,7 @@ class Plot:
                                   self._changed, style)
         return self._add(self._in(system, layer, f, 1, f"{gives} = "))
 
+    @_kept
     def polar(self, f, theta=None, r=None, **style):
         """The curve r = f(theta) in polar coordinates. In 3D, the surface z = f(r, theta).
 
@@ -317,6 +339,7 @@ class Plot:
             return self.in_coordinates("polar", f, r=r, theta=theta, **style)
         return self.in_coordinates("cylindrical", f, gives="z", r=r, theta=theta, **style)
 
+    @_kept
     def cylindrical(self, f, theta=None, z=None, r=None, gives="r", **style):
         """The surface r = f(theta, z) in cylindrical coordinates, in 3D.
 
@@ -327,6 +350,7 @@ class Plot:
         color_by are those of function(). For a curve, use parametric(..., coordinates="cylindrical")."""
         return self.in_coordinates("cylindrical", f, gives=gives, theta=theta, z=z, r=r, **style)
 
+    @_kept
     def spherical(self, f, theta=None, phi=None, r=None, gives="r", swap=False, **style):
         """The surface r = f(theta, phi) in spherical coordinates, in 3D.
 
@@ -341,6 +365,7 @@ class Plot:
         return self.in_coordinates("spherical-math" if swap else "spherical", f, gives=gives,
                                    theta=theta, phi=phi, r=r, **style)
 
+    @_kept
     def grid_lines(self, coordinates, **ranges_and_style):
         """The lines of a coordinate system, where all coordinates but one stay the same.
 
@@ -358,6 +383,7 @@ class Plot:
 
     # ---- complex functions ----
 
+    @_kept
     def domain_coloring(self, f, x=None, y=None, **style):
         """A complex function f(z): each place z = x + i*y has a color for the angle of f(z).
 
@@ -395,6 +421,7 @@ class Plot:
             raise ValueError("color_by must be a function of the surface's two variables")
         return f
 
+    @_kept
     def implicit(self, f, equals=0, x=None, y=None, z=None, coordinates=None, **style):
         """The points where f(x, y) = equals: a curve, or in 3D a surface where f(x, y, z) = equals.
 
@@ -419,6 +446,7 @@ class Plot:
                 else getattr(equals, "name", None) or str(equals)
         return self._add(self._in(system, layer, f, 1, after=f" = {text}"))
 
+    @_kept
     def contours(self, f, levels=None, x=None, y=None, z=None, coordinates=None, **style):
         """Lines where f(x, y) has the same value, like heights on a map.
 
@@ -438,6 +466,7 @@ class Plot:
                               self._changed, style)
         return self._add(self._in(system, layer, f, 1))
 
+    @_kept
     def heatmap(self, f, x=None, y=None, z=None, at=None, coordinates=None, **style):
         """Colors for the values of a function, or of data.
 
@@ -458,6 +487,7 @@ class Plot:
                            self._changed, style)
         return self._add(self._in(system, layer, f, 1))
 
+    @_kept
     def field(self, f, x=None, y=None, z=None, coordinates=None, **style):
         """Arrows for a vector field: a VectorField, or a function that returns a list.
 
@@ -485,6 +515,7 @@ class Plot:
                             self._changed, self._follow, style)
         return self._add(self._in(system, layer, f, self.dimensions))
 
+    @_kept
     def slopes(self, f, x=None, y=None, z=None, **style):
         """The slope field of y' = f(x, y): short lines that the solutions follow.
 
@@ -497,6 +528,7 @@ class Plot:
         return self._add(_ArrowLayer(f, self._intervals(x, y, z), True, self.dimensions, self.sliders,
                                      self._changed, self._follow, style))
 
+    @_kept
     def solution(self, f, start, t=None, **style):
         """Solutions of a differential equation, against t. f is written as for solve_ode: it
         gets t, the unknowns, and then their derivatives, and returns the highest derivatives.
@@ -528,6 +560,7 @@ class Plot:
                                            self.sliders, self._changed, style, first.others))
         return [self._add(layer) for layer in first.others]
 
+    @_kept
     def trajectory(self, f, start, t=(0, 50), t0=None, **style):
         """The path of a system of differential equations, in the plane or in space.
 
@@ -572,6 +605,7 @@ class Plot:
         return [None if r is None else _pair(r, name)
                 for r, name in zip((x, y, z)[:self.dimensions], "xyz")]
 
+    @_kept
     def points(self, *numbers, coordinates=None, error=None, x_error=None, y_error=None, **style):
         """Data points: a list for each coordinate, or one list of points.
 
@@ -607,8 +641,66 @@ class Plot:
         layer.system = system and system.name
         return self._add(layer)
 
+    @_kept
+    def text(self, words, *place, **style):
+        """Words at a place in the plot.
+
+            p.text("highest point", 0, 1)
+            p.text("here", a, sin(a), dot=False)        # with a slider a
+
+        In the page, a click on something in the plot pins its values there, and "Copy as code" gives
+        a line like this for them.
+
+        Styles: color, size (of the letters), dot (show the place?), opacity, visible."""
+        if not isinstance(words, str):
+            raise TypeError("the words must be text")
+        if len(place) != self.dimensions:
+            raise ValueError(f"a {self.dimensions}D plot needs {self.dimensions} coordinates, not {len(place)}")
+        return self._add(_TextLayer(words, place, self._changed, style))
+
+    @_kept
+    def key_points(self, *functions, show=("roots", "extremes", "crossings"), x=None, y=None, **style):
+        """Marks for the roots, the highest and lowest points, and the crossings of functions.
+
+            p.key_points(lambda x: x**3 - 3*x)
+            p.key_points(sin, lambda x: x/2)                       # also where they cross
+            p.key_points(p.function(cos), show="extremes")         # adds cos and marks it
+            p.key_points(lambda x, y: x**3 - 3*x + y**2)           # in 3D: peaks, pits and saddles
+
+        A function can be one that was added to the plot. This only adds the marks, for the part
+        that you see, or for the intervals x and y.
+
+        In 2D proven_roots finds them. A filled mark is proven to be there. A hollow one isn't, for
+        example where the graph touches 0 without crossing it. The legend says "all proven" if it's
+        also sure that none is missing in what you see. In 3D ordinary floats look for places where the
+        surface is level, so that nothing is proven.
+
+        .found on the result has the points in the part that was drawn last. show is one or more of
+        "roots", "extremes" and "crossings". In 3D only "extremes" counts. The styles are those of
+        points()."""
+        show = (show,) if isinstance(show, str) else tuple(show)
+        if not show or any(s not in _WHAT for s in show):
+            raise ValueError(f"show must be one or more of {', '.join(_WHAT)}")
+        if not functions:
+            raise ValueError("key_points needs a function")
+        made = []
+        for f in functions:
+            f = getattr(f, "f", f) if isinstance(f, Layer) else f
+            self._function_check(f)
+            if len(_names_of(f)) != self.dimensions - 1:
+                raise ValueError(f"in a {self.dimensions}D plot, key_points needs functions of "
+                                 f"{'x' if self.dimensions == 2 else 'x and y'}")
+            made.append(_Function(f, self.dimensions - 1, self.dimensions, self.sliders, self.dimensions - 1))
+        if self.dimensions == 3:
+            show = ("extremes",)
+        else:
+            show = tuple(s for s in _WHAT if s in show and (s != "crossings" or len(functions) > 1))
+        return self._add(_KeyLayer(made, show, self._intervals(x, y, None)[:self.dimensions - 1],
+                                   self.dimensions, self.sliders, self._changed, style))
+
     # ---- statistics ----
 
+    @_kept
     def fit(self, *numbers, start=None, x=None, y=None, **style):
         """The curve that fits points best, by least squares. In 3D, the surface.
 
@@ -634,6 +726,7 @@ class Plot:
         layer._written, layer.found, layer.uneven = layer._usual_text() + good, found, True
         return layer
 
+    @_kept
     def distribution(self, name, *parameters, show="density", area=None, correlation=None, **style):
         """A probability distribution.
 
@@ -703,6 +796,7 @@ class Plot:
             if isinstance(p, Slider) and self.sliders.get(p.name) is not p:
                 raise ValueError(f"the slider {p.name} belongs to another plot")
 
+    @_kept
     def area(self, f, x, y=None, to=0, **style):
         """The area between a curve and the x axis, with its integral. In 3D, the volume.
 
@@ -724,6 +818,7 @@ class Plot:
         ranges = [_pair(x, "x")] + ([] if y is None else [_pair(y, "y")])
         return self._add(_AreaLayer(f, ranges, to, self.dimensions, self.sliders, self._changed, style))
 
+    @_kept
     def histogram(self, *data, bins=None, density=False, cumulative=False, **style):
         """How many of the numbers are in each interval.
 
@@ -745,6 +840,7 @@ class Plot:
         return self._add(_HistogramLayer([list(c) for c in data], bins, bool(density), bool(cumulative),
                                          self._changed, style))
 
+    @_kept
     def bars(self, *places_and_heights, thick=0.8, **style):
         """Bars with the heights that you give.
 
@@ -763,6 +859,7 @@ class Plot:
         *places, heights = [list(c) for c in places_and_heights]
         return self._add(_GivenBars(places, heights, thick, self._changed, style))
 
+    @_kept
     def box(self, data, names=None, **style):
         """A box plot of a list of numbers, or of several lists. Only in 2D.
 
@@ -783,6 +880,7 @@ class Plot:
 
     # ---- partial differential equations ----
 
+    @_kept
     def pde(self, equation, domain=None, boundary=None, initial=None, t=(0, 1), show=None, **style):
         """The solution of a partial differential equation, with a slider for the time.
 
@@ -827,6 +925,7 @@ class Plot:
             time = self.sliders.get(name)
             if time is None:
                 time = self.slider(name, _ends(times)[0], *_ends(times), loop=True)
+                time.how = None                  # p.pde makes it
             else:
                 time.low, time.high = min(time.low, _ends(times)[0]), max(time.high, _ends(times)[1])
         solver.time = time
@@ -887,6 +986,7 @@ class Plot:
         legend              the list of what is shown
         equal               is 1 as long on each axis? Without it the plot chooses
         box, perspective    only in 3D: the edges around it, and whether far away is smaller
+        code_box            may the page run Python? See show()
         """
         if "axes" in changes:
             shown = changes.pop("axes")
@@ -921,6 +1021,8 @@ class Plot:
         ranges in Plot() and view() are in those numbers, but the intervals of functions stay
         in ordinary ones. The function must go up wherever it exists, or at least for x >= 0.
         A slider works in it, or as the number."""
+        if self._base is not None and (x, y, z) != (None, None, None):
+            raise ValueError("a view this small needs ordinary axes")
         for d, given in enumerate((x, y, z)):
             if given is None:
                 continue
@@ -935,7 +1037,16 @@ class Plot:
 
     def view(self, x=None, y=None, z=None, angle=None):
         """Choose the ranges of the axes, like x=(-10, 10), and in 3D the angle that you look
-        from, in degrees: angle=(around, up). The page's reset button goes back to this."""
+        from, in degrees: angle=(around, up). The page's reset button goes back to this.
+
+        A 2D view can be too small for floats. Then give x and y as text or Num, so that no digits are
+        lost: x=("0.73908513321516064165", "0.73908513321516064166")."""
+        deep = self._deep_view(x, y) if self.dimensions == 2 and x is not None and y is not None else None
+        self._base = None
+        if deep is not None:
+            self._base, self._ranges = deep
+            self._changed()
+            return self
         for d, given in enumerate((x, y, z)):
             if given is None:
                 continue
@@ -950,6 +1061,27 @@ class Plot:
         self._changed()
         return self
 
+    @staticmethod
+    def _deep_view(x, y):
+        """(base, ranges) for a view that floats can't tell apart, where the ranges count from the
+        base, and the base is text. None for an ordinary view."""
+        base, ranges, small = [], [], False
+        for given in (x, y):
+            try:
+                a, b = (v if isinstance(v, Num) else Num(v) for v in given)
+            except (TypeError, ValueError):
+                return None                      # view() explains what is wrong
+            if not (a.is_real() and b.is_real() and a < b):
+                return None
+            size, middle = float(b - a), (a + b) / 2
+            far = size < 1e-9 * abs(float(middle))
+            small = small or far
+            # A round number close to the middle, so that the numbers on the axes are short.
+            middle = round(middle, 1 - floor(log10(size))) if far else Num(0)
+            base.append(str(middle))
+            ranges.append((float(a - middle), float(b - middle)))
+        return (base, ranges) if small else None
+
     # ---- for the page ----
 
     def _axes_now(self):
@@ -959,7 +1091,7 @@ class Plot:
         """(ranges, equal): the view that the page starts with. In 2D the range of y may be
         None, for as much as fits in the window. usual has ranges for where nothing says more."""
         axes, ranges = self._axes_now(), list(self._ranges)
-        shown = [l for l in self.layers if l._style["visible"]]
+        shown = [l for l in self.layers if l._style["visible"] and not l.follows]
         graphs, others = [l for l in shown if l.graph], [l for l in shown if not l.graph]
         filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer, _DomainLayer))]
         equal = self._settings["equal"]
@@ -1010,9 +1142,10 @@ class Plot:
 
     def _fitted(self, ranges):
         """(ranges, equal), so that everything can be seen. Functions keep the x (and y) that are given."""
-        saved, self._ranges = self._ranges, [None] * self.dimensions
+        saved, self._ranges = (self._ranges, self._base), [None] * self.dimensions
+        self._base = None
         try:
-            others = [l for l in self.layers if l._style["visible"] and not l.graph]
+            others = [l for l in self.layers if l._style["visible"] and not l.graph and not l.follows]
             graphs = [l for l in self.layers if l._style["visible"] and l.graph]
             if graphs and not others:
                 self._ranges[:-1] = ranges[:-1]
@@ -1023,7 +1156,107 @@ class Plot:
                 fitted[-1] = _spread(values, True)
             return fitted, equal
         finally:
-            self._ranges = saved
+            self._ranges, self._base = saved
+
+    # ---- things that happen ----
+
+    def on(self, event, f=None):
+        """Run a function when something happens in the page.
+
+            p.on("click", lambda x, y: p.points([x], [y]))      # in 3D it gets x, y and z
+            p.on("slider", lambda name, value: print(name, value))
+
+            @p.on("frame")                                      # again and again, while it's shown
+            def move(seconds):
+                a.value = sin(seconds)
+
+        "click" gets the place, in the numbers of the plot. In 3D it only counts on something that is
+        drawn. "slider" gets the slider's name and its new value. "frame" gets the time since the page
+        was opened, and the page has a button to pause it. What f does to the plot shows up right away.
+        Changing sliders is quicker than adding things. Each event has one function, and None takes
+        it away.
+
+        Without f this is a decorator."""
+        if event not in ("click", "slider", "frame"):
+            raise ValueError('event must be "click", "slider" or "frame"')
+        if f is None:
+            def use(f):
+                return self.on(event, f)
+            self._events.pop(event, None)
+            self._changed()
+            return use
+        self._function_check(f)
+        self._events[event] = f
+        self._changed()
+        return f
+
+    # ---- saving ----
+
+    def save(self, path, steps=20):
+        """Save the plot, as Python or as a web page.
+
+            p.save("waves.py")
+            p.save("waves.html")
+
+        A .py file is a program that makes this plot again, with its settings, styles, sliders and
+        view. Run it to see the plot, or get it back with p = Plot.open("waves.py"). It has functions
+        as formulas. Those that can't be one, because they have an if statement, must be made with
+        def and use only their inputs and ashmath. What on() runs isn't saved.
+
+        A .html file is the plot by itself, to send to someone. It opens in any browser, without
+        Python. It can be moved, turned and zoomed, but gets no finer when you zoom in, and beyond
+        the part that's in the file there is nothing. For each slider it has the plot at as many places as
+        steps says, while the other sliders stay as they are now. steps=0 leaves the sliders out."""
+        path = str(path)
+        if path.endswith(".py"):
+            text = self._written()
+        elif path.endswith((".html", ".htm")):
+            text = self._page(steps)
+        else:
+            raise ValueError("the name must end in .py or .html. The page has buttons for pictures and videos")
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(text)
+
+    def _written(self):
+        return _program(self, _SETTINGS) + '\nif __name__ == "__main__":\n    p.show()\n'
+
+    @staticmethod
+    def open(path):
+        """The plot that save() wrote to a .py file. This runs the file, so only open your own."""
+        made = runpy.run_path(str(path)).get("p")
+        if not isinstance(made, Plot):
+            raise ValueError("this file doesn't make a plot called p")
+        return made
+
+    def _page(self, steps, asked=None):
+        """The plot as one HTML file. asked has the view and more from an open page."""
+        from .server import _Asked
+        if not isinstance(steps, int) or not 0 <= steps <= 200:
+            raise ValueError("steps must be a whole number from 0 to 200")
+        answers = _Asked(self)
+        about = json.loads(answers.about({})[1])
+        view = {"size": [1000, 700], "layers": list(range(len(self.layers))), "styles": {},
+                "sliders": {s.name: s.value for s in self.sliders.values()}, "ranges": about["ranges"]}
+        if asked is not None:
+            about.update({k: asked[k] for k in ("settings", "equal", "angle", "pins") if k in asked})
+            for layer, style in zip(about["layers"], asked["styles"]):
+                layer["style"] = style
+            view.update({k: asked[k] for k in ("size", "ranges", "sliders") if k in asked})
+            view["styles"] = {str(k): style for k, style in enumerate(asked["styles"])}
+            for slider in about["sliders"]:
+                slider["value"] = view["sliders"].get(slider["name"], slider["value"])
+        if about["base"]:
+            raise ValueError("this view is too small for a web page without Python")
+        if view["ranges"][-1] is None:               # as the page chooses it
+            a, b = view["ranges"][0]
+            view["ranges"][1] = [-(b - a) * 0.35, (b - a) * 0.35]
+        about["ranges"], about["events"] = view["ranges"], []
+        saved = {s.name: s.value for s in self.sliders.values()}
+        try:
+            return _standalone(about, lambda view: answers.points(view)[1], view, steps)
+        finally:
+            for name, value in saved.items():
+                self.sliders[name]._value = value
 
     # ---- showing it ----
 
@@ -1035,8 +1268,16 @@ class Plot:
         Python does. If a function can't run in C++, don't use ashmath for anything else
         meanwhile, because both would share Num.precision.
 
+        The page has a box for Python code. It knows what your program made, all of ashmath, the
+        sliders by their names, and this plot as p. Only your own computer can open the page, and only with
+        the secret key in its address, because such code can do anything. p.settings(code_box=False)
+        takes the box out.
+
         browser=False only prints the address, for you to open."""
         from .server import _Server
+        if self._running:
+            raise RuntimeError("the plot is already shown, and code in its page can't show it again")
+        self._program = sys._getframe(1).f_globals
         if self._server is None:
             self._server = _Server(self)
         self._server.open(browser)
@@ -1059,7 +1300,7 @@ def _along(path):
         return lambda t: z(a + (b - a) * t)
 
     def whole(t):
-        k = max(0, min(len(pieces) - 1, int(floor(t))))
+        k = max(0, min(len(pieces) - 1, int(functions.floor(t))))
         z, a, b = pieces[k]
         return z(a + (b - a) * (t - k))
     return whole

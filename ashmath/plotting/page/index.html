@@ -18,8 +18,12 @@
     <button id="reset" title="Back to the first view (0)">Reset</button>
     <button id="origin" title="Put the origin in the middle (O)">Origin</button>
     <button id="fit" title="Show everything (F)">Fit</button>
+    <button id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+    <button id="redo" title="Do it again (Ctrl+Shift+Z)" disabled>Redo</button>
+    <button id="pause" title="Stop or go on with the function that runs for each frame" hidden>Pause</button>
   </div>
   <output id="place"></output>
+  <div id="here" hidden><span></span></div>
   <div id="notice" role="status" hidden></div>
   <button id="open" title="Show or hide the panel" aria-expanded="true" aria-controls="panel">Panel</button>
 </main>
@@ -27,6 +31,11 @@
   <section id="sliders-part" hidden><h2>Sliders</h2><div id="sliders"></div></section>
   <section><h2>In the plot</h2><div id="layers"></div></section>
   <details><summary>Settings</summary><div id="settings"></div></details>
+  <details id="code-part"><summary>Code</summary>
+    <textarea id="program" rows="6" spellcheck="false" aria-label="Python code" placeholder="p.function(lambda x: x**2)"></textarea>
+    <div class="row"><span>p is this plot</span><button id="run" title="Run it (Ctrl+Enter)">Run</button></div>
+    <pre id="said" role="status" hidden></pre>
+  </details>
   <section>
     <h2>Save</h2>
     <div class="row">
@@ -34,9 +43,18 @@
       <label><input type="checkbox" id="clear"> Clear background</label>
     </div>
     <div class="row">
-      <button id="png">Save PNG</button>
-      <button id="code" title="The Python for what you changed here">Copy as code</button>
+      <button id="png">PNG</button>
+      <button id="svg" title="Lines and text that stay sharp at any size">SVG</button>
+      <button id="html" title="One file that works without Python, to send to someone">HTML</button>
+      <button id="python" title="A program that makes this plot again">Python</button>
     </div>
+    <div class="row" id="video-row">
+      <label>Video of <select id="what" aria-label="What moves"></select></label>
+      <label><input id="seconds" type="number" min="1" max="60" step="1" value="6" aria-label="Seconds"> s</label>
+      <select id="kind" aria-label="Kind of file"><option value="gif">GIF</option><option value="webm">WebM</option></select>
+      <button id="video">Save video</button>
+    </div>
+    <div class="row"><button id="code" title="The Python for what you changed here">Copy changes as code</button></div>
   </section>
 </aside>
 </body>

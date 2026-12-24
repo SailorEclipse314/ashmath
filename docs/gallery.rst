@@ -36,6 +36,20 @@ A square wave made of the waves up to n = 1, 5 and 25. The bumps next to the jum
        p.function(wave.formula(), label=f"up to n = {n}")
    p.show()
 
+.. image:: _static/gallery/key_points.png
+   :alt: A curve and a line with black marks where they cross 0, turn around and cross each other
+
+Roots, highest and lowest points, and crossings. All of them are proven, and that none is missing too:
+
+.. code-block:: python
+
+   p = Plot(title="Key points", x=(-6, 6), y=(-2.5, 4))
+   a = p.slider("a", 2, low=0, high=4)
+   wave = p.function(lambda x: a*sin(x)*exp(-x**2/20))
+   line = p.function(lambda x: x/3)
+   p.key_points(wave, line)
+   p.show()
+
 .. image:: _static/gallery/primes.png
    :alt: The number of primes up to x, with the logarithmic integral just above it
 

@@ -1,26 +1,47 @@
 // The page of a plot: asks Python for points, draws them, and handles the mouse and the panel.
 
 import { colorOf, hex, mapBytes, themes } from "./colors.js";
+import { add, round } from "./decimal.js";
 import { drawFlat } from "./flat.js";
 import { numberAt } from "./domain.js";
+import { Gif, SvgPicture, Video } from "./export.js";
 import { valueAt } from "./heat.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
+import { nearest } from "./values.js";
 
 const $ = id => document.getElementById(id);
 const stage = $("stage"), flat = $("flat");
 let plot = null, space = null;      // what Python said about the plot, and the 3D drawing
 let view = null;                    // ranges, and in 3D the angle and the sides of the box
 let data = [];                      // the points of each layer
-let version = null;
-const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {}, added: [] };    // for "Copy as code"
+let version = null, shape = null;
+const still = $("still") && JSON.parse($("still").textContent);    // a saved page has its numbers in it
+const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {}, added: [], pins: [] };    // for "Copy as code"
 
 // ---- talking to Python ----
 
 async function ask(what, body = {}) {
+  if (still) return stillAnswer(what);
   const answer = await fetch(what, { method: "POST", body: JSON.stringify(body) });
   if (!answer.ok) throw new Error(await answer.text());
   return answer;
+}
+
+// A saved page has the plot as it was, and for each slider at some places while the others stay.
+let moved = null;
+const stillFrame = () => {
+  const slider = plot?.sliders.find(s => s.name === moved);
+  if (!slider || slider.value === slider.start) return ["", 0];
+  const many = still.frames[moved].length;
+  return [moved, Math.round((slider.value - slider.low) / (slider.high - slider.low) * (many - 1))];
+};
+async function stillAnswer(what) {
+  if (what === "about") return { text: async () => JSON.stringify(still.about) };
+  if (what !== "points") return { json: async () => ({}) };
+  const [name, k] = stillFrame(), text = atob(name ? still.frames[name][k] : still.frames[""]);
+  const bytes = Uint8Array.from(text, c => c.charCodeAt(0));
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate")));
 }
 
 const sliderValues = () => Object.fromEntries(plot.sliders.map(s => [s.name, s.value]));
@@ -28,16 +49,27 @@ const sliderValues = () => Object.fromEntries(plot.sliders.map(s => [s.name, s.v
 async function getPoints(rough) {
   const box = stage.getBoundingClientRect();
   const layers = plot.layers.map((l, k) => k).filter(k => plot.layers[k].style.visible);
-  const from = plot;
+  const from = plot, { base } = view;
+  if (still) {
+    const now = stillFrame().join();
+    if (plot.shown === now) { redraw(); return; }
+    plot.shown = now;
+  }
+  for (const [name, value] of news) {         // sliders that the user's function wants to hear about
+    news.delete(name);
+    const state = await (await ask("event", { event: "slider", name, sliders: { ...sliderValues(), [name]: value } })).json();
+    if (state.shape !== shape) { setTimeout(() => load().catch(failed)); return; }     // it asks for the points itself
+    await follow(state);
+  }
   const answer = await ask("points", {
-    styles: touched.styles, ranges: view.ranges, size: [Math.max(box.width, 50), Math.max(box.height, 50)], rough, layers, sliders: sliderValues(),
+    styles: touched.styles, ranges: view.ranges, base: view.base, size: [Math.max(box.width, 50), Math.max(box.height, 50)], rough, layers, sliders: sliderValues(),
   });
   const bytes = await answer.arrayBuffer();
-  if (from !== plot) return;                // it changed in the meantime
+  if (from !== plot || base !== view.base) return;    // it changed in the meantime
   const length = new DataView(bytes).getUint32(0, true);
   const parts = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, length)));
   const start = 4 + length;
-  const problems = [];
+  const problems = [], far = [];
   for (const part of parts) {
     if (part.problem || part.note) problems.push(`${plot.layers[part.layer].label}: ${part.problem || part.note}`);
     const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
@@ -55,12 +87,42 @@ async function getPoints(rough) {
       if (name) name.textContent = part.label;
     }
     if (part.curves) part.curves = part.curves.map(curve => numbers(curve));
-    data[part.layer] = part.problem ? null : part;
-    if (space) space.load(part.layer, plot.layers[part.layer].kind, part);
+    if (part.far) far.push(plot.layers[part.layer].label);
+    data[part.layer] = part.problem || part.far ? null : part;
+    if (space) space.load(part.layer, part.far ? "" : plot.layers[part.layer].kind, part.far ? null : part);
   }
+  if (far.length) say(`Not shown this far in: ${far.join(", ")}`, "far", true); else hush("far");
   if (problems.length) say(problems.join("\n"), "points"); else hush("points");
   redraw();
 }
+
+// What Python says after a function of the user ran: new sliders, or something that takes a new start.
+const news = new Map();
+async function follow(state) {
+  version = state.version;
+  if (state.shape !== shape) { await load(); return; }
+  for (const slider of plot.sliders) {
+    const value = state.sliders[slider.name];
+    if (value !== undefined && value !== slider.value) { slider.value = value; slider.show?.(); }
+  }
+}
+
+// The function for each frame runs again and again, until it's paused.
+let running = false, paused = false, opened = performance.now();
+async function frames() {
+  if (running) return;
+  running = true;
+  try {
+    while (plot.events.includes("frame") && !paused) {
+      await new Promise(requestAnimationFrame);
+      await follow(await (await ask("event", { event: "frame", seconds: (performance.now() - opened) / 1000, sliders: sliderValues() })).json());
+      await refresh(true);
+    }
+    refresh(false);
+  } catch (problem) { say(problem.message, "frame"); paused = true; showPause(); }
+  running = false;
+}
+function showPause() { $("pause").hidden = !plot.events.includes("frame"); $("pause").textContent = paused ? "Go on" : "Pause"; }
 
 // Only one request at a time: while it runs, later ones wait and only the last counts.
 let busy = false, waiting = null, settle = 0;
@@ -75,6 +137,9 @@ async function refresh(rough = false) {
 // While something moves the points are rough, and they get fine once it stops.
 function moving() {
   redraw();
+  hover(null);
+  if (last) showPlace(last);
+  remember();
   refresh(true);
   clearTimeout(settle);
   settle = setTimeout(() => refresh(false), 160);
@@ -100,7 +165,7 @@ function startView() {
     const wide = ranges[0][1] - ranges[0][0];
     if (!ranges[1]) ranges[1] = [-wide * shape / 2, wide * shape / 2];
     if (plot.equal) level(ranges, shape);
-    return { ranges };
+    return { ranges, base: plot.base };
   }
   const sizes = ranges.map(([a, b]) => b - a);
   if (plot.equal) {                         // no side less than a tenth of the longest
@@ -117,6 +182,29 @@ function level(ranges, shape) {
   ranges[d] = [m - size / 2, m + size / 2];
 }
 
+// Floats have about 16 digits, so a very small view counts its ranges from a base, which is
+// text with as many digits as it takes.
+function anchor() {
+  if (plot.dimensions !== 2 || plot.scales.some(s => s.f || s.factor !== 1)) return;
+  const before = view.base || ["0", "0"], sizes = view.ranges.map(([a, b]) => b - a);
+  const middles = view.ranges.map(([a, b]) => (a + b) / 2), whole = middles.map((m, d) => Number(before[d]) + m);
+  const small = sizes.map((size, d) => size < 1e-9 * Math.abs(whole[d]));
+  const next = before.map((base, d) => {
+    if (!small[d]) return "0";
+    if (base !== "0" && Math.abs(middles[d]) < 60 * sizes[d]) return base;     // still close
+    return add(base, round(middles[d], Math.floor(Math.log10(sizes[d])) - 1));
+  });
+  if (next.every((base, d) => base === before[d])) return;
+  // What is on the screen moves along, until its new points are there.
+  const shift = next.map((base, d) => Number(add(base, before[d].startsWith("-") ? before[d].slice(1) : `-${before[d]}`)));
+  view.ranges = view.ranges.map(range => [...range]).map(([a, b], d) => [a - shift[d], b - shift[d]]);
+  view.base = small.some(Boolean) ? next : null;
+  for (const part of data) if (part) {
+    if (part.center) part.center = part.center.map((v, d) => v - shift[d]);
+    for (const picture of part.pictures || []) picture.box = picture.box.map((ends, d) => ends.map(v => v - shift[d]));
+  }
+}
+
 // around has, for each direction, which part of the range stays in place.
 function zoom(factor, around = [0.5, 0.5, 0.5]) {
   const next = view.ranges.map(([a, b], d) => {
@@ -125,6 +213,7 @@ function zoom(factor, around = [0.5, 0.5, 0.5]) {
   });
   if (!next.every(okay)) return;
   view.ranges = next;
+  anchor();
   touched.view = true;
   moving();
 }
@@ -134,11 +223,12 @@ const okay = ([a, b]) => b - a > 1e-11 * Math.max(Math.abs(a), Math.abs(b)) && b
 
 function shift(parts) {
   view.ranges = view.ranges.map(([a, b], d) => [a + (b - a) * parts[d], b + (b - a) * parts[d]]);
+  anchor();
   touched.view = true;
   moving();
 }
 
-function setView(ranges) { view.ranges = ranges; touched.view = true; moving(); }
+function setView(ranges) { view.ranges = ranges; view.base = null; anchor(); touched.view = true; moving(); }
 
 function toOrigin() { setView(view.ranges.map(([a, b]) => [(a - b) / 2, (b - a) / 2])); }
 
@@ -149,6 +239,7 @@ function reset() {
 }
 
 async function fit() {
+  if (view.base) { reset(); return; }
   try {
     const { ranges, equal } = await (await ask("fit", { ranges: view.ranges, sliders: sliderValues(), styles: touched.styles })).json();
     if (plot.dimensions === 2 && plot.equal) {
@@ -162,6 +253,60 @@ async function fit() {
     setView(ranges);
   } catch (problem) { say(problem.message, "fit"); }
 }
+
+// ---- undo ----
+
+// What the page can change by itself. It's written down when nothing has changed for a moment.
+const past = [], future = [];
+let present = null, remembering = 0;
+const copy = v => JSON.parse(JSON.stringify(v));
+const snapshot = () => JSON.stringify({ view, equal: plot.equal, settings: plot.settings, styles: plot.layers.map(l => l.style),
+  sliders: sliderValues(), pins: plot.pins, touched: { settings: touched.settings, styles: touched.styles, view: touched.view, sliders: touched.sliders } });
+function remember() {
+  clearTimeout(remembering);
+  remembering = setTimeout(() => {
+    const now = snapshot();
+    if (now === present || !present) { present = now; return; }
+    past.push(present);
+    if (past.length > 200) past.shift();
+    future.length = 0;
+    present = now;
+    showUndo();
+  }, 350);
+}
+function showUndo() { $("undo").disabled = !past.length; $("redo").disabled = !future.length; }
+function step(from, to) {
+  clearTimeout(remembering);
+  const now = snapshot();
+  if (from === past && now !== present) { past.push(present); present = now; }     // not written down yet
+  if (!from.length) return;
+  to.push(present);
+  present = from.pop();
+  const old = JSON.parse(present);
+  view = old.view;
+  plot.equal = old.equal;
+  plot.pins = old.pins;
+  Object.assign(plot.settings, old.settings);
+  Object.assign(touched, old.touched);
+  plot.layers.forEach((layer, k) => {
+    layer.style = old.styles[k];
+    if (layer.style.colors || layer.style.wheel) layer.ramp = mapBytes(layer.style.colors || layer.style.wheel);
+  });
+  plot.sliders.forEach(s => { s.value = old.sliders[s.name]; });
+  build();
+  redraw();
+  refresh(false);
+  showUndo();
+}
+$("undo").onclick = () => step(past, future);
+$("redo").onclick = () => step(future, past);
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || !plot || e.target.closest?.("textarea, input:not([type=checkbox], [type=range], [type=color])")) return;
+  const key = e.key.toLowerCase();
+  if (key !== "z" && key !== "y") return;
+  e.preventDefault();
+  if (key === "y" || e.shiftKey) step(future, past); else step(past, future);
+});
 
 // ---- drawing ----
 
@@ -190,45 +335,122 @@ function paint(c, width, height, ratio, clear) {
   drawFlat(c, width, height, view, plot, data);
 }
 
-async function savePng() {
-  const box = stage.getBoundingClientRect(), clear = $("clear").checked;
-  let ratio = Number($("scale").value);
+// The plot as a canvas, ratio times as large as on the screen.
+function picture(ratio, clear, even = false) {
+  const box = stage.getBoundingClientRect();
   const most = space ? Math.min(space.gl.getParameter(space.gl.MAX_RENDERBUFFER_SIZE), ...space.gl.getParameter(space.gl.MAX_VIEWPORT_DIMS)) : 16000;
   ratio = Math.min(ratio, most / Math.max(box.width, box.height));
-  const picture = document.createElement("canvas"), words = document.createElement("canvas");
-  for (const canvas of [picture, words]) { canvas.width = Math.round(box.width * ratio); canvas.height = Math.round(box.height * ratio); }
-  const c = picture.getContext("2d");
+  const made = document.createElement("canvas"), words = document.createElement("canvas");
+  for (const canvas of [made, words]) {
+    canvas.width = Math.round(box.width * ratio); canvas.height = Math.round(box.height * ratio);
+    if (even) { canvas.width -= canvas.width % 2; canvas.height -= canvas.height % 2; }      // videos need that
+  }
+  const c = made.getContext("2d", { willReadFrequently: even });
   if (space) {
     paint(words.getContext("2d"), box.width, box.height, ratio, clear);
-    c.drawImage(space.canvas, 0, 0, picture.width, picture.height);
+    c.drawImage(space.canvas, 0, 0, made.width, made.height);
     c.drawImage(words, 0, 0);
     draw();
   } else paint(c, box.width, box.height, ratio, clear);
-  const blob = await new Promise(done => picture.toBlob(done, "image/png"));
-  if (!blob) { say("That picture is too large for this browser. Try a smaller size.", "png"); return; }
+  return made;
+}
+
+function saveFile(blob, ending) {
   const link = document.createElement("a"), address = URL.createObjectURL(blob);
   link.href = address;
-  link.download = `${(plot.settings.title || "plot").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "plot"}.png`;
+  link.download = `${(plot.settings.title || "plot").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "plot"}.${ending}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(address), 10000);
+}
+
+async function savePng() {
+  const blob = await new Promise(done => picture(Number($("scale").value), $("clear").checked).toBlob(done, "image/png"));
+  if (blob) saveFile(blob, "png"); else say("That picture is too large for this browser. Try a smaller size.", "save");
+}
+
+function saveSvg() {
+  const box = stage.getBoundingClientRect(), made = new SvgPicture(Math.round(box.width), Math.round(box.height));
+  paint(made, box.width, box.height, 1, $("clear").checked);
+  saveFile(new Blob([made.text()], { type: "image/svg+xml" }), "svg");
+}
+
+async function saveHtml() {
+  say("Making the page\u2026", "save", true);
+  const box = stage.getBoundingClientRect();
+  const answer = await ask("html", { ranges: view.ranges, size: [box.width, box.height], sliders: sliderValues(), settings: plot.settings,
+    styles: plot.layers.map(l => l.style), equal: plot.equal, angle: view.angle || [0, 0], pins: plot.pins });
+  saveFile(await answer.blob(), "html");
+}
+
+async function savePython() {
+  const text = await (await ask("program", { sliders: sliderValues() })).text(), more = code(true);
+  saveFile(new Blob([more ? text.replace("\n\nif __name__", () => `\n${more}\n\nif __name__`) : text], { type: "text/x-python" }), "py");
+}
+
+// A video of a slider that goes from low to high, or of a 3D plot that turns around.
+let filming = false;
+async function saveVideo() {
+  if (filming) { filming = false; return; }
+  const gif = $("kind").value === "gif", seconds = Math.max(1, Math.min(60, Number($("seconds").value) || 6));
+  const perSecond = gif ? 20 : 30, many = Math.round(seconds * perSecond), what = $("what").value;
+  const slider = plot.sliders.find(s => s.name === what), before = slider?.value, angle = view.angle && [...view.angle];
+  let ratio = gif ? 1 : Number($("scale").value) > 1 ? 2 : 1;
+  let film = null;
+  playing.clear();
+  filming = true;
+  $("video").textContent = "Stop";
+  try {
+    for (let k = 0; k < many && filming; k++) {
+      if (slider) {
+        slider.value = slider.low + (slider.high - slider.low) * k / (slider.loop ? many : many - 1);
+        slider.show();
+        moved = slider.name;
+        while (busy) await new Promise(done => setTimeout(done, 5));
+        await refresh(false);
+      } else view.angle = [angle[0] + 360 * k / many, angle[1]];
+      const canvas = picture(ratio, false, true);
+      if (!film) {
+        const config = gif ? null : await Video.possible(canvas.width, canvas.height);
+        if (!gif && !config) throw new Error("This browser can't make WebM videos. Choose GIF.");
+        film = gif ? new Gif(canvas.width, canvas.height, perSecond) : new Video(config, perSecond);
+      }
+      film.add(canvas);
+      say(`Making the video: ${Math.round((k + 1) / many * 100)}%`, "save", true);
+      await new Promise(done => setTimeout(done));
+    }
+    if (filming) saveFile(await film.finish(), gif ? "gif" : "webm");
+  } finally {
+    filming = false;
+    $("video").textContent = "Save video";
+    if (slider) { slider.value = before; slider.show(); }
+    if (angle) view.angle = angle;
+    redraw();
+    refresh(false);
+  }
 }
 
 // ---- the mouse, fingers and keys ----
 
 const fingers = new Map();
+let last = null;                    // where the mouse is
+let pressed = null;                 // where a click may have started
 const spot = e => { const box = stage.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top, box.width, box.height]; };
 
 stage.addEventListener("pointerdown", e => {
   if (!plot || e.target.closest("button, #notice")) return;
   stage.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId, spot(e));
+  pressed = fingers.size === 1 ? spot(e) : null;
+  hover(null);
   stage.classList.add("dragging");
 });
 
 stage.addEventListener("pointermove", e => {
   if (!plot) return;
   const now = spot(e), before = fingers.get(e.pointerId);
-  if (!before) { showPlace(now); return; }
+  last = now;
+  if (!before) { showPlace(now); look(now); return; }
+  if (pressed && Math.hypot(now[0] - pressed[0], now[1] - pressed[1]) > 4) pressed = null;
   const dx = now[0] - before[0], dy = now[1] - before[1];
   if (fingers.size === 1) {
     if (!space) shift([-dx / now[2], dy / now[3]]);
@@ -251,7 +473,45 @@ stage.addEventListener("pointermove", e => {
 for (const name of ["pointerup", "pointercancel"]) stage.addEventListener(name, e => {
   fingers.delete(e.pointerId);
   if (!fingers.size) stage.classList.remove("dragging");
+  if (name === "pointerup" && pressed && e.button === 0) click(pressed).catch(problem => say(problem.message, "click"));
+  pressed = null;
 });
+
+// The values of what is under the mouse, in a small label.
+let looking = 0, found = null;
+function look(at) {
+  cancelAnimationFrame(looking);
+  looking = requestAnimationFrame(() => { if (plot && !fingers.size) hover(pick(at)); });
+}
+const pick = ([x, y, width, height]) => view.base ? null : nearest(x, y, width, height, view, plot, data, space && scene);
+function hover(now) {
+  found = now;
+  $("here").hidden = !now;
+  if (!now) return;
+  $("here").style.left = `${now.at[0]}px`;
+  $("here").style.top = `${now.at[1]}px`;
+  $("here").classList.toggle("left", now.at[0] > stage.clientWidth - 220);
+  $("here").firstElementChild.textContent = now.words;
+}
+
+// A click pins the values that the mouse shows, or takes that pin away. Or it runs the user's function.
+async function click(at) {
+  const here = pick(at);
+  if (plot.events.includes("click")) {
+    const [x, y, width, height] = at, part = [x / width, 1 - y / height];
+    if (space && !here || view.base) return;
+    const place = space ? here.place : view.ranges.map(([a, b], d) => a + (b - a) * part[d]);
+    await follow(await (await ask("event", { event: "click", place, sliders: sliderValues() })).json());
+    refresh(false);
+    return;
+  }
+  if (!here) return;
+  const near = pin => pin.k === here.k && pin.place.every((v, d) => Math.abs(v - here.place[d]) < (view.ranges[d][1] - view.ranges[d][0]) * 0.012);
+  const old = plot.pins.findIndex(near);
+  if (old >= 0) plot.pins.splice(old, 1); else plot.pins.push({ k: here.k, place: here.place, words: here.words });
+  remember();
+  redraw();
+}
 stage.addEventListener("contextmenu", e => { if (space) e.preventDefault(); });
 
 // Moves a 3D plot in its box, across the screen: up is z, or away when seen from above.
@@ -271,7 +531,7 @@ stage.addEventListener("wheel", e => {
 
 // In 2D a double click starts a solution there, if there are differential equations or fields.
 stage.addEventListener("dblclick", async e => {
-  if (!plot || space || e.target.closest("button, #notice")) return;
+  if (!plot || space || view.base || e.target.closest("button, #notice")) return;
   const kinds = [["solution", "trajectory"], ["field", "slopes"]];
   const layer = kinds.map(some => plot.layers.findLastIndex(l => some.includes(l.kind) && l.style.visible && l.places)).find(k => k >= 0);
   if (layer === undefined) return;
@@ -287,6 +547,8 @@ function showPlace([x, y, width, height]) {
   if (space) return;
   const names = [[x / width, width], [1 - y / height, height]].map(([part, size], d) => {
     const [a, b] = view.ranges[d], near = ticks([a, b], size);
+    const v = a + (b - a) * part;
+    if (view.base && view.base[d] !== "0") return `${"xy"[d]} = ${add(view.base[d], round(v, near.digits - 2)).replace("-", "\u2212")}`;
     return `${plot.settings[d ? "y_label" : "x_label"] || "xy"[d]} = ${write(a + (b - a) * part, { size: near.size / 100, digits: near.digits - 2 })}`;
   });
   const place = [[x / width], [1 - y / height]].map(([part], d) => view.ranges[d][0] + (view.ranges[d][1] - view.ranges[d][0]) * part);
@@ -296,13 +558,13 @@ function showPlace([x, y, width, height]) {
     const number = layer.kind === "domain" && layer.style.visible ? numberAt(data[k], ...place) : "";
     if (number) names.push(`f = ${number}`);
   });
-  if (plot.settings.polar_grid) {
+  if (plot.settings.polar_grid && !view.base) {
     const r = Math.hypot(...place), turn = (Math.atan2(place[1], place[0]) / Math.PI + 2) % 2;
     names.push(`r = ${Number(r.toPrecision(4))}`, `\u03b8 = ${turn.toFixed(3)}\u03c0`);
   }
   $("place").textContent = names.join("   ");
 }
-stage.addEventListener("pointerleave", () => { $("place").textContent = ""; });
+stage.addEventListener("pointerleave", () => { last = null; $("place").textContent = ""; cancelAnimationFrame(looking); hover(null); });
 
 const keys = {
   "+": () => zoom(0.8), "=": () => zoom(0.8), "-": () => zoom(1.25), "0": reset, o: toOrigin, f: fit,
@@ -359,18 +621,27 @@ function buildSliders() {
   $("sliders-part").hidden = !plot.sliders.length;
   $("sliders").replaceChildren(...plot.sliders.map(slider => {
     const range = make("input", { type: "range", min: slider.low, max: slider.high, step: "any", value: slider.value, ariaLabel: slider.name });
-    const number = make("input", { type: "number", step: "any", value: slider.value, ariaLabel: `Value of ${slider.name}` });
+    const number = make("input", { type: "number", step: "any", value: Number(slider.value.toPrecision(10)), ariaLabel: `Value of ${slider.name}` });
     const set = value => {
       slider.value = value;
       touched.sliders[slider.name] = true;
+      if (still) {                            // it has only some places, and only for one slider at a time
+        const many = still.frames[slider.name].length;
+        moved = slider.name;
+        for (const other of plot.sliders) if (other !== slider && other.value !== other.start) { other.value = other.start; other.show(); }
+        slider.value = slider.low + Math.round((value - slider.low) / (slider.high - slider.low) * (many - 1)) / (many - 1) * (slider.high - slider.low);
+      }
+      if (plot.events.includes("slider")) news.set(slider.name, slider.value);
       moving();
     };
+    slider.show = () => { range.value = slider.value; number.value = Number(slider.value.toPrecision(5)); };
     range.oninput = () => {
       const steps = Math.round((Number(range.value) - slider.low) / slider.step);
       const value = Math.min(slider.high, Number((slider.low + steps * slider.step).toPrecision(12)));
       number.value = value;
       set(value);
     };
+    number.readOnly = !!still;
     number.onchange = () => {
       if (number.value === "" || !Number.isFinite(Number(number.value))) { number.value = slider.value; return; }
       const value = Number(number.value);
@@ -382,22 +653,23 @@ function buildSliders() {
     // Playing takes 8 seconds from one end to the other. Then it goes back or starts again.
     const play = make("button", { textContent: "Play", ariaLabel: `Play ${slider.name}` });
     const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
+    let played = slider.value;                // a saved page only shows some of these
     const go = before => now => {
       const way = playing.get(slider.name);
       if (!way || plot.sliders.every(s => s !== slider)) return;
-      let value = slider.value + way * (slider.high - slider.low) * Math.min(now - before, 100) / 8000;
-      if (slider.loop && value >= slider.high) value = slider.value >= slider.high ? slider.low : slider.high;
+      let value = played + way * (slider.high - slider.low) * Math.min(now - before, 100) / 8000;
+      if (slider.loop && value >= slider.high) value = played >= slider.high ? slider.low : slider.high;
       else if (value >= slider.high || value <= slider.low) {
         value = Math.max(slider.low, Math.min(slider.high, value));
         playing.set(slider.name, -way);
       }
-      range.value = value;
+      range.value = played = value;
       number.value = Number(value.toPrecision(4));
       set(value);
       requestAnimationFrame(go(now));
     };
     play.onclick = () => {
-      if (!playing.delete(slider.name)) { playing.set(slider.name, 1); requestAnimationFrame(go(performance.now())); }
+      if (!playing.delete(slider.name)) { playing.set(slider.name, 1); played = slider.value; requestAnimationFrame(go(performance.now())); }
       show();
     };
     show();
@@ -423,6 +695,7 @@ function buildLayers() {
       delete mine[name];                    // so that it comes last
       mine[name] = value;
       if (again) refresh(false);
+      remember();
       redraw();
     };
     const visible = make("input", { type: "checkbox", checked: style.visible, ariaLabel: `Show ${layer.label}` });
@@ -460,6 +733,7 @@ function buildLayers() {
     if (style.dash !== undefined) more.push(control("Line", style.dash, change("dash"), { choices: ["solid", "dashed", "dotted"].map(v => [v, v]) }));
     if (style.dots !== undefined && !space) more.push(control(["function", "distribution", "curve"].includes(layer.kind) ? "Dots at jumps" : "Dots at the start", style.dots, change("dots")));
     if (style.shape !== undefined) more.push(control("Shape", style.shape, change("shape"), { choices: ["circle", "square", "cross"].map(v => [v, v]) }));
+    if (style.dot !== undefined) more.push(control("Dot", style.dot, change("dot")));
     if (style.line !== undefined) more.push(control("Join with a line", style.line, change("line")));
     if (style.mesh !== undefined) {
       more.push(control("Mesh lines", style.mesh > 0, on => change("mesh")(on ? layer.mesh || 16 : 0)));
@@ -503,6 +777,7 @@ function buildSettings() {
     s[name] = value;
     touched.settings[name] = value;
     if (name === "theme") { showTheme(); buildLayers(); }
+    remember();
     redraw();
   };
   const row = (text, name, options) => control(text, s[name], change(name), options);
@@ -520,14 +795,17 @@ function buildSettings() {
   const equal = make("button", { textContent: "Equal axes", title: "Make 1 as long on each axis" });
   equal.onclick = () => {
     plot.equal = true;
-    if (space) { view.sides = view.ranges.map(([a, b]) => b - a); touched.settings.equal = true; redraw(); return; }
+    if (space) { view.sides = view.ranges.map(([a, b]) => b - a); touched.settings.equal = true; remember(); redraw(); return; }
     const box = stage.getBoundingClientRect(), next = view.ranges.map(r => [...r]);
     level(next, box.height / box.width);
-    setView(next);
+    view.ranges = next;
+    anchor();
+    touched.view = true;
+    moving();
   };
   $("settings").replaceChildren(
     row("Title", "title"), row("Theme", "theme", { choices: [["light", "light"], ["dark", "dark"]] }),
-    ...axes.map(a => row(`${a} axis`, `${a}_axis`)), ...axes.map(scaleRow), row("Numbers", "numbers"),
+    ...axes.map(a => row(`${a} axis`, `${a}_axis`)), ...(still ? [] : axes.map(scaleRow)), row("Numbers", "numbers"),
     row("Grid", "grid"), ...(space ? [row("Box", "box"), row("Perspective", "perspective")] : [row("Small grid", "small_grid"), row("Polar grid", "polar_grid")]),
     row("Legend", "legend"), ...axes.map(a => row(`Name of ${a}`, `${a}_label`)),
     row("Text size", "text_size", { low: 5, high: 60, step: 1 }), ...ranges, equal);
@@ -537,7 +815,10 @@ function buildSettings() {
 const rangeInputs = [];
 function fillRanges() {
   rangeInputs.forEach((ends, d) => ends.forEach((input, i) => {
-    if (view.ranges[d] && document.activeElement !== input) input.value = Number(view.ranges[d][i].toPrecision(5));
+    if (!view.ranges[d]) return;
+    const [a, b] = view.ranges[d], deep = view.base && view.base[d] !== "0";
+    input.readOnly = !!view.base;           // these ends have more digits than one can type here
+    if (document.activeElement !== input) input.value = deep ? add(view.base[d], round(i ? b : a, Math.floor(Math.log10(b - a)) - 2)) : Number((i ? b : a).toPrecision(5));
   }));
 }
 setInterval(() => { if (view && rangeInputs.length) fillRanges(); }, 400);
@@ -545,18 +826,19 @@ setInterval(() => { if (view && rangeInputs.length) fillRanges(); }, 400);
 function showTheme() { document.documentElement.classList.toggle("dark", plot.settings.theme === "dark"); }
 
 // The Python for what was changed by hand.
-function code() {
+function code(whole = false) {
   const write = v => v === true ? "True" : v === false ? "False" : v === null ? "None" : JSON.stringify(v);
   const words = o => Object.entries(o).map(([name, v]) => `${name}=${write(v)}`).join(", ");
   const lines = [];
-  for (const s of plot.sliders) if (touched.sliders[s.name]) lines.push(`p.sliders["${s.name}"].value = ${Number(s.value.toPrecision(6))}`);
+  if (!whole) for (const s of plot.sliders) if (touched.sliders[s.name]) lines.push(`p.sliders["${s.name}"].value = ${Number(s.value.toPrecision(6))}`);
   // First this, because the ranges are in the numbers of the axes.
   const scales = Object.entries(touched.scales).filter(([, v]) => v)
     .map(([name, [factor, f]]) => `${name}=${!f ? factor : factor === 1 ? f : `(${factor}, ${f})`}`);
-  if (scales.length) lines.push(`p.scale(${scales.join(", ")})`);
+  if (scales.length && !whole) lines.push(`p.scale(${scales.join(", ")})`);
   if (touched.view) {
     // No more digits than the picture shows.
     const parts = view.ranges.map(([a, b], d) => {
+      if (view.base) return `${"xyz"[d]}=("${[a, b].map(v => add(view.base[d], round(v, Math.floor(Math.log10(b - a)) - 5))).join('", "')}")`;
       const digits = v => Number(v.toPrecision(Math.min(17, 5 + Math.max(0, Math.ceil(Math.log10(Math.max(Math.abs(a), Math.abs(b)) / (b - a)))))));
       return `${"xyz"[d]}=(${digits(a)}, ${digits(b)})`;
     });
@@ -565,7 +847,8 @@ function code() {
   }
   if (Object.keys(touched.settings).length) lines.push(`p.settings(${words(touched.settings)})`);
   for (const [k, style] of Object.entries(touched.styles)) lines.push(`p.layers[${k}].style(${words(style)})`);
-  return [...lines, ...touched.added].join("\n");
+  for (const { place, words } of plot.pins) lines.push(`p.text(${JSON.stringify(words)}, ${place.map(v => Number(v.toPrecision(7))).join(", ")})`);
+  return [...whole ? [] : touched.added, ...lines].join("\n");
 }
 
 $("code").onclick = async () => {
@@ -576,7 +859,29 @@ $("code").onclick = async () => {
     say("Copied. Paste it before p.show().", "code", true);
   } catch { say(text, "code"); }
 };
-$("png").onclick = () => savePng().catch(problem => say(problem.message, "png"));
+for (const [id, save] of [["png", savePng], ["svg", saveSvg], ["html", saveHtml], ["python", savePython], ["video", saveVideo]])
+  $(id).onclick = async () => { try { await save(); } catch (problem) { say(problem.message, "save"); } };
+$("pause").onclick = () => { paused = !paused; showPause(); if (!paused) frames(); };
+
+async function runCode() {
+  const text = $("program").value;
+  if (!text.trim()) return;
+  $("run").disabled = true;
+  try {
+    const answer = await (await ask("run", { code: text, sliders: sliderValues() })).json();
+    $("said").hidden = !answer.text;
+    $("said").textContent = answer.text;
+    $("said").classList.toggle("bad", !answer.good);
+    if (answer.good) touched.added.push(text.trim());
+    await follow(answer);
+    refresh(false);
+  } catch (problem) { say(problem.message, "run"); }
+  $("run").disabled = false;
+}
+$("run").onclick = runCode;
+$("program").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCode(); }
+});
 $("closer").onclick = () => zoom(0.7);
 $("further").onclick = () => zoom(1 / 0.7);
 $("reset").onclick = reset;
@@ -609,6 +914,7 @@ function keepChanges(next) {
 async function load() {
   const text = await (await ask("about")).text(), next = JSON.parse(text), first = !plot;
   version = next.version;
+  shape = next.shape;
   if (said) keepChanges(next);
   // Other axes have other numbers, so the ranges on the screen mean nothing there.
   if (said && JSON.stringify(said.scales) !== JSON.stringify(next.scales)) touched.view = false;
@@ -618,20 +924,41 @@ async function load() {
     if (layer.style.colors || layer.style.wheel) layer.ramp = mapBytes(layer.style.colors || layer.style.wheel);
     layer.mesh = layer.style.mesh;
   }
-  if (space) space.shapes.forEach((shape, k) => space.load(k, "", null));
+  if (space) space.shapes.forEach((_, k) => space.load(k, "", null));
+  next.sliders.forEach(s => { s.start = s.value; });
+  // Pins stay where they are as long as the same things are in the plot.
+  const same = plot && plot.layers.every((l, k) => next.layers[k]?.kind === l.kind);
+  next.pins = same ? plot.pins : next.pins || [];
   plot = next;
   data = [];
   if (plot.dimensions === 3 && !space) space = new Space($("space"));
   if (first || !touched.view) view = startView();
   document.title = plot.settings.title || "ashmath plot";
+  build();
+  past.length = future.length = 0;            // Python has another plot now
+  present = snapshot();
+  showUndo();
+  showPause();
+  redraw();
+  while (busy) await new Promise(done => setTimeout(done, 5));
+  await refresh(false);
+  if (plot.events.includes("frame")) frames();
+  draw();                                   // now, so that a mistake in it is noticed
+  tell({ layers: plot.layers.filter((l, k) => data[k]).length });
+}
+
+function build() {
   showTheme();
   buildSliders();
   buildLayers();
   buildSettings();
-  redraw();
-  await refresh(false);
-  draw();                                   // now, so that a mistake in it is noticed
-  tell({ layers: plot.layers.filter((l, k) => data[k]).length });
+  $("code-part").hidden = !!still || !plot.settings.code_box;
+  for (const id of ["fit", "html", "python", "code"]) $(id).hidden = !!still;
+  $("svg").hidden = !!space;
+  const choices = [...plot.sliders.map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
+  $("what").replaceChildren(...choices.map(([value, text]) => make("option", { value, textContent: text })));
+  if (choices.some(([v]) => v === before)) $("what").value = before;
+  $("video-row").hidden = !choices.length;
 }
 
 // Lets Python know how it went. It prints problems, since nobody may be looking at the page.
@@ -659,10 +986,15 @@ $("space").addEventListener("webglcontextlost", () => say("The graphics card sto
 load().then(() => {
   const box = stage.getBoundingClientRect();
   size = `${box.width} ${box.height}`;
+  if (still) return;
   const events = new EventSource("events");
   events.onmessage = e => {
     hush("events");
-    if (Number(e.data) !== version) { version = Number(e.data); load().catch(failed); }
+    const [now, other] = e.data.split(" ").map(Number);
+    if (now === version || running) return;
+    version = now;
+    if (other !== shape) load().catch(failed);
+    else ask("event", { event: "look" }).then(a => a.json()).then(follow).then(() => refresh(false)).catch(failed);
   };
   events.onerror = () => say("Python has stopped, so the plot can't get new points. You can still save it.", "events");
 }).catch(failed);

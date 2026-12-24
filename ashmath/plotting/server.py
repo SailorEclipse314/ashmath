@@ -1,6 +1,7 @@
 """The link between a plot and its page: a small web server that only your own computer
 can reach, and only with the secret key in the page's address."""
 
+import ast
 import json
 import os
 import secrets
@@ -8,11 +9,15 @@ import struct
 import sys
 import threading
 import time
+import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from math import log10
 
+from ..core.num import Num
 from ..core.state import LIBRARY
-from .axes import AXIS_FUNCTIONS
+from .axes import _DeepAxes, AXIS_FUNCTIONS
+from .drawing import _Function
 from .layers import _Bytes, COLOR_MAPS
 
 __all__ = []
@@ -20,10 +25,31 @@ __all__ = []
 _PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
 _FILES = {"": ("index.html", "text/html"), "style.css": ("style.css", "text/css")}
 _FILES.update((name, (name, "text/javascript"))
-              for name in ("main.js", "flat.js", "space.js", "heat.js", "domain.js", "ticks.js", "colors.js"))
+              for name in ("main.js", "flat.js", "space.js", "heat.js", "domain.js", "ticks.js", "colors.js", "decimal.js", "export.js", "values.js"))
 _RULES = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
           "img-src 'self' data: blob:; base-uri 'none'; form-action 'none'")
 _MOST = 1 << 20            # bytes that the page may send at once
+
+
+def _deep_points(layer, view, base, out):
+    """The points of a layer in a view so small that it takes more digits than floats have."""
+    functions = layer._deep_functions()
+    if functions is None or not all(isinstance(f, _Function) for f in functions):
+        return {"far": True}
+    old, done = Num.precision, []
+    small = min(b - a for a, b in view["ranges"])
+    Num.precision = max(old, 25 + int(max(0, log10(max(1, *(abs(float(b)) for b in base))) - log10(small))))
+    try:
+        for f in functions:
+            f.go_deep(base)
+            done.append(f)
+        return layer.points(view, out)
+    except Exception as problem:
+        return {"problem": f"{type(problem).__name__}: {problem}"}
+    finally:
+        for f in done:
+            f.go_deep(None)
+        Num.precision = old
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -75,8 +101,10 @@ class _Handler(BaseHTTPRequestHandler):
         if path is None:
             return
         server = self.server
-        work = {"about": server.about, "points": server.points, "fit": server.fit, "scale": server.scale, "add": server.add,
-                "shown": server.shown}.get(path)
+        answers = server.answers
+        work = {"about": answers.about, "points": answers.points, "fit": answers.fit, "scale": answers.scale,
+                "add": answers.add, "event": answers.event, "run": answers.run, "program": answers.program,
+                "html": answers.html, "shown": server.shown}.get(path)
         try:
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:
@@ -103,7 +131,7 @@ class _Handler(BaseHTTPRequestHandler):
         server.pages(1)
         try:
             while not server.done.is_set():
-                self.wfile.write(f"data: {server.plot._version}\n\n".encode())
+                self.wfile.write(f"data: {server.plot._version} {server.plot._shape}\n\n".encode())
                 self.wfile.flush()
                 server.done.wait(0.3)
         except OSError:                       # the page was closed
@@ -112,54 +140,13 @@ class _Handler(BaseHTTPRequestHandler):
             server.pages(-1)
 
 
-class _Server(ThreadingHTTPServer):
-    daemon_threads = True
+class _Asked:
+    """What the page asks for. Each of these gives (kind of data, bytes)."""
 
     def __init__(self, plot):
-        super().__init__(("127.0.0.1", 0), _Handler)
-        self.plot, self.key = plot, secrets.token_urlsafe(24)
-        self.lock, self.done = threading.Lock(), threading.Event()
-        self.open_pages, self.last_closed = 0, None
-        self.waiting = False
-        self.news = None                      # how it went in the page
-        threading.Thread(target=self.serve_forever, args=(0.1,), daemon=True).start()
-
-    @property
-    def address(self):
-        return f"http://127.0.0.1:{self.server_address[1]}/{self.key}/"
-
-    def handle_error(self, request, client_address):
-        if not isinstance(sys.exc_info()[1], OSError):     # a page that went away is fine
-            super().handle_error(request, client_address)
-
-    def pages(self, change):
-        with self.lock:
-            self.open_pages += change
-            if change < 0:
-                self.last_closed = time.monotonic()
-
-    def open(self, browser):
-        shown = browser and webbrowser.open(self.address)
-        print(f"The plot is {'in your browser' if shown else 'ready'}: {self.address}", flush=True)
-
-    def wait(self):
-        """Until the page is closed. Loading it again takes a moment, so that doesn't count."""
-        self.waiting = True
-        try:
-            while not self.done.wait(0.2):
-                if self.open_pages == 0 and self.last_closed is not None \
-                        and time.monotonic() - self.last_closed > 3:
-                    break
-        except KeyboardInterrupt:
-            pass
-        self.stop()
-
-    def stop(self):
-        self.done.set()
-        self.shutdown()
-        self.server_close()
-
-    # ---- what the page asks for ----
+        self.plot, self.lock = plot, threading.Lock()
+        self.waiting = False                  # does the user's program only wait for the page?
+        self._names, self._own = {}, set()    # for code from the page
 
     def _use(self, sliders):
         """Take over the values of the page's sliders."""
@@ -180,7 +167,7 @@ class _Server(ThreadingHTTPServer):
         """Everything but the points."""
         with self.lock:
             plot = self.plot
-            version = plot._version
+            version, shape = plot._version, plot._shape
             ranges, equal = plot._start()
             settings = dict(plot._settings)
             for d, axis in enumerate(plot._scales):
@@ -198,7 +185,7 @@ class _Server(ThreadingHTTPServer):
             if round_ is None:
                 round_ = bool(seen) and all(l.system in ("polar", "log-polar") for l in seen)
             settings["polar_grid"] = round_ and plot.dimensions == 2 and not any(plot._scales)
-            data = {"version": version, "dimensions": plot.dimensions, "ranges": ranges,
+            data = {"version": version, "shape": shape, "events": list(plot._events), "dimensions": plot.dimensions, "ranges": ranges, "base": plot._base,
                     "equal": equal, "angle": plot._angle, "settings": settings,
                     "layers": [l.about() for l in plot.layers], "maps": COLOR_MAPS,
                     "scales": [a.about() if a else {"factor": 1, "f": None} for a in plot._scales],
@@ -213,15 +200,21 @@ class _Server(ThreadingHTTPServer):
         with self.lock:
             self._use(view.get("sliders", {}))
             self._restyle(view.get("styles", {}))
-            view["axes"] = self.plot._axes_now()
+            view["axes"], base = self.plot._axes_now(), None
             out, layers = _Bytes(), []
             view["ranges"] = [(float(a), float(b)) for a, b in view["ranges"]]
             if len(view["ranges"]) != self.plot.dimensions or not all(a < b for a, b in view["ranges"]):
                 raise ValueError("wrong ranges")
+            if view.get("base"):                  # too far in for floats
+                base = [Num(b) for b in view["base"]]
+                view["axes"], view["deep"] = _DeepAxes(base), True
             for k in view["layers"]:
                 if not 0 <= k < len(self.plot.layers):
                     continue                      # it was just removed
                 layer = self.plot.layers[k]
+                if base is not None:
+                    layers.append(dict(_deep_points(layer, view, base, out), layer=k))
+                    continue
                 for f in [getattr(layer, "function", None)] + (getattr(layer, "pieces", None) or []):
                     if f is not None:
                         f.quick = self.waiting
@@ -260,6 +253,135 @@ class _Server(ThreadingHTTPServer):
             place = [axes.number(d, float(v)) for d, v in enumerate(asked["place"])]
             self.plot.layers[asked["layer"]].add(*place)
             return "application/json", json.dumps(place).encode()
+
+    def _state(self, **more):
+        """What may have changed after the user's code ran. shape goes up when it takes more than new
+        values for the sliders."""
+        plot = self.plot
+        return "application/json", json.dumps(dict(
+            more, version=plot._version, shape=plot._shape,
+            sliders={s.name: s.value for s in plot.sliders.values()})).encode()
+
+    def event(self, asked):
+        """Something happened in the page, so the user's function for that runs."""
+        with self.lock:
+            plot, event = self.plot, asked["event"]
+            self._use(asked.get("sliders", {}))
+            f = plot._events.get(event)
+            if f is not None:
+                if event == "click":
+                    axes = plot._axes_now()
+                    given = [Num(axes.number(d, float(v))) for d, v in enumerate(asked["place"])]
+                elif event == "slider":
+                    given = [asked["name"], plot.sliders[asked["name"]].value]
+                else:
+                    given = [float(asked["seconds"])]
+                self._now(f, *given)
+            return self._state()
+
+    def _now(self, f, *given):
+        self.plot._running = True
+        try:
+            return f(*given)
+        finally:
+            self.plot._running = False
+
+    def run(self, asked):
+        """Run Python from the page's code box. The answer has what it printed, the value of the last
+        line, or the mistake."""
+        plot = self.plot
+        if not plot._settings["code_box"]:
+            raise PermissionError("the code box is switched off")
+        with self.lock:
+            self._use(asked.get("sliders", {}))
+            names, said = self._names, []
+            # What the program has now, but what the box made itself comes first.
+            for new in (LIBRARY, plot._program, plot.sliders):
+                names.update((k, v) for k, v in new.items() if k not in self._own and not k.startswith("__"))
+            names.setdefault("__name__", "code_box")
+            if "p" not in self._own:
+                names["p"] = plot
+
+            def show(*values, sep=" ", end="\n", file=None, flush=False):
+                if file is None:
+                    said.append((" " if sep is None else sep).join(map(str, values)) + ("\n" if end is None else end))
+                else:
+                    print(*values, sep=sep, end=end, file=file, flush=flush)
+            names["print"], before, good = show, dict(names), True
+            try:
+                tree = ast.parse(asked["code"], "code box")
+                last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+                self._now(exec, compile(tree, "code box", "exec"), names)
+                if last is not None:
+                    value = self._now(eval, compile(ast.Expression(last.value), "code box", "eval"), names)
+                    if value is not None:
+                        said.append(repr(value))
+            except (Exception, SystemExit) as problem:
+                good = False
+                lines = [part.lineno for part in traceback.extract_tb(problem.__traceback__)
+                         if part.filename == "code box"]
+                said.append(f"{f'Line {lines[-1]}: ' if lines else ''}{type(problem).__name__}: {problem}")
+            self._own |= {k for k, v in names.items() if k not in before or before[k] is not v}
+            text = "".join(said).rstrip("\n")
+            return self._state(good=good, text=text if len(text) < 20000 else text[:20000] + "\n...")
+
+    def program(self, asked):
+        """The plot as Python."""
+        with self.lock:
+            self._use(asked.get("sliders", {}))
+            return "text/plain", self.plot._written().encode()
+
+    def html(self, asked):
+        """The plot as a web page, as it looks in this one."""
+        with self.lock:
+            return "text/html", self.plot._page(20, asked).encode()
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, plot):
+        super().__init__(("127.0.0.1", 0), _Handler)
+        self.plot, self.key = plot, secrets.token_urlsafe(24)
+        self.answers, self.lock, self.done = _Asked(plot), threading.Lock(), threading.Event()
+        self.open_pages, self.last_closed = 0, None
+        self.news = None                      # how it went in the page
+        threading.Thread(target=self.serve_forever, args=(0.1,), daemon=True).start()
+
+    @property
+    def address(self):
+        return f"http://127.0.0.1:{self.server_address[1]}/{self.key}/"
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], OSError):     # a page that went away is fine
+            super().handle_error(request, client_address)
+
+    def pages(self, change):
+        with self.lock:
+            self.open_pages += change
+            if change < 0:
+                self.last_closed = time.monotonic()
+
+    def open(self, browser):
+        shown = browser and webbrowser.open(self.address)
+        print(f"The plot is {'in your browser' if shown else 'ready'}: {self.address}", flush=True)
+
+    def wait(self):
+        """Until the page is closed. Loading it again takes a moment, so that doesn't count."""
+        self.answers.waiting = True
+        try:
+            while not self.done.wait(0.2):
+                if self.open_pages == 0 and self.last_closed is not None \
+                        and time.monotonic() - self.last_closed > 3:
+                    break
+        except KeyboardInterrupt:
+            pass
+        self.stop()
+
+    def stop(self):
+        self.done.set()
+        self.shutdown()
+        self.server_close()
 
     def shown(self, news):
         """The page says how many layers it drew, or what went wrong."""

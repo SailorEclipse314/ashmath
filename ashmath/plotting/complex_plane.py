@@ -85,6 +85,9 @@ class _DomainLayer(_FieldLayer):
             self._made[custom, sphere] = _Function(whole, 2, 3 if custom else 2, self.sliders)
         return self._made[custom, sphere]
 
+    def _deep_functions(self):
+        return [self._colors(False)] if self.dimensions == 2 else None
+
     def _surface(self):
         """The layer that has the shape."""
         kind = self._style["surface"]

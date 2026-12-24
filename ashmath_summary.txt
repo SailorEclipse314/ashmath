@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 670 public names in about 53,600 lines of Python and 16,200 of C++.
-It began as one file, num.py, and is now a package of 164 Python files in
+It has 670 public names in about 54,500 lines of Python and 16,200 of C++.
+It began as one file, num.py, and is now a package of 166 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -700,7 +700,8 @@ real numbers    RealSet("[0, 1)", "(2, inf)", 5)
 Plot(dimensions=2, x=None, y=None, z=None, **settings)
                      a picture in 2D or 3D. show() opens it in your browser,
                      where you can drag, turn, zoom, move sliders, change the
-                     settings and save a PNG. Needs the C++ core.
+                     settings, run code, and save a PNG, SVG, video or web page.
+                     Needs the C++ core.
 
     p = Plot(title="Waves")
     a = p.slider("a", 1, low=0, high=5)
@@ -750,10 +751,20 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     domain_coloring(f)            colors for a complex function: coloring="phase", "rings",
                                   "tiles", "lines", "checkerboard", "brightness" or your own.
                                   In 3D surface="size", "log", "real", "imag", "flat", "sphere"
+    key_points(f, g)              marks for the roots, highest and lowest points and crossings in
+                                  the part you see. Filled ones are proven. In 3D the peaks, pits
+                                  and saddles, not proven. .found has the points
+    text("words", 1, 2)           words at a place. A click in the page pins the values there
+    on("click", f)                runs f(x, y) for a click, f(name, value) for "slider", and
+                                  f(seconds) again and again for "frame"
+    save("a.py"), save("a.html")  a program that makes the plot again, and p = Plot.open("a.py")
+                                  gets it back. Or one file that works without Python, with
+                                  each slider at steps=20 places
     scale(x=log, y=2)             show log(x) and 2*y along the axes. The numbers on them
                                   change too: 100 is where it says 2
     settings(grid=False, x_axis=False, theme="dark")
     view(x=(-5, 5), angle=(30, 20))
+                                  a 2D view can be too small for floats: x=("0.1", "0.1000000000000000000001")
     show(wait=False), close()     go on with your program while it is shown
 
 function and the others return a layer. layer.style(color="red", width=4)
@@ -1131,7 +1142,10 @@ separate scripts that are not part of the package.
   order 4. The solutions of ODEs have
   about 9 digits, and less in chaotic systems, where only the shape is right after
   a while. Stiff equations can take too many steps, and then the page says so.
-  2D zooming stops at about 11 digits. The picture comes from many points, not from a
+  Beyond about 11 digits, 2D zooming works for functions, equations, heat maps and domain
+  coloring, but not for the rest. Key points take at most about a second, and say when
+  they aren't proven. A saved web page has only the part around what you saw, and its
+  sliders have a few places. The picture comes from many points, not from a
   proof: a very narrow spike or a jump that is tiny can be missed, and so can a
   part of an equation that is smaller than a few pixels, such as a single point.
   See-through surfaces show only their nearest side, except those of contours.
@@ -1354,6 +1368,8 @@ ashmath_project/
             complex_plane.py    domain coloring, and the lines of coordinates
             statistics.py       distributions, areas, histograms, bars, box plots and fits
             pdes.py             solves PDEs for plots, and shows the solutions
+            key_points.py       roots, turning points and crossings
+            saving.py           saves plots as Python and as one HTML file
             axes.py             axes that show a function of the numbers
             sliders.py          the sliders
             drawing.py          turns your functions into something C++ can draw

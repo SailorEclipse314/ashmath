@@ -3,6 +3,7 @@
 import { colorOf, themes } from "./colors.js";
 import { drawBars, lengthsOf, levelColor, pictureCanvas, toneOf } from "./heat.js";
 import { ticks, write } from "./ticks.js";
+import { drawNotes } from "./values.js";
 
 export const FONT = "system-ui, sans-serif";
 
@@ -25,7 +26,10 @@ export function drawFlat(c, width, height, view, plot, data) {
     for (let k = Math.ceil(low / t.small); k * t.small <= high && all.length < 2000; k++) all.push(k * t.small);
     return all;
   };
-  const round = settings.polar_grid && settings.grid;
+  // In a very small view the numbers count from a base, and so do those on the axes.
+  const bases = view.base || ["0", "0"], [ox, oy] = bases.map(v => -Number(v)), far = bases.map(v => v !== "0");
+  const label = (name, d) => name && far[d] ? `${name} ${bases[d].startsWith("-") ? "+" : "\u2212"} ${short(bases[d].replace("-", ""))}` : name;
+  const round = settings.polar_grid && settings.grid && !view.base;
   if (round) drawPolar(c, width, height, X, Y, across, up, view, settings, look);
   else if (settings.grid) {
     if (settings.small_grid) lines(look.small, between(across, [x0, x1]), between(up, [y0, y1]));
@@ -43,8 +47,8 @@ export function drawFlat(c, width, height, view, plot, data) {
     }
     c.restore();
   });
-  if (settings.y_axis) lines(look.axis, x0 <= 0 && x1 >= 0 ? [0] : [], [], 1.5);
-  if (settings.x_axis) lines(look.axis, [], y0 <= 0 && y1 >= 0 ? [0] : [], 1.5);
+  if (settings.y_axis) lines(look.axis, x0 <= ox && x1 >= ox ? [ox] : [], [], 1.5);
+  if (settings.x_axis) lines(look.axis, [], y0 <= oy && y1 >= oy ? [oy] : [], 1.5);
 
   layers.forEach((layer, k) => {
     const part = data[k];
@@ -103,7 +107,8 @@ export function drawFlat(c, width, height, view, plot, data) {
           }
         });
       }
-    } else if (layer.kind !== "points" || layer.style.line) trace(p);
+    } else if (layer.kind === "text") { c.restore(); return; }
+    else if (layer.kind !== "points" || layer.style.line) trace(p);
     if (part.dots && layer.style.dots) {
       const r = Math.max(3.5, layer.style.width * 1.5);
       c.setLineDash([]);
@@ -140,6 +145,12 @@ export function drawFlat(c, width, height, view, plot, data) {
       }
       if (layer.style.shape === "cross") { c.lineWidth = Math.max(1.5, layer.style.size / 5); c.stroke(); }
       else c.fill();
+      if (part.hollow?.length) {
+        c.beginPath();
+        for (const i of part.hollow) mark(c, dx + p[2 * i] * kx, dy - p[2 * i + 1] * ky, { shape: "circle", size: layer.style.size * 0.5 });
+        c.fillStyle = settings.background || look.paper;
+        c.fill();
+      }
     }
     c.restore();
   });
@@ -150,28 +161,32 @@ export function drawFlat(c, width, height, view, plot, data) {
   const paper = settings.background || look.paper;
   const names = layers.flatMap((layer, k) => layer.style.visible && data[k]?.names || []);
   if (settings.x_axis) {
-    const y = Math.min(Math.max(Y(0) + 5, 4), height - size - 6);
+    const y = Math.min(Math.max(Y(oy) + 5, 4), height - size - 6);
     for (const [x, text] of names) outlined(c, text, X(x), y, "center", "top", look.soft, paper);
     if (settings.numbers && !names.length) for (const x of across.values) {
-      if (Math.abs(x) < across.size / 2 && settings.y_axis && y0 < 0 && y1 > 0) continue;
+      if (Math.abs(x) < across.size / 2 && settings.y_axis && y0 < 0 && y1 > 0 && !view.base) continue;
       const text = write(x, across), half = c.measureText(text).width / 2;
       if (X(x) > half && X(x) < width - half) outlined(c, text, X(x), y, "center", "top", look.soft, paper);
     }
-    if (settings.x_label && !(names.length && settings.x_label === "x")) outlined(c, settings.x_label, width - 8, Math.max(y - size - 14, 4), "right", "top", look.ink, paper, "italic ");
+    if (settings.x_label && !(names.length && settings.x_label === "x")) outlined(c, label(settings.x_label, 0), far[0] ? width / 2 : width - 8, Math.max(y - size - 14, 4), far[0] ? "center" : "right", "top", look.ink, paper, "italic ");
   }
   if (settings.y_axis) {
     const widest = Math.max(...up.values.map(y => c.measureText(write(y, up)).width), 0);
-    const x = Math.min(Math.max(X(0) - 6, widest + 6), width - 6);
+    const x = Math.min(Math.max(X(ox) - 6, widest + 6), width - 6);
     if (settings.numbers) for (const y of up.values) {
-      if (Math.abs(y) < up.size / 2 && settings.x_axis && x0 < 0 && x1 > 0) continue;
+      if (Math.abs(y) < up.size / 2 && settings.x_axis && x0 < 0 && x1 > 0 && !view.base) continue;
       if (Y(y) > size && Y(y) < height - size) outlined(c, write(y, up), x, Y(y), "right", "middle", look.soft, paper);
     }
-    if (settings.y_label) outlined(c, settings.y_label, Math.min(Math.max(X(0) + 10, 10), width - 20), settings.title ? size * 2 + 10 : 6, "left", "top", look.ink, paper, "italic ");
-    if (settings.numbers && settings.x_axis && x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0)
+    if (settings.y_label) outlined(c, label(settings.y_label, 1), Math.min(Math.max(X(ox) + 10, 10), width - 20), settings.title ? size * 2 + 10 : 6, "left", "top", look.ink, paper, "italic ");
+    if (settings.numbers && settings.x_axis && !view.base && x0 < 0 && x1 > 0 && y0 < 0 && y1 > 0)
       outlined(c, "0", X(0) - 6, Y(0) + 5, "right", "top", look.soft, paper);
   }
+  if (!view.base || !plot.pins?.length) drawNotes(c, plot, data, ([x, y]) => X(x) > -99 && X(x) < width + 99 && Y(y) > -99 && Y(y) < height + 99 ? [X(x), Y(y)] : null, paper, FONT, outlined);
   drawWords(c, width, height, plot, data, paper);
 }
+
+// A long number with its middle left out.
+const short = text => text.length <= 26 ? text : `${text.slice(0, 14)}\u2026${text.slice(-8)}`;
 
 // Circles around the origin, and lines for the angles, every 15 or 30 degrees.
 function drawPolar(c, width, height, X, Y, across, up, view, settings, look) {
@@ -295,7 +310,7 @@ function drawLegend(c, width, { settings, layers }, paper) {
     outlined(c, settings.title, width / 2, 10, "center", "top", look.ink, paper);
   }
   c.font = `${size}px ${FONT}`;
-  const shown = layers.map((layer, k) => [layer, k]).filter(([layer]) => layer.style.visible);
+  const shown = layers.map((layer, k) => [layer, k]).filter(([layer]) => layer.style.visible && layer.kind !== "text");
   const top = settings.title ? 18 + size * 1.7 : 12;
   if (!settings.legend || !shown.length) return top;
   const line = size * 1.6, wide = Math.max(...shown.map(([l]) => c.measureText(l.label).width)) + 42;
