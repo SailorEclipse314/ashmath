@@ -1,0 +1,81 @@
+Statistics and fitting
+======================
+
+.. currentmodule:: ashmath
+
+Describing data
+---------------
+
+>>> data = [2, 4, 4, 4, 5, 5, 7, 9]
+>>> mean(data), median(data), mode(data)
+(Num('5'), Num('4.5'), Num('4'))
+>>> variance(data)
+Num('4.5714285714285714285714285714285714285714285714286')
+
+`variance` and `standard_deviation` divide by n - 1, as you do for a sample. Their help says how to
+divide by n.
+
+Distributions
+-------------
+
+The names say what they are: ``normal_pdf`` is the density, ``normal_cdf`` the chance to be at most
+x, and ``normal_quantile`` goes back from a chance to x. The others work in the same way.
+
+>>> print(round(normal_cdf(2) - normal_cdf(-2), 6))
+0.9545
+>>> print(round(normal_quantile(0.975), 6))
+1.959964
+>>> binomial_pmf(3, 10, 0.5)
+Num('0.1171875')
+
+Tests
+-----
+
+Do these two groups have the same mean? A small p-value says that it isn't likely:
+
+>>> result = t_test([5, 7, 6, 8], [9, 8, 10, 11])
+>>> print(round(result.p_value, 5))
+0.01669
+
+Random numbers
+--------------
+
+After `set_seed` you always get the same ones:
+
+>>> set_seed(1)
+>>> first = normal_sample(1000, 100, 15)
+>>> set_seed(1)
+>>> first == normal_sample(1000, 100, 15)
+True
+
+A line through points
+---------------------
+
+>>> fit = linear_regression([1, 2, 3, 4], [2, 4, 5, 9])
+>>> fit
+<linear regression: y = -0.5 + 2.2*x>
+>>> fit(5)
+Num('10.5')
+
+Any formula
+-----------
+
+`curve_fit` takes a function whose first input is x and whose others are what you want to know. The
+last list is a first guess:
+
+>>> growth = curve_fit(lambda x, a, b: a * exp(b*x), [0, 1, 2, 3], [2, 3, 5, 7], [1, 1])
+>>> a, b = growth.parameters
+>>> print(round(a, 5), round(b, 5))
+2.08007 0.40948
+
+Through all the points
+----------------------
+
+`interpolate` gives one polynomial. With many points it swings wildly in between, and then a
+`spline` is better:
+
+>>> interpolate([0, 1, 2], [1, 2, 5])
+x**2 + 1
+>>> s = spline([0, 1, 2, 3], [0, 1, 0, 1])
+>>> s(1.5)
+Num('0.5')

@@ -60,7 +60,8 @@ To build it on your computer and then open `docs/_build/html/index.html`:
     python -m sphinx docs docs/_build/html
 
 Only building the website needs those packages. Its reference pages are written from the docstrings,
-so a new function gets its page by itself. GitHub builds it for every pull request and publishes it
+so a new function gets its page by itself. The guide is in `docs/guide/`. `python docs/make_pictures.py`
+makes the pictures of the gallery again from the code in `docs/gallery.rst`. GitHub builds it for every pull request and publishes it
 from main.
 
 ## The C++ core

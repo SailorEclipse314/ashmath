@@ -16,6 +16,12 @@ Arbitrary-precision math in pure Python, with no dependencies.
 :doc:`Getting started <getting_started>`
    Install ashmath and take a first tour.
 
+:doc:`Guide <guide/index>`
+   One page for each subject, with examples and what to watch out for.
+
+:doc:`Gallery <gallery>`
+   Pictures of plots, each with its code.
+
 :doc:`Reference <reference/index>`
    Every function, class and constant, by subject.
 
@@ -26,5 +32,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
    :hidden:
 
    getting_started
+   guide/index
+   gallery
    reference/index
    whats_new

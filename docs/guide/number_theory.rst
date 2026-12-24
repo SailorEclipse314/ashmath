@@ -1,0 +1,86 @@
+Number theory
+=============
+
+.. currentmodule:: ashmath
+
+These functions work with whole numbers, and the answers are exact.
+
+Primes
+------
+
+>>> isprime(2**61 - 1)
+True
+>>> factorint(2**32 + 1)
+{641: 1, 6700417: 1}
+>>> nextprime(10**12)
+1000000000039
+>>> list(sieve(30))
+[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+
+How many primes are there up to a million? Next to it, the estimate x / ln(x):
+
+>>> primepi(10**6)
+78498
+>>> print(round(10**6 / ln(10**6)))
+72382
+
+Functions of the divisors
+-------------------------
+
+>>> divisors(28)
+[1, 2, 4, 7, 14, 28]
+>>> divisor_sigma(28) - 28
+28
+>>> totient(28), mobius(30)
+(12, -1)
+
+28 is a perfect number, because its divisors below 28 add up to it. These are the others below
+10000:
+
+>>> [n for n in range(2, 10000) if divisor_sigma(n) == 2*n]
+[6, 28, 496, 8128]
+
+Fractions that come close
+-------------------------
+
+A continued fraction gives the best fractions for a number:
+
+>>> continued_fraction(pi(), 5)
+[3, 7, 15, 1, 292]
+>>> convergents([3, 7, 15, 1])
+[(3, 1), (22, 7), (333, 106), (355, 113)]
+>>> best_approximation(pi(), 1000)
+(355, 113)
+
+For a square root it repeats, and that solves Pell's equation, here ``x**2 - 13*y**2 = 1``:
+
+>>> periodic_continued_fraction(13)
+([3], [1, 1, 1, 1, 6])
+>>> pell(13)
+(649, 180)
+
+Counting
+--------
+
+>>> binomial(5, 2), factorial(20)
+(10, 2432902008176640000)
+>>> [fibonacci(n) for n in range(10)]
+[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+>>> [catalan(n) for n in range(8)]
+[1, 1, 2, 5, 14, 42, 132, 429]
+
+`partition` counts the ways to write n as a sum, and `partitions` lists them:
+
+>>> partition(100)
+190569292
+>>> partitions(4)
+[(4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)]
+
+Modulo n
+--------
+
+`chinese_remainder`, `sqrt_mod`, `discrete_log` and so on are with
+:doc:`abstract algebra <abstract_algebra>`:
+
+>>> chinese_remainder([2, 3], [5, 7])
+(17, 35)

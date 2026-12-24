@@ -85,4 +85,5 @@ A :py:obj:`Plot` opens in your browser:
 Help
 ----
 
-``help(gamma)`` shows in Python what the :doc:`reference <reference/index>` shows here.
+The :doc:`guide <guide/index>` has a page for each subject. ``help(gamma)`` shows in Python what the
+:doc:`reference <reference/index>` shows here.

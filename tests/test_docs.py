@@ -79,9 +79,26 @@ def test_examples():
 
 
 def test_pages():
-    for page in ("index.rst", "getting_started.rst"):
+    guide = ["guide/" + page for page in sorted(os.listdir(os.path.join(DOCS, "guide")))]
+    for page in ["index.rst", "getting_started.rst"] + guide:
         with open(os.path.join(DOCS, page), encoding="utf-8") as file:
             run_examples(file.read(), page)
+
+
+def test_gallery():
+    """The code in the gallery must work, and each part must have its picture."""
+    if "--python" in sys.argv:              # plots need the C++ core
+        return
+    sys.path.insert(0, DOCS)
+    from make_pictures import examples, plot_of
+    with open(os.path.join(DOCS, "gallery.rst"), encoding="utf-8") as file:
+        pictures = file.read().count(".. image::")
+    found = examples()
+    assert len(found) == pictures > 0
+    for name, code in found:
+        assert plot_of(code).layers, f"{name} shows nothing"
+        assert os.path.exists(os.path.join(DOCS, "_static", "gallery", name + ".png")), \
+            f"{name} has no picture: python docs/make_pictures.py {name}"
 
 
 if __name__ == "__main__":

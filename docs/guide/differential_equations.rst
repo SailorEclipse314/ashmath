@@ -1,0 +1,73 @@
+Differential equations
+======================
+
+.. currentmodule:: ashmath
+
+One equation
+------------
+
+`solve_ode` takes y' as a function of t and y, and where it starts. y' = -2y with y(0) = 3:
+
+>>> sol = solve_ode(lambda t, y: -2*y, 0, 3)
+>>> sol(1)
+Num('0.406005849709838')
+>>> 3 * exp(-2)
+Num('0.40600584970983807568199848491745321022289463772874')
+
+You get something you can call at any t, also before the start.
+
+For a second derivative, the function takes y' as well, and you give y and y' at the start. A
+pendulum that starts at angle 1:
+
+>>> swing = solve_ode(lambda t, y, dy: -sin(y), 0, [1, 0])
+>>> swing(2)
+Num('-0.306200957588524')
+
+Until something happens
+-----------------------
+
+``stop`` is a function that becomes 0 where it should end. When does a ball that is thrown up at
+20 m/s hit the ground, if the air slows it down by 0.1 v?
+
+>>> ball = solve_ode(lambda t, y, v: -9.81 - 0.1*v, 0, [0, 20], stop=lambda t, y, v: y)
+>>> print(round(ball.end, 6))
+3.833182
+
+Several equations
+-----------------
+
+Return a `Vector`. Rabbits and foxes:
+
+>>> hunt = solve_ode(lambda t, x, y: Vector(x - x*y/2, x*y/3 - y), 0, [5, 1])
+>>> rabbits, foxes = hunt(3)
+>>> print(round(rabbits, 5), round(foxes, 5))
+1.23728 2.70746
+
+Conditions at both ends
+-----------------------
+
+`solve_bvp` is for when you know something at each end. ``None`` is what you don't know, here the
+slopes:
+
+>>> sol = solve_bvp(lambda t, y, dy: -y, 0, 1, left=[0, None], right=[2, None])
+>>> sol(0.5)
+Num('1.13949392732455')
+>>> 2 * sin(Num("0.5")) / sin(1)
+Num('1.139493927324549122313327768204949928423725246049')
+
+Partial differential equations
+------------------------------
+
+`solve_pde` takes a function of the variables, u, and D for its derivatives. If it has a time, you
+give what u_t is. Heat in a bar with both ends kept at 0:
+
+>>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), precision=6,
+...               boundary={"all": 0}, initial=lambda x: sin(pi()*x))
+>>> u(0.1, 0.5)
+Num('0.372708')
+>>> print(round(exp(-pi()**2 / 10), 6))
+0.372708
+
+`dirichlet`, `neumann`, `robin` and `periodic` are other things that can happen at a side.
+
+To see a solution, draw it: :doc:`plotting`.
