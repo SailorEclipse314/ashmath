@@ -628,7 +628,7 @@ function showPlace([x, y, width, height]) {
   const names = [[x / width, width], [1 - y / height, height]].map(([part, size], d) => {
     const [a, b] = view.ranges[d], near = ticks([a, b], size);
     const v = a + (b - a) * part;
-    if (view.base && view.base[d] !== "0") return `${"xy"[d]} = ${add(view.base[d], round(v, near.digits - 2)).replace("-", "\u2212")}`;
+    if (view.base && view.base[d] !== "0") return `${plot.settings[d ? "y_label" : "x_label"] || "xy"[d]} = ${add(view.base[d], round(v, near.digits - 2)).replace("-", "\u2212")}`;
     return `${plot.settings[d ? "y_label" : "x_label"] || "xy"[d]} = ${write(a + (b - a) * part, { size: near.size / 100, digits: near.digits - 2 })}`;
   });
   const place = [[x / width], [1 - y / height]].map(([part], d) => view.ranges[d][0] + (view.ranges[d][1] - view.ranges[d][0]) * part);
@@ -798,9 +798,9 @@ function buildLayers() {
       const settles = layer.maps.includes("roots");
       number(settles ? "Steps until dark" : "Steps for the colors", "cycle", 0.01, 1e6, "any", true);
       if (!settles) number("Shift the colors", "shift", -1e6, 1e6, 0.05, true);
-      const most = make("input", { type: "number", min: 1, max: 100000, step: 1, value: style.max_steps ?? "", placeholder: "auto" });
+      const most = make("input", { type: "number", min: 1, max: 1000000, step: 1, value: style.max_steps ?? "", placeholder: "auto" });
       most.onchange = () => {
-        if (most.value !== "") most.value = Math.max(1, Math.min(100000, Math.round(Number(most.value))));
+        if (most.value !== "") most.value = Math.max(1, Math.min(1000000, Math.round(Number(most.value))));
         change("max_steps", true)(most.value === "" ? null : Number(most.value));
       };
       more.push(make("label", { className: "row" }, "Most steps", most));

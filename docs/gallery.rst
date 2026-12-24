@@ -510,6 +510,18 @@ Far into the Mandelbrot set, with a dark line around its thin parts:
    p.mandelbrot(coloring="distance", detail=2)
    p.show()
 
+.. image:: _static/gallery/deep_mandelbrot.png
+   :alt: A blue disk with a white ring, and around it more of these on a dark red background
+
+The same set, 1 followed by 29 zeros times larger. This takes a few seconds:
+
+.. code-block:: python
+
+   p = Plot(x=("-0.74364388703715870475219150612477", "-0.74364388703715870475219150610477"),
+            y=("0.13182590420531197049313205637514", "0.13182590420531197049313205639514"))
+   p.mandelbrot(colors="ice", detail=1.5)
+   p.show()
+
 Surfaces
 --------
 

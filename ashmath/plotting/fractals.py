@@ -32,8 +32,9 @@ _TRAPS = ("point", "cross", "circle")
 _FRACTAL = {"coloring": "smooth", "colors": "fire", "cycle": 100, "shift": 0, "trap": "point",
             "inside": "black", "max_steps": None, "orbit_color": "white", "opacity": 1, "detail": 1,
             "label": None, "visible": True}
-_NUMBERS = {"cycle": (0.01, 1e6), "shift": (-1e6, 1e6), "max_steps": (1, 100000)}       # may be sliders
+_NUMBERS = {"cycle": (0.01, 1e6), "shift": (-1e6, 1e6), "max_steps": (1, 1000000)}       # may be sliders
 _GIVES = {"smooth": 0, "bands": 0, "distance": 1, "point": 2, "cross": 3, "circle": 4, "custom": 5}
+_DEEP_STEPS = 100000          # how many to try in a very small view
 _FAR = 1e6                    # an orbit that got this far has left
 
 
@@ -59,6 +60,19 @@ class _Place:
             x, y = real(given), imag(given)
         return complex(_real(x, self.what), _real(y, self.what))
 
+    def exact(self):
+        """The same as two Nums, with all the digits that were given."""
+        given = self.given
+        if isinstance(given, (tuple, list, Vector)):
+            x, y = given
+        elif isinstance(given, (_MovablePoint, _Live)):
+            z = self.now()
+            x, y = z.real, z.imag
+        else:
+            given = Num(given)
+            x, y = real(given), imag(given)
+        return tuple(Num(v.value) if isinstance(v, _Live) else Num(v) for v in (x, y))
+
     def text(self):
         z = self.now()
         if not z.imag:
@@ -66,6 +80,28 @@ class _Place:
         if not z.real:
             return f"{z.imag:.4g}i"
         return f"{z.real:.4g} {'-' if z.imag < 0 else '+'} {abs(z.imag):.4g}i"
+
+
+class _Path:
+    """The numbers that z goes through at one place, with as many digits as a very small view needs."""
+
+    def __init__(self, z, c, power, digits):
+        self.z, self.c, self.power, self.digits = z, c, power, digits
+        self.floats = array("d", (float(real(z)), float(imag(z))))
+        self.size = max(4.0, float(real(c)) ** 2 + float(imag(c)) ** 2)
+
+    def bytes(self, steps):
+        """The first z and those after each step as floats, until z has left."""
+        old, Num.precision = Num.precision, self.digits
+        try:
+            z, c, floats = self.z, self.c, self.floats
+            while len(floats) <= 2 * steps and (len(floats) < 4 or floats[-2] ** 2 + floats[-1] ** 2 <= self.size):
+                z = z ** self.power + c
+                floats.extend((float(real(z)), float(imag(z))))
+            self.z = z
+        finally:
+            Num.precision = old
+        return floats[:2 * steps + 2].tobytes()
 
 
 class _FractalLayer(_FieldLayer):
@@ -91,7 +127,7 @@ class _FractalLayer(_FieldLayer):
             self.painter = style["coloring"]
             style["coloring"] = "custom"
         _FieldLayer.__init__(self, changed, style)
-        self.ranges, self.fixed, self.orbits = ranges, fixed, []
+        self.ranges, self.fixed, self.orbits, self.paths = ranges, fixed, [], None
         if self.painter is not None:
             if len(_names_of(self.painter)) != 2:
                 raise ValueError("your own coloring needs a function of the number of steps and the last z")
@@ -189,7 +225,8 @@ class _FractalLayer(_FieldLayer):
         return found
 
     def _deep_functions(self):
-        return None
+        """Nothing has to change for a deep view, but only these fractals can be drawn there."""
+        return [] if not self.fold and self.now()[0] in range(2, 65) else None
 
     def _usual_text(self):
         power, _ = self.now()
@@ -218,21 +255,26 @@ class _FractalLayer(_FieldLayer):
                      pixel=max((b - a) / n for n, (a, b) in zip(view["size"], view["ranges"])))
         if box is not None:
             fine, coarse = (1.5, 4.0) if view.get("still") else (1.0, 2.5)         # a saved page should stay small
-            step = (coarse if view["rough"] else fine) * self._coarser(view["rough"]) / style["detail"]
+            slower = 1.5 if view.get("deep") else self._coarser(view["rough"])
+            step = (coarse if view["rough"] else fine) * slower / style["detail"]
             counts = [max(2, min(3000, int(size * (b - a) / (seen[1] - seen[0]) / step)))
                       for size, (a, b), seen in zip(view["size"], box, view["ranges"])]
             places = []
             for d, ((a, b), n) in enumerate(zip(box, counts)):
                 along = [a + (b - a) * (k + 0.5) / n for k in range(n)]
-                places.append(array("d", [axes.number(d, v) for v in along] if axes.axes[d] else along).tobytes())
+                places.append(array("d", [axes.number(d, v) for v in along] if axes.axes[d] else along))
             gives = _GIVES[style["trap"] if style["coloring"] == "trap" else style["coloring"]]
-            values, width, more = self._run(most, gives, *places)
+            if view.get("deep"):
+                values, width, more, most = self._run_deep(view, axes.base, most, gives, places)
+                frame["most"] = most
+            else:
+                values, width, more = self._run(most, gives, *(p.tobytes() for p in places))
             frame.update(more)
             if self.painter is not None and style["coloring"] == "custom":
                 values, width = self._colored(values), 4
             frame.update(pictures=[{"box": [list(r) for r in box], "counts": counts, "values": out.add(values)}],
                          width=width)
-        if self.orbits:
+        if self.orbits and not view.get("deep"):         # it would nearly always be out of sight
             line, marks = array("f"), []
             for place, steps in self.orbits:
                 path = self.path(place.now(), steps)
@@ -254,6 +296,35 @@ class _FractalLayer(_FieldLayer):
         power, number = self.now()
         values = Drawer.escape(power, self.fold, self.upright, self.fixed, number.real, number.imag, most, gives, xs, ys)
         return values, 2 if gives == 0 else 3, {}
+
+    def _run_deep(self, view, base, most, gives, places):
+        """The same as _run for a view that is too small for floats. Its places count from base."""
+        power, exact = int(self.now()[0]), self.number.exact()
+        middle = [(a + b) / 2 for a, b in view["ranges"]]
+        known = self.paths
+        # The path of the last view will do if that place is still close.
+        if known is None or known[0] != (power, exact) or known[2].digits < Num.precision or \
+                any(abs(float(b - v) + m) > b1 - b0 for b, v, m, (b0, b1) in zip(base, known[1], middle, view["ranges"])):
+            at, zero, number = [b + Num(m) for b, m in zip(base, middle)], Num(0), exact[0] + I * exact[1]
+            here = at[0] + I * at[1]
+            z, c = (here, number) if self.fixed else (number, here)
+            digits = Num.precision + 5
+            path = _Path(z, c, power, digits)
+            self.paths = known = (power, exact), at, path, _Path(zero, c, power, digits) if z != zero else None
+        (_, at, path, start), more = known, [float(b - v) for b, v in zip(base, known[1])]
+        places = [array("d", [v + m for v in along]) for along, m in zip(places, more)]
+        pixel = max((b - a) / n for n, (a, b) in zip(view["size"], view["ranges"]))
+
+        def run(most, gives, places):
+            return Drawer.escape_deep(power, self.fixed, float(real(path.c)), float(imag(path.c)), path.bytes(most),
+                                      start.bytes(most) if start else b"", most, gives, *(p.tobytes() for p in places), pixel)
+        if self._style["max_steps"] is None:             # a few places say how many steps this view needs
+            tried, some = max(most, _DEEP_STEPS), array("f")
+            some.frombytes(run(tried, 0, [p[::max(1, len(p) // 30)] for p in places]))
+            steps = sorted(k for k in some[::2] if k >= 0)
+            if steps:
+                most = min(tried, max(most, int(1.5 * steps[len(steps) * 9 // 10])))
+        return run(most, gives, places), 2 if gives == 0 else 3, {"pixel": 1}, most
 
     def _colored(self, values):
         """The steps and then red, green and blue by the user's function, from the steps and the last z."""
@@ -398,6 +469,9 @@ class _FormulaLayer(_FractalLayer):
         self.fast = all(rule.fast for rule in (self.step, self.first, self.stop) if rule)
 
     def now(self):
+        return None
+
+    def _deep_functions(self):
         return None
 
     def _usual_text(self):
