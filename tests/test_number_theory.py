@@ -4,6 +4,7 @@ Run: python tests/test_number_theory.py [names of tests] [--python]
 """
 
 import itertools
+from random import Random
 
 from checks import close, raises, run
 
@@ -226,6 +227,74 @@ def test_roots_of_unity():
             assert (z in some) == (gcd(k, n) == 1)
         close(sum(some), mobius(n))
     raises(ValueError, roots_of_unity, 0)
+
+
+
+# bases.py
+
+def test_whole_bases():
+    chance = Random(2)
+    for b, digits in [(2, None), (10, None), (36, None), (60, None), (-2, None), (-10, None),
+                      (-60, None), (3, {"T": -1, "0": 0, "1": 1}), (3, {"-": -1, "0": 0, "+": 1}),
+                      (5, range(-2, 3)), (10, range(-3, 7)), (-3, range(-1, 2)), (3, "abc")]:
+        B = Base(b, digits)
+        for n in range(-130, 130):
+            assert B.read(B.write(n)) == n
+        for _ in range(60):
+            x = QQ(chance.randrange(-5000, 5000), chance.randrange(1, 60))
+            assert B.read(B.write(x)) == x, (B, x)
+            assert abs(QQ(B.read(B.write(x, places=4))) - x) * 2 <= QQ(1, b**4), (B, x)
+    for n in range(200):
+        assert Base(2).write(n) == format(n, "b") and Base(16).write(-n) == format(-n, "x")
+    assert Base(7).read(Base(7).write(3**5000)) == 3**5000
+    assert Base(3, range(-1, 2)).write(-5) == "-1:1:1" and Base(-2).digits(-3) == [1, 1, 0, 1]
+    assert Base(16).read("-FF.8") == QQ(-511, 2) and Base(10).write(Num("0.1")) == "0.1"
+
+
+def test_digits_with_gaps():
+    B = Base(26, dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", range(1, 27))))
+    assert [B.write(n) for n in (1, 26, 27, 702, 703)] == ["A", "Z", "AA", "ZZ", "AAA"]
+    raises(ValueError, B.write, 0)
+    raises(ValueError, B.write, QQ(1, 2))
+    B = Base(3, [0, 1, -7])
+    assert all(B.read(B.write(n)) == n for n in range(-60, 60))
+    raises(ValueError, Base(3, [0, 1, 5]).write, 2)            # it would go in circles
+
+
+def test_unusual_bases():
+    for b in (-1 + I, -2 - I):
+        B = Base(b)
+        numbers = [x + y * I for x in range(-6, 7) for y in range(-6, 7)]
+        assert all(B.read(B.write(z)) == z for z in numbers)
+        assert len({B.write(z) for z in numbers}) == len(numbers)
+    raises(ValueError, Base(1 + I).write, -1)
+    G = Base(golden_ratio())
+    assert [G.write(n) for n in range(6)] == ["0", "1", "10.01", "100.01", "101.01", "1000.1001"]
+    close(G.read(G.write(7)), 7)
+    close(G.read(G.write(pi(), places=100)), pi(), 20)
+    raises(ValueError, G.write, pi())
+    raises(ValueError, G.write, pi(), places=400)
+    F, clock = Base(lambda place: place + 2), Base([24, 60, 60])
+    for n in range(-750, 750):
+        assert F.read(F.write(n)) == n and clock.read(clock.write(997 * n)) == 997 * n
+    assert F.from_digits([5, 4, 3, 2, 1]) == factorial(6) - 1
+    raises(ValueError, clock.read, "1:61")
+
+
+def test_pi_in_bases():
+    # The hexadecimal digits of pi, as published with the Blowfish cipher
+    assert Base(16).write(pi(), places=16) == "3.243f6a8885a308d3"
+    assert Base(10).write(pi(), places=6) == "3.141593"
+    raises(ValueError, Base(16).write, pi())
+    raises(ValueError, Base(16).write, pi(), places=60)
+
+
+def test_bad_bases():
+    for bad in [(1,), (0,), (-1,), (2 * I,), (Num("0.5"),), (3, "01"), (3, [0, 1, 3]), (2, "00"),
+                (2, "0-"), ([24, 1],), ([],), ([2], "01")]:
+        raises(ValueError, Base, *bad)
+    for text in ("", "-", "12", "1-0", "1.0.1", "0.()", "0.(1", "0.1)"):
+        raises(ValueError, Base(2).read, text)
 
 
 if __name__ == "__main__":

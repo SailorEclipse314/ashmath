@@ -99,6 +99,59 @@ Quaternions do this without the trouble that angles give:
 >>> [round(x, 30) for x in q.rotate([1, 2, 3])]
 [Num('3'), Num('1'), Num('2')]
 
+Your own number system
+----------------------
+
+A `NumberSystem` is made from your own rules for + and ``*``. Each is a function of two values, or a
+table. Here are four elements with tables:
+
+>>> S = NumberSystem([[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 0, 1], [3, 2, 1, 0]],
+...                  [[0, 0, 0, 0], [0, 1, 2, 3], [0, 2, 3, 1], [0, 3, 1, 2]])
+>>> S(2) + S(3), S(2) * S(3), 1 / S(2)
+(1, 1, 3)
+>>> S.describe()
+'field'
+
+``laws()`` shows which laws hold, with numbers that break the others. In rock, paper, scissors, let the
+sum of two be the one that wins, and the product the first one:
+
+>>> beats = {("rock", "scissors"), ("paper", "rock"), ("scissors", "paper")}
+>>> game = NumberSystem(lambda a, b: a if a == b or (a, b) in beats else b,
+...                     lambda a, b: a, ["rock", "paper", "scissors"])
+>>> game("rock") + game("paper")
+paper
+>>> game.laws()["+ commutative"]
+a + b = b + a: yes
+>>> game.laws()["+ associative"]
+(a + b) + c = a + (b + c): no: a = paper, b = rock, c = scissors
+
+You can also try a law of your own. None means that nothing breaks it:
+
+>>> S.counterexample(lambda a, b: (a + b)**2 == a**2 + b**2)
+>>> S.counterexample(lambda a, b: (a + b)**3 == a**3 + b**3)
+(1, 2)
+
+With a list of elements every case is tried, so the answers are proven. If there are infinitely many
+elements, give some of them as ``samples``. Then "no" is still certain, as long as your rules don't
+round, but the rest only "seems so". The numbers a + b*r, where r*r = r + 1:
+
+>>> T = NumberSystem(lambda x, y: (x[0] + y[0], x[1] + y[1]),
+...                  lambda x, y: (x[0]*y[0] + x[1]*y[1], x[0]*y[1] + x[1]*y[0] + x[1]*y[1]),
+...                  samples=[(a, b) for a in range(-2, 3) for b in range(-2, 3)])
+>>> T((0, 1))**10
+(34, 55)
+>>> T.describe()
+'seems to be an integral domain'
+
+A system that obeys the laws of a ring can become a `Ring`, and then it works with polynomials,
+matrices and so on. In a ring a plain 2 means 1 + 1, so your own elements go in as ``R(S(2))``:
+
+>>> R = S.ring()
+>>> factor(lambda x: x**2 + x + 1, R)
+(1, [(x + 2, 1), (x + 3, 1)])
+
+To write ordinary numbers with other digits, see :ref:`bases <bases>`.
+
 Lie algebras
 ------------
 
