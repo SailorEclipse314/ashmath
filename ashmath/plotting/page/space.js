@@ -5,6 +5,7 @@ import { colorOf, rgb, themes } from "./colors.js";
 import { drawWords, FONT, outlined } from "./flat.js";
 import { lengthsOf, levelColor, lookOf, pictureBytes, toneOf } from "./heat.js";
 import { ticks, write } from "./ticks.js";
+import { drawNotes } from "./values.js";
 
 const SURFACE = [`#version 300 es
   layout(location = 0) in vec3 place;
@@ -443,6 +444,7 @@ export class Space {
       .filter(k => layers[k].style.visible && this.shapes[k] && data[k])
       .sort((i, j) => depth(layers[i]) - depth(layers[j]));
     for (const k of order) {
+      if (layers[k].kind === "text") continue;
       const { style, kind, ramp } = layers[k], shape = this.shapes[k], part = data[k], solid = style.opacity >= 1;
       const color = colorOf(layers[k], k, settings.theme);
       // From the ranges that the points were made for to the ones shown now.
@@ -529,6 +531,10 @@ export class Space {
     }
     gl.depthMask(true);
     gl.bindVertexArray(null);
+    drawNotes(text, plot, data, place => {
+      const at = place.map((v, d) => (2 * v - view.ranges[d][0] - view.ranges[d][1]) / (view.ranges[d][1] - view.ranges[d][0]));
+      return at.every(v => Math.abs(v) <= 1.0001) ? scene.project(...at) : null;
+    }, paper, FONT, outlined);
     drawWords(text, width, height, plot, data, paper);
     return scene;
   }

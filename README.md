@@ -132,8 +132,16 @@ installs, but as Python only. After changing a file in `cpp/`, run
 
 This opens a page in your browser. Drag to turn a 3D plot (hold Shift to move it) or to
 move a 2D one, and scroll to zoom. The page has the sliders, the settings, buttons to go
-back to the first view or to the origin, and one to save a PNG. "Copy as code" gives the
-Python for what you changed there. The program goes on when you close the page.
+back to the first view or to the origin, undo, and a box for Python code. The label at the
+mouse shows the values there, and a click pins them. "Copy changes as code" gives the Python for what you
+changed there. The program goes on when you close the page.
+
+The page saves pictures (PNG, SVG), videos (GIF, WebM), and the plot itself, and so can you:
+
+    p.key_points(sin, lambda x: x/3)             # roots, turning points and crossings, proven
+    p.on("click", lambda x, y: p.points([x], [y]))              # run your own code in the page
+    p.save("waves.html")                         # one file that works without Python
+    p.save("waves.py")                           # and p = Plot.open("waves.py") gets it back
 
 Differential equations are solved while you watch, so a slider changes the solution at once:
 
@@ -264,3 +272,4 @@ These need the C++ core. Most check that it agrees with the Python version:
     python tests/test_polynomials.py
     python tests/test_plotting.py           # also opens the page in Chrome, if you have it
     python tests/test_plotting_data.py      # so does this one: statistics and PDEs
+    python tests/test_plotting_extras.py    # and this one: key points, saving, code in the page

@@ -53,6 +53,20 @@ p.function(primepi)
 p.function(piecewise((lambda x: x**2, (None, 0)), (sin, (0, pi())), otherwise=1), label="three pieces")
 p.show()
 
+# Roots, highest and lowest points and crossings. The legend says that they are proven.
+p = Plot(title="Key points")
+a = p.slider("a", 1, low=0, high=3)
+p.key_points(p.function(lambda x: sin(a*x)), p.function(lambda x: x/3))
+p.text("click anywhere", 2, 2, dot=False)
+
+
+@p.on("click")
+def mark(x, y):
+    p.points([x], [y])
+
+
+p.show()
+
 # A log scale: exp(x) becomes a straight line.
 p = Plot(title="A log axis", x=(-5, 5), y=(-3, 3))
 p.scale(y=log)

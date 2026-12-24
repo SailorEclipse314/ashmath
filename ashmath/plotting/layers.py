@@ -34,6 +34,8 @@ _DOMAIN = {"coloring": "rings", "wheel": "rainbow", "surface": "size", "opacity"
 _POINTS = {"color": None, "size": 8, "opacity": 1, "shape": "circle", "line": False, "width": 2,
            "label": None, "visible": True}          # width is also that of the error bars
 
+_TEXT = {"color": None, "size": 13, "dot": True, "opacity": 1, "visible": True}
+
 _CHOICES = {"dash": ("solid", "dashed", "dotted"), "shape": ("circle", "square", "cross"),
             "colors": COLOR_MAPS, "scale": ("normal", "log"), "show": ("slices", "cloud"),
             "coloring": ("phase", "rings", "tiles", "lines", "checkerboard", "brightness", "custom"),
@@ -87,10 +89,12 @@ class Layer:
     complex = False             # are x and y the parts of a complex number?
     axis_names = None           # what its axes are called, if not x, y and z
     uneven = False              # do its axes have different units, so that equal ones look bad?
+    follows = False             # does it only show things in the part that others chose?
     even = False                # or should they be equal, although it has a range?
 
     def __init__(self, changed, style):
         self._changed, self._style = changed, dict(self._defaults)
+        self.more = []              # what add() was given, for Plot.save()
         self._set(style)
 
     def _set(self, style):
@@ -109,7 +113,7 @@ class Layer:
             elif name in ("color", "label"):
                 if value is not None and not isinstance(value, str):
                     raise ValueError(f"{name} must be text, like {name}=\"red\"")
-            elif name in ("light", "line", "visible", "dots", "filled", "labels", "smooth", "normalize"):
+            elif name in ("light", "line", "visible", "dots", "dot", "filled", "labels", "smooth", "normalize"):
                 value = bool(value)
             elif name == "limits" and value is not None:
                 value = _ends(_pair(value, "limits"))
@@ -134,8 +138,12 @@ class Layer:
     def _takes_places(self):
         return False
 
+    def _deep_functions(self):
+        """The functions that points() uses, if this can be drawn however far one zooms in."""
+        return None
+
     def text(self):
-        return self._style["label"] or self._written or self._usual_text()
+        return self._style.get("label") or self._written or self._usual_text()
 
     def _usual_text(self):
         return self.function.text()
@@ -162,6 +170,9 @@ class _CurveLayer(Layer):
         if graph and isinstance(f, _Piecewise) and f._sets() is not None:
             self.pieces = [_Function(g if callable(g) else (lambda x, g=g: Num(g)), 1, 2, sliders, 1)
                            for g, _ in f._sets()]
+
+    def _deep_functions(self):
+        return [self.function] + (self.pieces or []) if self.graph and self.dimensions == 2 else None
 
     def frame(self, view):
         """Points are sent as (x - center) * scale, so that a deep zoom still works."""
@@ -199,7 +210,7 @@ class _CurveLayer(Layer):
             jumps += [(f, numbers[k], numbers[k + 1]) for k in range(0, len(numbers), 2)]
         gap = array("f", [float("nan")] * self.dimensions).tobytes()
         frame["points"] = out.add(gap.join(found))
-        if self.graph and self._style["dots"]:
+        if self.graph and self._style["dots"] and not view.get("deep"):
             dots = self._ends_of_pieces(axes, a, b) if self.pieces else []
             if len(jumps) + len(dots) <= 60:             # more would hide the plot
                 dots += [dot for jump in jumps for dot in self._jump(axes, *jump)]
@@ -386,6 +397,9 @@ class _PointsLayer(Layer):
                 ends.append(list(zip(*[axes.places(k, c) for k, c in enumerate(moved)])))
             yield from zip(*ends)
 
+    def _deep_functions(self):
+        return [] if self._system is None and not any(self.errors) else None
+
     def _usual_text(self):
         n = len(self.numbers[0])
         return f"{n} point{'s' if n > 1 else ''}"
@@ -418,6 +432,19 @@ class _PointsLayer(Layer):
         points = [*zip(*self._places(axes)), *[p for pair in self._bars(axes) for p in pair]]
         points = [p for p in points if all(v == v for v in p)]
         return [[p[d] for p in points] for d in range(self.dimensions)]
+
+
+class _TextLayer(_PointsLayer):
+    """Words at a place."""
+
+    kind, _defaults = "text", _TEXT
+
+    def __init__(self, words, place, changed, style):
+        super().__init__([[v] for v in place], changed, style)
+        self.words = words
+
+    def _usual_text(self):
+        return self.words
 
 
 def _near(found):

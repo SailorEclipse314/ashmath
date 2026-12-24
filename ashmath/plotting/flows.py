@@ -189,6 +189,7 @@ class _PathLayer(Layer):
         """One more solution, that starts here."""
         for layer in self.others:
             layer._start(start)
+        self.more.append(start)
         self._changed()
         return self
 

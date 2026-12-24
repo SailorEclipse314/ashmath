@@ -38,6 +38,9 @@ class _FieldLayer(Layer):
             self.ranges[1] = _ends(self.ranges[1] or (0, len(rows)))
         self.inputs, self.function = 2, _Data(rows, *self.ranges[:2], smooth)
 
+    def _deep_functions(self):
+        return [self.function] if isinstance(self.function, _Function) and self.dimensions == 2 else None
+
     def _box(self, view, room=0.0):
         """The ranges to fill, as places on the axes, and None if they are out of sight."""
         axes, box = view.get("axes", ORDINARY), []
@@ -258,6 +261,9 @@ class _ContourLayer(_EquationLayer):
         elif not isinstance(levels, int) or not 1 <= levels <= 200:
             raise ValueError("levels must be how many, from 1 to 200, or a list of them")
         self.levels = levels
+
+    def _deep_functions(self):
+        return None                     # floats couldn't tell the levels apart
 
     def _usual_text(self):
         return self.function.text()

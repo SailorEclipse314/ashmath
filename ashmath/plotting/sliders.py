@@ -29,7 +29,7 @@ class Slider(_Live):
     a.value is the number now. The page changes it, and so can you: a.value = 2
     """
 
-    __slots__ = ("name", "low", "high", "step", "loop", "_value", "_changed")
+    __slots__ = ("name", "low", "high", "step", "loop", "how", "_value", "_changed")
 
     def __init__(self, name, value, low, high, step, changed, loop=False):
         if not isinstance(name, str) or not name.isidentifier():
@@ -49,6 +49,7 @@ class Slider(_Live):
             raise ValueError("step must be more than 0")
         self.name, self.low, self.high, self.step = name, low, high, step
         self.loop = bool(loop)           # does playing start again at low, or go back?
+        self.how = "slider"              # None if something else made it, such as p.pde
         self._value, self._changed = value, changed
 
     @property
@@ -59,6 +60,11 @@ class Slider(_Live):
     def value(self, value):
         self._value = _real(value, "a slider's value")
         self._changed()
+
+    @property
+    def _written_name(self):
+        """What a saved program calls it."""
+        return self.name if self.how else f'p.sliders["{self.name}"]'
 
     def _now(self):
         # In a formula it is like an unknown function with no inputs, so derivatives

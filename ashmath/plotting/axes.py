@@ -3,6 +3,7 @@
 import struct
 from array import array
 
+from ..core.num import Num
 from ..core.state import _Live, LIBRARY
 from .drawing import _Function
 from .sliders import _real
@@ -164,6 +165,24 @@ class _Axes:
         _, _, low, high = self.axes[d].data()
         return [v if low <= x <= high else float("nan")
                 for x, v in zip(numbers, self.axes[d]._at(numbers))]
+
+
+class _DeepAxes(_Axes):
+    """Ordinary axes whose places count from base, a Num for each. For a view so small that floats
+    can't tell its places apart."""
+
+    def __init__(self, base):
+        super().__init__([None] * len(base))
+        self.base = base
+
+    def shown(self, d, x):
+        return float(Num(x) - self.base[d])
+
+    def number(self, d, shown):
+        return self.base[d] + Num(shown)
+
+    def places(self, d, numbers):
+        return [self.shown(d, x) if x == x else x for x in numbers]
 
 
 ORDINARY = _Axes([None] * 3)

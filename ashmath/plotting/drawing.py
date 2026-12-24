@@ -137,6 +137,35 @@ class _Function:
         """What C++ needs to know about the sliders."""
         return [s.value for s in list(self.sliders.values())[:self.used]] if self.fast else []
 
+    def go_deep(self, base):
+        """Count from base instead of from 0, a Num for each coordinate of the plot, for a view so
+        small that floats can't tell its places apart. None goes back. Num.precision must have
+        enough digits meanwhile."""
+        if base is None:
+            self.drawer, self.fast = self._usual
+            return
+        self._usual = self.drawer, self.fast
+        trees = self._written_out()              # again, for numbers with more digits
+        if trees is not None:
+            trees = [_filled(t, self.sliders, {}) for t in trees]
+
+        def many(data):
+            given, out = array("d"), array("d")
+            given.frombytes(data)
+            for i in range(0, len(given), self.n):
+                x = [b + Num(v) for b, v in zip(base, given[i:i + self.n])]
+                try:
+                    memo = {}
+                    values = _parts(self.f(*x)) if trees is None else [_evaluate(t, x, memo) for t in trees]
+                    if self.before:              # those are places too
+                        values = [Num(v) - b for v, b in zip(values, base[self.before:])]
+                except (ArithmeticError, ValueError):
+                    values = [None] * self.outputs
+                out.extend(given[i:i + self.before])
+                out.extend(_float(v) for v in values)
+            return out.tobytes()
+        self.drawer, self.fast = Drawer(many, self.before + self.outputs, None), False
+
     def _value(self, x):
         """The outputs at one point, in Python."""
         x = [Num(v) for v in x]

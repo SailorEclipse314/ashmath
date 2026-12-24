@@ -62,6 +62,10 @@ What you can add
      - the lines of a coordinate system
    * - ``p.domain_coloring(f)``
      - a complex function in colors
+   * - ``p.key_points(f, g)``
+     - marks for roots, highest and lowest points, and where the graphs cross
+   * - ``p.text("words", 1, 2)``
+     - words at a place
 
 Each of them returns what it added, so that you can change it later with ``.style(...)`` or take it
 out with ``p.remove(...)``.
@@ -183,10 +187,88 @@ moves has a slider t, and its Play button plays it.
 The plot solves the equation in ordinary floats, on a grid, so it's right to about 3 digits. For values
 with checked digits, use `solve_pde`. What that returns can go into ``p.pde`` too.
 
+Key points
+----------
+
+``p.key_points`` looks for the roots, the highest and lowest points, and the crossings in the part that
+you see. In 2D it uses `proven_roots`: a filled mark is proven to be there, and the legend says "all
+proven" if it's also sure that none is missing. A hollow mark is only as good as ordinary floats, for
+example where a graph touches 0 without crossing it.
+
+.. code-block:: python
+
+   p = Plot()
+   a = p.slider("a", 1, low=0, high=3)
+   marks = p.key_points(p.function(lambda x: sin(a*x)), p.function(lambda x: x/3))
+   p.show()
+
+After that, ``marks.found`` has the points. In 3D the marks are peaks, pits and saddles, and nothing is
+proven.
+
+Zooming far in
+--------------
+
+A 2D plot can be zoomed further in than ordinary floats can go, down to about 1e-40 and beyond. From about 11
+digits on, the points are worked out with `Num`, and the numbers on the axes show the difference from
+the one in the middle. To start there, give the ranges as text or `Num`:
+
+.. code-block:: python
+
+   Num.precision = 50
+   r, w = find_root(lambda x: cos(x) - x, 0.7), Num("1e-30")
+   p = Plot(x=(r - w, r + w), y=(r - w, r + w))
+   p.function(cos)
+   p.function(lambda x: x)
+   p.show()
+
+This works for functions, equations, heat maps and domain coloring. The page says which of the other
+things it leaves out.
+
+Code that runs in the page
+--------------------------
+
+The page has a box for Python code. It knows what your program made, all of ashmath, the sliders by
+their names, and the plot as ``p``. Ctrl+Enter runs it. ``p.settings(code_box=False)`` takes it out.
+
+Your program can also run a function when something happens in the page: a click, a slider that
+moves, or each new frame:
+
+.. code-block:: python
+
+   p = Plot(x=(-3, 3), y=(-2, 2))
+   a = p.slider("a", 0, low=-1, high=1)
+   p.function(lambda x: a*sin(3*x))
+
+   @p.on("frame")
+   def swing(seconds):
+       a.value = cos(2*seconds)
+
+   @p.on("click")
+   def mark(x, y):
+       p.points([x], [y])
+
+   p.show()
+
+Saving
+------
+
+The page saves a PNG, an SVG in 2D, and a video: a GIF or a WebM where a slider goes from low to high,
+or where a 3D plot turns around. It also saves these two, and so does your program:
+
+.. code-block:: python
+
+   p.save("waves.py")         # a program that makes this plot again
+   p.save("waves.html")       # the plot in one file, to send to someone
+   p = Plot.open("waves.py")
+
+The .html file works without Python. It can be moved, turned and zoomed, and its sliders have
+20 places each, or as many as ``steps`` says. It has only the part of the plot around what you saw.
+
 In the page
 -----------
 
-Drag to move a 2D plot or to turn a 3D one, and scroll to zoom. The page also has the settings, and
-a button that saves a PNG. "Copy as code" gives the Python for what you changed there.
+Drag to move a 2D plot or to turn a 3D one, and scroll to zoom. The label at the mouse has the values
+there, and a click pins them, or takes the pin away. Ctrl+Z undoes what you changed in the page, and Ctrl+Shift+Z does it
+again. The page also has the settings, and "Copy changes as code" gives the Python for what you changed there.
 
 The :doc:`gallery <../gallery>` has more pictures, with the code for each.
