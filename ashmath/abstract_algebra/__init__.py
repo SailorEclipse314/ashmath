@@ -1,4 +1,5 @@
-"""Groups, rings, fields, Galois theory, Lie algebras and the Cayley-Dickson construction."""
+"""Groups, rings, fields, Galois theory, Lie algebras, the Cayley-Dickson construction and your
+own number systems."""
 
 from .modular import (
     chinese_remainder, discrete_log, jacobi_symbol, legendre_symbol, multiplicative_order,
@@ -26,6 +27,7 @@ from .young import (
 from .cayley_dickson import (
     CayleyDickson, octonion, quaternion, quaternion_from_matrix, rotation_quaternion, sedenion,
     slerp)
+from .number_systems import NumberSystem
 from .quaternion_matrices import QuaternionMatrix
 from .dual_quaternions import DualQuaternion, rigid_motion, sclerp, screw_motion
 from .root_systems import RootSystem
@@ -48,7 +50,7 @@ __all__ = ["xgcd", "chinese_remainder", "multiplicative_order", "primitive_root"
            "presented_group", "coset_table", "Character", "CharacterTable", "galois_group",
            "is_solvable_by_radicals", "standard_tableaux", "specht_dimension",
            "symmetric_character", "robinson_schensted", "CayleyDickson", "quaternion", "octonion",
-           "sedenion", "rotation_quaternion", "quaternion_from_matrix", "slerp", "QuaternionMatrix",
-           "DualQuaternion", "rigid_motion", "screw_motion", "sclerp", "RootSystem", "LieAlgebra",
-           "commutator", "gl", "sl", "so", "sp", "su", "heisenberg_algebra",
+           "sedenion", "rotation_quaternion", "quaternion_from_matrix", "slerp", "NumberSystem",
+           "QuaternionMatrix", "DualQuaternion", "rigid_motion", "screw_motion", "sclerp",
+           "RootSystem", "LieAlgebra", "commutator", "gl", "sl", "so", "sp", "su", "heisenberg_algebra",
            "upper_triangular_algebra", "simple_lie_algebra"]

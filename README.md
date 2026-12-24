@@ -33,6 +33,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     galois_group(lambda x: x**4 - 2)             # D4
     factor(lambda x: x**4 + 1, GF(5))            # (x**2 + 2)*(x**2 + 3), modulo 5
     simple_lie_algebra("G2").killing_form()      # Lie algebras, root systems, octonions, ...
+    NumberSystem(max, min, range(4)).describe()  # commutative semiring: your own rules for + and *, and their laws
+    Base(3, {"T": -1, "0": 0, "1": 1}).write(5)  # 1TT: any base, with your own digits
     SimplicialComplex.klein_bottle().homology()  # [ZZ, ZZ x C2, 0], and other shapes and surfaces
     FiniteSpace([1, 2], [[], [1], [1, 2]]).is_hausdorff()    # False, and other point-set topology
     RealSet("[0, 1)", "(1, 2]").closure()        # [0, 2]
@@ -233,7 +235,7 @@ Other coordinates and complex functions work too:
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
 | `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, limits |
 | `differential_equations` | ODEs, boundary value problems, PDEs |
-| `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation |
+| `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants in SI units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
@@ -242,7 +244,7 @@ Other coordinates and complex functions work too:
 | `tensors` | Tensor, multilinear algebra (exterior and symmetric powers, tensor rank, CP and Tucker decompositions), tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces |
-| `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space |
+| `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, quaternion matrices, motions in space, number systems with your own rules |
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 

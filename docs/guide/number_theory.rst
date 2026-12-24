@@ -76,6 +76,46 @@ Counting
 >>> partitions(4)
 [(4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)]
 
+.. _bases:
+
+Bases and digits
+----------------
+
+`Base` writes numbers in any base, and reads them:
+
+>>> Base(2).write(10), Base(16).read("ff")
+('1010', 255)
+>>> Base(60).write(3661)
+'1:1:1'
+
+Fractions are exact, with the part that repeats in brackets. For other numbers say how many digits
+you want after the point:
+
+>>> Base(2).write(QQ(1, 10))
+'0.0(0011)'
+>>> Base(2).write(pi(), places=20)
+'11.00100100001111110111'
+
+You can choose the digits. With -1, 0 and 1 in base 3, written as T, 0 and 1, negative numbers need no
+sign:
+
+>>> B = Base(3, {"T": -1, "0": 0, "1": 1})
+>>> [B.write(n) for n in range(-4, 5)]
+['TT', 'T0', 'T1', 'T', '0', '1', '1T', '10', '11']
+
+The base can be negative, complex, or not whole. In base golden ratio 2 is 10.01:
+
+>>> Base(-10).write(-15), Base(-1 + I).write(I), Base(golden_ratio()).write(2)
+('25', '11', '10.01')
+
+The places can also have different sizes: seconds, minutes and hours, or 2, 3, 4, ... from the right,
+which gives sums of factorials.
+
+>>> Base([24, 60, 60]).write(100000)
+'1:3:46:40'
+>>> Base(lambda place: place + 2).write(463)
+'3:4:1:0:1'
+
 Modulo n
 --------
 

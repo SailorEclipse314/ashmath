@@ -1,4 +1,5 @@
-"""Primes, number theory functions, number sequences, counting, partitions and continued fractions."""
+"""Primes, number theory functions, number sequences, counting, partitions, continued fractions
+and number bases."""
 
 from .primes import factorint, isprime, nextprime, nthprime, prevprime, primepi, sieve
 from .arithmetic_functions import (
@@ -17,6 +18,7 @@ from .partition_theory import (
 from .roots_and_fractions import (
     best_approximation, best_approximations, continued_fraction, convergents,
     from_continued_fraction, integer_root, pell, periodic_continued_fraction)
+from .bases import Base
 
 __all__ = ["sieve", "isprime", "factorint", "primepi", "nextprime", "prevprime", "nthprime", "gcd", "lcm",
            "divisors", "divisor_sigma", "totient", "carmichael", "mobius", "primeomega",
@@ -28,4 +30,4 @@ __all__ = ["sieve", "isprime", "factorint", "primepi", "nextprime", "prevprime",
            "periodic_continued_fraction", "from_continued_fraction", "best_approximation",
            "best_approximations", "pell", "partitions", "partition_series", "conjugate_partition",
            "partition_rank", "partition_crank", "partition_rank_counts", "partition_crank_counts",
-           "durfee_square", "frobenius_symbol", "hook_lengths", "ferrers_diagram"]
+           "durfee_square", "frobenius_symbol", "hook_lengths", "ferrers_diagram", "Base"]

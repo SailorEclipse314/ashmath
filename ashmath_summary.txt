@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 670 public names in about 55,500 lines of Python and 16,200 of C++.
-It began as one file, num.py, and is now a package of 170 Python files in
+It has 672 public names in about 55,500 lines of Python and 16,200 of C++.
+It began as one file, num.py, and is now a package of 174 Python files in
 16 folders (section 23).
 
     from ashmath import *
@@ -293,6 +293,9 @@ fractions      periodic_continued_fraction(d, p, q)    all of it for (p + sqrt(d
                generalized_continued_fraction(a, b)
                                the value of b(0) + a(1)/(b(1) + a(2)/(b(2) + ...))
 Pell           pell(d, n=1, count=None)    x**2 - d*y**2 = n in whole numbers
+bases          Base(b, digits): write(x, places=)  read(text)  digits(n)  from_digits
+                               b can be negative, complex or not whole, or [24, 60, 60]
+                               Base(3, {"T": -1, "0": 0, "1": 1}).write(5) is 1TT
 partitions     partition(n) counts them, partitions(n) lists them, and
                partition_series() is the generating function. All three take
                conditions: parts=  length=  max_part=  distinct=  repeat=  gap=
@@ -613,6 +616,10 @@ Young tableaux  standard_tableaux  specht_dimension
                 symmetric_character  robinson_schensted
 Cayley-Dickson  CayleyDickson  quaternion  octonion  sedenion
                 also the split versions, and any 2**n parts
+your own rules  NumberSystem(add, multiply, elements)   functions or tables
+for + and *     laws()  describe()  counterexample(law)  ring()
+                for infinitely many elements: samples=  zero=  one=
+                negative=  inverse=  contains=  equal=
 quaternion      QuaternionMatrix: products, inverse, solve, rank, null_space,
 matrices        eigenvalues, diagonalize, singular_values, exp,
                 study_determinant, complex_matrix
@@ -642,6 +649,7 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     i, j = quaternion(0, 1), quaternion(0, 0, 1)
     QuaternionMatrix([[1, i], [j, i*j]]).study_determinant()    4
     e, f, h = sl(2).basis();  e.bracket(f)        h
+    NumberSystem(max, min, range(4)).describe()   commutative semiring
     RootSystem("G2").representation_dimension(1, 0)       7
 
 
@@ -1021,6 +1029,9 @@ installs as Python only. To see which one you have:
 - In tensor fields the coordinates and constants are taken to be real.
 - a*b for permutations does b first and then a. Points are numbered from 1.
 - dihedral_group(n) is the symmetries of a polygon with n corners, of order 2n.
+- NumberSystem.laws() proves its answers if it has the list of elements. With samples
+  "no" is certain only if the rules don't round, and "seems so" is not a proof.
+- In S.ring() a plain 2 means 1 + 1. The element 2 of S is R(S(2)).
 - NumberField.discriminant is that of the polynomial, which can be a square
   times that of the field.
 - In RootSystem and simple_lie_algebra the simple roots are numbered as
@@ -1064,6 +1075,8 @@ separate scripts that are not part of the package.
 ================
 
 - partition(n) is quick up to about 10**7, and with conditions up to some thousands.
+- NumberSystem checks its laws for up to 300 elements. For more, give some as samples.
+- Base writes fractions exactly only in a whole base whose digits have no gaps and include 0.
 - best_approximation and continued_fraction raise an error when Num.precision digits
   aren't enough to be certain.
 - A FunctionFraction needs a function that power_series can do. A value of it can fail to
@@ -1291,6 +1304,7 @@ ashmath_project/
             sequences.py        Bernoulli, Euler, Stirling, gregory, roots_of_unity
             combinatorics.py    factorial, binomial, fibonacci, bell
             roots_and_fractions.py    integer_root, continued_fraction, pell
+            bases.py            Base
             partition_theory.py partition, partitions, partition_series, ranks
 
         special/
@@ -1382,6 +1396,7 @@ ashmath_project/
             galois.py           galois_group, is_solvable_by_radicals
             young.py            tableaux, characters of S_n
             cayley_dickson.py   CayleyDickson, quaternion, octonion
+            number_systems.py   NumberSystem
             quaternion_matrices.py  QuaternionMatrix
             dual_quaternions.py DualQuaternion, rigid_motion, screw_motion
             root_systems.py     RootSystem

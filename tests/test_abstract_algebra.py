@@ -1,6 +1,8 @@
 """Tests for abstract_algebra: groups, rings, fields, Galois theory, Lie algebras
 and the Cayley-Dickson construction."""
 
+from random import Random
+
 from checks import close, raises, run
 
 from ashmath import (
@@ -10,7 +12,7 @@ from ashmath import (
     fundamental_unit, galois_group, general_linear_group, GF, gl, Group, heisenberg_algebra,
     heisenberg_group, hermite_normal_form, IntegersMod, is_solvable_by_radicals, jacobi_symbol,
     klein_four_group, legendre_symbol, LieAlgebra, mathieu_group, Matrix, MatrixRing,
-    minimal_polynomial, multiplicative_order, Num, NumberField, octonion, partitions, Permutation,
+    minimal_polynomial, multiplicative_order, Num, NumberField, NumberSystem, octonion, partitions, Permutation,
     PermutationGroup, pi, PolynomialRing, presented_group, primitive_root, ProductRing,
     projective_special_linear_group, QQ, QuadraticField, QuadraticIntegers, quaternion,
     quaternion_group, QuotientRing, robinson_schensted, RootSystem, rotation_quaternion,
@@ -518,6 +520,145 @@ def test_root_systems():
     assert RootSystem("E8").representation_dimension(0, 0, 0, 0, 0, 0, 0, 1) == 248
     assert not G2.is_simply_laced() and len(G2.roots()) == 12
     raises(ValueError, RootSystem, "E9")
+
+
+
+# ---------------------------------------------------------------------------
+# Your own number systems
+# ---------------------------------------------------------------------------
+
+def laws_the_slow_way(A, M):
+    """The laws about three elements, by trying all triples."""
+    every = [(a, b, c) for a in range(len(A)) for b in range(len(A)) for c in range(len(A))]
+    return {
+        "+ associative": all(A[A[a][b]][c] == A[a][A[b][c]] for a, b, c in every),
+        "* associative": all(M[M[a][b]][c] == M[a][M[b][c]] for a, b, c in every),
+        "left distributive": all(M[a][A[b][c]] == A[M[a][b]][M[a][c]] for a, b, c in every),
+        "right distributive": all(M[A[a][b]][c] == A[M[a][c]][M[b][c]] for a, b, c in every)}
+
+
+def test_laws_of_random_systems():
+    chance = Random(3)
+    broken_by = {
+        "+ associative": lambda a, b, c: (a + b) + c != a + (b + c),
+        "* associative": lambda a, b, c: (a * b) * c != a * (b * c),
+        "left distributive": lambda a, b, c: a * (b + c) != a * b + a * c,
+        "right distributive": lambda a, b, c: (a + b) * c != a * c + b * c}
+    seen = set()
+    for t in range(3000):
+        n = chance.choice([1, 2, 2, 3, 4])
+        A, M = ([[chance.randrange(n) for _ in range(n)] for _ in range(n)] for _ in "+*")
+        if t % 2:
+            A = [[(i + j) % n for j in range(n)] for i in range(n)]
+        if t % 3 == 0:
+            M = [[i * j * chance.choice([1, 1, 1, 0]) % n for j in range(n)] for i in range(n)]
+        laws, right = NumberSystem(A, M).laws(), laws_the_slow_way(A, M)
+        assert {name: laws[name].holds for name in right} == right, (A, M)
+        seen.add(tuple(right.values()))
+        for name, broken in broken_by.items():
+            assert right[name] or broken(*laws[name].example)
+    assert len(seen) > 8
+
+
+def test_kinds_of_systems():
+    def kind(add, multiply, elements):
+        return NumberSystem(add, multiply, elements).describe()
+
+    def plus(a, b):
+        return a + b
+
+    def times(a, b):
+        return a * b
+
+    def modulo(n):
+        return lambda a, b: (a + b) % n, lambda a, b: a * b % n, range(n)
+    assert [kind(*modulo(n)) for n in (1, 2, 6, 7)] == [
+        "commutative ring", "field", "commutative ring", "field"]
+    assert kind(lambda a, b: (a + b) % 8, lambda a, b: a * b % 8, [0, 2, 4, 6]) \
+        == "commutative ring without 1"
+    assert kind(plus, times, MatrixRing(GF(2), 2).elements()) == "ring"
+    assert kind(plus, times, GF(9).elements()) == "field"
+    assert kind(max, min, "abcd") == "commutative semiring"
+    assert kind(min, lambda a, b: a, range(3)) == "neither a ring nor a semiring"
+    cross = NumberSystem(lambda a, b: tuple((x + y) % 3 for x, y in zip(a, b)),
+                         lambda a, b: tuple((a[i - 2] * b[i - 1] - a[i - 1] * b[i - 2]) % 3
+                                            for i in range(3)),
+                         [(x, y, z) for x in range(3) for y in range(3) for z in range(3)])
+    assert cross.describe() == "nonassociative ring"
+    assert cross.counterexample(lambda a, b: a * b == -(b * a)) is None
+    assert cross.counterexample(
+        lambda a, b, c: a*(b*c) + b*(c*a) + c*(a*b) == cross.zero) is None
+
+
+def test_own_field():
+    F = GF(4).elements()
+    S = NumberSystem([[F.index(a + b) for b in F] for a in F],
+                     [[F.index(a * b) for b in F] for a in F], name="F4")
+    assert S.describe() == "field" and str(S) == "F4" and len(S) == S.order() == 4
+    for a in S:
+        for b in S:
+            assert (a - b) + b == a and (not b != S.zero or a / b * b == a)
+        for n in range(1, 12):
+            power = a
+            for _ in range(n - 1):
+                power = power * a
+            assert a**n == power and (a == 0 or a**-n * power == 1)
+    raises(ZeroDivisionError, S.zero.inverse)
+    assert S(2) + 3 == 3 + S(2) == 1 and S(2) in S and 5 not in S and S(2) != 3
+    R = S.ring()
+    assert R.is_field() and R.is_commutative() and R.characteristic() == 2 and R(5) == R.one
+    assert R.unit_group().describe() == "C3" and R(S(2)).order() == 3 and len(R.ideals()) == 2
+    P = PolynomialRing(R, "x")
+    f = P.variables[0]**4 + P.variables[0]
+    assert len(f.factor()[1]) == 4 and multiply(f.factor()[1], f.factor()[0]) == f
+    A = MatrixRing(R, 2)([[S(2), 1], [1, 1]])
+    assert A * A**-1 == 1
+
+
+def test_systems_from_samples():
+    whole = NumberSystem(lambda a, b: a + b, lambda a, b: a * b)
+    laws = whole.laws()
+    assert whole.describe() == "seems to be an integral domain" and not whole.is_finite()
+    assert {law.holds for law in laws.values()} == {None} and laws["inverses"].verdict == "none found"
+    assert whole.zero == 0 and whole.one == 1 and whole(7) * 100 == 700 and whole(3)**5 == 243
+    raises(ZeroDivisionError, whole(3).inverse)
+    raises(ValueError, whole.elements)
+    assert whole.ring().characteristic() == 0
+    units = [CayleyDickson.unit(i, 8) for i in range(8)]
+    O = NumberSystem(lambda a, b: a + b, lambda a, b: a * b, samples=[octonion(0)] + units,
+                     negative=lambda a: -a, inverse=lambda a: a.inverse())
+    assert O.describe() == "seems to be a nonassociative ring"
+    a, b, c = O.laws()["* associative"].example
+    assert (a * b) * c != a * (b * c) and O.laws()["inverses"].holds is None
+    # the rounded average, with and without your own idea of equal
+    third = [Num(1) / 3, Num(1) / 7, Num(2) / 3, Num(1) / 11]
+    options = dict(samples=third, contains=lambda a: 0 < a < 1)
+    S = NumberSystem(lambda a, b: (a + b) / 2, lambda a, b: a * b, **options)
+    assert S.laws()["* associative"].holds is False and S.laws()["* closed"].holds is None
+    S = NumberSystem(lambda a, b: (a + b) / 2, lambda a, b: a * b, **options,
+                     equal=lambda a, b: abs(a - b) < Num("1e-40"))
+    assert S.laws()["* associative"].holds is None and S.laws()["+ associative"].holds is False
+    raises(ValueError, S, 2)
+
+
+def test_bad_systems():
+    S = NumberSystem(lambda a, b: a + b, lambda a, b: a * b, range(4))
+    assert S.laws()["+ closed"].example == (1, 3) and S.laws()["+ associative"].holds
+    raises(ValueError, lambda: S(2) + 3)
+    raises(ValueError, S.ring)
+    raises(ValueError, S.counterexample, "nonsense")
+    raises(ValueError, lambda: -S(1))
+    raises(ValueError, S, 9)
+    raises(TypeError, lambda: S(1) + NumberSystem(max, min, range(4))(1))
+    raises(ValueError, NumberSystem, max, min, [])
+    raises(ValueError, NumberSystem, max, min, [1, 1])
+    raises(ValueError, NumberSystem, [[0, 1]], max, range(2))
+    raises(ValueError, NumberSystem, [[0]], max)
+    raises(TypeError, NumberSystem, max, min, [[1], [2]])
+    raises(TypeError, NumberSystem, max, 3, range(2))
+    raises(TypeError, NumberSystem, max, min, range(2), one=1)
+    raises(ValueError, NumberSystem(max, min, range(301)).laws)
+    raises(ValueError, lambda: NumberSystem(lambda a, b: a, lambda a, b: a, range(2)).one)
 
 
 if __name__ == "__main__":
