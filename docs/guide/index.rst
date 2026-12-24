@@ -1,0 +1,26 @@
+Guide
+=====
+
+One page for each subject: what you can do, how the parts fit together, and what to watch out for.
+Read :doc:`Getting started <../getting_started>` first. The
+:doc:`reference <../reference/index>` has every detail of every function, and the
+:doc:`gallery <../gallery>` has pictures.
+
+.. toctree::
+   :maxdepth: 2
+
+   numbers
+   calculus
+   linear_algebra
+   number_theory
+   special_functions
+   differential_equations
+   variations
+   statistics
+   transforms
+   tensors
+   geometry
+   abstract_algebra
+   topology
+   proofs
+   plotting

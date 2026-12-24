@@ -1,0 +1,116 @@
+Calculus
+========
+
+.. currentmodule:: ashmath
+
+You write a function as a ``lambda`` or a ``def``, with the functions of ashmath inside it. ashmath
+calls it with symbols to find its formula. That is why answers can be formulas too.
+
+Derivatives
+-----------
+
+>>> f = lambda x: x**3 * exp(-x)
+>>> derivative(f)
+lambda x: exp(-x)*(3*x**2 - x**3)
+>>> derivative(f, 2)(1)
+Num('0.36787944117144232159552377016146086744581113103177')
+
+With more variables, say which one you mean:
+
+>>> g = lambda x, y: x**2 * y + sin(y)
+>>> partial(g, "y")
+lambda x, y: x**2 + cos(y)
+>>> gradient(g)
+lambda x, y: Vector(2*x*y, x**2 + cos(y))
+>>> hessian(g)(1, 0)
+Matrix([[0, 2],
+        [2, 0]])
+
+Integrals
+---------
+
+`integral` with limits gives a number, and without them a formula:
+
+>>> integral(0, 1, lambda x: x * exp(x))
+Num('1')
+>>> integral(lambda x: x * exp(x))
+lambda x: exp(x)*(x - 1)
+
+Infinite limits work, and so do several variables. Here the inner limit depends on x:
+
+>>> integral(0, inf, lambda x: x**2 * exp(-x))
+Num('2')
+>>> integral([0, 0], [1, lambda x: x], lambda x, y: x + y, n=2)
+Num('0.5')
+
+Limits, sums and series
+-----------------------
+
+>>> limit(lambda x: (1 - cos(x)) / x**2, 0)
+Num('0.5')
+>>> nsum(lambda n: 1 / n**2, 1, inf)
+Num('1.6449340668482264364724151666460251892189499012068')
+>>> taylor(cos, 0, 6)
+lambda x: 1 - x**2/2 + x**4/24 - x**6/720
+
+`power_series` has exact fractions, as many as you ask for:
+
+>>> s = power_series(tan)
+>>> s
+x + x**3/3 + 2*x**5/15 + 17*x**7/315 + 62*x**9/2835 + 1382*x**11/155925 + ...
+>>> s[15]
+929569/638512875
+
+Equations
+---------
+
+`find_root` starts from a guess, or takes two places with a root in between:
+
+>>> find_root(lambda x: cos(x) - x, 1)
+Num('0.73908513321516064165531208767387340401341175890076')
+>>> find_root(lambda x: x**3 - 2, (1, 2))
+Num('1.2599210498948731647672106072782283505702514647015')
+
+It finds one root. For a polynomial, `polyroots` finds them all:
+
+>>> polyroots([1, -6, 11, -6])
+[Num('1'), Num('2'), Num('3')]
+
+Several equations go in a list:
+
+>>> find_root(lambda x, y: [x**2 + y**2 - 25, x - y - 1], [3, 3])
+Vector(4, 3)
+
+Smallest and largest
+--------------------
+
+>>> minimize(lambda x: x**2 - 4*x, 1)
+Extremum(x=Num('2'), value=Num('-4'))
+
+Which point on the circle around 0 with radius 5 has the largest 3x + 4y? The condition is
+something that has to be 0:
+
+>>> maximize(lambda x, y: 3*x + 4*y, [1, 1], zero=lambda x, y: x**2 + y**2 - 25)
+Extremum(x=Vector(3, 4), value=Num('25'))
+
+`find_root` and `minimize` can miss a better answer that is far from where you start. The
+functions in :doc:`proofs` look everywhere.
+
+In the complex plane
+--------------------
+
+An integral along a path, here around the point 0:
+
+>>> contour_integral(lambda z: exp(z) / z, circle(0, 1))
+Num('6.28318530717959i')
+
+By the residue theorem that is ``2*pi*i`` times the value of ``exp`` at 0.
+
+Functions you don't know yet
+----------------------------
+
+An `UnknownFunction` is a name for any function. It shows you a rule:
+
+>>> u, v = UnknownFunction("u"), UnknownFunction("v")
+>>> derivative(lambda x: u(x) * v(x))
+lambda x: derivative(u)(x)*v(x) + u(x)*derivative(v)(x)

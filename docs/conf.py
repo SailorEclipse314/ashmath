@@ -35,7 +35,7 @@ html_theme_options = {
     "show_prev_next": False,
     "navigation_with_keys": False,
 }
-html_sidebars = {"index": [], "getting_started": [], "whats_new": []}
+html_sidebars = {"index": [], "getting_started": [], "gallery": [], "whats_new": []}
 
 make_reference.write_pages(os.path.join(HERE, "reference"))
 
