@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "copies.hpp"
+#include "deep.hpp"
 #include "fractal.hpp"
 #include "pde.hpp"
 #include "plot.hpp"
@@ -527,6 +528,35 @@ PyObject* run_escape(PyObject*, PyObject* args) {
     });
 }
 
+// power, fixed, re and im of c, the path, the path from 0 (or nothing), most steps, what to give, xs and ys
+// from the place that has the path, the size of a pixel: as run_escape
+PyObject* run_escape_deep(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        Fractal f;
+        DeepFractal paths;
+        int fixed, gives;
+        double re, im, pixel;
+        Py_ssize_t most;
+        PyObject *path, *zero, *xs, *ys;
+        if (!PyArg_ParseTuple(args, "dpddOOniOOd", &f.power, &fixed, &re, &im, &path, &zero, &most, &gives, &xs, &ys,
+                              &pixel))
+            return nullptr;
+        if (most < 1 || gives < 0 || gives > (int)Fractal::last)
+            throw std::invalid_argument("wrong numbers for a fractal");
+        f.fixed = fixed != 0, f.most = (std::size_t)most, f.gives = (Fractal::Gives)gives;
+        paths.c = {re, im};
+        for (auto [from, to] : {std::pair{path, &paths.path}, std::pair{zero, &paths.zero}}) {
+            std::vector<double> numbers = from_bytes(from);
+            if (numbers.size() % 2) throw std::invalid_argument("a path has pairs of numbers");
+            for (std::size_t i = 0; i < numbers.size(); i += 2) to->emplace_back(numbers[i], numbers[i + 1]);
+        }
+        std::vector<double> across = from_bytes(xs), up = from_bytes(ys);
+        if ((double)across.size() * (double)up.size() > 2e7)
+            throw std::invalid_argument("wrong size of the picture");
+        return bytes_of(escape_deep(f, paths, across, up, pixel));
+    });
+}
+
 // (Drawer, more) as a function of complex numbers, or None. Python's work with bytes of floats, two for
 // each number.
 Complexes complex_function(PyObject* o, std::size_t inputs, bool& alone) {
@@ -639,6 +669,8 @@ PyMethodDef methods[] = {
      "The values of the solution of a partial differential equation on a grid."},
     {"escape", run_escape, METH_VARARGS | METH_STATIC,
      "How many steps the numbers of a picture take to get large."},
+    {"escape_deep", run_escape_deep, METH_VARARGS | METH_STATIC,
+     "The same as escape in a view that is too small for floats, from a path with many digits."},
     {"repeat", run_repeat, METH_VARARGS | METH_STATIC,
      "The same as escape for a formula, which may also settle."},
     {"copies", run_copies, METH_VARARGS | METH_STATIC, "How many dots of a shape made of copies are where."},

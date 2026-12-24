@@ -178,6 +178,7 @@ Julia set beside it follows:
     q.julia(c)
     p.show()
 
+Scroll into either one, down to views of about 1e-290. Past the 16 digits of ordinary floats, it takes more digits by itself.
 `p.newton(lambda z: z**3 - 1)` shows which root Newton's method finds from each place, and `p.fractal` takes a
 formula of your own:
 

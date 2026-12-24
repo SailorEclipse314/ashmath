@@ -527,7 +527,8 @@ class Plot:
         Each place is a number c. z begins at start and becomes z**power + c again and again. If it
         never gets large, c is in the set, which is black. The other colors say how many steps it
         takes until z is further than 2 from 0. Zoom in to see more: it's worked out again for what
-        you see. The mouse shows the steps for a place.
+        you see, also far past the digits of ordinary floats if power is a whole number. The mouse
+        shows the steps for a place.
 
         power is a number from 1.1 to 64, and start a number, a pair or a point. Both can be sliders.
         x and y are the intervals to draw it in, if not everywhere. To start further in, give them to

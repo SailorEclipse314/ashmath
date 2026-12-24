@@ -140,6 +140,29 @@ alone, each place is the first z, as in a Julia set:
    * - ``tolerance``
      - how short a step is when z has come to rest
 
+Very far in
+-----------
+
+Ordinary floats have about 16 digits, and so a picture of them gets blocky after zooming in to about 11 digits. The
+Mandelbrot set and Julia sets with a whole ``power`` go on after that, down to views of about 1e-290. ashmath
+then works out the path of one place with as many digits as it takes, and that of every other place as a small
+difference from it. Give the numbers as text to start there, so that no digits are lost:
+
+.. code-block:: python
+
+   p = Plot(x=("-0.74364388703715870475219150612477", "-0.74364388703715870475219150610477"),
+            y=("0.13182590420531197049313205637514", "0.13182590420531197049313205639514"))
+   p.mandelbrot(colors="ice")
+   p.show()
+
+.. image:: ../_static/gallery/deep_mandelbrot.png
+   :alt: A blue disk with a white ring, and around it more of these on a dark red background
+
+Some places need tens of thousands of steps, and then a picture takes a few seconds. ashmath tries a few places
+first to see how many steps to take. If a view is black that shouldn't be, give a larger ``max_steps``.
+
+The c of a Julia set has all its digits there if it's exact, as in ``p.julia((Num("-0.8"), Num("0.156")))``.
+
 Shapes made of smaller copies
 -----------------------------
 
@@ -219,7 +242,8 @@ What to watch out for
 
 - Black means that z didn't leave within ``max_steps``. Close to the edge it may still do so later. If you
   don't give a number, ashmath takes about 200, and more the further you zoom in. The label at the mouse says how many.
-- The numbers are ordinary floats with 16 digits, so you can zoom in to about 11 digits.
+- Only the Mandelbrot set and Julia sets with a whole power can be zoomed in further than about 11 digits. The other
+  fractals, and the paths of ``.orbit()``, aren't shown there.
 - ``"distance"`` is an estimate, which is best close to the set. For your own formulas it's a rougher one, that
   comes from the picture.
 - A formula with an if, or with a function that C++ doesn't have, such as ``lambertw``, runs in Python. That is much

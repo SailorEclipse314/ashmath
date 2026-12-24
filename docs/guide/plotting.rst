@@ -316,7 +316,8 @@ the one in the middle. To start there, give the ranges as text or `Num`:
    p.function(lambda x: x)
    p.show()
 
-This works for functions, equations, heat maps and domain coloring, but not for fractals yet. The page
+This works for functions, equations, heat maps, domain coloring, and the Mandelbrot set and Julia sets with a whole
+power. The page
 says which of the other things it leaves out.
 
 Code that runs in the page

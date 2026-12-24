@@ -779,6 +779,7 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   These have coloring="smooth", "bands", "distance", "trap" or your
                                   own g(n, z), colors="fire", "ice", "ember", "rainbow" or a color map,
                                   cycle, shift, inside and max_steps. .orbit(c) draws the path of z
+                                  The Mandelbrot set and Julia sets can be zoomed in to about 1e-290
     copies([lambda x, y: [x/2, y/2], ...])
                                   a shape made of smaller copies of itself, such as a fern. Each
                                   function says where one goes, also as lambda z: (1 + I)*z/2.
@@ -1176,8 +1177,8 @@ separate scripts that are not part of the package.
   order 4. The solutions of ODEs have
   about 9 digits, and less in chaotic systems, where only the shape is right after
   a while. Stiff equations can take too many steps, and then the page says so.
-  Beyond about 11 digits, 2D zooming works for functions, equations, heat maps and domain
-  coloring, but not for the rest, such as fractals. In a fractal, a place counts as inside if
+  Beyond about 11 digits, 2D zooming works for functions, equations, heat maps, domain
+  coloring, and the Mandelbrot set and Julia sets with a whole power, but not for the rest. In a fractal, a place counts as inside if
   z has not left after max_steps, so close to the edge it may be wrong. Key points take at most about a second, and say when
   they aren't proven. Resting points are found from many starts, so one can be missed. A saved
   web page has only the part around what you saw, its sliders have a few places, and its

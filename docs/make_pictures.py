@@ -40,14 +40,15 @@ def plot_of(code):
     return shown[0]
 
 
+SLOW = {"deep_mandelbrot": "20000"}            # milliseconds for those that take long
 SAVE = """
 const { chromium } = require("playwright");
 (async () => {
-  const [address, path] = process.argv.slice(-2);
+  const [address, path, wait] = process.argv.slice(-3);
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 900, height: 520 } });
   await page.goto(address);
-  await page.waitForTimeout(3000);              // for the points and the first drawing
+  await page.waitForTimeout(Number(wait));             // for the points and the first drawing
   const download = page.waitForEvent("download");
   await page.evaluate(() => document.getElementById("png").click());
   await (await download).saveAs(path);
@@ -65,7 +66,7 @@ def main(wanted):
         p = plot_of(code)
         p.show(wait=False, browser=False)
         subprocess.run(["node", "-e", SAVE, "--", p._server.address,
-                        os.path.join(folder, name + ".png")], check=True)
+                        os.path.join(folder, name + ".png"), SLOW.get(name, "3000")], check=True)
         p.close()
         print(name)
 

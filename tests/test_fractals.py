@@ -13,7 +13,9 @@ from checks import raises, run
 from test_plotting import ask, open_pages
 
 from ashmath import conjugate, cos, gamma, I, imag, lambertw, log as log10, Num, Plot, sin
+from ashmath.plotting.axes import _DeepAxes
 from ashmath.plotting.layers import _Bytes
+from ashmath.plotting.server import _deep_points
 
 VIEW = {"ranges": [(-2.0, 2.0), (-2.0, 2.0)], "size": [400, 400], "rough": False}
 
@@ -311,6 +313,94 @@ def test_settling():
     assert moving.path(1, 1) == [0.25, 1.0625]
 
 
+def far_in(layer, x, y, size, pixels=60, rough=False):
+    """(what the page gets, its numbers) for a view that counts from x and y."""
+    base, out = [Num(x), Num(y)], _Bytes()
+    about = _deep_points(layer, {"ranges": [(-size, size)] * 2, "size": [pixels] * 2, "rough": rough, "axes": _DeepAxes(base),
+                                 "deep": True}, base, out)
+    if "pictures" not in about:
+        return about, None
+    start, length = about["pictures"][0]["values"]
+    return about, array("f", b"".join(out.pieces)[start:start + length])
+
+
+def test_deep_and_ordinary_agree():
+    """Where floats are still enough, both ways must give the same."""
+    cases = [("mandelbrot", {}, (-0.75, 0.1, 0.2)), ("mandelbrot", {"power": 3, "start": (0.1, 0.2)}, (0.3, 0.7, 0.05)),
+             ("julia", {"c": -0.8 + 0.156*I}, (0.3, 0.2, 0.01)), ("julia", {"c": (0.6, 0.55), "power": 4}, (0.5, 0.5, 0.3)),
+             ("mandelbrot", {}, (0, 0, 2))]
+    for name, given, (x, y, size) in cases:
+        for style in [{"coloring": "smooth"}, {"coloring": "distance"}] + [{"coloring": "trap", "trap": t} for t in ("point", "cross", "circle")]:
+            # In a deep view a value fills more pixels.
+            one, two = (getattr(Plot(), name)(max_steps=500, detail=d, **given, **style) for d in (1, 1.5))
+            out = _Bytes()
+            about = one.points({"ranges": [(x - size, x + size), (y - size, y + size)], "size": [60, 60], "rough": False}, out)
+            v, (more, w) = array("f", b"".join(out.pieces)), far_in(two, x, y, size)
+            width = about["width"]
+            assert more["width"] == width and len(v) == len(w) > 3600, (name, style)
+            same = [k for k in range(0, len(v), width) if v[k] == w[k]]
+            assert len(same) > 0.99 * len(v) / width, (name, given, style, len(same))      # some are too close to the edge
+            left = [k for k in same if v[k] >= 0]
+            good = [k for k in left if abs(v[k + 1] - w[k + 1]) < 1e-3]
+            if style["coloring"] == "distance":
+                good = [k for k in good if isclose(v[k + 2] / about["pixel"], w[k + 2], rel_tol=1e-3)]
+            elif width == 3:
+                good = [k for k in good if abs(v[k + 2] - w[k + 2]) < 1e-4]
+            assert len(good) > 0.98 * len(left), (name, given, style, len(good), len(left))
+
+
+def test_deep_against_many_digits():
+    """The steps of some places, each worked out by itself with many digits."""
+    old = Num.precision
+    try:
+        for name, given, x, y, size in [("mandelbrot", {}, "-0.743643887037158704752191506114774", "0.131825904205311970493132056385139", 1e-20),
+                                        ("mandelbrot", {"power": 3}, "0.39", "0.9250000000000000000001", 1e-15),
+                                        ("mandelbrot", {}, "0", "1", 1e-100), ("julia", {"c": (0, 1)}, "0", "1", 1e-40)]:
+            layer = getattr(Plot(), name)(max_steps=12000, **given)
+            _, values = far_in(layer, x, y, size, 7.5)                 # 6 by 6 places in a view with room around it
+            side = round((len(values) / 2) ** 0.5)
+            Num.precision, wrong = 130, 0
+            for k in range(0, side * side, 3):
+                dx, dy = ((2 * (i + 0.5) / side - 1) * 1.2 * size for i in (k % side, k // side))
+                place = Num(x) + Num(dx) + I * (Num(y) + Num(dy))
+                z, c, n = (place, I, 0) if name == "julia" else (Num(0), place, 0)
+                while abs(complex(z)) <= 2 and n < 12000:
+                    z = z ** given.get("power", 2) + c
+                    n += 1
+                wrong += (n if abs(complex(z)) > 2 else -1) != values[2 * k]
+            Num.precision = old
+            assert wrong <= 1, (name, x, wrong)
+    finally:
+        Num.precision = old
+
+
+def test_deep_views():
+    layer = Plot().mandelbrot()
+    _, values = far_in(layer, "-0.743643887037158704752191506114774", "0.131825904205311970493132056385139", 1e-30)
+    assert max(values) > 20000                     # it finds out that it needs many steps
+    path = layer.paths[2]
+    far_in(layer, "-0.743643887037158704752191506114774", "0.131825904205311970493132056385139", 0.8e-30, rough=True)
+    assert layer.paths[2] is path                  # the same path will do
+    far_in(layer, "0", "1", 1e-30)
+    assert layer.paths[2] is not path
+    # The usual colors by a function get the last z too.
+    about, values = far_in(Plot().mandelbrot(coloring=lambda n, z: [n / 100, abs(z) / 9, 0]), "0", "1", 1e-30)
+    assert about["width"] == 4 and all(2 / 9 < v < 1 for v in values[2::4])
+    # These can't be drawn that far in.
+    p = Plot()
+    for other in [p.burning_ship(), p.mandelbrot(power=2.5), p.newton(sin), p.fractal(lambda z, c: z**2 + c)]:
+        assert far_in(other, "0", "1", 1e-30)[0] == {"far": True}
+
+
+def test_deep_saving():
+    p = Plot(x=("-0.00000000000000000001", "0.00000000000000000001"), y=("0.99999999999999999999", "1.00000000000000000001"))
+    p.mandelbrot()
+    with tempfile.TemporaryDirectory() as folder:
+        p.save(os.path.join(folder, "d.py"))
+        q = Plot.open(os.path.join(folder, "d.py"))
+        assert q._base == p._base and all(isclose(v, w) for r, s in zip(p._ranges, q._ranges) for v, w in zip(r, s))
+
+
 def test_formula_texts():
     p = Plot()
     assert repr(p.fractal(lambda z, c: z**2 + c)) == "<fractal z \u2192 z^2 + c>"
@@ -423,7 +513,10 @@ def test_page_in_a_browser():
     p.mandelbrot(coloring=lambda n, z: [n / 50, 0, 0])
     p.newton(lambda z: z**3 - 1)
     p.fractal(lambda z, c: z**2 + c, coloring="distance")
-    open_pages(p)
+    q = Plot(x=("-0.00000000000000000001", "0.00000000000000000001"), y=("0.99999999999999999999", "1.00000000000000000001"))
+    q.mandelbrot(coloring="distance")
+    q.julia((0, 1))
+    open_pages(p, q)
 
 
 if __name__ == "__main__":
