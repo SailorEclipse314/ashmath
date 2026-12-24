@@ -45,6 +45,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     FiniteSpace([1, 2], [[], [1], [1, 2]]).is_hausdorff()    # False, and other point-set topology
     RealSet("[0, 1)", "(1, 2]").closure()        # [0, 2]
     p = Plot(); p.function(sin); p.show()        # a plot in your browser, in 2D or 3D, with sliders
+    tetration(3, 3)                              # 7625597484987, a tower of three 3s; real numbers work too
+    LargeNumber("3^^^4") < graham_number()       # True: numbers too large to write out, compared for sure
+    convert_notation("E100#100", "beaf")         # about {10, 101.30103, 2}: Hyper-E, BEAF, arrows, fast-growing hierarchy
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
@@ -256,6 +259,7 @@ Other coordinates and complex functions work too:
 | `differential_equations` | ODEs, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic and other special functions |
+| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy and its ordinals; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants in SI units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
@@ -302,6 +306,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_calculus.py
     python tests/test_differences.py        # finite differences and sums as formulas
     python tests/test_umbral.py             # Sheffer sequences and operators made of derivatives
+    python tests/test_large_numbers.py      # tetration, Hyper-E, BEAF, the fast-growing hierarchy
     python tests/test_infinite_integrals.py
     python tests/test_unknown_functions.py
     python tests/test_power_series.py

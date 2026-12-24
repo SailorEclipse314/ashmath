@@ -15,6 +15,7 @@ import ashmath
 from ashmath.constants.physical import PhysicalConstant
 
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
+            "large_numbers",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "plotting", "constants"]
 
@@ -35,12 +36,15 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "euclidean": "Euclidean and analytic geometry", "conics": "Conics and quadrics",
           "affine": "Affine geometry", "projective": "Projective geometry",
           "geodesics": "Non-Euclidean geometry", "metric_spaces": "Metric geometry",
+          "large_number": "LargeNumber", "ordinals": "Ordinals",
+          "converting": "From one notation to another",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
 # Objects that are neither functions nor classes: their file, and what they are.
 OBJECTS = {"I": ("ashmath.core.num", "The imaginary unit, the square root of -1."),
            "inf": ("ashmath.core.functions", "Infinity, for limits, integrals and sums. "
                    "-inf and I*inf work too."),
+           "omega": ("ashmath.large_numbers.ordinals", "The first ordinal after all whole numbers."),
            "ZZ": ("ashmath.abstract_algebra.rings", "The ring of whole numbers."),
            "QQ": ("ashmath.abstract_algebra.rings", "The field of fractions of whole numbers.")}
 

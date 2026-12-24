@@ -5,6 +5,6 @@ Version 0.1.0
 -------------
 
 The first version. It has numbers with any number of digits, calculus, linear algebra, number
-theory, special functions, statistics, differential equations, transforms, tensors, geometry,
+theory, special functions, large numbers, statistics, differential equations, transforms, tensors, geometry,
 abstract algebra, topology, plots, fractals and constants. The :doc:`reference <reference/index>` lists
 everything, and the :doc:`guide <guide/index>` shows how to use it.

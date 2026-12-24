@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 694 public names in about 77,100 lines of Python and 17,500 of C++.
+It has 746 public names in about 86,000 lines of Python and 17,500 of C++.
 It began as one file, num.py, and is now a package of 178 Python files in
-16 folders (section 23).
+17 folders (section 23).
 
     from ashmath import *
 
@@ -372,6 +372,29 @@ Jacobi elliptic    ellipfun  jacobi_am  nome
 theta              jtheta
 modular forms      dedekind_eta  kleinj  jinvariant  eisenstein
                    modular_lambda  modular_discriminant
+
+Large numbers (folder large_numbers):
+
+hyperoperation(n, a, b)   a with n arrows and b: 1 is a^b, 2 tetration, ...
+                          a > 0 and b >= 0 can be real (linear approximation)
+tetration(a, b)           a^^b
+super_log(x, base=10)     the height of a tower    iterated_log(x, base=10)
+super_sqrt(x)             the y with y**y = x
+superfactorial(n)         1! * 2! * ... * n! (Sloane and Plouffe)
+hyperfactorial(n)         1**1 * 2**2 * ... * n**n
+ackermann(m, n)  graham_number(n=64)  beaf(a, b, c, ...)
+fast_growing(level, n)    f_level(n), for levels below epsilon_0
+Ordinal  omega            omega**2*3 + omega + 1, or Ordinal("w^2*3 + w + 1")
+LargeNumber(text)         keeps the definition of a number of any size, and
+                          compares, adds, multiplies and takes powers. It reads
+                          "3^4"  "3^^4"  "3{7}4"  "{3, 4, 2}"  "E100#100##100"
+                          "E[3]4#5"  "f_{w+1}(64)"  "G"  "g_2"  "A(4, 3)"
+convert_notation(x, to)   to "beaf", "hyper-e", "arrows" or "fgh", as a Conversion:
+                          .exact  .lower  .upper  .nearest
+
+    LargeNumber("3^^^4") < graham_number()       True
+    convert_notation("3^^^4", "beaf")            {3, 4, 3}
+    convert_notation("G", "fgh")                 between f_{w + 1}(63) and f_{w + 1}(64)
 
 
 9. ORTHOGONAL POLYNOMIALS AND GAUSS QUADRATURE
@@ -1165,6 +1188,8 @@ installs as Python only. To see which one you have:
   ones. Some books turn the order around.
 - In homology C2 is the group with 2 elements, and [ZZ, ZZ x C2, 0] are the
   groups in dimensions 0, 1 and 2.
+- hyperoperation counts from exponentiation, as Knuth's arrows do. Many books count from
+  addition, so that exponentiation is number 3.
 
 21. TESTING
 ===========
@@ -1179,7 +1204,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_euclidean.py, test_affine_projective.py,
+test_umbral.py (umbral calculus), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
@@ -1263,6 +1288,10 @@ separate scripts that are not part of the package.
 - exact_sum has no formula for sums of 1/k**2 and other higher powers below the line,
   because formulas can't hold polygamma. nsum gives their values. Its functions have one
   variable, so sums over k of r**k need a number for r. Factorials show as gamma.
+- The bounds of a LargeNumber can overlap, and then comparing raises a ValueError. From
+  level w^w of the fast-growing hierarchy there may be only a lower bound.
+- hyperoperation raises a ValueError for bases below 2 that grow too slowly, such as those
+  just above e**(1/e), and for more than 50 arrows real numbers only get wide bounds.
 - A ShefferSequence and the umbral functions need fractions as coefficients. S[n] is quick
   up to n of about 100.
 - nsum raises an error when it can't confirm an answer. That includes some
@@ -1453,6 +1482,16 @@ ashmath_project/
             theta_modular.py    jtheta, dedekind_eta, eisenstein
             orthogonal.py       legendre, hermite, spherharm
             proven.py           special functions in proofs and with intervals
+
+        large_numbers/
+            __init__.py
+            sizes.py            one scale for all sizes, with sure steps on it
+            growth.py           bounds for arrows, arrays, Hyper-E and f_a(n)
+            ordinals.py         Ordinal, omega
+            large_number.py     LargeNumber
+            reading.py          reads the notations
+            functions.py        tetration, super_log, graham_number, beaf, ...
+            converting.py       convert_notation
 
         constants/
             __init__.py

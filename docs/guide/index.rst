@@ -14,6 +14,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    umbral
    linear_algebra
    number_theory
+   large_numbers
    special_functions
    differential_equations
    variations

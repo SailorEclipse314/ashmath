@@ -3,7 +3,7 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
-statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
+large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
 Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
@@ -71,6 +71,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('1.7724538509055160272981674833411451827975494561224')
     >>> hyper([1, 1], [2], Num("0.5"))                    # 2F1 = 2 ln 2
     Num('1.3862943611198906188344642429163531361510002687205')
+    >>> tetration(3, 3), LargeNumber("3^^^4") < graham_number()   # large numbers
+    (7625597484987, True)
+    >>> convert_notation(graham_number(), "beaf")
+    <between {3, 65, 1, 2} and {3, 66, 1, 2}>
     >>> golden_ratio()                                     # constants
     Num('1.6180339887498948482045868343656381177203091798058')
     >>> electron_mass                                      # physical ones in SI units
@@ -120,12 +124,13 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, plotting
+from . import core, number_theory, linear_algebra, calculus, special, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, plotting
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
 from .calculus import *
 from .special import *
+from .large_numbers import *
 from .constants import *
 from .differential_equations import *
 from .statistics import *
@@ -140,7 +145,7 @@ from .plotting import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + plotting.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + plotting.__all__
 
 for _module in (
     core.integers,
@@ -209,6 +214,10 @@ for _module in (
     special.theta_modular,
     special.elliptic,
     special.orthogonal,
+    large_numbers.ordinals,
+    large_numbers.large_number,
+    large_numbers.functions,
+    large_numbers.converting,
     constants.mathematical,
     constants.physical,
     differential_equations.chebyshev,
