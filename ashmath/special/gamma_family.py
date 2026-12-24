@@ -726,6 +726,7 @@ def k_function(z):
     See Also
     --------
     barnes_g : A related product.
+    hyperfactorial : The same, one step on, and exact for whole numbers.
 
     Notes
     -----

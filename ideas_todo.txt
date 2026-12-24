@@ -7,7 +7,6 @@ IDEAS TODO
 - Geometry
 - Functional analysis
 - Stochastic processes
-- large numbers 
 - logic and set theory
 - combinatorics
 - optimization
