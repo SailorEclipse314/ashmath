@@ -5,7 +5,8 @@ Fractals
 
 Take a number z, square it, add c, and do that again and again. For some numbers z stays close to 0
 forever, and for others it gets larger and larger. The edge between the two is a fractal: however far you
-zoom in, there is more to see. A `Plot` shows these in 2D:
+zoom in, there is more to see. Other fractals are shapes made of smaller copies of themselves. A `Plot` shows these in
+2D:
 
 .. list-table::
    :widths: 35 65
@@ -20,6 +21,8 @@ zoom in, there is more to see. A `Plot` shows these in 2D:
      - which root of f Newton's method finds from each place
    * - ``p.fractal(step)``
      - your own formula
+   * - ``p.copies([f, g])``
+     - a shape made of smaller copies of itself, such as a fern
 
 .. code-block:: python
 
@@ -137,8 +140,51 @@ alone, each place is the first z, as in a Julia set:
    * - ``tolerance``
      - how short a step is when z has come to rest
 
-Colors
-------
+Shapes made of smaller copies
+-----------------------------
+
+Another kind of fractal is made of smaller copies of itself. Each function in ``p.copies`` says where one of the
+copies goes. This triangle is three triangles that are half as large, and each of those is three again:
+
+.. code-block:: python
+
+   p = Plot()
+   p.copies([lambda x, y: [x/2, y/2],
+             lambda x, y: [x/2 + 1/2, y/2],
+             lambda x, y: [x/2 + 1/4, y/2 + 1/2]])
+   p.show()
+
+A function of one variable gets a complex number, which is handy for turning: ``(1 + I)*z/2`` turns z by 45
+degrees and makes it smaller.
+
+.. code-block:: python
+
+   p = Plot()
+   p.copies([lambda z: (1 + I)*z/2, lambda z: 1 - (1 - I)*z/2], colors="copies")
+   p.show()
+
+.. image:: ../_static/gallery/dragon.png
+   :alt: A dragon curve with one half in orange and the other in blue
+
+The functions must bring places closer to each other, at least most of the time. They can be curved, and they can use
+sliders and points to drag. The label at the mouse says which copy a place is in.
+
+.. list-table::
+   :widths: 25 75
+
+   * - ``weights``
+     - the picture is made of dots that go through the functions in a random order, and this says how often
+       each function is used, such as ``[1, 85, 7, 7]``. If you don't say, the dots are about evenly apart
+   * - ``colors``
+     - ``"copies"`` for a color for each copy, or a color map of other plots for how many dots there are. Or give one
+       ``color``
+   * - ``points``
+     - how many dots. Usually that's about 5 for each pixel. When you zoom in, all of them go where you look
+
+Colors of the steps
+-------------------
+
+These are for all but ``p.copies``:
 
 .. list-table::
    :widths: 25 75
@@ -178,4 +224,5 @@ What to watch out for
   comes from the picture.
 - A formula with an if, or with a function that C++ doesn't have, such as ``lambertw``, runs in Python. That is much
   slower, so the picture is coarser, and it takes 50 steps if you don't say.
+- In ``p.copies`` few dots are in faint places, so thin parts can have gaps. More ``points`` fill them.
 - They need the C++ core, as all plots do.

@@ -474,6 +474,31 @@ A fractal from a formula of your own:
    p.fractal(lambda z: (1 + 0.3*I)*sin(z), stop=lambda z: abs(imag(z)) > 50, colors="ice", detail=2)
    p.show()
 
+.. image:: _static/gallery/fern.png
+   :alt: A green fern whose leaves look like the whole fern
+
+A fern, made of four smaller copies of itself. The first one is the stem:
+
+.. code-block:: python
+
+   p = Plot(x_axis=False, y_axis=False, grid=False)
+   p.copies([lambda x, y: [0, 0.16*y],
+             lambda x, y: [0.85*x + 0.04*y, -0.04*x + 0.85*y + 1.6],
+             lambda x, y: [0.2*x - 0.26*y, 0.23*x + 0.22*y + 1.6],
+             lambda x, y: [-0.15*x + 0.28*y, 0.26*x + 0.24*y + 0.44]], color="#2e7d32", detail=2, label="fern")
+   p.show()
+
+.. image:: _static/gallery/dragon.png
+   :alt: A dragon curve with one half in orange and the other in blue
+
+A dragon, which is two smaller dragons that are turned:
+
+.. code-block:: python
+
+   p = Plot()
+   p.copies([lambda z: (1 + I)*z/2, lambda z: 1 - (1 - I)*z/2], colors="copies", detail=2, label="dragon")
+   p.show()
+
 .. image:: _static/gallery/seahorses.png
    :alt: Spirals with many arms, with dark lines through them
 

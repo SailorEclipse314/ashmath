@@ -63,8 +63,8 @@ What you can add
    * - ``p.domain_coloring(f)``
      - a complex function in colors
    * - ``p.mandelbrot()``
-     - the Mandelbrot set. ``p.julia(c)``, ``p.burning_ship()``, ``p.newton(f)`` and
-       ``p.fractal(step)`` are :doc:`fractals <fractals>` too
+     - the Mandelbrot set. ``p.julia(c)``, ``p.burning_ship()``, ``p.newton(f)``,
+       ``p.fractal(step)`` and ``p.copies([f, g])`` are :doc:`fractals <fractals>` too
    * - ``p.key_points(f, g)``
      - marks for roots, highest and lowest points, and where the graphs cross
    * - ``p.region(lambda x, y: x < y)``

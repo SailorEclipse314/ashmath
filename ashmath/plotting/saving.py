@@ -265,7 +265,7 @@ def _standalone(about, points, view, steps):
     shape, ranges = size[1] / size[0], [list(r) for r in view["ranges"]]
     if about["dimensions"] == 2:               # more than what's seen at first, for dragging
         kinds = {layer["kind"] for layer in about["layers"]}
-        more = 0.25 if kinds & {"heatmap", "domain", "fractal"} else 1.0
+        more = 0.25 if kinds & {"heatmap", "domain", "fractal", "copies"} else 1.0
         ranges = [[a - (b - a) * more, b + (b - a) * more] for a, b in ranges]
         size = [v * (1 + 2 * more) for v in size]
     whole = dict(view, ranges=ranges, size=size, still=True)

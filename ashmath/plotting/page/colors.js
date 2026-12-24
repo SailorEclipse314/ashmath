@@ -47,7 +47,7 @@ export function rgb(color) {
 
 export const hex = color => "#" + rgb(color).map(v => v.toString(16).padStart(2, "0")).join("");
 
-export const ROOTS = MAPS.roots;
+export const ROOTS = MAPS.copies = MAPS.roots;
 
 // 256 colours, as bytes of red, green, blue and opacity.
 export function mapBytes(name) {

@@ -6,7 +6,7 @@ import { drawFlat } from "./flat.js";
 import { numberAt } from "./domain.js";
 import { Gif, SvgPicture, Video } from "./export.js";
 import { valueAt } from "./heat.js";
-import { stepsAt } from "./fractal.js";
+import { copyAt, stepsAt } from "./fractal.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
 import { nearest } from "./values.js";
@@ -639,6 +639,8 @@ function showPlace([x, y, width, height]) {
     if (number) names.push(`f = ${number}`);
     const steps = layer.kind === "fractal" && layer.style.visible ? stepsAt(data[k], ...place) : "";
     if (steps) names.push(steps);
+    const copy = layer.kind === "copies" && layer.style.visible ? copyAt(data[k], ...place) : "";
+    if (copy) names.push(copy);
   });
   if (plot.settings.polar_grid && !view.base) {
     const r = Math.hypot(...place), turn = (Math.atan2(place[1], place[0]) / Math.PI + 2) % 2;
@@ -808,6 +810,14 @@ function buildLayers() {
       const kinds = ["phase", "rings", "tiles", "lines", "checkerboard", "brightness", ...layer.painted ? ["custom"] : []];
       more.push(control("Show", style.coloring, change("coloring", layer.painted), { choices: kinds.map(v => [v, v === "phase" ? "angle only" : v]) }));
       more.push(control("Colors", style.wheel, change("wheel"), { choices: ["rainbow", "soft", "blue-orange"].map(v => [v, v]) }));
+    }
+    if (layer.kind === "copies") {
+      const dots = make("input", { type: "number", min: 1, max: 100000000, step: 1, value: style.points ?? "", placeholder: "auto" });
+      dots.onchange = () => {
+        if (dots.value !== "") dots.value = Math.max(1, Math.min(100000000, Math.round(Number(dots.value))));
+        change("points", true)(dots.value === "" ? null : Number(dots.value));
+      };
+      more.push(make("label", { className: "row" }, "Dots", dots));
     }
     if (style.surface !== undefined) {
       const choose = change("surface");

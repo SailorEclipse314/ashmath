@@ -142,6 +142,12 @@ a = p.slider("a", 0.3, low=0, high=1)
 p.fractal(lambda z: (1 + a*I)*sin(z), stop=lambda z: abs(imag(z)) > 50, colors="ice")
 p.show()
 
+# A shape made of three smaller copies of itself. Drag A, and all the copies follow.
+p = Plot(title="Drag A")
+A = p.point("A", (0.3, 0.9))
+p.copies([lambda x, y: [x/2, y/2], lambda x, y: [x/2 + 1/2, y/2], lambda x, y: [(x + A.x)/2, (y + A.y)/2]], colors="copies")
+p.show()
+
 # Rabbits and foxes against time, and against each other.
 p = Plot(title="Predator and prey")
 c = p.slider("c", 1, 0.2, 3)

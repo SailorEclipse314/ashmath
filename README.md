@@ -185,6 +185,12 @@ formula of your own:
     p.fractal(lambda z, c: conjugate(z)**2 + c)
     p.show()
 
+`p.copies` draws a shape that is made of smaller copies of itself, here the Sierpinski triangle:
+
+    p = Plot()
+    p.copies([lambda x, y: [x/2, y/2], lambda x, y: [x/2 + 1/2, y/2], lambda x, y: [x/2 + 1/4, y/2 + 1/2]])
+    p.show()
+
 The heat maps, equations and contours work in 3D too: as cuts or a cloud, and as surfaces.
 `p.scale(x=log)` shows log(x) along an axis, so that 100 is where it says 2, and
 `p.scale(x=3)` makes it three times as long. `p.cut(z=1)` cuts a 3D plot open.
@@ -307,3 +313,4 @@ These need the C++ core. Most check that it agrees with the Python version:
     python tests/test_plotting_extras.py    # and this one: key points, saving, code in the page
     python tests/test_plotting_more.py      # and this one: dragging, inequalities, dynamical systems
     python tests/test_fractals.py           # and this one: fractals
+    python tests/test_copies.py             # and this one: shapes made of smaller copies

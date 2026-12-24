@@ -768,7 +768,7 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     resting_points(F)             where F is 0, filled if stable: node, spiral, saddle or center
     section(F, (1, 1, 1), z=27)   where a path in space goes up through a plane, up=False for down
     bifurcation(f, r=(2.5, 4))    where x ends up when it becomes f(r, x) again and again
-    mandelbrot()                  the Mandelbrot set, or for power=3 and so on. In 2D, as the next four
+    mandelbrot()                  the Mandelbrot set, or for power=3 and so on. In 2D, as the next five
     julia(-0.8 + 0.156*I)         the Julia set of a number, a pair such as (a, 0.1) or a point
     burning_ship()                the Burning Ship. With c= its Julia sets
     newton(lambda z: z**3 - 1)    which root Newton's method finds from each place. relax=1.5 for longer
@@ -779,6 +779,11 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   These have coloring="smooth", "bands", "distance", "trap" or your
                                   own g(n, z), colors="fire", "ice", "ember", "rainbow" or a color map,
                                   cycle, shift, inside and max_steps. .orbit(c) draws the path of z
+    copies([lambda x, y: [x/2, y/2], ...])
+                                  a shape made of smaller copies of itself, such as a fern. Each
+                                  function says where one goes, also as lambda z: (1 + I)*z/2.
+                                  weights says how often each is used. colors="copies" or a color
+                                  map, points for how many dots
     text("words", 1, 2)           words at a place. A click in the page pins the values there
     on("click", f)                runs f(x, y) for a click, f(name, value) for "slider"
                                   (with a point's name and place when you drag it), and
@@ -1404,6 +1409,7 @@ ashmath_project/
             regions.py          inequalities
             systems.py          resting points, flow lines, slices and bifurcation diagrams
             fractals.py         the Mandelbrot set, Newton's method and other fractals
+            copies.py           shapes made of smaller copies of themselves
             movable.py          points that can be dragged
             saving.py           saves plots as Python and as one HTML file
             axes.py             axes that show a function of the numbers

@@ -12,6 +12,7 @@ from ..core.num import Num
 from ..core.vector import Vector
 from .axes import _Axes, _Axis
 from .complex_plane import _DomainLayer, _LinesLayer
+from .copies import _CopiesLayer
 from .coordinates import _coordinates, _two
 from .drawing import _Function, _is_complex_path, _names_of, _need_core, _parts
 from .flows import _ArrowLayer, _names, _PathLayer
@@ -110,6 +111,7 @@ class Plot:
         p.mandelbrot()             the Mandelbrot set. Also p.julia(c) and p.burning_ship()
         p.newton(f)                which root of f Newton's method finds from each place
         p.fractal(lambda z, c: z**3 - z + c)     a fractal of your own
+        p.copies([f, g])           a shape made of smaller copies of itself, such as a fern
         p.region(lambda x, y: x < y)       where an inequality holds, or a solid shape in 3D
         p.point("A", (1, 2))       a point that you can drag, for use in functions
         p.tangent(f, 1)            the tangent there, or in 3D the plane
@@ -642,6 +644,31 @@ class Plot:
         self._flat_only()
         return self._add(_FormulaLayer(step, start, stop, settle, tolerance, self._intervals(x, y, None),
                                        self.sliders, self._changed, style))
+
+    @_kept
+    def copies(self, functions, weights=None, x=None, y=None, **style):
+        """A shape made of smaller copies of itself. Each function says where one copy goes. In 2D.
+
+            p.copies([lambda x, y: [x/2, y/2],                      # the Sierpinski triangle
+                      lambda x, y: [x/2 + 1/2, y/2],
+                      lambda x, y: [x/2 + 1/4, y/2 + 1/2]])
+            p.copies([lambda z: (1 + I)*z/2, lambda z: 1 - (1 - I)*z/2], colors="copies")    # a dragon
+
+        A function takes x and y and returns two numbers, or it takes a complex number z and returns one.
+        It must bring places closer to each other, at least most of the time. Curved ones such as
+        lambda x, y: [sin(x), y/2] work too, and so do sliders and points to drag.
+
+        The picture is made of dots that go through these functions in a random order. weights has a
+        number for each function that says how often it is used, such as [85, 7, 7, 1]. If you don't say,
+        the dots are about evenly apart. x and y are intervals to draw it in.
+
+        Styles: color, colors ("copies" for a color for each copy, or a color map for how many dots
+        there are), points (how many dots, usually about 5 for each pixel), opacity, detail, label,
+        visible. When you zoom in, all the dots go where you look. The mouse shows which copy a place
+        is in."""
+        self._flat_only()
+        return self._add(_CopiesLayer(functions, weights, self._intervals(x, y, None), self.sliders,
+                                      self._changed, style))
 
     @staticmethod
     def _colorer(f):
@@ -1544,11 +1571,11 @@ class Plot:
         # A polynomial or a line that gets far away doesn't choose the view.
         shown = [l for l in shown if not isinstance(l, (_TaylorLayer, _Touching))] or shown
         graphs, others = [l for l in shown if l.graph], [l for l in shown if not l.graph]
-        filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer, _DomainLayer, _FractalLayer))]
+        filled = [l for l in shown if isinstance(l, (_HeatLayer, _ContourLayer, _DomainLayer, _FractalLayer, _CopiesLayer))]
         equal = self._settings["equal"]
         if equal is None:
             equal = not any(l.kind == "points" for l in shown) and (self.dimensions == 2 or not graphs)
-            equal = equal and (self._ranges.count(None) > 0 or any(l.kind == "fractal" for l in shown))
+            equal = equal and (self._ranges.count(None) > 0 or any(l.kind in ("fractal", "copies") for l in shown))
             equal = equal and not any(l.kind == "solution" and not l.graph for l in shown)
             equal = equal and not any(l.kind in ("field", "slopes") and l.ranges.count(None) == 0
                                       for l in shown)
