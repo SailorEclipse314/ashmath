@@ -1,6 +1,6 @@
 // The colours of fractals, from the number of steps that each place takes to leave.
 
-import { rgb } from "./colors.js";
+import { ROOTS, rgb } from "./colors.js";
 
 const ROUND = ["fire", "ice", "ember", "rainbow"];      // colours that end as they begin
 
@@ -12,6 +12,11 @@ export const lookOf = ({ style }, { coloring, cycle, shift }) =>
 export function fractalBytes(layer, part, picture, down = false) {
   const { counts: [columns, rows], values } = picture, { width, coloring, cycle, shift, pixel } = part, { style, ramp } = layer;
   const bytes = new Uint8ClampedArray(columns * rows * 4), inside = style.inside && rgb(style.inside);
+  const ends = part.ends?.map((_, k) => {               // a colour for each number where places settle
+    if (style.colors === "roots") return rgb(ROOTS[k % ROOTS.length]);
+    const at = Math.floor(k * 0.618034 % 1 * 255) * 4;
+    return ramp.slice(at, at + 3);
+  });
   const round = ROUND.includes(style.colors);
   for (let j = 0; j < rows; j++) for (let i = 0; i < columns; i++) {
     const from = (j * columns + i) * width, to = ((down ? rows - 1 - j : j) * columns + i) * 4, steps = values[from];
@@ -25,6 +30,13 @@ export function fractalBytes(layer, part, picture, down = false) {
     if (width === 4) {                                  // red, green and blue from the user's function
       if (values[from + 1] !== values[from + 1]) continue;
       for (let c = 0; c < 3; c++) bytes[to + c] = values[from + 1 + c] * 255;
+      bytes[to + 3] = 255;
+      continue;
+    }
+    if (ends) {                                         // darker where it takes longer
+      const color = ends[values[from + 2]] || inside || [0, 0, 0];
+      const light = 0.12 + 0.88 * Math.exp(-Math.max((coloring === "bands" ? steps : values[from + 1]) - 1, 0) / part.usual * 40 / cycle);
+      for (let c = 0; c < 3; c++) bytes[to + c] = color[c] * light;
       bytes[to + 3] = 255;
       continue;
     }
@@ -42,6 +54,14 @@ export function fractalBytes(layer, part, picture, down = false) {
   return bytes;
 }
 
+// A complex number with few digits, like "1.2 + 0.5i".
+function written([re, im]) {
+  const show = v => String(Number(v.toPrecision(4))).replace("-", "\u2212"), size = Math.hypot(re, im);
+  if (Math.abs(im) <= 1e-5 * size) return show(size ? re : 0);
+  if (Math.abs(re) <= 1e-5 * size) return `${show(im)}i`;
+  return `${show(re)} ${im < 0 ? "\u2212" : "+"} ${show(Math.abs(im))}i`;
+}
+
 // What happens to a place, for the line of text at the mouse.
 export function stepsAt(part, x, y) {
   for (const { box: [[x0, x1], [y0, y1]], counts: [columns, rows], values } of part?.pictures || []) {
@@ -49,7 +69,12 @@ export function stepsAt(part, x, y) {
     if (i < 0 || j < 0 || i >= columns || j >= rows) continue;
     const steps = values[(j * columns + i) * part.width];
     if (steps < 0) return `inside (${part.most} steps)`;
-    if (steps === steps) return `leaves after ${steps} step${steps === 1 ? "" : "s"}`;
+    const many = `${steps} step${steps === 1 ? "" : "s"}`;
+    if (part.settles && steps === steps) {
+      const end = part.ends && part.width === 3 && part.ends[values[(j * columns + i) * 3 + 2]];
+      return end ? `goes to ${written(end)} in ${many}` : `settles after ${many}`;
+    }
+    if (steps === steps) return `leaves after ${many}`;
   }
   return "";
 }

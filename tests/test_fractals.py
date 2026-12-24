@@ -1,4 +1,4 @@
-"""Fractals: the Mandelbrot set, Julia sets, the Burning Ship and their paths.
+"""Fractals: the Mandelbrot set, Julia sets, the Burning Ship, Newton's method, own formulas, and their paths.
 
 Run: python tests/test_fractals.py [names of tests]   (needs the C++ core)
 """
@@ -12,7 +12,7 @@ from math import hypot, isclose, log, pi as PI, sqrt as fsqrt
 from checks import raises, run
 from test_plotting import ask, open_pages
 
-from ashmath import I, log as log10, Num, Plot
+from ashmath import conjugate, cos, gamma, I, imag, lambertw, log as log10, Num, Plot, sin
 from ashmath.plotting.layers import _Bytes
 
 VIEW = {"ranges": [(-2.0, 2.0), (-2.0, 2.0)], "size": [400, 400], "rough": False}
@@ -187,6 +187,153 @@ def test_orbits():
     raises(ValueError, m.orbit, (1, 2, 3))
 
 
+def test_newton():
+    p = Plot()
+    m = p.newton(lambda z: z**3 - 1)
+    about, at = told(m)
+    roots = [complex(*z) for z in about["ends"]]
+    assert len(roots) == 3 and all(abs(z**3 - 1) < 1e-9 for z in roots) and abs(roots[0] - 1) < 1e-9
+    for x, y in PLACES:
+        z, (steps, smooth, which) = at(x, y)
+        assert steps - 1 <= smooth <= steps + 1e-6
+        for _ in range(int(steps)):
+            before, z = z, z - (z**3 - 1) / (3 * z**2)
+        assert abs(z - before) < 1e-6 and abs(z - roots[int(which)]) < 1e-6
+    # The colors stay the same wherever one looks.
+    assert told(p.newton(lambda z: z**3 - 1), dict(VIEW, ranges=[(-3, -2.9), (-1, -0.9)]))[0]["ends"][:3] == about["ends"]
+    assert "Newton's method for z^3 - 1" in repr(m)
+    assert m.path(2, 50)[-1] == 1 or abs(m.path(2, 50)[-1] - 1) < 1e-9
+    _, at = told(Plot().newton(sin))
+    assert at(1, 0.1)[1][0] > 0
+    # Without a real root it goes on forever on the real axis, but only there.
+    m = Plot().newton(lambda z: z**2 + 1)
+    assert len(m.path(0.7, 100)) == 101 and abs(m.path(0.7 + 0.1j, 100)[-1] - 1j) < 1e-9
+
+
+def test_newton_settings():
+    p = Plot()
+    r, a = p.slider("r", 1, low=0.1, high=1.9), p.slider("a", 1, low=-2, high=2)
+    m = p.newton(lambda z: z**3 - a, relax=r)
+    first = told(m)[0]["ends"]
+    a.value = 1.1
+    second = told(m)[0]["ends"]
+    assert first != second and all(hypot(z[0] - w[0], z[1] - w[1]) < 0.05 for z, w in zip(first, second))
+    assert "relax" not in m.text()
+    r.value = 0.5
+    z = m.path(2, 1)[1]
+    assert isclose(z.real, 2 - 0.5 * (8 - 1.1) / 12) and m.text().endswith("relax 0.5")
+    c = p.point("c", (1, 0.5))
+    z = p.newton(lambda z: z**2 - 1, relax=c).path(2, 1)[1]
+    assert abs(z - (2 - (1 + 0.5j) * 3 / 4)) < 1e-12
+    z = p.newton(lambda z: z**2 - 1, relax=(1, 0.5)).path(2, 1)[1]
+    assert abs(z - (2 - (1 + 0.5j) * 3 / 4)) < 1e-12
+    z = p.newton(lambda z: z**2 - 1, derivative=lambda z: 4*z).path(2, 1)[1]
+    assert abs(z - (2 - 3 / 8)) < 1e-12
+
+
+def test_own_formula_agrees():
+    """z**2 + c by itself must give the same places as the Mandelbrot set."""
+    for own, usual in [(lambda p: p.fractal(lambda z, c: z**2 + c, stop=lambda z, c: (abs(z) > 2) & (abs(z) > 0.999999*abs(c))),
+                        lambda p: p.mandelbrot()),
+                       (lambda p: p.fractal(lambda z: z**2 - 0.8 + 0.156*I, stop=lambda z: abs(z) > 2),
+                        lambda p: p.julia(-0.8 + 0.156*I)),
+                       (lambda p: p.fractal(lambda z, c: z**3 + c, start=(0.1, 0.2)),
+                        lambda p: p.mandelbrot(power=3, start=(0.1, 0.2)))]:
+        view = dict(VIEW, size=[200, 200])
+        a, b = own(Plot()), usual(Plot())
+        a.style(max_steps=100)
+        b.style(max_steps=100)
+        a._coarser = b._coarser
+        (_, one), (_, two) = told(a, view), told(b, view)
+        same = [(one(x, y)[1][0], two(x, y)[1][0]) for x, y in PLACES]
+        if a.stop:                      # the same rule for leaving
+            assert all(v == w for v, w in same), same
+        else:
+            assert sum((v < 0) == (w < 0) for v, w in same) >= len(same) - 1
+
+
+def test_own_formula_smooth():
+    for layer, right in [(Plot().fractal(lambda z, c: conjugate(z)**2 + c), 1.9),
+                         (Plot().fractal(lambda z: z**2 + z, stop=lambda z: abs(z) > 20), 1.9),
+                         (Plot().newton(lambda z: z**3 - 1), 3.2)]:
+        _, at = told(layer, dict(VIEW, ranges=[(1.2, right), (0.8, 1.5)]))
+        row = [at(1.2 + (right - 1.2) * k / 260, 1.1)[1] for k in range(260)]
+        # Where many steps are needed, the next place really is something else.
+        pairs = [(v, w) for v, w in zip(row, row[1:]) if 0 <= v[0] <= 9 and 0 <= w[0] <= 9]
+        assert any(v[0] != w[0] for v, w in pairs), layer
+        assert max(abs(v[1] - w[1]) for v, w in pairs) < 0.3, layer
+
+
+def test_own_formula_colorings():
+    f = lambda z, c: z**2 + c
+    about, at = told(Plot().fractal(f, coloring="distance"))
+    _, best = told(Plot().mandelbrot(coloring="distance"))
+    for x, y in [(1, 1), (-1, 1), (0.5, -1)]:
+        assert 0.5 < at(x, y)[1][2] / best(x, y)[1][2] < 2
+    layer = Plot().fractal(f, coloring="trap", trap="cross", max_steps=20)
+    place, (steps, _, nearest) = told(layer)[1](0.31, 0.52)
+    path = layer.path(place, 20 if steps < 0 else int(steps))
+    assert isclose(nearest, min(min(abs(z.real), abs(z.imag)) for z in path[1:]), rel_tol=1e-5)
+    layer = Plot().newton(lambda z: z**3 - 1, coloring=lambda n, z: [n / 50, abs(z) / 2, 0])
+    assert isclose(told(layer)[1](1, 0.5)[1][2], 0.5, rel_tol=1e-5)
+
+
+def test_own_formula_without_cpp():
+    """An if, or a function that C++ doesn't have, runs in Python."""
+    def step(z, c):
+        return z**2 + c if abs(z) < 1000 else z
+    view = dict(VIEW, size=[120, 120])
+    for slow, fast in [(lambda p: p.fractal(step, max_steps=20), lambda p: p.fractal(lambda z, c: z**2 + c, max_steps=20)),
+                       (lambda p: p.fractal(lambda z: 1.5*sin(z), stop=lambda z: True if abs(imag(z)) > 9 else False, max_steps=20),
+                        lambda p: p.fractal(lambda z: 1.5*sin(z), stop=lambda z: abs(imag(z)) > 9, max_steps=20))]:
+        a, b = slow(Plot()), fast(Plot())
+        assert not a.fast and b.fast
+        b._coarser = a._coarser
+        (_, one), (_, two) = told(a, view), told(b, view)
+        for x, y in PLACES:
+            assert one(x, y)[1][0] == two(x, y)[1][0]
+    assert Plot().fractal(step).text() == "step"
+    layer = Plot().fractal(lambda z, c: lambertw(z) + c, settle=True, max_steps=30)
+    assert not layer.fast and told(layer, view)[1](0.5, 0.5)[1][0] > 0
+
+
+def test_settling():
+    about, at = told(Plot().fractal(cos, settle=True))
+    assert len(about["ends"]) >= 1 and isclose(about["ends"][0][0], 0.7390851332151607, rel_tol=1e-5)
+    about, at = told(Plot().fractal(lambda z, c: z - (z**3 - 1)/(3*z**2) + c, start=1, settle=True))
+    assert "ends" not in about and about["settles"] and at(1, 0.1)[1][0] > 0
+    own = Plot().fractal(lambda z, c: c*z*(1 - z), start=lambda c: c/4)
+    assert own.path(2, 1) == [0.5, 0.5]
+    p = Plot()
+    s = p.slider("s", 0.5, low=0, high=1)
+    moving = p.fractal(lambda z, c: z**2 + c, start=s)
+    s.value = 0.25
+    assert moving.path(1, 1) == [0.25, 1.0625]
+
+
+def test_formula_texts():
+    p = Plot()
+    assert repr(p.fractal(lambda z, c: z**2 + c)) == "<fractal z \u2192 z^2 + c>"
+    assert p.fractal(lambda z: gamma(z), label="mine").text() == "mine"
+
+
+def test_formula_mistakes():
+    p = Plot()
+    f = lambda z, c: z**2 + c
+    for bad in [{"stop": 3}, {"stop": lambda a, b, c: a > b}, {"settle": True, "stop": lambda z: abs(z) > 3}, {"tolerance": 0},
+                {"start": lambda a, b: a}, {"settle": True, "coloring": "distance"}, {"colors": "roots"}]:
+        raises(ValueError, p.fractal, f, **bad)
+    raises(TypeError, p.fractal, f, stop=lambda z: abs(z))
+    raises(TypeError, p.fractal, 3)
+    raises(ValueError, p.fractal, lambda a, b, c: a)
+    raises(ValueError, p.fractal, lambda z: z**2, start=1)
+    raises(ValueError, p.fractal, lambda z: [z, z])
+    raises(ValueError, p.newton, lambda x, y: x)
+    raises(ValueError, p.newton, sin, coloring="trap")
+    raises(ValueError, Plot(3).newton, sin)
+    assert not p.layers
+
+
 def test_view():
     p = Plot()
     p.mandelbrot()
@@ -233,6 +380,9 @@ def test_saving():
     m.orbit(c).orbit(0.1 * I, 20)
     p.julia((a, 0.1), power=3, shift=a).style(cycle=20)
     p.beside().burning_ship(c=c)
+    p.newton(lambda z: z**3 - a, relax=c)
+    p.fractal(lambda z, c: conjugate(z)**2 + c, start=lambda c: c/2, stop=lambda z: abs(z) > 10)
+    p.fractal(lambda z: (1 + a*I)*sin(z), stop=lambda z: abs(imag(z)) > 50)
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "f.py")
         p.save(path)
@@ -240,10 +390,13 @@ def test_saving():
         assert [repr(l) for l in q.layers] == [repr(l) for l in p.layers]
         for old, new in zip(p.layers, q.layers):
             if old.kind == "fractal":
-                assert old.points(dict(VIEW), _Bytes()) == new.points(dict(VIEW), _Bytes())
+                assert told(old)[0] == told(new)[0]
         q.sliders["a"].value = 0.7
         assert q.layers[2].now()[1] == 0.7 + 0.1j
-        p.save(os.path.join(folder, "f.html"), steps=2)
+        p = Plot()                               # with as many places of the slider as usual
+        a = p.slider("a", 1)
+        p.newton(lambda z: z**3 - a)
+        p.save(os.path.join(folder, "f.html"))
         with open(os.path.join(folder, "f.html"), encoding="utf-8") as file:
             assert "modules.fractal" in file.read()
 
@@ -268,6 +421,8 @@ def test_page_in_a_browser():
     p.julia(0.3, coloring="trap")
     p.burning_ship(coloring="distance", inside=None)
     p.mandelbrot(coloring=lambda n, z: [n / 50, 0, 0])
+    p.newton(lambda z: z**3 - 1)
+    p.fractal(lambda z, c: z**2 + c, coloring="distance")
     open_pages(p)
 
 

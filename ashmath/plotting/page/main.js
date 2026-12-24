@@ -790,11 +790,12 @@ function buildLayers() {
     if (style.colors !== undefined) more.push(maps = control("Colors", style.colors, change("colors"), { choices: [...style.color === undefined ? [] : [["", "one color"]], ...(layer.maps || plot.maps).map(m => [m, m])] }));
     if (style.limits !== undefined && (layer.kind !== "function" && layer.kind !== "surface" || data[k]?.values)) more.push(limitsRow(style, change("limits")));
     if (layer.kind === "fractal") {
-      const kinds = ["smooth", "bands", "distance", "trap", ...layer.painted ? ["custom"] : []];
+      const kinds = [...layer.colorings, ...layer.painted ? ["custom"] : []];
       more.push(control("Show", style.coloring, change("coloring", true), { choices: kinds.map(v => [v, v]) }));
-      more.push(control("Trap", style.trap, change("trap", true), { choices: ["point", "cross", "circle"].map(v => [v, v]) }));
-      number("Steps for the colors", "cycle", 0.01, 1e6, "any", true);
-      number("Shift the colors", "shift", -1e6, 1e6, 0.05, true);
+      if (layer.colorings.includes("trap")) more.push(control("Trap", style.trap, change("trap", true), { choices: ["point", "cross", "circle"].map(v => [v, v]) }));
+      const settles = layer.maps.includes("roots");
+      number(settles ? "Steps until dark" : "Steps for the colors", "cycle", 0.01, 1e6, "any", true);
+      if (!settles) number("Shift the colors", "shift", -1e6, 1e6, 0.05, true);
       const most = make("input", { type: "number", min: 1, max: 100000, step: 1, value: style.max_steps ?? "", placeholder: "auto" });
       most.onchange = () => {
         if (most.value !== "") most.value = Math.max(1, Math.min(100000, Math.round(Number(most.value))));

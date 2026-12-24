@@ -1,19 +1,22 @@
-"""Fractals: the Mandelbrot set, Julia sets and the Burning Ship.
+"""Fractals: the Mandelbrot set, Julia sets, the Burning Ship, Newton's method, and formulas of the user.
 
 Each place of the picture is a number. C++ (cpp/fractal.cpp) counts how many steps it takes until z
-gets large, when z becomes z**2 + c again and again, and the page turns that into colors.
+gets large, when z becomes z**2 + c again and again, and the page turns that into colors. With another
+formula z may also settle somewhere, and then the color says where.
 """
 
 from array import array
 from cmath import exp as cexp, phase
 from math import isfinite, log2
 
+from ..calculus.derivatives import derivative
+from ..core.expressions import _Condition
 from ..core.functions import imag, real
 from ..core.num import Num
-from ..core.state import _Live
+from ..core.state import _comparing, _Live
 from ..core.vector import Vector
 from .axes import ORDINARY
-from .drawing import _Function, _names_of, _parts, Drawer
+from .drawing import _Function, _names_of, _parts, _tidy, Drawer
 from .layers import _ends, COLOR_MAPS
 from .levels import _FieldLayer
 from .movable import _MovablePoint
@@ -24,6 +27,7 @@ __all__ = []
 I = Num(0, 1)
 # Those that can go around again and again without a jump come first.
 FRACTAL_MAPS = ("fire", "ice", "ember", "rainbow") + COLOR_MAPS
+ROOT_MAPS = ("roots",) + FRACTAL_MAPS             # for places that settle: roots has one color for each
 _TRAPS = ("point", "cross", "circle")
 _FRACTAL = {"coloring": "smooth", "colors": "fire", "cycle": 100, "shift": 0, "trap": "point",
             "inside": "black", "max_steps": None, "orbit_color": "white", "opacity": 1, "detail": 1,
@@ -68,21 +72,26 @@ class _FractalLayer(_FieldLayer):
     """What happens to each place when z becomes z**power + c again and again."""
 
     kind, complex, _add_name = "fractal", True, "orbit"
+    maps, colorings = FRACTAL_MAPS, ("smooth", "bands", "distance", "trap")
 
     # fixed: is c the same everywhere, so that this is a Julia set? Then `number` is c, and if not,
     # it's the first z.
     def __init__(self, name, ranges, power, fixed, number, fold, upright, changed, style):
-        self._defaults, self.painter = _FRACTAL, None
+        self._begin(ranges, fixed, changed, style)
+        self.name, self.power, self.fold, self.upright = name, power, fold, upright
+        self.number = _Place(number, "c" if fixed else "start")
+        self.now()
+
+    def _begin(self, ranges, fixed, changed, style):
+        """What all fractals have."""
+        self._defaults, self.painter = dict(_FRACTAL, colors=self.maps[0]), None
         self.dimensions = self.inputs = 2
         style = dict(style)
         if callable(style.get("coloring")):
             self.painter = style["coloring"]
             style["coloring"] = "custom"
-        super().__init__(changed, style)
-        self.name, self.ranges, self.power, self.fixed = name, ranges, power, fixed
-        self.number = _Place(number, "c" if fixed else "start")
-        self.fold, self.upright, self.orbits = fold, upright, []
-        self.now()
+        _FieldLayer.__init__(self, changed, style)
+        self.ranges, self.fixed, self.orbits = ranges, fixed, []
         if self.painter is not None:
             if len(_names_of(self.painter)) != 2:
                 raise ValueError("your own coloring needs a function of the number of steps and the last z")
@@ -101,9 +110,9 @@ class _FractalLayer(_FieldLayer):
                     raise ValueError("a function of your own for the colors can only be given at the start")
                 if value == "custom" and self.painter is None:
                     raise ValueError("give your own function as coloring=")
-                choices = ("smooth", "bands", "distance", "trap", "custom")
+                choices = self.colorings + ("custom",)
             elif name in ("colors", "trap"):
-                choices = FRACTAL_MAPS if name == "colors" else _TRAPS
+                choices = self.maps if name == "colors" else _TRAPS
             else:
                 choices = None
             if choices is not None:
@@ -191,7 +200,7 @@ class _FractalLayer(_FieldLayer):
 
     def about(self):
         style = {k: self._checked(k, v) if k in _NUMBERS and v is not None else v for k, v in self._style.items()}
-        return dict(super().about(), style=style, maps=FRACTAL_MAPS)
+        return dict(super().about(), style=style, maps=self.maps, colorings=self.colorings)
 
     def _steps(self, view):
         """How many steps to take at most. Further in it takes more to see the edge."""
@@ -209,18 +218,16 @@ class _FractalLayer(_FieldLayer):
                      pixel=max((b - a) / n for n, (a, b) in zip(view["size"], view["ranges"])))
         if box is not None:
             fine, coarse = (1.5, 4.0) if view.get("still") else (1.0, 2.5)         # a saved page should stay small
-            step = (coarse if view["rough"] else fine) / style["detail"]
+            step = (coarse if view["rough"] else fine) * self._coarser(view["rough"]) / style["detail"]
             counts = [max(2, min(3000, int(size * (b - a) / (seen[1] - seen[0]) / step)))
                       for size, (a, b), seen in zip(view["size"], box, view["ranges"])]
             places = []
             for d, ((a, b), n) in enumerate(zip(box, counts)):
                 along = [a + (b - a) * (k + 0.5) / n for k in range(n)]
                 places.append(array("d", [axes.number(d, v) for v in along] if axes.axes[d] else along).tobytes())
-            power, number = self.now()
             gives = _GIVES[style["trap"] if style["coloring"] == "trap" else style["coloring"]]
-            values = Drawer.escape(power, self.fold, self.upright, self.fixed, number.real, number.imag, most,
-                                   gives, *places)
-            width = 2 if gives == 0 else 3
+            values, width, more = self._run(most, gives, *places)
+            frame.update(more)
             if self.painter is not None and style["coloring"] == "custom":
                 values, width = self._colored(values), 4
             frame.update(pictures=[{"box": [list(r) for r in box], "counts": counts, "values": out.add(values)}],
@@ -238,6 +245,15 @@ class _FractalLayer(_FieldLayer):
                 line.extend((float("nan"), float("nan")))
             frame.update(points=out.add(line.tobytes()), marks=marks)
         return frame
+
+    def _coarser(self, rough):
+        return 1
+
+    def _run(self, most, gives, xs, ys):
+        """(the values for the page, how many for each place, what else it should know)"""
+        power, number = self.now()
+        values = Drawer.escape(power, self.fold, self.upright, self.fixed, number.real, number.imag, most, gives, xs, ys)
+        return values, 2 if gives == 0 else 3, {}
 
     def _colored(self, values):
         """The steps and then red, green and blue by the user's function, from the steps and the last z."""
@@ -266,3 +282,242 @@ class _FractalLayer(_FieldLayer):
         else:
             usual = [(-2.2, 0.8), (-1.25, 1.25)]
         return [list(axes.sight(d, *(_ends(r) if r is not None else usual[d]))) for d, r in enumerate(self.ranges)]
+
+
+class _Rule:
+    """A function of complex numbers, ready for C++. condition: does it say whether z has left?"""
+
+    def __init__(self, f, inputs, sliders, condition=False):
+        self.f, self.inputs, self.condition, self.read = f, inputs, condition, []
+
+        def whole(*z):
+            found = f(*z)
+            if condition:
+                if isinstance(found, _Condition):
+                    self.read.append(found)
+                    return found.inside
+                if isinstance(found, bool):              # it ran with numbers, and may have an if
+                    return 1 if found else -1
+                raise TypeError("stop needs a condition, like stop=lambda z: abs(z) > 10")
+            return found
+        whole._names = _names_of(f)
+        whole.__name__ = getattr(f, "__name__", "function")
+        self.whole = whole
+        _comparing[0] += condition
+        try:
+            self.function = _Function(whole, inputs, 1, sliders)
+        finally:
+            _comparing[0] -= condition
+        self.fast = self.function.fast
+        self.drawer = self.function.drawer if self.fast else Drawer(self._many, 2, None)
+        if not self.fast:                                # to see mistakes now
+            try:
+                self._value([Num(0.3, 0.2), Num(0.1, 0.4)][:inputs])
+            except (ArithmeticError, ValueError):
+                pass
+
+    def _value(self, z):
+        found = _parts(self.whole(*z))
+        if len(found) != 1:
+            raise ValueError("the function must return one number")
+        return Num(found[0])
+
+    def _many(self, data):
+        """For C++: many points at once, two floats for each number."""
+        given, out, n = array("d"), array("d"), self.inputs
+        given.frombytes(data)
+        old, Num.precision = Num.precision, min(Num.precision, 20)
+        try:
+            for i in range(0, len(given), 2 * n):
+                try:
+                    w = self._value([Num(given[k], given[k + 1]) for k in range(i, i + 2 * n, 2)])
+                    out.extend((float(real(w)), float(imag(w))))
+                except (ArithmeticError, ValueError):
+                    out.extend((float("nan"), float("nan")))
+        finally:
+            Num.precision = old
+        return out.tobytes()
+
+    def data(self):
+        """What C++ takes: the Drawer and the values of the sliders."""
+        return self.drawer, self.function.slider_values()
+
+    def at(self, *z):
+        """The value for complex numbers, or None if there is none."""
+        found = array("d")
+        given = array("d", [v for w in z for v in (w.real, w.imag)])
+        found.frombytes(Drawer.complex_values(self.data(), self.inputs, given.tobytes()))
+        return complex(*found) if isfinite(found[0]) and isfinite(found[1]) else None
+
+    def text(self):
+        if self.condition and self.read:
+            return _tidy(self.read[-1]._text(self.whole._names), self.function.sliders)
+        return self.function.text()
+
+
+class _FormulaLayer(_FractalLayer):
+    """The same for z that becomes step(z) or step(z, c). name: what to call it instead of the formula."""
+
+    def __init__(self, step, start, stop, settle, tolerance, ranges, sliders, changed, style, name=None):
+        names = _names_of(step)
+        if len(names) not in (1, 2):
+            raise ValueError(f"a fractal needs a function of z, or of z and c, not of {len(names)} variables")
+        fixed = len(names) == 1
+        if settle:
+            if stop is not None:
+                raise ValueError("settle=True has no stop, because z has to come to rest")
+            self.colorings = ("smooth", "bands") if fixed else ("smooth", "bands", "trap")
+            self.maps = ROOT_MAPS if fixed else FRACTAL_MAPS
+        self._begin(ranges, fixed, changed, style)
+        self.f, self.settle, self.sliders, self.name = step, bool(settle), sliders, name
+        self.groups = self.settle and fixed              # do places settle at the same few numbers?
+        self.tolerance = _real(tolerance, "tolerance")
+        if not 1e-14 <= self.tolerance <= 0.1:
+            raise ValueError("tolerance must be from 1e-14 to 0.1")
+        self.step = _Rule(step, len(names), sliders)
+        self.first = self.number = None
+        if fixed and not (isinstance(start, (int, float)) and start == 0):
+            raise ValueError("start is only for functions of z and c. With z alone, each place is a start")
+        if callable(start) and not isinstance(start, _Live):
+            if len(_names_of(start)) != 1:
+                raise ValueError("start must be a number or a function of c")
+            self.first = _Rule(start, 1, sliders)
+        elif not fixed:
+            self.number = _Place(start, "start")
+        self.stop = None
+        if stop is not None:
+            if not callable(stop) or len(_names_of(stop)) > len(names):
+                raise ValueError("stop must be a condition for z, like stop=lambda z: abs(z) > 10")
+            if len(_names_of(stop)) < len(names):
+                shown = stop
+
+                def stop(z, c):
+                    return shown(z)
+            self.stop = _Rule(stop, len(names), sliders, True)
+        self.ends, self.ends_for = [], None
+        self.fast = all(rule.fast for rule in (self.step, self.first, self.stop) if rule)
+
+    def now(self):
+        return None
+
+    def _usual_text(self):
+        if self.name:
+            return self.name()
+        if self.step.function.trees is None:             # it has an if
+            name = getattr(self.f, "__name__", "")
+            return name if name.isidentifier() else "fractal"
+        return f"{self.step.function.names[0]} \u2192 {self.step.text()}"
+
+    def _coarser(self, rough):
+        return 1.5 if self.fast else 6
+
+    def _steps(self, view):
+        if self._style["max_steps"] is None and not self.fast:
+            return 50
+        return super()._steps(view)
+
+    def _first(self):
+        """The first z for C++, a function of c, or None for 0."""
+        if self.first:
+            return self.first.data()
+        z = 0 if self.number is None else self.number.now()
+        return (Drawer([("var", 0, None, None), ("c", None, None, z)], [1], 1), []) if z else None
+
+    def _run(self, most, gives, xs, ys):
+        if self.groups:
+            self._know()
+        ends = array("d", [v for z in self.ends for v in (z.real, z.imag)])
+        values, found = Drawer.repeat(self.step.data(), self._first(), self.stop and self.stop.data(), self.fixed,
+                                      self.settle, self.tolerance, most, gives, xs, ys, ends.tobytes())
+        if not self.groups:
+            return values, 2 if gives == 0 else 3, {"settles": self.settle}
+        self._take(found)
+        return values, 3, {"settles": True, "usual": self.usual, "ends": [[z.real, z.imag] for z in self.ends]}
+
+    def _take(self, found):
+        ends = array("d")
+        ends.frombytes(found)
+        self.ends = [complex(x, y) for x, y in zip(ends[::2], ends[1::2])]
+
+    def _know(self):
+        """Find where places settle, from the same ones each time, so that the colors don't depend on what is
+        seen. When a slider moves, each end keeps the color of the closest one before."""
+        now = tuple(s.value for s in self.sliders.values())
+        if self.ends_for == now:
+            return
+        n = 40 if self.fast else 10
+        places = array("d", [-2.9 + 5.83 * k / (n - 1) for k in range(n)]).tobytes()
+        old = self.ends
+        values, found = Drawer.repeat(self.step.data(), self._first(), None, self.fixed, True, self.tolerance, 100, 0, places,
+                                 places, b"")
+        self._take(found)
+        steps = array("f")
+        steps.frombytes(values)
+        steps = sorted(k for k in steps[0::3] if k > 0)
+        self.usual = steps[len(steps) // 2] if steps else 10.0          # colors get dark after this many
+        ends = sorted(self.ends, key=lambda z: (abs(z) > 10, -round(z.real, 6), -round(z.imag, 6)))
+        if old:
+            pairs = sorted((abs(z - w), i, k) for i, z in enumerate(ends[:100]) for k, w in enumerate(old[:100]))
+            places, taken = [None] * max(len(old), len(ends)), set()
+            for _, i, k in pairs:
+                if i not in taken and places[k] is None:
+                    places[k] = ends[i]
+                    taken.add(i)
+            rest = [z for i, z in enumerate(ends) if i not in taken]
+            ends = [z if z is not None or not rest else rest.pop(0) for z in places] + rest
+            # A place without an end keeps its color for later.
+            ends = [complex(1e300, 1e300) if z is None else z for z in ends]
+        self.ends, self.ends_for = ends, now
+
+    def path(self, z, steps):
+        c = z
+        if not self.fixed:
+            z = self.first.at(c) if self.first else self.number.now()
+        found = [z]
+        for _ in range(steps):
+            z = None if z is None or abs(z) > _FAR else self.step.at(z) if self.fixed else self.step.at(z, c)
+            if z is None:
+                break
+            found.append(z)
+            if self.settle and abs(z - found[-2]) < self.tolerance:
+                break
+        return found
+
+    def some_points(self, ranges, axes):
+        r = 2.0
+        if self.groups:
+            self._know()
+            near = sorted(abs(z) for z in self.ends if abs(z) < 10)
+            if near:                                    # most of them, and some room around
+                r = max(1e-3, 1.8 * near[(len(near) - 1) * 4 // 5]) or r
+        return [list(axes.sight(d, *(_ends(given) if given is not None else (-r, r)))) for d, given in enumerate(self.ranges)]
+
+
+def _newton(f, relax, slope, tolerance, ranges, sliders, changed, style):
+    """The layer for Newton's method on f."""
+    if len(_names_of(f)) != 1:
+        raise ValueError("Newton's method needs a function of one number z")
+    size = _Place(relax, "relax")
+    if isinstance(relax, _MovablePoint):
+        relax = relax.x, relax.y
+    if isinstance(relax, (tuple, list, Vector)):
+        a, b = relax
+    if slope is None:
+        try:
+            slope = derivative(f)
+        except Exception as problem:
+            raise ValueError("this function has no derivative that ashmath knows, so give it as "
+                             "derivative=") from problem
+
+    def step(z):
+        by = a + I * b if isinstance(relax, (tuple, list, Vector)) else relax
+        return z - by * f(z) / slope(z)
+    shown = _Function(f, 1, 1, sliders)
+
+    def name():
+        by = size.now()
+        return f"Newton's method for {shown.text()}" + (f", relax {size.text()}" if by != 1 else "")
+    step._names = _names_of(f)
+    layer = _FormulaLayer(step, 0, None, True, tolerance, ranges, sliders, changed, style, name)
+    layer.f = f
+    return layer

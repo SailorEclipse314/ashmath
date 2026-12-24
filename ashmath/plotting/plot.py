@@ -15,7 +15,7 @@ from .complex_plane import _DomainLayer, _LinesLayer
 from .coordinates import _coordinates, _two
 from .drawing import _Function, _is_complex_path, _names_of, _need_core, _parts
 from .flows import _ArrowLayer, _names, _PathLayer
-from .fractals import _FractalLayer
+from .fractals import _FormulaLayer, _FractalLayer, _newton
 from .key_points import _KeyLayer, _WHAT
 from .layers import _CurveLayer, _ends, _pair, Layer, _PointsLayer, _spread, _SurfaceLayer, _TextLayer
 from .levels import _ContourLayer, _EquationLayer, _HeatLayer
@@ -108,6 +108,8 @@ class Plot:
         p.grid_lines(c)            the lines of a coordinate system or of a complex function
         p.domain_coloring(f)       a complex function in colors
         p.mandelbrot()             the Mandelbrot set. Also p.julia(c) and p.burning_ship()
+        p.newton(f)                which root of f Newton's method finds from each place
+        p.fractal(lambda z, c: z**3 - z + c)     a fractal of your own
         p.region(lambda x, y: x < y)       where an inequality holds, or a solid shape in 3D
         p.point("A", (1, 2))       a point that you can drag, for use in functions
         p.tangent(f, 1)            the tangent there, or in 3D the plane
@@ -503,9 +505,12 @@ class Plot:
         return self._add(_DomainLayer(f, self._intervals(x, y, None) + [None] * (self.dimensions - 2),
                                       self.dimensions, self.sliders, self._changed, style))
 
-    def _fractal(self, name, x, y, power, fixed, number, fold, upright, style):
+    def _flat_only(self):
         if self.dimensions != 2:
             raise ValueError("a fractal needs a 2D plot")
+
+    def _fractal(self, name, x, y, power, fixed, number, fold, upright, style):
+        self._flat_only()
         return self._add(_FractalLayer(name, self._intervals(x, y, None), power, fixed, number, fold, upright,
                                        self._changed, style))
 
@@ -584,6 +589,59 @@ class Plot:
         The power, start, the styles and .orbit(c) are those of mandelbrot()."""
         return self._fractal("Burning Ship", x, y, power, c is not None, start if c is None else c, True,
                              bool(upright), style)
+
+    @_kept
+    def newton(self, f, relax=1, derivative=None, tolerance=1e-6, x=None, y=None, **style):
+        """Newton's fractal: which root of f Newton's method finds from each place. In 2D.
+
+            p.newton(lambda z: z**3 - 1)
+            p.newton(lambda z: z**4 + 5*z**2 + 4, relax=1.5)
+            p.newton(sin, colors="ice")
+
+        Each place is the first z, which becomes z - relax*f(z)/f'(z) again and again, until a step is
+        shorter than tolerance. Each root has a color, which is darker where it takes more steps.
+        Places that never settle are black. The mouse shows the root and the steps.
+
+        relax is a number, a pair, a slider or a point to drag. Between 0 and 1 the steps are shorter, and
+        above 1 longer, which gives wilder edges. derivative is a function for f', if ashmath can't work it
+        out.
+
+        coloring is "smooth", "bands" or a function g(n, z) as for mandelbrot(). colors is "roots" or
+        one of the color maps there. cycle says how fast the colors get dark: lower is faster. max_steps,
+        inside and the other styles, and .orbit(z), are those of mandelbrot()."""
+        self._function_check(f)
+        if derivative is not None:
+            self._function_check(derivative)
+        self._flat_only()
+        return self._add(_newton(f, relax, derivative, tolerance, self._intervals(x, y, None), self.sliders,
+                                 self._changed, style))
+
+    @_kept
+    def fractal(self, step, start=0, stop=None, settle=False, tolerance=1e-6, x=None, y=None, **style):
+        """A fractal of your own: what happens when z becomes step(z, c) again and again. In 2D.
+
+            p.fractal(lambda z, c: conjugate(z)**2 + c)
+            p.fractal(lambda z, c: z**3 - z + c, start=0.5)
+            p.fractal(lambda z: (1 + 0.3*I)*sin(z), stop=lambda z: abs(imag(z)) > 50)
+            p.fractal(lambda z: z - (z**3 - 1)/(3*z**2), settle=True)
+            p.fractal(lambda z: cos(z), settle=True)
+
+        With a function of z and c, each place is a number c, as in the Mandelbrot set. start is the first
+        z: a number, a pair, a point, or a function of c. With a function of z alone, each place is the
+        first z, as in a Julia set.
+
+        The colors say how many steps it takes until z has left, which is when abs(z) is above 100. stop is
+        another condition for that, for z or for z and c. With settle=True, z has to come to rest instead,
+        with a step shorter than tolerance. With z alone, each number where it does so then has a color, as
+        in newton().
+
+        The styles and .orbit() are those of mandelbrot(), or of newton() if the colors are for the numbers
+        where z settles. A function with an if is much slower, so the picture is coarser. Sliders and
+        points work in all of these functions."""
+        self._function_check(step)
+        self._flat_only()
+        return self._add(_FormulaLayer(step, start, stop, settle, tolerance, self._intervals(x, y, None),
+                                       self.sliders, self._changed, style))
 
     @staticmethod
     def _colorer(f):

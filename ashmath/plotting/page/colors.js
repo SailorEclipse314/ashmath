@@ -19,6 +19,8 @@ const MAPS = {
   turbo: ["#30123b", "#4662d7", "#36aaf9", "#1ae4b6", "#72fe5e", "#c8ef34", "#faba39", "#f66b19", "#ca2a04", "#7a0403"],
   coolwarm: ["#3b4cc0", "#6788ee", "#9abbff", "#c9d7f0", "#edd1c2", "#f7a889", "#e26952", "#b40426"],
   gray: ["#202020", "#f0f0f0"],
+  // One for each root in a fractal, and then again from the first.
+  roots: ["#d55e00", "#0072b2", "#009e73", "#cc79a7", "#e0b000", "#56b4e9", "#7a52b3", "#c0392b"],
   // For fractals. They end as they begin, so that they can go around.
   fire: ["#0a1a6b", "#206bcb", "#edffff", "#ffaa00", "#5a1030", "#0a1a6b"],
   ice: ["#0b1030", "#24508f", "#8fd3e8", "#fdfbe4", "#e59a4b", "#6a1f3d", "#0b1030"],
@@ -44,6 +46,8 @@ export function rgb(color) {
 }
 
 export const hex = color => "#" + rgb(color).map(v => v.toString(16).padStart(2, "0")).join("");
+
+export const ROOTS = MAPS.roots;
 
 // 256 colours, as bytes of red, green, blue and opacity.
 export function mapBytes(name) {

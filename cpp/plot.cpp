@@ -226,6 +226,66 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
     }
 }
 
+// The result of one step from those that it uses. c is only for beta_part.
+C complex_result(const FloatStep& s, C a, C b, C c) {
+    C r;
+    switch (s.kind) {
+        case FloatStep::variable:
+        case FloatStep::constant: r = s.value; break;
+        case FloatStep::negate: r = -a; break;
+        case FloatStep::add: r = a + b; break;
+        case FloatStep::subtract: r = a - b; break;
+        case FloatStep::multiply: r = a * b; break;
+        case FloatStep::divide: r = b == 0.0 ? C(NONE, NONE) : a / b; break;
+        case FloatStep::power: r = complex_power(a, b); break;
+        case FloatStep::whole_power:
+            r = a == 0.0 && s.n < 0 ? C(NONE, NONE) : whole_power(a, s.n);
+            break;
+        case FloatStep::root: r = a == 0.0 ? C(0) : std::pow(a, 1 / (double)s.n); break;
+        case FloatStep::real: r = a.real(); break;
+        case FloatStep::imaginary: r = a.imag(); break;
+        case FloatStep::conjugate: r = std::conj(a); break;
+        case FloatStep::absolute: r = std::abs(a); break;
+        case FloatStep::argument: r = std::arg(a); break;
+        case FloatStep::atan2: r = std::arg(tidy(b + C(0, 1) * a)); break;
+        case FloatStep::gamma: r = complex_gamma(a); break;
+        case FloatStep::zeta: r = complex_zeta(a); break;
+        case FloatStep::log_gamma: r = complex_log_gamma(a); break;
+        case FloatStep::erf: r = complex_erf(a); break;
+        case FloatStep::erfc: r = complex_erfc(a); break;
+        case FloatStep::gamma_part:
+            r = a.imag() == 0 && b.imag() == 0 ? gamma_part(a.real(), b.real()) : NONE;
+            break;
+        case FloatStep::beta_part: {
+            bool real = a.imag() == 0 && b.imag() == 0 && c.imag() == 0;
+            r = real ? beta_part(a.real(), b.real(), c.real()) : NONE;
+            break;
+        }
+        case FloatStep::floor: r = a.imag() == 0 ? std::floor(a.real()) : NONE; break;
+        case FloatStep::ceil: r = a.imag() == 0 ? std::ceil(a.real()) : NONE; break;
+        case FloatStep::sign: r = a == 0.0 ? C(0) : a / std::abs(a); break;
+        case FloatStep::sqrt: r = std::sqrt(a); break;
+        case FloatStep::exp: r = std::exp(a); break;
+        case FloatStep::ln: r = a == 0.0 ? C(NONE, NONE) : std::log(a); break;
+        case FloatStep::sin: r = std::sin(a); break;
+        case FloatStep::cos: r = std::cos(a); break;
+        case FloatStep::tan: r = std::tan(a); break;
+        case FloatStep::sec: r = 1.0 / std::cos(a); break;
+        case FloatStep::csc: r = 1.0 / std::sin(a); break;
+        case FloatStep::cot: r = 1.0 / std::tan(a); break;
+        case FloatStep::asin: r = complex_asin(a); break;
+        case FloatStep::acos: r = std::acos(-1.0) / 2 - complex_asin(a); break;
+        case FloatStep::atan: r = std::atan(a); break;
+        case FloatStep::sinh: r = std::sinh(a); break;
+        case FloatStep::cosh: r = std::cosh(a); break;
+        case FloatStep::tanh: r = std::tanh(a); break;
+        case FloatStep::asinh: r = std::asinh(a); break;
+        case FloatStep::acosh: r = std::acosh(a); break;
+        case FloatStep::atanh: r = complex_atanh(a); break;
+    }
+    return r;
+}
+
 // The results of all steps at one point.
 const C* FloatFormula::with_complex(const double* in, const std::vector<double>& more) const {
     std::size_t given = variables_ - more.size();
@@ -233,72 +293,74 @@ const C* FloatFormula::with_complex(const double* in, const std::vector<double>&
     results.resize(steps_.size());
     for (std::size_t i = 0; i < steps_.size(); i++) {
         const FloatStep& s = steps_[i];
-        C a, b, r;
-        if (s.kind != FloatStep::variable && s.kind != FloatStep::constant) {
-            a = results[s.a], b = results[s.b];      // b is the first step if it isn't needed
-            if (!is_finite(a)) {
-                results[i] = {NONE, NONE};
-                continue;
-            }
-        }
-        switch (s.kind) {
-            case FloatStep::variable: r = s.a < given ? in[s.a] : more[s.a - given]; break;
-            case FloatStep::constant: r = s.value; break;
-            case FloatStep::negate: r = -a; break;
-            case FloatStep::add: r = a + b; break;
-            case FloatStep::subtract: r = a - b; break;
-            case FloatStep::multiply: r = a * b; break;
-            case FloatStep::divide: r = b == 0.0 ? C(NONE, NONE) : a / b; break;
-            case FloatStep::power: r = complex_power(a, b); break;
-            case FloatStep::whole_power:
-                r = a == 0.0 && s.n < 0 ? C(NONE, NONE) : whole_power(a, s.n);
-                break;
-            case FloatStep::root: r = a == 0.0 ? C(0) : std::pow(a, 1 / (double)s.n); break;
-            case FloatStep::real: r = a.real(); break;
-            case FloatStep::imaginary: r = a.imag(); break;
-            case FloatStep::conjugate: r = std::conj(a); break;
-            case FloatStep::absolute: r = std::abs(a); break;
-            case FloatStep::argument: r = std::arg(a); break;
-            case FloatStep::atan2: r = std::arg(tidy(b + C(0, 1) * a)); break;
-            case FloatStep::gamma: r = complex_gamma(a); break;
-            case FloatStep::zeta: r = complex_zeta(a); break;
-            case FloatStep::log_gamma: r = complex_log_gamma(a); break;
-            case FloatStep::erf: r = complex_erf(a); break;
-            case FloatStep::erfc: r = complex_erfc(a); break;
-            case FloatStep::gamma_part:
-                r = a.imag() == 0 && b.imag() == 0 ? gamma_part(a.real(), b.real()) : NONE;
-                break;
-            case FloatStep::beta_part: {
-                C c = results[(std::size_t)s.n];
-                bool real = a.imag() == 0 && b.imag() == 0 && c.imag() == 0;
-                r = real ? beta_part(a.real(), b.real(), c.real()) : NONE;
-                break;
-            }
-            case FloatStep::floor: r = a.imag() == 0 ? std::floor(a.real()) : NONE; break;
-            case FloatStep::ceil: r = a.imag() == 0 ? std::ceil(a.real()) : NONE; break;
-            case FloatStep::sign: r = a == 0.0 ? C(0) : a / std::abs(a); break;
-            case FloatStep::sqrt: r = std::sqrt(a); break;
-            case FloatStep::exp: r = std::exp(a); break;
-            case FloatStep::ln: r = a == 0.0 ? C(NONE, NONE) : std::log(a); break;
-            case FloatStep::sin: r = std::sin(a); break;
-            case FloatStep::cos: r = std::cos(a); break;
-            case FloatStep::tan: r = std::tan(a); break;
-            case FloatStep::sec: r = 1.0 / std::cos(a); break;
-            case FloatStep::csc: r = 1.0 / std::sin(a); break;
-            case FloatStep::cot: r = 1.0 / std::tan(a); break;
-            case FloatStep::asin: r = complex_asin(a); break;
-            case FloatStep::acos: r = std::acos(-1.0) / 2 - complex_asin(a); break;
-            case FloatStep::atan: r = std::atan(a); break;
-            case FloatStep::sinh: r = std::sinh(a); break;
-            case FloatStep::cosh: r = std::cosh(a); break;
-            case FloatStep::tanh: r = std::tanh(a); break;
-            case FloatStep::asinh: r = std::asinh(a); break;
-            case FloatStep::acosh: r = std::acosh(a); break;
-            case FloatStep::atanh: r = complex_atanh(a); break;
+        C r;
+        if (s.kind == FloatStep::variable) {
+            r = s.a < given ? in[s.a] : more[s.a - given];
+        } else if (s.kind == FloatStep::constant) {
+            r = s.value;
+        } else {
+            C a = results[s.a], b = results[s.b];    // b is the first step if it isn't needed
+            r = is_finite(a) ? complex_result(s, a, b, s.kind == FloatStep::beta_part ? results[(std::size_t)s.n] : C())
+                             : C(NONE, NONE);
         }
         results[i] = is_finite(r) ? tidy(r) : C(NONE, NONE);
     }
     return results.data();
+}
+
+void FloatFormula::with_complex(std::size_t count, const C* in, const std::vector<double>& more,
+                                C* out) const {
+    if (more.size() > variables_) throw std::invalid_argument("too many values");
+    std::size_t given = variables_ - more.size(), pieces = (count + LANES - 1) / LANES;
+    in_parallel(pieces, 2 * STEP_TIME * (double)count * (double)steps_.size(), [&](std::size_t piece) {
+        std::size_t first = piece * LANES, many = std::min(LANES, count - first);
+        const C* here = in + first * given;
+        thread_local std::vector<C> results;
+        results.resize(steps_.size() * LANES);
+        for (std::size_t i = 0; i < steps_.size(); i++) {
+            const FloatStep& s = steps_[i];
+            C* r = &results[i * LANES];
+            if (s.kind == FloatStep::variable) {
+                for (std::size_t k = 0; k < many; k++) r[k] = s.a < given ? here[k * given + s.a] : more[s.a - given];
+                continue;
+            }
+            if (s.kind == FloatStep::constant) {
+                std::fill(r, r + many, s.value);
+                continue;
+            }
+            const C *a = &results[s.a * LANES], *b = &results[s.b * LANES];
+            auto each = [&](auto f) {
+                for (std::size_t k = 0; k < many; k++) r[k] = f(a[k], b[k]);
+            };
+            // The products of std::complex look for infinity each time, which is slow.
+            auto product = [](C x, C y) {
+                return C(x.real() * y.real() - x.imag() * y.imag(), x.real() * y.imag() + x.imag() * y.real());
+            };
+            switch (s.kind) {
+                case FloatStep::add: each([](C x, C y) { return x + y; }); break;
+                case FloatStep::subtract: each([](C x, C y) { return x - y; }); break;
+                case FloatStep::multiply: each(product); break;
+                case FloatStep::negate: each([](C x, C) { return -x; }); break;
+                case FloatStep::real: each([](C x, C) { return C(x.real()); }); break;
+                case FloatStep::imaginary: each([](C x, C) { return C(x.imag()); }); break;
+                default: {
+                    if (s.kind == FloatStep::whole_power && s.n >= 1 && s.n <= 8) {
+                        each([&](C x, C) {
+                            C p = x;
+                            for (long long n = 1; n < s.n; n++) p = product(p, x);
+                            return p;
+                        });
+                        break;
+                    }
+                    const C* c = s.kind == FloatStep::beta_part ? &results[(std::size_t)s.n * LANES] : a;
+                    for (std::size_t k = 0; k < many; k++)
+                        r[k] = is_finite(a[k]) ? tidy(complex_result(s, a[k], b[k], c[k])) : C(NONE, NONE);
+                }
+            }
+        }
+        const C* last = &results[outputs_[0] * LANES];
+        for (std::size_t k = 0; k < many; k++) out[first + k] = is_finite(last[k]) ? last[k] : C(NONE, NONE);
+    });
 }
 
 // ---------------------------------------------------------------------------
