@@ -149,7 +149,7 @@ class _KeyLayer(_PointsLayer):
         proven, possible = found or ([], None)
         spots = [(x, True) for x in proven]
         if possible is None:
-            end = time.monotonic() + (0 if rough else 1)
+            end = time.monotonic() + (0 if rough else _PATIENCE)
             for x in _by_floats(off, a, b, 3000 if f.fast else 400):
                 spots.append((x, time.monotonic() < end and _alone(tree, what, x, (b - a) * 1e-7)))
         else:
@@ -204,6 +204,9 @@ def _slope(tree):
         return None
 
 
+_PATIENCE = 1          # how many seconds a proof may take. The tests wait longer, for slow computers
+
+
 class _TooLong(Exception):
     pass
 
@@ -235,7 +238,7 @@ def _proven(tree, a, b, seconds=1.0):
     Num.precision = 20
     try:
         search = _Quick(lambda x: _evaluate(tree, [x], {}), Num(a), Num(b), 16)
-        search.end = time.monotonic() + seconds
+        search.end = time.monotonic() + seconds * _PATIENCE
         found = search.find()
     except Exception:                  # it takes too long, or has something that proofs can't follow
         return None
