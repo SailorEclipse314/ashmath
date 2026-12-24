@@ -27,30 +27,50 @@ __all__ = ["DifferentialForm", "differentials", "wedge", "exterior_derivative", 
 # ---------------------------------------------------------------------------
 
 class DifferentialForm:
-    """A differential form: something to integrate along curves, over surfaces and so on.
+    """A differential form: something to integrate along curves and over surfaces.
 
-    Make them from the forms dx, dy, ... and functions of all the coordinates:
+    Parameters
+    ----------
+    f : function
+        A function of the coordinates that returns a list for a form of degree 1, or an
+        antisymmetric matrix for degree 2. Variables after the coordinates are constants.
 
-        dx, dy, dz = differentials("x, y, z")
-        w = (lambda x, y, z: x*y) * dz + 3 * dx
-        w * dy                                    # the wedge product, or wedge(w, dy)
+    Raises
+    ------
+    ValueError
+        If f returns something that isn't antisymmetric, or only one number.
 
-    A list of functions' values also makes one of degree 1, and an antisymmetric
-    matrix one of degree 2:
+    See Also
+    --------
+    differentials : Makes dx, dy and so on, which is easier.
+    exterior_derivative, wedge, hodge_star : What you can do with forms.
+    potential : Finds a form whose derivative is a given one.
+    Mesh : Forms on triangles, as numbers.
 
-        DifferentialForm(lambda x, y: [-y, x])                    # x*dy - y*dx
+    Notes
+    -----
+    Build forms from dx, dy, ... and functions of all the coordinates, with + and ``*``. The product
+    is the wedge product: ``dy*dx`` is ``-dx*dy``, and ``dx*dx`` is 0. ``w["x", "y"]`` is one
+    component, a formula.
 
-    Variables after the coordinates are constants. dy*dx is -dx*dy, and dx*dx is 0.
+    Examples
+    --------
+    >>> dx, dy, dz = differentials("x, y, z")
+    >>> w = (lambda x, y, z: x*y) * dz + 3 * dx
+    >>> w
+    lambda x, y, z: 3*dx + x*y*dz
+    >>> w * dy
+    lambda x, y, z: 3*dx*dy - x*y*dy*dz
+    >>> w.d()
+    lambda x, y, z: y*dx*dz + x*dy*dz
 
-        exterior_derivative(w) or w.d()           # its derivative, of one degree more
-        w.is_closed()                             # is that 0?
-        w.integral(path, 0, 1)                    # along a curve, or over a surface
-        w.pullback(map)                           # the form in other coordinates
-        w.lie_derivative(V), interior_product(V, w), hodge_star(w, g)
-        w.potential()                             # a form whose derivative is w
-        w.codifferential(g), w.laplacian(g), w.is_harmonic(g)      # in the metric g
-        w["x", "y"]                               # one component, a formula
-        w.degree, w.dimension, w.tensor()
+    The integral around a circle:
+
+    >>> w = DifferentialForm(lambda x, y: [-y, x])
+    >>> w
+    lambda x, y: -y*dx + x*dy
+    >>> w.integral(lambda t: [cos(t), sin(t)], 0, 2*pi())
+    Num('6.28318530717959')
     """
 
     def __init__(self, f):
@@ -91,6 +111,7 @@ class DifferentialForm:
 
     @property
     def dimension(self):
+        """How many coordinates there are."""
         return self._field.dimension
 
     @property
@@ -124,6 +145,7 @@ class DifferentialForm:
         return self.tensor()(*x)
 
     def is_zero(self):
+        """Is the form 0 everywhere?"""
         return self._field.is_zero()
 
     def __repr__(self):
@@ -320,10 +342,34 @@ def _form(w):
 
 
 def differentials(names):
-    """The forms dx, dy, ... for these coordinates.
+    """The forms dx, dy, ... for some coordinates.
 
-        dx, dy = differentials("x, y")
-        (lambda x, y: x**2) * dx * dy
+    Parameters
+    ----------
+    names : str
+        The names of the coordinates, like "x, y, z".
+
+    Returns
+    -------
+    tuple of DifferentialForm
+        A form for each name.
+
+    Raises
+    ------
+    ValueError
+        If there are no names, or two are the same.
+
+    See Also
+    --------
+    DifferentialForm : What you can do with them.
+
+    Examples
+    --------
+    >>> dx, dy = differentials("x, y")
+    >>> (lambda x, y: x**2) * dx * dy
+    lambda x, y: x**2*dx*dy
+    >>> dy * dx
+    lambda x, y: -dx*dy
     """
     names = names.replace(",", " ").split() if isinstance(names, str) else list(names)
     if not names or not all(isinstance(c, str) and c.isidentifier() for c in names):
@@ -336,13 +382,40 @@ def differentials(names):
 
 
 def wedge(*forms):
-    """The wedge product of differential forms. Functions and numbers just multiply.
+    """The wedge product.
 
-        wedge(dx, dy, dz)                         # the same as dx * dy * dz
+    Parameters
+    ----------
+    *forms : DifferentialForm, function, number, Vector or Tensor
+        What to multiply. Functions and numbers just multiply. Vectors and antisymmetric Tensors
+        go together, but not with forms.
 
-    For Vectors and antisymmetric Tensors of numbers it is an antisymmetric Tensor:
+    Returns
+    -------
+    DifferentialForm or Tensor
+        The product.
 
-        wedge(u, v)                               # tensor_product(u, v) - tensor_product(v, u)
+    Raises
+    ------
+    TypeError
+        If there is nothing with a wedge product in it.
+
+    See Also
+    --------
+    cross : The same information for two vectors in space.
+    wedge_factors : Goes back for vectors.
+
+    Notes
+    -----
+    For two vectors u and v it is tensor_product(u, v) - tensor_product(v, u).
+
+    Examples
+    --------
+    >>> dx, dy, dz = differentials("x, y, z")
+    >>> wedge(dz, dx, dy)
+    lambda x, y, z: dx*dy*dz
+    >>> wedge(Vector(1, 0), Vector(0, 1))
+    Tensor([[0, 1], [-1, 0]])
     """
     if not any(isinstance(w, DifferentialForm) for w in forms):
         if any(isinstance(w, (Vector, Tensor, Matrix)) for w in forms):
@@ -368,13 +441,38 @@ def wedge(*forms):
 
 
 def exterior_derivative(w):
-    """The exterior derivative of a differential form, or of a function.
+    """The exterior derivative of a differential form or a function.
 
-        exterior_derivative(lambda x, y: x**2 * y)        # 2*x*y*dx + x**2*dy
+    Parameters
+    ----------
+    w : DifferentialForm or function
+        The form. All variables of a function are coordinates.
 
-    In space it is the gradient, the curl and the divergence in one: they are the
-    derivatives of forms of degree 0, 1 and 2. All variables of a function are
-    coordinates here.
+    Returns
+    -------
+    DifferentialForm
+        A form of one degree more.
+
+    Raises
+    ------
+    TypeError
+        If w is something else.
+
+    See Also
+    --------
+    potential : The opposite.
+    gradient, curl, divergence : In space, these are this derivative for the degrees 0, 1 and 2.
+
+    Notes
+    -----
+    If you take it twice, you always get 0.
+
+    Examples
+    --------
+    >>> exterior_derivative(lambda x, y: x**2 * y)
+    lambda x, y: 2*x*y*dx + x**2*dy
+    >>> exterior_derivative(DifferentialForm(lambda x, y: [-y, x]))
+    lambda x, y: 2*dx*dy
     """
     if isinstance(w, DifferentialForm):
         return w.d()
@@ -391,8 +489,36 @@ def exterior_derivative(w):
 
 
 def interior_product(V, w):
-    """The form w with the vector field V put in its first place. It has one degree
-    less, and for a form of degree 1 it is a function."""
+    """Put a vector field in the first place of a differential form.
+
+    Parameters
+    ----------
+    V : TensorField
+        A vector field.
+    w : DifferentialForm
+        The form.
+
+    Returns
+    -------
+    DifferentialForm or function
+        A form of one degree less, or a function if w has degree 1.
+
+    Raises
+    ------
+    TypeError
+        If V isn't a vector field.
+
+    See Also
+    --------
+    exterior_derivative : Goes one degree up.
+    lie_derivative : Made from both (Cartan's formula).
+
+    Examples
+    --------
+    >>> dx, dy = differentials("x, y")
+    >>> interior_product(TensorField(lambda x, y: [x, y]), dx * dy)
+    lambda x, y: -y*dx + x*dy
+    """
     if isinstance(V, VectorField):
         V = TensorField(V)
     if not isinstance(V, TensorField) or V.positions != "u":
@@ -408,26 +534,73 @@ def interior_product(V, w):
 
 
 def volume_form(g):
-    """The form whose integral is the area or volume in the metric g.
+    """The form whose integral is the area or volume in a metric.
 
-        volume_form(Metric(lambda r, phi: [1, r**2]))             # r*dr*dphi
+    Parameters
+    ----------
+    g : Metric
+        The metric.
 
-    Where it needs the root of something like r**2 that is taken as r, not abs(r).
+    Returns
+    -------
+    DifferentialForm
+        A form of the highest degree.
+
+    See Also
+    --------
+    Metric.volume : The integral, as a number.
+    hodge_star : The star of 1.
+
+    Notes
+    -----
+    Where it needs the root of something like ``r**2``, that is taken as r and not as abs(r).
+
+    Examples
+    --------
+    >>> volume_form(Metric(lambda r, phi: [1, r**2]))
+    lambda r, phi: r*dr*dphi
     """
     return hodge_star(1, g)
 
 
 def hodge_star(w, g):
-    """The Hodge star of a form (or function) in the metric g: the form of degree
-    n - k for the directions at right angles to those of w, where n is the
-    dimension and k the degree of w.
+    """The Hodge star of a form: the form for the directions perpendicular to it.
 
-        flat = flat_space(3)
-        hodge_star(dx, flat)                                      # dy*dz
-        hodge_star(exterior_derivative(hodge_star(exterior_derivative(f), flat)), flat)
-                                                                  # the Laplace operator
+    Parameters
+    ----------
+    w : DifferentialForm or function
+        The form, of degree k.
+    g : Metric
+        The metric, with n coordinates.
 
-    Where it needs the root of something like r**2 that is taken as r, not abs(r).
+    Returns
+    -------
+    DifferentialForm or function
+        A form of degree n - k.
+
+    Raises
+    ------
+    TypeError
+        If g isn't a Metric.
+    ValueError
+        If w and g have a different number of coordinates.
+
+    See Also
+    --------
+    volume_form : The star of 1.
+    codifferential : Made with it.
+
+    Notes
+    -----
+    Where it needs the root of something like ``r**2``, that is taken as r and not as abs(r).
+
+    Examples
+    --------
+    >>> dx, dy, dz = differentials("x, y, z")
+    >>> hodge_star(dx, flat_space(3))
+    lambda x, y, z: dy*dz
+    >>> hodge_star(dx * dy, flat_space(3))
+    lambda x, y, z: dz
     """
     if not isinstance(g, Metric):
         raise TypeError("hodge_star needs a Metric second")
@@ -452,15 +625,44 @@ def hodge_star(w, g):
 
 
 def codifferential(w, g):
-    """The codifferential of a form in the metric g: a form of one degree less.
+    """The codifferential of a form: a kind of divergence.
 
-        codifferential(w, g)              # for degree 1, minus the divergence
-        codifferential(codifferential(w, g), g)                   # always 0
+    Parameters
+    ----------
+    w : DifferentialForm or function
+        The form.
+    g : Metric
+        The metric.
 
-    It is to the Hodge star what the exterior derivative is to the form itself:
-    hodge_star(exterior_derivative(hodge_star(w, g)), g), times 1 or -1. For a
-    function it is 0. Maxwell's equations in empty space are F.d() = 0 and
-    codifferential(F, g) = 0.
+    Returns
+    -------
+    DifferentialForm or function
+        A form of one degree less. For a function it is 0.
+
+    Raises
+    ------
+    TypeError
+        If g isn't a Metric.
+    ValueError
+        If w and g have a different number of coordinates.
+
+    See Also
+    --------
+    exterior_derivative : Goes the other way.
+    hodge_laplacian : Made from both.
+
+    Notes
+    -----
+    For degree 1 it is minus the divergence. If you take it twice, you always get 0. It is the star
+    of the exterior derivative of the star of w, times 1 or -1.
+
+    Maxwell's equations in empty space are F.d() = 0 and codifferential(F, g) = 0.
+
+    Examples
+    --------
+    >>> w = DifferentialForm(lambda x, y: [x**2, x*y])
+    >>> codifferential(w, flat_space(2))
+    lambda x, y: -3*x
     """
     if not isinstance(g, Metric):
         raise TypeError("codifferential needs a Metric second")
@@ -500,14 +702,41 @@ def codifferential(w, g):
 
 
 def hodge_laplacian(w, g):
-    """The Hodge Laplacian (Laplace-de Rham operator) of a form or function in the
-    metric g: the derivative of the codifferential plus the codifferential of the
-    derivative.
+    """The Hodge Laplacian of a form or function (Laplace-de Rham operator).
 
-        hodge_laplacian(f, g)             # for a function, minus g.laplacian(f)
+    Parameters
+    ----------
+    w : DifferentialForm or function
+        The form.
+    g : Metric
+        The metric.
 
-    With this sign it is never negative on a closed space. Forms where it is 0 are
-    called harmonic.
+    Returns
+    -------
+    DifferentialForm or function
+        A form of the same degree: the derivative of the codifferential plus the codifferential
+        of the derivative.
+
+    Raises
+    ------
+    TypeError
+        If g isn't a Metric.
+    ValueError
+        If w and g have a different number of coordinates.
+
+    See Also
+    --------
+    Metric.laplacian : For functions, with the usual sign.
+    codifferential : Used in it.
+
+    Notes
+    -----
+    For a function it is minus the usual Laplace operator. Forms where it is 0 are called harmonic.
+
+    Examples
+    --------
+    >>> hodge_laplacian(lambda x, y: x**2 + y**2, flat_space(2))
+    lambda x, y: -4
     """
     if not isinstance(w, DifferentialForm):
         return codifferential(exterior_derivative(_as_function(w, g)), g)
@@ -527,17 +756,41 @@ def _as_function(f, g):
 
 
 def potential(w):
-    """A form whose exterior derivative is w, of one degree less. For degree 1 it is a
-    function. w can also be a VectorField, and then its gradient is that field.
+    """A form whose exterior derivative is a given one.
 
-        potential(DifferentialForm(lambda x, y: [2*x*y, x**2]))   # lambda x, y: x**2*y
-        potential(VectorField(lambda x, y: x, lambda x, y: y))    # x**2/2 + y**2/2
+    Parameters
+    ----------
+    w : DifferentialForm or VectorField
+        The form, or a field that is the gradient of what you look for.
 
-    Only a closed form has one, and others give a ValueError. There are many: you can
-    add any closed form to it. The answer is checked, but not every formula that
-    exists is found. It may have jumps, or places where it isn't defined. Some have
-    to be there: for (x*dy - y*dx)/(x**2 + y**2) it is the angle around 0, which
-    can't be the same again after a full turn.
+    Returns
+    -------
+    DifferentialForm or function
+        A form of one degree less. For degree 1 or a VectorField, it is a function.
+
+    Raises
+    ------
+    ValueError
+        If w isn't closed, so that there is none, or no formula was found.
+
+    See Also
+    --------
+    exterior_derivative : The opposite.
+    gradient : For a VectorField.
+    antiderivative : For functions of one variable.
+
+    Notes
+    -----
+    There are many: you can add any closed form to it. The answer is checked. It may have jumps, or
+    places where it has no value. Sometimes it must: for ``(x*dy - y*dx)/(x**2 + y**2)`` it is the
+    angle around 0, which can't be the same again after a full turn.
+
+    Examples
+    --------
+    >>> potential(DifferentialForm(lambda x, y: [2*x*y, x**2]))
+    lambda x, y: x**2*y
+    >>> potential(VectorField(lambda x, y: x, lambda x, y: y))
+    lambda x, y: (x**2 + y**2)/2
     """
     from .potentials import _potential
     if isinstance(w, VectorField):

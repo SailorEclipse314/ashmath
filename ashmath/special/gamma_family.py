@@ -84,8 +84,38 @@ def _gamma_right(z):
 
 @_special
 def loggamma(z):
-    """log Gamma(z) (for Re z > 0, the branch continuous there; for
-    positive real z, the ordinary real logarithm)."""
+    """The logarithm of the gamma function.
+
+    Parameters
+    ----------
+    z : number
+        A number with a positive real part.
+
+    Returns
+    -------
+    Num
+        log(Gamma(z)), without jumps. For real z it is the ordinary logarithm.
+
+    Raises
+    ------
+    ValueError
+        If the real part of z isn't positive.
+
+    See Also
+    --------
+    gamma : The gamma function itself.
+
+    Notes
+    -----
+    For complex z it can differ from ln(gamma(z)) by a multiple of 2 pi i, because it doesn't jump.
+
+    Examples
+    --------
+    >>> loggamma(100)
+    Num('359.13420536957539877604401046028690961262171808563')
+    >>> loggamma(10**6)
+    Num('12815504.569147611659976971785017113153687975196215')
+    """
     z = Num(z)
     if _is_pole(z):
         raise ValueError(f"Gamma has a pole at {z}")
@@ -97,11 +127,42 @@ def loggamma(z):
 
 @_special
 def gamma(z):
-    """The gamma function Gamma(z) (real or complex z): Gamma(n) = (n-1)!.
+    """The gamma function, which extends the factorial to all numbers.
 
-        gamma(5)        # 24
-        gamma(0.5)      # sqrt(pi)
-        gamma(1 + I)
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        Gamma(z).
+
+    Raises
+    ------
+    ValueError
+        If z is 0 or a negative whole number, where it is infinite.
+
+    See Also
+    --------
+    factorial : factorial(n) is gamma(n + 1).
+    loggamma : The logarithm, for large z.
+    digamma : The derivative of the logarithm.
+
+    Notes
+    -----
+    Gamma(n) is (n - 1)! for whole n, and Gamma(z + 1) = z Gamma(z) for all z. For a positive real
+    part, it is the integral of ``t**(z - 1) e**(-t)`` over t from 0 to infinity.
+
+    Examples
+    --------
+    >>> gamma(5)
+    Num('24')
+    >>> gamma(0.5)
+    Num('1.7724538509055160272981674833411451827975494561224')
+    >>> gamma(1 + I)
+    Num('0.49801566811835604271369111746219809195296296758765 - 0.15494982830181068512495513048388660519587965207932i')
     """
     z = Num(z)
     if _is_pole(z):
@@ -120,7 +181,40 @@ def gamma(z):
 
 @_special
 def beta(a, b):
-    """The beta function B(a, b) = Gamma(a) Gamma(b) / Gamma(a + b)."""
+    """The beta function B(a, b).
+
+    Parameters
+    ----------
+    a, b : number
+        Real or complex numbers.
+
+    Returns
+    -------
+    Num
+        Gamma(a) Gamma(b) / Gamma(a + b).
+
+    Raises
+    ------
+    ValueError
+        If a or b is 0 or a negative whole number.
+
+    See Also
+    --------
+    incomplete_beta : The integral up to x.
+    beta_pdf : The probability distribution.
+
+    Notes
+    -----
+    If a and b have positive real parts, it is the integral of ``t**(a - 1) (1 - t)**(b - 1)`` over
+    t from 0 to 1.
+
+    Examples
+    --------
+    >>> beta(2, 3)
+    Num('0.083333333333333333333333333333333333333333333333333')
+    >>> beta(0.5, 0.5)
+    Num('3.1415926535897932384626433832795028841971693993751')
+    """
     a, b = Num(a), Num(b)
     if _is_pole(a + b) and not (_is_pole(a) or _is_pole(b)):
         return Num(0)
@@ -129,11 +223,36 @@ def beta(a, b):
 
 @_special
 def polygamma(m, z):
-    """The polygamma function psi^(m)(z), the (m+1)-th derivative of
-    log Gamma. m = 0 is the digamma function.
+    """The polygamma function: a derivative of log(Gamma).
 
-        polygamma(0, 1)      # -0.5772156649... (minus Euler's constant)
-        polygamma(1, 1)      # pi**2 / 6
+    Parameters
+    ----------
+    m : int
+        Which one, 0 or more.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The (m + 1)-th derivative of log(Gamma(z)).
+
+    Raises
+    ------
+    ValueError
+        If m isn't a whole number of 0 or more, or z is 0 or a negative whole number.
+
+    See Also
+    --------
+    digamma : The same as m = 0.
+    hurwitz_zeta : Gives the same numbers for m of 1 or more, up to a factor.
+
+    Examples
+    --------
+    >>> polygamma(1, 1)
+    Num('1.6449340668482264364724151666460251892189499012068')
+    >>> pi()**2 / 6
+    Num('1.6449340668482264364724151666460251892189499012068')
     """
     m = _whole_number(m, "polygamma")
     if m < 0:
@@ -176,14 +295,58 @@ def polygamma(m, z):
 
 
 def digamma(z):
-    """The digamma function psi(z) = Gamma'(z) / Gamma(z)."""
+    """The digamma function psi(z), which is Gamma'(z) / Gamma(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        psi(z).
+
+    Raises
+    ------
+    ValueError
+        If z is 0 or a negative whole number.
+
+    See Also
+    --------
+    polygamma : Its derivatives.
+    harmonic : Harmonic numbers are digamma(n + 1) + euler_gamma().
+
+    Examples
+    --------
+    >>> digamma(1)
+    Num('-0.57721566490153286060651209008240243104215933593992')
+    >>> digamma(5)
+    Num('1.5061176684318004727268212432509309022911739973934')
+    """
     if _naming[0] and _tracing[0] and _as_expr(z) is not None:
         return _call("digamma", _as_expr(z))
     return polygamma(0, z)
 
 
 def euler_gamma():
-    """Euler's constant gamma = 0.5772156649..."""
+    """Euler's constant, 0.5772156649...
+
+    Returns
+    -------
+    Num
+        The constant.
+
+    See Also
+    --------
+    harmonic : 1 + 1/2 + ... + 1/n is about ln(n) plus this.
+    stieltjes : Constants that come after this one.
+
+    Examples
+    --------
+    >>> euler_gamma()
+    Num('0.57721566490153286060651209008240243104215933593992')
+    """
     if _naming[0] and _tracing[0]:
         return Expr("euler_gamma")
     return -polygamma(0, 1)
@@ -240,8 +403,39 @@ def _use_fraction(s, x):
 
 @_special
 def lower_gamma(s, x, regularized=False):
-    """The lower incomplete gamma function: the integral of t**(s-1) e**(-t)
-    from 0 to x. regularized=True divides by Gamma(s) (giving P(s, x))."""
+    """The lower incomplete gamma function.
+
+    Parameters
+    ----------
+    s : number
+        A real or complex number.
+    x : number
+        Where the integral stops, real or complex.
+    regularized : bool, optional
+        If True, it is divided by Gamma(s). That is often written P(s, x).
+
+    Returns
+    -------
+    Num
+        The integral of ``t**(s - 1) e**(-t)`` over t from 0 to x.
+
+    Raises
+    ------
+    ValueError
+        If s is 0 or a negative whole number.
+
+    See Also
+    --------
+    upper_gamma : The rest of the integral.
+    gamma : The whole integral.
+
+    Examples
+    --------
+    >>> lower_gamma(2, 3)
+    Num('0.80085172652854422808263033739975289347320163124631')
+    >>> lower_gamma(2, 3, regularized=True) + upper_gamma(2, 3, regularized=True)
+    Num('1')
+    """
     s, x = Num(s), Num(x)
     if _is_pole(s):
         raise ValueError("the lower incomplete gamma function is infinite when s is 0, -1, -2, ...")
@@ -256,8 +450,39 @@ def lower_gamma(s, x, regularized=False):
 
 @_special
 def upper_gamma(s, x, regularized=False):
-    """The upper incomplete gamma function: the integral of t**(s-1) e**(-t)
-    from x to infinity. regularized=True divides by Gamma(s) (giving Q(s, x))."""
+    """The upper incomplete gamma function.
+
+    Parameters
+    ----------
+    s : number
+        A real or complex number.
+    x : number
+        Where the integral starts, real or complex.
+    regularized : bool, optional
+        If True, it is divided by Gamma(s). That is often written Q(s, x).
+
+    Returns
+    -------
+    Num
+        The integral of ``t**(s - 1) e**(-t)`` over t from x to infinity.
+
+    Raises
+    ------
+    ValueError
+        If x is 0 and the real part of s is 0 or less.
+
+    See Also
+    --------
+    lower_gamma : The other part of the integral.
+    e1 : The same as upper_gamma(0, x).
+
+    Examples
+    --------
+    >>> upper_gamma(2, 3)
+    Num('0.19914827347145577191736966260024710652679836875369')
+    >>> upper_gamma(0, 1)
+    Num('0.21938393439552027367716377546012164903104729340691')
+    """
     s, x = Num(s), Num(x)
     if not x:
         if s.real <= 0:
@@ -332,9 +557,38 @@ def _beta_fraction(a, b, x):
 
 @_special
 def incomplete_beta(x, a, b, regularized=False):
-    """The incomplete beta function: the integral of t**(a-1) (1-t)**(b-1)
-    from 0 to x, for 0 <= x <= 1 and real a, b > 0. regularized=True
-    divides by B(a, b) (giving I_x(a, b))."""
+    """The incomplete beta function.
+
+    Parameters
+    ----------
+    x : number
+        Where the integral stops, from 0 to 1.
+    a, b : number
+        Positive real numbers.
+    regularized : bool, optional
+        If True, it is divided by beta(a, b). That is often written I_x(a, b).
+
+    Returns
+    -------
+    Num
+        The integral of ``t**(a - 1) (1 - t)**(b - 1)`` over t from 0 to x.
+
+    Raises
+    ------
+    ValueError
+        If x isn't from 0 to 1, or a or b isn't positive.
+
+    See Also
+    --------
+    beta : The whole integral.
+
+    Examples
+    --------
+    >>> incomplete_beta(0.5, 2, 3)
+    Num('0.057291666666666666666666666666666666666666666666667')
+    >>> incomplete_beta(0.5, 2, 3, regularized=True)
+    Num('0.6875')
+    """
     x, a, b = Num(x), Num(a), Num(b)
     if not (x.is_real() and a.is_real() and b.is_real()):
         raise ValueError("incomplete_beta needs real x, a, b")
@@ -405,8 +659,37 @@ def _log_barnes_asymptotic(w):
 
 @_special
 def barnes_g(z):
-    """The Barnes G function: G(1) = 1 and G(z + 1) = Gamma(z) G(z), so
-    G(n) = 0! 1! 2! ... (n-2)! for whole n. It is 0 at 0, -1, -2, ..."""
+    """The Barnes G function: a product of gamma functions.
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        G(z).
+
+    See Also
+    --------
+    k_function : A related product.
+    glaisher_constant : A constant that appears in it.
+
+    Notes
+    -----
+    G(1) = 1 and G(z + 1) = Gamma(z) G(z). So for whole n, G(n) is 0! 1! 2! ... (n - 2)!. It is 0 at
+    0, -1, -2, ...
+
+    Examples
+    --------
+    >>> barnes_g(6)
+    Num('288')
+    >>> 1 * 1 * 2 * 6 * 24
+    288
+    >>> barnes_g(0.5)
+    Num('0.60324428120944620619142922453470207988300342038946')
+    """
     z = Num(z)
     if _is_pole(z):
         return Num(0)
@@ -428,8 +711,33 @@ def barnes_g(z):
 
 @_special
 def k_function(z):
-    """The K function (hyperfactorial): K(n + 1) = 1**1 2**2 ... n**n, and
-    K(z + 1) = z**z K(z) in general."""
+    """The K function, or hyperfactorial.
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        K(z).
+
+    See Also
+    --------
+    barnes_g : A related product.
+
+    Notes
+    -----
+    K(1) = 1 and ``K(z + 1) = z**z K(z)``. So for whole n, K(n + 1) is ``1**1 2**2 3**3 ... n**n``.
+
+    Examples
+    --------
+    >>> k_function(4)
+    Num('108')
+    >>> 1**1 * 2**2 * 3**3
+    108
+    """
     z = Num(z)
     if z.is_real() and z.is_integer() and 1 <= z <= 500:
         result = 1

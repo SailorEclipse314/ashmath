@@ -194,11 +194,38 @@ def _table(names, relations, subgroup, most):
 
 
 def coset_table(relations, subgroup=None, most=1000000):
-    """How the generators of a group given by relations move the cosets H*x of
-    a subgroup H: {generator: [where 1, 2, 3, ... go]}, with H number 1.
-    Without a subgroup, the cosets are the elements of the group.
+    """How generators move the cosets of a subgroup.
 
-        coset_table(lambda a, b: [a**3, b**2, (a*b)**2], lambda a, b: b)
+    Parameters
+    ----------
+    relations : function
+        As for presented_group.
+    subgroup : function, optional
+        A function of the generators that returns elements of the subgroup H. Without it, the
+        cosets are the elements of the group.
+    most : int, optional
+        When to give up, as a number of cosets.
+
+    Returns
+    -------
+    dict
+        For each generator, a list of where the cosets 1, 2, 3, ... go. H itself is number 1.
+
+    Raises
+    ------
+    ValueError
+        If it needs more than most cosets.
+    TypeError
+        If relations isn't a function of this kind.
+
+    See Also
+    --------
+    presented_group : Makes the group.
+
+    Examples
+    --------
+    >>> coset_table(lambda a, b: [a**3, b**2, (a*b)**2], lambda a, b: b)
+    {'a': [2, 3, 1], 'b': [1, 3, 2]}
     """
     names, relations, subgroup = _read(relations, subgroup)
     columns = _table(names, relations, subgroup, most)
@@ -206,22 +233,48 @@ def coset_table(relations, subgroup=None, most=1000000):
 
 
 def presented_group(relations, subgroup=None, most=1000000):
-    """The group with these generators and relations, by coset enumeration.
-    A relation is something that equals 1, or a pair of equal things.
+    """The group that some generators and relations give.
 
-        G = presented_group(lambda a, b: [a**4, b**2, (a*b)**2])
-        G.order(), G.describe()              # 8, 'D4'
-        a, b = G.generators
-        presented_group(lambda x, y: [x**3, y**5, (x*y, y**2*x)])
+    Parameters
+    ----------
+    relations : function
+        A function of the generators that returns a list. Each part is something that equals 1,
+        or a pair of equal things.
+    subgroup : function, optional
+        A function of the generators that returns some elements of a subgroup. The points are
+        then its cosets, which is quicker for a large group.
+    most : int, optional
+        When to give up, as a number of cosets.
 
-    G is a PermutationGroup, whose points are its own elements. For a big
-    group, a subgroup makes this quicker: the points are then its cosets.
-    That gives the whole group unless part of the subgroup is normal.
+    Returns
+    -------
+    PermutationGroup
+        The group. Its points are its own elements, or the cosets of the subgroup. In that case
+        you get the whole group unless part of the subgroup is normal.
 
-        presented_group(lambda a, b: [a**2, b**3, (a*b)**7, ...], lambda a, b: [b])
+    Raises
+    ------
+    ValueError
+        If it needs more than most cosets. That always happens if the group is infinite.
+    TypeError
+        If relations isn't a function of this kind.
 
-    It raises a ValueError if it needs more than most cosets, as it does for
-    every infinite group.
+    See Also
+    --------
+    coset_table : The table behind it.
+    FundamentalGroup : Groups that can be infinite.
+
+    Notes
+    -----
+    It uses coset enumeration (Todd-Coxeter).
+
+    Examples
+    --------
+    >>> G = presented_group(lambda a, b: [a**4, b**2, (a*b)**2])
+    >>> G.order()
+    8
+    >>> G.describe()
+    'D4'
     """
     return _presented(*_read(relations, subgroup), most)
 

@@ -12,8 +12,27 @@ __all__ = ["fourier_series", "FourierSeries"]
 
 
 class FourierSeries:
-    """The answer from fourier_series(): call it, print it, or ask for a(n),
-    b(n) and c(n). See help(fourier_series)."""
+    """A Fourier series. This is what fourier_series returns.
+
+    See Also
+    --------
+    fourier_series : How to get one.
+
+    Notes
+    -----
+    Print it to see it. ``S(x)`` is its value with the number of waves you chose, and ``S(x,
+    terms=20)`` with another number. S.a(n), S.b(n) and S.c(n) are the coefficients.
+
+    Examples
+    --------
+    >>> S = fourier_series(lambda x: x**2, -1, 1, terms=2)
+    >>> S
+    <Fourier series up to n = 2: lambda x: Num(1)/3 - 4*cos(pi()*x)/pi()**2 + cos(2*pi()*x)/pi()**2>
+    >>> S.a(0)
+    Num('0.666666666666667')
+    >>> S(0.5, terms=10)
+    Num('0.24836426293994')
+    """
 
     def __init__(self, f, lower, upper, terms, breaks, precision):
         self.f, self.lower, self.upper = f, lower, upper
@@ -126,28 +145,57 @@ def _written(v, digits):
 
 
 def fourier_series(f, lower=None, upper=None, terms=10, breaks=(), precision=None):
-    """The Fourier series of f, a function that repeats every upper - lower:
+    """The Fourier series of a function that repeats.
 
-        f(x) = a(0)/2 + sum of a(n)*cos(w*n*x) + b(n)*sin(w*n*x) for n = 1, 2, ...
+    Parameters
+    ----------
+    f : function
+        The function. Only its values between lower and upper matter.
+    lower, upper : number, optional
+        One period. It is -pi to pi if you leave them out.
+    terms : int, optional
+        How many waves to show and add up.
+    breaks : list of number, optional
+        Places where f jumps or has a corner. You don't need to list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-    with w = 2*pi/(upper - lower). lower and upper are -pi and pi if left out.
+    Returns
+    -------
+    FourierSeries
+        The series. It prints as a formula, and you can call it.
 
-        S = fourier_series(lambda x: x, terms=3)
-        S                    # 2*sin(x) - sin(2*x) + 2*sin(3*x)/3
-        S(1)                 # its value at 1
-        S(1, terms=20)       # with more waves
-        S.a(5), S.b(5)       # any coefficient, also above terms
-        S.c(-2)              # the ones for e**(i*n*w*x)
-        S.formula()          # as a function that prints, for derivative() etc.
+    Raises
+    ------
+    ValueError
+        If the limits, terms or breaks can't be used.
+    TypeError
+        If f isn't a function.
 
-    Only f between lower and upper matters. If it jumps or has a corner in
-    between, list those places in breaks (0 isn't needed):
+    See Also
+    --------
+    fourier_transform : For functions that don't repeat.
+    fft : For a list of numbers.
 
-        pulse = lambda x: 1 if abs(x) < 1 else 0
-        fourier_series(pulse, breaks=[-1, 1])
-        fourier_series(lambda x: 1 if x > 0 else -1)   # 4*sin(x)/pi + ...
+    Notes
+    -----
+    With ``w = 2 pi / (upper - lower)``, the series is a(0)/2 plus the sum of a(n) cos(w n x) + b(n)
+    sin(w n x) for n = 1, 2, 3, ...
 
-    precision is the number of significant digits, normally 15.
+    Examples
+    --------
+    >>> S = fourier_series(lambda x: x, terms=3)
+    >>> S
+    <Fourier series up to n = 3: lambda x: 2*sin(x) - sin(2*x) + 2*sin(3*x)/3>
+    >>> S(1)
+    Num('0.867724548163356')
+    >>> S.b(5)
+    Num('0.4')
+
+    A square wave:
+
+    >>> fourier_series(lambda x: 1 if x > 0 else -1, terms=5)
+    <Fourier series up to n = 5: lambda x: 4*(sin(x) + sin(3*x)/3 + sin(5*x)/5)/pi()>
     """
     if not callable(f) or isinstance(f, Num):
         raise TypeError("f must be a function, like lambda x: x**2")

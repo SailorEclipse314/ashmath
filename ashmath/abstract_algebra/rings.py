@@ -24,17 +24,37 @@ _MOST_ELEMENTS = 10 ** 6
 # ---------------------------------------------------------------------------
 
 class RingElement:
-    """An element of a ring, made by calling the ring: GF(7)(3).
+    """An element of a ring. You get one when you call the ring.
 
-        a + b, a - b, a * b, a / b, a**5, a**-1, a == b
-        a.ring, a.inverse(), a.is_unit(), a.is_zero()
-        a.order()                 # the smallest n > 0 with a**n = 1
-        a.additive_order()        # the smallest n > 0 with n*a = 0
-        a // b, a % b, divmod(a, b), a.gcd(b)     # in Euclidean rings
-        a.factor(), a.is_irreducible()            # for polynomials and others
+    Parameters
+    ----------
+    ring : Ring
+        The ring.
+    value : object
+        How the ring stores it.
+
+    See Also
+    --------
+    Ring : The rings.
+
+    Notes
+    -----
+    ``+ - * /``, whole powers and == work, also with ordinary whole numbers. Where the ring has
+    division with remainder, so do ``//``, ``%`` and divmod. Elements of some rings can do more,
+    like roots() for polynomials and norm() in number fields.
+
+    Examples
+    --------
+    >>> a = GF(7)(3)
+    >>> a + 5, a * 5, a**-1
+    (1, 1, 5)
+    >>> a.order()
+    6
+    >>> ZZ(60).factor()
+    (1, [(2, 2), (3, 1), (5, 1)])
     """
 
-    __slots__ = ("ring", "value")
+    __slots__ = {"ring": "The ring that this is an element of.", "value": "How the ring stores it."}
 
     def __init__(self, ring, value):
         self.ring, self.value = ring, value
@@ -193,9 +213,11 @@ class RingElement:
             n[9:] for n in dir(type(self.ring)) if n.startswith("_element_")]
 
     def is_zero(self):
+        """Is it the 0 of its ring?"""
         return not self
 
     def is_one(self):
+        """Is it the 1 of its ring?"""
         return self.value == self.ring._one
 
     def is_unit(self):
@@ -264,20 +286,35 @@ class RingElement:
 
 
 class Ring:
-    """What all rings have. The ready-made ones are ZZ (the whole numbers), QQ
-    (the fractions), IntegersMod(n), GF(q), PolynomialRing(R, "x"),
-    QuotientRing(R, ideal), NumberField(f), QuadraticIntegers(d),
-    MatrixRing(R, n), ProductRing(R, S).
+    """What all rings in ashmath have in common.
 
-        R = IntegersMod(12)
-        a = R(5)                             # an element
-        R.zero, R.one, R.characteristic()
-        R.is_commutative(), R.is_field(), R.is_integral_domain()
+    See Also
+    --------
+    IntegersMod, GF, PolynomialRing, QuotientRing, NumberField : Rings you can make.
+    MatrixRing, ProductRing, QuadraticIntegers : More of them.
+    RingElement : What you can do with an element.
 
-    and for finite rings:
+    Notes
+    -----
+    You don't make a Ring itself, but one of the kinds listed below. ZZ (the whole numbers) and QQ
+    (the fractions) are ready to use.
 
-        R.order(), R.elements(), R.units(), R.unit_group()
-        R.zero_divisors(), R.nilpotents(), R.idempotents(), R.ideals()
+    Call a ring to get an element: ``R(5)``. A finite ring can also list its elements, units, ideals
+    and so on.
+
+    Examples
+    --------
+    >>> R = IntegersMod(12)
+    >>> R(5) * R(7)
+    11
+    >>> R.units()
+    [1, 5, 7, 11]
+    >>> R.zero_divisors()
+    [2, 3, 4, 6, 8, 9, 10]
+    >>> R.is_field()
+    False
+    >>> R.ideals()
+    [[0], [0, 6], [0, 4, 8], [0, 3, 6, 9], [0, 2, 4, 6, 8, 10], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]
     """
 
     _zero, _one = 0, 1
@@ -375,10 +412,12 @@ class Ring:
 
     @property
     def zero(self):
+        """The 0 of the ring: adding it changes nothing."""
         return RingElement(self, self._zero)
 
     @property
     def one(self):
+        """The 1 of the ring: multiplying by it changes nothing."""
         return RingElement(self, self._one)
 
     def __contains__(self, x):
@@ -406,6 +445,7 @@ class Ring:
         return self.is_field()
 
     def is_finite(self):
+        """Does the ring have finitely many elements?"""
         return False
 
     def order(self):
@@ -665,13 +705,39 @@ QQ = _Rationals()
 
 
 class IntegersMod(Ring):
-    """The whole numbers modulo n, Z/n.
+    """The whole numbers modulo n.
 
-        R = IntegersMod(12)
-        R(5) * R(7), R(5)**-1                # 11, 5
-        R.units(), R.zero_divisors()
+    Parameters
+    ----------
+    n : int
+        The modulus, 1 or more.
 
-    A field if n is a prime.
+    Raises
+    ------
+    ValueError
+        If n isn't 1 or more.
+
+    See Also
+    --------
+    GF : Fields with ``p**k`` elements.
+    units_group : The group of the numbers with an inverse.
+    Ring : What all rings can do.
+
+    Notes
+    -----
+    It is a field if n is a prime.
+
+    Examples
+    --------
+    >>> R = IntegersMod(12)
+    >>> R(5) * R(7)
+    11
+    >>> R(5)**-1
+    5
+    >>> R.units()
+    [1, 5, 7, 11]
+    >>> IntegersMod(7).is_field()
+    True
     """
 
     def __init__(self, n):
@@ -756,6 +822,7 @@ class IntegersMod(Ring):
         return self.n
 
     def characteristic(self):
+        """How often you add 1 to get 0, which is n."""
         return self.n
 
     def unit_group(self):
@@ -770,6 +837,7 @@ class IntegersMod(Ring):
     # what a finite field also has, so that Z/p can be used like GF(p)
     @property
     def degree(self):
+        """The degree as a finite field, which is 1."""
         return 1
 
     def __repr__(self):
@@ -777,13 +845,42 @@ class IntegersMod(Ring):
 
 
 class MatrixRing(Ring):
-    """The n x n matrices with entries in a ring.
+    """The square matrices with entries in a ring.
 
-        M = MatrixRing(IntegersMod(5), 2)
-        A = M([[1, 2], [3, 4]])
-        A * A, A**-1, A.det(), A.trace(), A[0, 1], A.rows()
+    Parameters
+    ----------
+    base : Ring
+        The ring of the entries.
+    n : int
+        How many rows and columns.
 
-    Its elements can be put in a Group.
+    Raises
+    ------
+    TypeError
+        If base isn't a commutative ring.
+    ValueError
+        If n is below 1.
+
+    See Also
+    --------
+    Matrix : Matrices of real or complex numbers.
+    general_linear_group : The matrices with an inverse.
+
+    Notes
+    -----
+    An element also has det(), trace() and rows(), and ``A[0, 1]`` is an entry. You can use the
+    elements to make a Group.
+
+    Examples
+    --------
+    >>> M = MatrixRing(IntegersMod(5), 2)
+    >>> A = M([[1, 2], [3, 4]])
+    >>> A.det()
+    3
+    >>> A * A**-1
+    [[1, 0], [0, 1]]
+    >>> M.order()
+    625
     """
 
     def __init__(self, base, n):
@@ -937,6 +1034,7 @@ class MatrixRing(Ring):
         return self.base.order() ** self.n ** 2
 
     def characteristic(self):
+        """How often you add 1 to get 0, or 0 if that never happens."""
         return self.base.characteristic()
 
     def __repr__(self):
@@ -951,10 +1049,31 @@ def _dot(R, a, b):
 
 
 class ProductRing(Ring):
-    """The lists of one element from each ring, added and multiplied one by one.
+    """The product of rings: lists with one element from each.
 
-        R = ProductRing(ZZ, IntegersMod(4))
-        R((3, 2)) * R((5, 3))                # (15, 2)
+    Parameters
+    ----------
+    *rings : Ring
+        The rings.
+
+    Raises
+    ------
+    TypeError
+        If something isn't a ring.
+
+    See Also
+    --------
+    direct_product : The same for groups.
+
+    Notes
+    -----
+    The elements are added and multiplied part by part.
+
+    Examples
+    --------
+    >>> R = ProductRing(ZZ, IntegersMod(4))
+    >>> R((3, 2)) * R((5, 3))
+    (15, 2)
     """
 
     def __init__(self, *rings):
@@ -1030,6 +1149,7 @@ class ProductRing(Ring):
         return n
 
     def characteristic(self):
+        """How often you add 1 to get 0, or 0 if that never happens."""
         out = 1
         for R in self.rings:
             n = R.characteristic()

@@ -15,9 +15,31 @@ __all__ = ["sieve", "isprime", "factorint", "primepi", "nextprime", "prevprime",
 
 
 def sieve(limit):
-    """All the primes up to and including limit, by the sieve of Eratosthenes.
+    """All the primes up to a limit.
 
-        sieve(30)     # [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
+    Parameters
+    ----------
+    limit : number
+        The largest number to look at.
+
+    Returns
+    -------
+    list of int
+        The primes, from small to large.
+
+    See Also
+    --------
+    isprime : For one number.
+    primepi : Only how many there are, which works much further.
+
+    Notes
+    -----
+    This is the sieve of Eratosthenes.
+
+    Examples
+    --------
+    >>> sieve(30)
+    [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
     """
     limit = int(Num(limit).real) if not isinstance(limit, int) else limit
     if limit < 2:
@@ -108,11 +130,42 @@ def _strong_lucas(n):
 
 
 def isprime(n):
-    """Is n a prime number?
+    """Whether a number is prime.
 
-    Exact for n below 3.3 * 10**24 (Miller-Rabin with the first 13 prime
-    bases); above that it uses the Baillie-PSW test, like sympy, which
-    has no known counterexample.
+    Parameters
+    ----------
+    n : number
+        The number. It can be as large as you like.
+
+    Returns
+    -------
+    bool
+        True if n is a prime. Negative numbers, fractions and complex numbers aren't.
+
+    Raises
+    ------
+    TypeError
+        If n isn't a number.
+
+    See Also
+    --------
+    factorint : The primes it is made of.
+    nextprime : The first prime after a number.
+
+    Notes
+    -----
+    The answer is certain for n below 3.3 * 10**24 (Miller-Rabin with the first 13 primes as bases).
+    Above that it uses the Baillie-PSW test. No number is known that fools that test, but there is
+    no proof that none exists.
+
+    Examples
+    --------
+    >>> isprime(97)
+    True
+    >>> isprime(2**127 - 1)
+    True
+    >>> isprime(2**128 + 1)
+    False
     """
     if isinstance(n, Num):
         if not (n.is_real() and n.is_integer()):
@@ -171,11 +224,37 @@ def _pollard_brent(n):
 
 
 def factorint(n):
-    """The prime factorization of n as a dictionary {prime: power}, like sympy.
+    """The prime factorization of a whole number.
 
-        factorint(360)    # {2: 3, 3: 2, 5: 1}
-        factorint(-12)    # {-1: 1, 2: 2, 3: 1}
-        factorint(1)      # {}
+    Parameters
+    ----------
+    n : int
+        The number.
+
+    Returns
+    -------
+    dict
+        Every prime with its power. A negative number also has -1: 1. The answer for 1 is empty,
+        and for 0 it is {0: 1}.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number.
+
+    See Also
+    --------
+    divisors : All numbers that divide n.
+    factor : Factors polynomials.
+
+    Examples
+    --------
+    >>> factorint(360)
+    {2: 3, 3: 2, 5: 1}
+    >>> factorint(-12)
+    {-1: 1, 2: 2, 3: 1}
+    >>> factorint(2**64 + 1)
+    {274177: 1, 67280421310721: 1}
     """
     n = _whole_number(n, "factorint")
     if n == 0:
@@ -206,11 +285,34 @@ def factorint(n):
 
 
 def primepi(x):
-    """The prime-counting function: how many primes are <= x.
+    """The prime-counting function: how many primes there are up to x.
 
-        primepi(100)       # 25
-        primepi(10**9)     # 50847534
-        primepi(10**12)    # 37607912018
+    Parameters
+    ----------
+    x : number
+        A real number.
+
+    Returns
+    -------
+    int
+        The number of primes that are x or less, exactly.
+
+    Raises
+    ------
+    ValueError
+        If x isn't real.
+
+    See Also
+    --------
+    nthprime : The opposite.
+    li : A good estimate is li(x).
+
+    Examples
+    --------
+    >>> primepi(100)
+    25
+    >>> primepi(10**9)
+    50847534
     """
     x = Num(x) if not isinstance(x, int) else x
     if isinstance(x, Num):
@@ -245,7 +347,29 @@ def primepi(x):
 
 
 def nextprime(n):
-    """The smallest prime bigger than n."""
+    """The first prime after a number.
+
+    Parameters
+    ----------
+    n : number
+        Any real number.
+
+    Returns
+    -------
+    int
+        The smallest prime that is larger than n.
+
+    See Also
+    --------
+    prevprime : The last prime before a number.
+
+    Examples
+    --------
+    >>> nextprime(100)
+    101
+    >>> nextprime(101)
+    103
+    """
     n = n if isinstance(n, int) else _to_int(Num(n).real._re) - (1 if Num(n).real < 0 else 0)
     if n < 2:
         return 2
@@ -256,7 +380,32 @@ def nextprime(n):
 
 
 def prevprime(n):
-    """The largest prime smaller than n."""
+    """The last prime before a number.
+
+    Parameters
+    ----------
+    n : int
+        A whole number above 2.
+
+    Returns
+    -------
+    int
+        The largest prime that is smaller than n.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number, or is 2 or less.
+
+    See Also
+    --------
+    nextprime : The first prime after a number.
+
+    Examples
+    --------
+    >>> prevprime(100)
+    97
+    """
     n = _whole_number(n, "prevprime")
     if n <= 2:
         raise ValueError("there's no prime smaller than 2")
@@ -267,7 +416,35 @@ def prevprime(n):
 
 
 def nthprime(n):
-    """The n-th prime: nthprime(1) is 2 and nthprime(10**6) is 15485863."""
+    """The n-th prime.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 1 or more. The first prime is 2.
+
+    Returns
+    -------
+    int
+        The prime.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 1 or more.
+
+    See Also
+    --------
+    primepi : The opposite.
+    sieve : All primes up to a limit.
+
+    Examples
+    --------
+    >>> nthprime(1)
+    2
+    >>> nthprime(10**6)
+    15485863
+    """
     n = _whole_number(n, "nthprime")
     if n < 1:
         raise ValueError("nthprime needs n >= 1")

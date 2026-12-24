@@ -87,11 +87,41 @@ def _zeta_value(s):
 
 @_special_guard
 def zeta(s):
-    """The Riemann zeta function zeta(s), for real or complex s != 1.
+    """The Riemann zeta function.
 
-        zeta(2)                 # pi**2 / 6
-        zeta(Num("0.5") + I*Num("14.134725141734693790457251983562470270784257115699"))   # ~0
-        zeta(-1)                # -1/12
+    Parameters
+    ----------
+    s : number
+        A real or complex number, not 1.
+
+    Returns
+    -------
+    Num
+        zeta(s).
+
+    Raises
+    ------
+    ValueError
+        If s is 1, where it is infinite.
+
+    See Also
+    --------
+    hurwitz_zeta : A more general function.
+    find_zeta_zeros : Where it is 0.
+    siegelz : Better for the critical line.
+
+    Notes
+    -----
+    For a real part above 1, it is ``1 + 1/2**s + 1/3**s + ...`` For all other s it is continued.
+
+    Examples
+    --------
+    >>> zeta(2)
+    Num('1.6449340668482264364724151666460251892189499012068')
+    >>> pi()**2 / 6
+    Num('1.6449340668482264364724151666460251892189499012068')
+    >>> zeta(-1)
+    Num('-0.083333333333333333333333333333333333333333333333333')
     """
     s = Num(s)
     if s == 1:
@@ -122,9 +152,34 @@ def zeta(s):
 
 @_special_guard
 def xi(s):
-    """The Riemann xi function xi(s) = s (s-1) pi^(-s/2) Gamma(s/2) zeta(s) / 2.
-    It is entire, real on the real axis and on the critical line, and
-    xi(s) = xi(1 - s)."""
+    """The Riemann xi function.
+
+    Parameters
+    ----------
+    s : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        ``s (s - 1) pi**(-s/2) Gamma(s/2) zeta(s) / 2``.
+
+    See Also
+    --------
+    zeta : The zeta function.
+
+    Notes
+    -----
+    It is finite for every s, xi(s) = xi(1 - s), and it is 0 exactly at the zeros of zeta that
+    aren't real.
+
+    Examples
+    --------
+    >>> xi(3)
+    Num('0.5739398940467555133752297103612992055389755928257')
+    >>> xi(-2)
+    Num('0.5739398940467555133752297103612992055389755928257')
+    """
     s = Num(s)
     if s == 0 or s == 1:
         return Num(1) / 2
@@ -139,9 +194,34 @@ def xi(s):
 
 @_special_guard
 def siegeltheta(t):
-    """The Riemann-Siegel theta function:
-    theta(t) = Im(log Gamma(1/4 + i t/2)) - (t/2) ln(pi), for real t
-    (continuous, with no jumps of 2 pi). Complex t with |Im t| < 1/2 works too."""
+    """The Riemann-Siegel theta function.
+
+    Parameters
+    ----------
+    t : number
+        A real number, or a complex one with an imaginary part between -1/2 and 1/2.
+
+    Returns
+    -------
+    Num
+        The imaginary part of log(Gamma(1/4 + i t/2)), minus t/2 ln(pi). It has no jumps.
+
+    Raises
+    ------
+    ValueError
+        If the imaginary part of t is too large.
+
+    See Also
+    --------
+    siegelz : Uses it.
+    gram_point : Where it is a multiple of pi.
+    theta_prime : Its derivative.
+
+    Examples
+    --------
+    >>> siegeltheta(100)
+    Num('87.972165231787219625483129113748690868566519706706')
+    """
     t = Num(t)
     if abs(t.imag) >= Num("0.5"):
         raise ValueError("siegeltheta needs |Im t| < 1/2")
@@ -155,9 +235,39 @@ def siegeltheta(t):
 
 @_special_guard
 def siegelz(t):
-    """The Riemann-Siegel Z function Z(t) = e^(i theta(t)) zeta(1/2 + i t).
-    It is real for real t, with |Z(t)| = |zeta(1/2 + i t)|, and its sign
-    changes mark the zeros of zeta on the critical line."""
+    """The Riemann-Siegel Z function: zeta on the critical line, made real.
+
+    Parameters
+    ----------
+    t : number
+        A real number, or a complex one with an imaginary part between -1/2 and 1/2.
+
+    Returns
+    -------
+    Num
+        ``e**(i theta(t)) zeta(1/2 + i t)``, with theta from siegeltheta.
+
+    Raises
+    ------
+    ValueError
+        If the imaginary part of t is too large.
+
+    See Also
+    --------
+    siegelz_rs : The same function, much faster for large t.
+    find_zeta_zeros : Where it is 0.
+
+    Notes
+    -----
+    It is real for real t, and as large as zeta(1/2 + i t). Where it changes sign, zeta has a zero.
+
+    Examples
+    --------
+    >>> siegelz(14)
+    Num('-0.10562626777988261013891075576194791686188797004733')
+    >>> siegelz(15)
+    Num('0.71994239134213713351661016594703005117787734307689')
+    """
     t = Num(t)
     Num.precision += 2 * _digits(_to_int(abs(t)._re) + 2)
     value = exp(I * siegeltheta(t)) * zeta(Num(1) / 2 + I * t)
@@ -302,8 +412,35 @@ def _hurwitz_fourier(s, a):
 
 @_special_guard
 def hurwitz_zeta(s, a=1):
-    """The Hurwitz zeta function zeta(s, a) = sum of (n + a)**-s over
-    n = 0, 1, 2, ... (continued to all s != 1). hurwitz_zeta(s, 1) = zeta(s)."""
+    """The Hurwitz zeta function zeta(s, a).
+
+    Parameters
+    ----------
+    s : number
+        A real or complex number, not 1.
+    a : number, optional
+        The shift, real or complex. 1 gives the Riemann zeta function.
+
+    Returns
+    -------
+    Num
+        The sum of ``(n + a)**(-s)`` for n = 0, 1, 2, ..., continued to all other s.
+
+    Raises
+    ------
+    ValueError
+        If s is 1, or a is 0 or a negative whole number.
+
+    See Also
+    --------
+    zeta : The usual case.
+    lerchphi : A more general function.
+
+    Examples
+    --------
+    >>> hurwitz_zeta(2, 0.5)
+    Num('4.9348022005446793094172454999380755676568497036204')
+    """
     s, a = Num(s), Num(a)
     if _is_pole(a):
         raise ValueError("the Hurwitz zeta function isn't defined for a = 0, -1, -2, ...")
@@ -321,8 +458,29 @@ def _cancel_guard(s, centre=1):
 
 @_special_guard
 def dirichlet_eta(s):
-    """The Dirichlet eta function (alternating zeta):
-    eta(s) = 1 - 2**-s + 3**-s - ... = (1 - 2**(1-s)) zeta(s); eta(1) = ln 2."""
+    """The Dirichlet eta function: zeta with alternating signs.
+
+    Parameters
+    ----------
+    s : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        ``1 - 1/2**s + 1/3**s - 1/4**s + ...``, continued to all s.
+
+    See Also
+    --------
+    zeta : Without the signs.
+
+    Examples
+    --------
+    >>> dirichlet_eta(1)
+    Num('0.69314718055994530941723212145817656807550013436026')
+    >>> ln(2)
+    Num('0.69314718055994530941723212145817656807550013436026')
+    """
     s = Num(s)
     if s == 1:
         return ln(Num(2))
@@ -332,8 +490,30 @@ def dirichlet_eta(s):
 
 @_special_guard
 def dirichlet_beta(s):
-    """The Dirichlet beta function beta(s) = 1 - 3**-s + 5**-s - 7**-s + ...
-    beta(1) = pi/4, beta(2) is Catalan's constant."""
+    """The Dirichlet beta function.
+
+    Parameters
+    ----------
+    s : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        ``1 - 1/3**s + 1/5**s - 1/7**s + ...``, continued to all s.
+
+    See Also
+    --------
+    dirichlet_l : Other patterns of signs.
+    catalan_constant : dirichlet_beta(2).
+
+    Examples
+    --------
+    >>> dirichlet_beta(1)
+    Num('0.78539816339744830961566084581987572104929234984378')
+    >>> pi() / 4
+    Num('0.78539816339744830961566084581987572104929234984378')
+    """
     s = Num(s)
     if s == 1:
         return Num.pi() / 4
@@ -343,12 +523,35 @@ def dirichlet_beta(s):
 
 @_special_guard
 def dirichlet_l(s, chi):
-    """The Dirichlet L-function L(s, chi) = sum of chi(n) n**-s, for a
-    periodic chi given by its values over one period [chi(0), chi(1), ...,
-    chi(k-1)] (like mpmath.dirichlet).
+    """The L-function of numbers that repeat, such as a Dirichlet character.
 
-        dirichlet_l(s, [0, 1, 0, -1])     # the Dirichlet beta function
-        dirichlet_l(s, [1])               # the Riemann zeta function
+    Parameters
+    ----------
+    s : number
+        A real or complex number.
+    chi : list of number
+        One period: ``[chi(0), chi(1), ..., chi(k - 1)]``.
+
+    Returns
+    -------
+    Num
+        The sum of ``chi(n) / n**s`` for n = 1, 2, 3, ..., continued to all other s.
+
+    Raises
+    ------
+    ValueError
+        If chi is empty, or s is 1 and the numbers in chi don't add up to 0.
+
+    See Also
+    --------
+    dirichlet_beta : The same as chi = [0, 1, 0, -1].
+
+    Examples
+    --------
+    >>> dirichlet_l(1, [0, 1, -1])
+    Num('0.60459978807807261686469275254738524409468874936425')
+    >>> pi() / (3 * sqrt(3))
+    Num('0.60459978807807261686469275254738524409468874936424')
     """
     s = Num(s)
     chi = [Num(c) for c in chi]
@@ -461,13 +664,43 @@ def _polylog_log_series(s, z):
 
 @_special_guard
 def polylog(s, z):
-    """The polylogarithm Li_s(z) = z + z**2/2**s + z**3/3**s + ..., for any
-    complex s and z (principal branch, cut along z > 1 for the usual s).
+    """The polylogarithm Li_s(z).
 
-        polylog(2, 1)          # pi**2 / 6
-        polylog(2, Num("0.5")) # pi**2/12 - ln(2)**2/2
-        polylog(1, z)          # -ln(1 - z)
-        polylog(-1, z)         # z / (1 - z)**2
+    Parameters
+    ----------
+    s : number
+        The order, real or complex.
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        ``z + z**2/2**s + z**3/3**s + ...``, continued outside ``|z| < 1``. The cut runs along
+        real z above 1.
+
+    Raises
+    ------
+    ValueError
+        If it is infinite, for example at s = 1 and z = 1.
+
+    See Also
+    --------
+    lerchphi : A more general function.
+    zeta : polylog(s, 1).
+
+    Notes
+    -----
+    Li_1(z) is -ln(1 - z), and Li_2 is called the dilogarithm.
+
+    Examples
+    --------
+    >>> polylog(2, 0.5)
+    Num('0.58224052646501250590265632015968010874419847480613')
+    >>> polylog(2, 1)
+    Num('1.6449340668482264364724151666460251892189499012068')
+    >>> polylog(-1, 0.5)
+    Num('2')
     """
     s, z = Num(s), Num(z)
     if not z:
@@ -500,10 +733,41 @@ def polylog(s, z):
 
 @_special_guard
 def lerchphi(z, s, a):
-    """The Lerch transcendent Phi(z, s, a) = sum of z**n / (n + a)**s over
-    n = 0, 1, 2, ...; Phi(1, s, a) is the Hurwitz zeta function and
-    z Phi(z, s, 1) is the polylogarithm. Works for |z| < 1 and, by
-    analytic continuation, where |ln z| < 2 pi."""
+    """The Lerch transcendent Phi(z, s, a).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number with ``|z| < 1`` or ``|ln(z)| < 2 pi``.
+    s : number
+        A real or complex number.
+    a : number
+        The shift, real or complex.
+
+    Returns
+    -------
+    Num
+        The sum of ``z**n / (n + a)**s`` for n = 0, 1, 2, ..., or its continuation.
+
+    Raises
+    ------
+    ValueError
+        If z is too large, or a is 0 or a negative whole number.
+    ArithmeticError
+        If it converges too slowly.
+
+    See Also
+    --------
+    hurwitz_zeta : The same with z = 1.
+    polylog : z times the same with a = 1.
+
+    Examples
+    --------
+    >>> lerchphi(0.5, 2, 1)
+    Num('1.1644810529300250118053126403193602174883969496123')
+    >>> 2 * polylog(2, 0.5)
+    Num('1.1644810529300250118053126403193602174883969496123')
+    """
     z, s, a = Num(z), Num(s), Num(a)
     if _is_pole(a):
         raise ValueError("Phi isn't defined for a = 0, -1, -2, ...")
@@ -664,9 +928,42 @@ def _stieltjes_at(n, a, N):
 
 @_special_guard
 def stieltjes(n, a=1):
-    """The Stieltjes constant gamma_n(a): the coefficients in
-    zeta(s, a) = 1/(s-1) + sum (-1)**n gamma_n(a)/n! (s-1)**n.
-    gamma_0 = Euler's gamma; gamma_0(a) = -digamma(a). a may be complex."""
+    """The Stieltjes constant gamma_n(a).
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+    a : number, optional
+        The shift, real or complex, as in hurwitz_zeta.
+
+    Returns
+    -------
+    Num
+        The constant.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more, or a is 0 or a negative whole number.
+
+    See Also
+    --------
+    euler_gamma : The first one.
+    hurwitz_zeta : The function they belong to.
+
+    Notes
+    -----
+    They are what zeta looks like close to s = 1: zeta(s, a) is 1/(s - 1) plus the sum of ``(-1)**n
+    gamma_n(a) / n! (s - 1)**n``.
+
+    Examples
+    --------
+    >>> stieltjes(0)
+    Num('0.57721566490153286060651209008240243104215933593992')
+    >>> stieltjes(1)
+    Num('-0.072815845483676724860586375874901319137736338334338')
+    """
     n = _whole_number(n, "stieltjes")
     if n < 0:
         raise ValueError("stieltjes needs n >= 0")

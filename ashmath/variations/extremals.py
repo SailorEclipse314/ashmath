@@ -37,14 +37,27 @@ _TRIES = 5                   # how many of them are used, with fixed integrals
 
 
 class Extremal:
-    """The function that extremal() found.
+    """The function that extremal found.
 
-        best(x)             its value at x: a number, or a Vector for several functions
-        best.state(x)       the functions, then their derivatives: [y, z, y', z']
-        best.value          the integral of L along it
-        best.multipliers    those of the fixed integrals
+    See Also
+    --------
+    extremal : How to get one.
 
-    It works with integral(), find_root() and derivative().
+    Notes
+    -----
+    ``best(x)`` is its value, or a Vector for several functions. .multipliers has the multipliers of
+    the fixed integrals. You can also give it to integral, find_root and derivative.
+
+    Examples
+    --------
+    >>> y = UnknownFunction("y")
+    >>> best = extremal(lambda x: derivative(y)(x)**2, 0, 1, left=0, right=3)
+    >>> best(0.5)
+    Num('1.5')
+    >>> best.state(0.5)
+    [Num('1.5'), Num('3')]
+    >>> best.value
+    Num('9')
     """
 
     def __init__(self, solution, names, inside, size, count, a, b, precision):
@@ -54,6 +67,7 @@ class Extremal:
         self.multipliers = [_round_to(v, abs(v), precision) for v in solution.state(a)[size:size + count]]
 
     def state(self, x):
+        """The functions at x and then their derivatives, in the order [y, z, y', z']."""
         state = self.solution.state(x if isinstance(x, (_Dual, Expr)) else Num(x))[:self._size]
         if (_wanted[0] or 0) > self.precision:             # integral() and others ask for more
             return state
@@ -66,6 +80,7 @@ class Extremal:
 
     @property
     def value(self):
+        """The integral of L along this function."""
         if self._value is None:
             self._value = self._integral()
         return self._value
@@ -94,33 +109,70 @@ class Extremal:
 
 
 def extremal(L, a, b, left=None, right=None, constants=(), fixed=None, vary=None, guess=None, precision=15):
-    """The function whose integral of L from a to b is smallest or largest, as numbers.
+    """Find the function that makes the integral of L smallest or largest.
 
-        y = UnknownFunction("y")
-        length = lambda x: sqrt(1 + derivative(y)(x)**2)
-        best = extremal(length, 0, 1, left=0, right=2)        # the straight line
-        best(0.5)                                             # 1
-        best.value                                            # sqrt(5), its length
+    Parameters
+    ----------
+    L : function
+        As for euler_lagrange, with one variable.
+    a, b : number
+        Where the integral starts and stops.
+    left, right : number or list, optional
+        The values at a and b. For several functions, or if L has higher derivatives, a list in
+        the order [y, z, y', z']. What you leave out or give as None is free.
+    constants : dict, optional
+        The values of the other variables of L, like {"m": 1}.
+    fixed : dict or list of tuple, optional
+        Integrals that are given: {function: value}.
+    vary : str, optional
+        Which functions to look for, as for euler_lagrange.
+    guess : function, optional
+        A first guess. With several functions, one that returns a list.
+    precision : int, optional
+        How many significant digits you want.
 
-        # a soap film between two rings: y = c*cosh(x/c)
-        extremal(lambda x: y(x)*sqrt(1 + derivative(y)(x)**2), -1, 1, left=2, right=2)
+    Returns
+    -------
+    Extremal
+        The function. You can call it, and .value is the integral.
 
-    L is as for euler_lagrange, with one variable. left and right are the values at a
-    and b. For several functions, or if L has higher derivatives, they are lists in the
-    order [y, z, y', z']. What you leave out or give as None is free, and then the best
-    value is found for it too. constants are the values of the other variables
-    of L, like {"m": 1}.
+    Raises
+    ------
+    ValueError
+        If the parts don't fit together.
+    TypeError
+        If fixed isn't a dict or a list of pairs.
+    ArithmeticError
+        If no such function was found. There may be none, or it needs a guess.
 
-    fixed has the integrals that are given, as {function: value} or [(function, value)]:
+    See Also
+    --------
+    euler_lagrange : The equation it obeys, as a formula.
+    solve_bvp : How it is solved.
+    minimize : Finds a number instead of a function.
 
-        # the most area under a rope of length 1.2 between 0 and 1
-        extremal(y, 0, 1, left=0, right=0, fixed={length: "1.2"})
+    Notes
+    -----
+    The answer obeys the Euler-Lagrange equations. Every smallest or largest integral does that, but
+    some others do too, like the height of a saddle. So check it if you aren't sure.
 
-    The answer obeys the Euler-Lagrange equations. That is what a smallest or largest
-    integral needs, but the integral could also be neither, like the height
-    of a saddle. There may be others as well, or none that is best.
-    guess is a first guess for the function (with several, one that returns a list),
-    for when none is found, or not the one you want.
+    Examples
+    --------
+    The shortest path between two points is a straight line:
+
+    >>> y = UnknownFunction("y")
+    >>> length = lambda x: sqrt(1 + derivative(y)(x)**2)
+    >>> best = extremal(length, 0, 1, left=0, right=2)
+    >>> best(0.5)
+    Num('1')
+    >>> best.value
+    Num('2.23606797749979')
+
+    The most area under a rope of length 1.2:
+
+    >>> rope = extremal(y, 0, 1, left=0, right=0, fixed={length: 1.2}, precision=6)
+    >>> rope.value
+    Num('0.199385')
     """
     pairs = list(fixed.items() if isinstance(fixed, dict) else fixed or [])
     if not all(isinstance(p, (list, tuple)) and len(p) == 2 for p in pairs):

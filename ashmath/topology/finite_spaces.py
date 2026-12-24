@@ -62,53 +62,88 @@ def _missing(n, masks):
 
 
 def is_topology(points, open_sets):
-    """Are these the open sets of a topology? The empty set and the set of all points must be
-    there, and so must the union and the intersection of any two.
+    """Whether some sets are the open sets of a topology.
 
-        is_topology([1, 2, 3], [[], [1], [1, 2], [1, 2, 3]])       # True
-        is_topology([1, 2, 3], [[], [1], [2], [1, 2, 3]])          # False: [1, 2] is missing
+    Parameters
+    ----------
+    points : list
+        The points.
+    open_sets : list
+        The sets, each a list of points.
+
+    Returns
+    -------
+    bool
+        True if the empty set and the set of all points are there, and the union and
+        intersection of any two sets too.
+
+    See Also
+    --------
+    FiniteSpace : Makes the space.
+    FiniteSpace.generated_by : Adds the sets that are missing.
+
+    Examples
+    --------
+    >>> is_topology([1, 2, 3], [[], [1], [1, 2], [1, 2, 3]])
+    True
+
+    Here [1, 2] is missing:
+
+    >>> is_topology([1, 2, 3], [[], [1], [2], [1, 2, 3]])
+    False
     """
     points, number = _numbered(points)
     return _missing(len(points), [_mask(A, number) for A in open_sets]) is None
 
 
 class FiniteSpace:
-    """A topological space with finitely many points, from its open sets:
+    """A topological space with finitely many points.
 
-        X = FiniteSpace([1, 2, 3], [[], [1], [1, 2], [1, 2, 3]])
+    Parameters
+    ----------
+    points : list
+        The points. They can be anything that can be in a dict.
+    open_sets : list
+        All the open sets, each a list of points.
 
-    Other ways to make one, where n points are called 1, 2, ..., n:
+    Raises
+    ------
+    ValueError
+        If two points are the same, or the sets aren't a topology. The message says which rule
+        is broken.
 
-        FiniteSpace.generated_by([1, 2, 3], [[1, 2], [2, 3]])      # the fewest open sets with these
-        FiniteSpace.from_order([1, 2, 3, 6], lambda x, y: y % x == 0)
-        FiniteSpace.discrete(n)         # every set is open
-        FiniteSpace.indiscrete(n)       # only the empty set and the whole space are
-        FiniteSpace.sierpinski()        # 2 points, one of them open
-        FiniteSpace.circle()            # 4 points that have the loops of a circle
-        FiniteSpace.all(n)              # every topology on n points, as a list
+    See Also
+    --------
+    is_topology : Only says yes or no.
+    SimplicialComplex : Shapes made of pieces.
+    RealSet : Sets of real numbers.
 
-    Sets, where A is any list or set of points:
+    Notes
+    -----
+    Other ways to make one are FiniteSpace.generated_by, from_order, discrete, indiscrete,
+    sierpinski and circle. FiniteSpace.all(n) lists every topology on n points.
 
-        X.open_sets(), X.closed_sets(), X.is_open(A), X.is_closed(A), X.is_dense(A)
-        X.interior(A), X.closure(A), X.boundary(A), X.exterior(A), X.limit_points(A)
-        X.neighborhood(x)               # the smallest open set around x
+    A set can be any list or set of points. A map can be a function or a dict.
 
-    The whole space:
+    Examples
+    --------
+    >>> X = FiniteSpace([1, 2, 3], [[], [1], [1, 2], [1, 2, 3]])
+    >>> X.closure([2])
+    {2, 3}
+    >>> X.interior([1, 3])
+    {1}
+    >>> X.is_connected(), X.is_hausdorff()
+    (True, False)
 
-        X.is_connected(), X.components(), X.is_compact(), X.subcover(sets)
-        X.is_t0(), X.is_t1(), X.is_hausdorff(), X.is_regular(), X.is_normal()
-        X.is_discrete()
+    A function is continuous if it takes each point to one with fitting open sets:
 
-    Maps, where f is a function or a dict:
+    >>> X.is_continuous({1: 1, 2: 1, 3: 2}, X)
+    True
 
-        X.is_continuous(f, Y), X.continuous_maps(Y)
-        X.is_homeomorphism(f, Y), X.homeomorphism(Y), X.is_homeomorphic(Y)
+    How many topologies are there on 3 points?
 
-    New spaces: X.subspace(A), X.product(Y), X.disjoint_union(Y), X.quotient(f) and
-    X.kolmogorov_quotient().
-
-    Up to bending and squeezing: X.core(), X.is_contractible(), X.is_homotopy_equivalent(Y),
-    and X.simplicial_complex(), which has the same homology and fundamental group.
+    >>> len(FiniteSpace.all(3))
+    29
     """
 
     def __init__(self, points, open_sets):
@@ -219,6 +254,7 @@ class FiniteSpace:
 
     @property
     def points(self):
+        """All the points, as a list."""
         return list(self._points)
 
     def __len__(self):
@@ -286,10 +322,12 @@ class FiniteSpace:
         return [self._set(self._all & ~m) for m in reversed(self._open_masks())]
 
     def is_open(self, A):
+        """Is this set of points open?"""
         A = self._of(A)
         return self._hull(A) == A
 
     def is_closed(self, A):
+        """Is this set of points closed, so that the other points make an open set?"""
         A = self._of(A)
         return self._closed(A) == A
 

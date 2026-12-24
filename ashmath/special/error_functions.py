@@ -89,22 +89,83 @@ def _erfc(z):
 
 @_special_guard
 def erf(z):
-    """The error function erf(z) = 2/sqrt(pi) * integral of e**(-t**2) from
-    0 to z, for real or complex z."""
+    """The error function.
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        2/sqrt(pi) times the integral of ``e**(-t**2)`` over t from 0 to z.
+
+    See Also
+    --------
+    erfc : 1 - erf(z).
+    erfinv : The inverse.
+    normal_cdf : The normal distribution, whose chances come from this.
+
+    Examples
+    --------
+    >>> erf(1)
+    Num('0.8427007929497148693412206350826092592960669979663')
+    """
     return _erf(Num(z))
 
 
 @_special_guard
 def erfc(z):
-    """The complementary error function erfc(z) = 1 - erf(z), accurate even
-    when it is tiny (erfc(30) ~ 2.6e-393)."""
+    """The complementary error function, 1 - erf(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The value. All its digits are right even when it is tiny.
+
+    See Also
+    --------
+    erf : The error function.
+
+    Examples
+    --------
+    >>> erfc(1)
+    Num('0.1572992070502851306587793649173907407039330020337')
+    >>> erfc(30)
+    Num('2.5646562037561116000333972775014471465488897227786e-393')
+    """
     return _erfc(Num(z))
 
 
 @_special_guard
 def erfi(z):
-    """The imaginary error function erfi(z) = -i erf(iz)
-    = 2/sqrt(pi) * integral of e**(t**2) from 0 to z."""
+    """The imaginary error function.
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        2/sqrt(pi) times the integral of ``e**(t**2)`` over t from 0 to z, which is -i erf(i z).
+
+    See Also
+    --------
+    dawson : The same with a factor that keeps it small.
+
+    Examples
+    --------
+    >>> erfi(1)
+    Num('1.650425758797542876025337729561362443895679874874')
+    """
     z = Num(z)
     value = -I * _erf(I * z)
     return value.real if z.is_real() else value
@@ -112,7 +173,34 @@ def erfi(z):
 
 @_special_guard
 def erfinv(x):
-    """The inverse error function: erfinv(erf(y)) = y, for real -1 < x < 1."""
+    """The inverse of the error function.
+
+    Parameters
+    ----------
+    x : number
+        A real number between -1 and 1.
+
+    Returns
+    -------
+    Num
+        The y with erf(y) = x.
+
+    Raises
+    ------
+    ValueError
+        If x isn't real, or isn't between -1 and 1.
+
+    See Also
+    --------
+    erf : The error function.
+
+    Examples
+    --------
+    >>> erfinv(0.5)
+    Num('0.47693627620446987338141835364313055980896974905947')
+    >>> erf(erfinv(0.5))
+    Num('0.5')
+    """
     x = Num(x)
     if not x.is_real():
         raise ValueError("erfinv is for real x between -1 and 1")
@@ -144,8 +232,27 @@ def erfinv(x):
 
 @_special_guard
 def dawson(z):
-    """Dawson's function F(z) = e**(-z**2) * integral of e**(t**2) from 0 to z
-    = sqrt(pi)/2 e**(-z**2) erfi(z)."""
+    """Dawson's function.
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        ``e**(-z**2)`` times the integral of ``e**(t**2)`` over t from 0 to z.
+
+    See Also
+    --------
+    erfi : The integral without the factor in front.
+
+    Examples
+    --------
+    >>> dawson(1)
+    Num('0.53807950691276841913638742040755675479197500175393')
+    """
     z = Num(z)
     if not z:
         return Num(0)
@@ -210,11 +317,51 @@ def _fresnel(z, sine):
 
 @_special_guard
 def fresnels(z):
-    """The Fresnel integral S(z) = integral of sin(pi t**2 / 2) from 0 to z."""
+    """The Fresnel integral S(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The integral of ``sin(pi t**2 / 2)`` over t from 0 to z.
+
+    See Also
+    --------
+    fresnelc : With a cosine.
+
+    Examples
+    --------
+    >>> fresnels(1)
+    Num('0.43825914739035476607675669662515263749378657245242')
+    """
     return _fresnel(Num(z), True)
 
 
 @_special_guard
 def fresnelc(z):
-    """The Fresnel integral C(z) = integral of cos(pi t**2 / 2) from 0 to z."""
+    """The Fresnel integral C(z).
+
+    Parameters
+    ----------
+    z : number
+        A real or complex number.
+
+    Returns
+    -------
+    Num
+        The integral of ``cos(pi t**2 / 2)`` over t from 0 to z.
+
+    See Also
+    --------
+    fresnels : With a sine.
+
+    Examples
+    --------
+    >>> fresnelc(1)
+    Num('0.77989340037682282947420641365269013663062570813632')
+    """
     return _fresnel(Num(z), False)

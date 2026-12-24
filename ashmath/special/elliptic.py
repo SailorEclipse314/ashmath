@@ -161,35 +161,179 @@ def _rg(x, y, z):
 
 @_special_guard
 def elliprf(x, y, z):
-    """Carlson's symmetric elliptic integral of the first kind
-    R_F(x, y, z) = 1/2 integral of ((t+x)(t+y)(t+z))**(-1/2) from 0 to infinity."""
+    """Carlson's elliptic integral of the first kind R_F(x, y, z).
+
+    Parameters
+    ----------
+    x, y, z : number
+        Real or complex numbers. At most one can be 0.
+
+    Returns
+    -------
+    Num
+        Half the integral of 1/sqrt((t + x) (t + y) (t + z)) over t from 0 to infinity.
+
+    Raises
+    ------
+    ValueError
+        If two of them are 0.
+
+    See Also
+    --------
+    ellipk, ellipf : Legendre's form.
+    elliprj, elliprd, elliprg : The other Carlson integrals.
+
+    Notes
+    -----
+    The order of x, y and z makes no difference.
+
+    Examples
+    --------
+    >>> elliprf(0, 1, 2)
+    Num('1.3110287771460599052324197949455597068413774757158')
+    """
     return _rf(Num(x), Num(y), Num(z))
 
 
 @_special_guard
 def elliprc(x, y, pv=True):
-    """Carlson's degenerate integral R_C(x, y) = R_F(x, y, y); for y < 0 the
-    Cauchy principal value (pv=False gives the complex value instead)."""
+    """Carlson's elliptic integral R_C(x, y), which is R_F(x, y, y).
+
+    Parameters
+    ----------
+    x, y : number
+        Real or complex numbers. y can't be 0.
+    pv : bool, optional
+        What to do if y is negative: True gives the principal value and False a complex value.
+
+    Returns
+    -------
+    Num
+        The value.
+
+    Raises
+    ------
+    ValueError
+        If y is 0.
+
+    See Also
+    --------
+    elliprf : The general case.
+
+    Notes
+    -----
+    It isn't really an elliptic integral: it can be written with atan or ln.
+
+    Examples
+    --------
+    >>> elliprc(1, 2)
+    Num('0.78539816339744830961566084581987572104929234984378')
+    >>> elliprc(1, -2)
+    Num('0.38017299815047317376554712744020291210081386547359')
+    >>> elliprc(1, -2, pv=False)
+    Num('0.38017299815047317376554712744020291210081386547359 + 0.90689968211710892529703912882107786614203312404637i')
+    """
     return _rc(Num(x), Num(y), pv)
 
 
 @_special_guard
 def elliprj(x, y, z, p):
-    """Carlson's symmetric elliptic integral of the third kind
-    R_J(x, y, z, p) = 3/2 integral of 1/((t+p) sqrt((t+x)(t+y)(t+z))) from 0 to infinity."""
+    """Carlson's elliptic integral of the third kind R_J(x, y, z, p).
+
+    Parameters
+    ----------
+    x, y, z : number
+        Real or complex numbers. At most one can be 0.
+    p : number
+        A real or complex number, not 0.
+
+    Returns
+    -------
+    Num
+        3/2 times the integral of 1/((t + p) sqrt((t + x) (t + y) (t + z))) over t from 0 to
+        infinity.
+
+    Raises
+    ------
+    ValueError
+        If p is 0, or two of x, y, z are.
+
+    See Also
+    --------
+    ellippi : Legendre's form.
+
+    Examples
+    --------
+    >>> elliprj(1, 2, 3, 4)
+    Num('0.23984809974956776217586167104163918463893640226325')
+    """
     return _rj(Num(x), Num(y), Num(z), Num(p))
 
 
 @_special_guard
 def elliprd(x, y, z):
-    """Carlson's elliptic integral of the second kind R_D(x, y, z) = R_J(x, y, z, z)."""
+    """Carlson's elliptic integral of the second kind R_D(x, y, z).
+
+    Parameters
+    ----------
+    x, y, z : number
+        Real or complex numbers. z can't be 0, and at most one of x and y can.
+
+    Returns
+    -------
+    Num
+        R_J(x, y, z, z).
+
+    Raises
+    ------
+    ValueError
+        If z is 0, or both x and y are.
+
+    See Also
+    --------
+    elliprj : The general case.
+    ellipe : Legendre's form.
+
+    Examples
+    --------
+    >>> elliprd(0, 2, 1)
+    Num('1.7972103521033883111598837384204858173408189948235')
+    """
     x, y, z = Num(x), Num(y), Num(z)
     return _rj(x, y, z, z)
 
 
 @_special_guard
 def elliprg(x, y, z):
-    """Carlson's completely symmetric elliptic integral of the second kind R_G(x, y, z)."""
+    """Carlson's elliptic integral R_G(x, y, z).
+
+    Parameters
+    ----------
+    x, y, z : number
+        Real or complex numbers.
+
+    Returns
+    -------
+    Num
+        The value.
+
+    See Also
+    --------
+    ellipe : Legendre's form.
+    elliprf : The first kind.
+
+    Notes
+    -----
+    The order of x, y and z makes no difference. The surface of an ellipsoid with half axes a, b and
+    c is ``4 pi R_G(a**2 b**2, a**2 c**2, b**2 c**2)``.
+
+    Examples
+    --------
+    A sphere of radius 1:
+
+    >>> 4 * pi() * elliprg(1, 1, 1)
+    Num('12.5663706143591729538505735331180115367886775975')
+    """
     return _rg(Num(x), Num(y), Num(z))
 
 
@@ -208,8 +352,40 @@ def _ellipe(m):
 
 @_special_guard
 def ellipk(m):
-    """The complete elliptic integral of the first kind
-    K(m) = integral of 1/sqrt(1 - m sin(t)**2) from 0 to pi/2 (parameter m = k**2)."""
+    """The complete elliptic integral of the first kind K(m).
+
+    Parameters
+    ----------
+    m : number
+        The parameter, real or complex. It is the square of the modulus k.
+
+    Returns
+    -------
+    Num
+        The integral of ``1/sqrt(1 - m sin(t)**2)`` over t from 0 to pi/2.
+
+    Raises
+    ------
+    ValueError
+        If m is 1, where it is infinite.
+
+    See Also
+    --------
+    ellipf : The incomplete integral.
+    ellipe : The second kind.
+    agm : How it is worked out.
+
+    Notes
+    -----
+    Some books write K(k) with the modulus k. Then use ``ellipk(k**2)``.
+
+    Examples
+    --------
+    >>> ellipk(0)
+    Num('1.5707963267948966192313216916397514420985846996876')
+    >>> ellipk(0.5)
+    Num('1.8540746773013719184338503471952600462175988235218')
+    """
     return _ellipk(Num(m))
 
 
@@ -224,8 +400,35 @@ def _phi_reduce(phi):
 
 @_special_guard
 def ellipf(phi, m):
-    """The incomplete elliptic integral of the first kind
-    F(phi, m) = integral of 1/sqrt(1 - m sin(t)**2) from 0 to phi."""
+    """The incomplete elliptic integral of the first kind F(phi, m).
+
+    Parameters
+    ----------
+    phi : number
+        The angle, real or complex.
+    m : number
+        The parameter, real or complex. It is the square of the modulus k.
+
+    Returns
+    -------
+    Num
+        The integral of ``1/sqrt(1 - m sin(t)**2)`` over t from 0 to phi.
+
+    Raises
+    ------
+    ValueError
+        If m is 1 and phi is pi/2 or more, where it is infinite.
+
+    See Also
+    --------
+    ellipk : The complete integral, with phi = pi/2.
+    jacobi_am : The inverse.
+
+    Examples
+    --------
+    >>> ellipf(1, 0.5)
+    Num('1.0832167728451687504441324515653146878489466414053')
+    """
     phi, m = Num(phi), Num(m)
     if not m:
         return phi
@@ -242,9 +445,36 @@ def ellipf(phi, m):
 
 @_special_guard
 def ellipe(*args):
-    """The elliptic integral of the second kind:
-        ellipe(m)        complete:   E(m) = integral of sqrt(1 - m sin(t)**2) from 0 to pi/2
-        ellipe(phi, m)   incomplete: the same integral from 0 to phi
+    """The elliptic integral of the second kind.
+
+    There are two forms: ellipe(m) is the complete integral E(m), and ellipe(phi, m) the incomplete
+    one E(phi, m).
+
+    Parameters
+    ----------
+    *args : number
+        m, or phi and m. All can be real or complex. m is the square of the modulus k.
+
+    Returns
+    -------
+    Num
+        The integral of ``sqrt(1 - m sin(t)**2)`` over t from 0 to pi/2, or to phi.
+
+    See Also
+    --------
+    ellipk : The first kind.
+
+    Notes
+    -----
+    The length around an ellipse with half axes a and b is ``4 a E(1 - b**2/a**2)``, if a is the
+    longer one.
+
+    Examples
+    --------
+    >>> ellipe(0.5)
+    Num('1.3506438810476755025201747353387258413495223669244')
+    >>> ellipe(1, 0.5)
+    Num('0.92732988362444006696590416496076053176960190095023')
     """
     if len(args) == 1:
         return _ellipe(Num(args[0]))
@@ -285,11 +515,43 @@ def _ellippi(n, z, m, complete):
 
 @_special_guard
 def ellippi(*args):
-    """The elliptic integral of the third kind:
-        ellippi(n, m)        complete:   integral of dt/((1 - n sin(t)**2) sqrt(1 - m sin(t)**2)) from 0 to pi/2
-        ellippi(n, phi, m)   incomplete: the same integral from 0 to phi
-    For n > 1 the integrand has a pole; the value is mpmath's (the pole
-    passed on one side), not the principal value."""
+    """The elliptic integral of the third kind.
+
+    There are two forms: ellippi(n, m) is the complete integral, and ellippi(n, phi, m) the
+    incomplete one.
+
+    Parameters
+    ----------
+    *args : number
+        n and m, or n, phi and m. All can be real or complex.
+
+    Returns
+    -------
+    Num
+        The integral of ``1/((1 - n sin(t)**2) sqrt(1 - m sin(t)**2))`` over t from 0 to pi/2,
+        or to phi.
+
+    Raises
+    ------
+    ValueError
+        If the complete integral is infinite, at n = 1 or m = 1.
+
+    See Also
+    --------
+    ellipk : The first kind.
+
+    Notes
+    -----
+    For n above 1 it goes past a point where the function is infinite. You get the value that passes
+    it on one side, like in mpmath, and not the principal value.
+
+    Examples
+    --------
+    >>> ellippi(0.25, 0.5)
+    Num('2.1676193607665559599061575715383974749391430104821')
+    >>> ellippi(0.25, 1, 0.5)
+    Num('1.1716354216186771870484255403296551761503607721364')
+    """
     if len(args) == 2:
         return _ellippi(Num(args[0]), None, Num(args[1]), True)
     n, phi, m = (Num(a) for a in args)
@@ -321,7 +583,30 @@ def _nome_tau(m):
 
 @_special_guard
 def nome(m):
-    """The elliptic nome q = exp(-pi K(1-m)/K(m)) for parameter m."""
+    """The elliptic nome q for a parameter m.
+
+    Parameters
+    ----------
+    m : number
+        The parameter, real or complex. It is the square of the modulus k.
+
+    Returns
+    -------
+    Num
+        ``e**(-pi K(1 - m) / K(m))``.
+
+    See Also
+    --------
+    jtheta : Takes q.
+    ellipk : The function K.
+
+    Examples
+    --------
+    >>> nome(0.5)
+    Num('0.043213918263772249774417737171728011275728109810633')
+    >>> exp(-pi())
+    Num('0.043213918263772249774417737171728011275728109810633')
+    """
     m = Num(m)
     if not m:
         return Num(0)
@@ -345,12 +630,41 @@ def _elementary(name, u):
 
 @_special_guard
 def ellipfun(kind, u, m):
-    """The Jacobi elliptic functions: kind is 'sn', 'cn', 'dn', or any of
-    the twelve two-letter names made from s, c, d, n ('ns', 'sc', 'cd', ...).
+    """The Jacobi elliptic functions sn, cn, dn and nine more.
 
-        ellipfun('sn', u, m)        # sn(u | m), parameter m = k**2
-        ellipfun('sn', u, 0)        # sin(u)
-        ellipfun('sn', u, 1)        # tanh(u)
+    Parameters
+    ----------
+    kind : str
+        Two letters from s, c, d and n, like "sn" or "cd".
+    u : number
+        A real or complex number.
+    m : number
+        The parameter, real or complex. It is the square of the modulus k.
+
+    Returns
+    -------
+    Num
+        The value.
+
+    Raises
+    ------
+    ValueError
+        If there is no such kind, or m doesn't work.
+
+    See Also
+    --------
+    jacobi_am : The angle am(u), with sn = sin(am) and cn = cos(am).
+
+    Notes
+    -----
+    For m = 0, sn is sin, and for m = 1 it is tanh.
+
+    Examples
+    --------
+    >>> ellipfun("sn", 1, 0.5)
+    Num('0.80300182489564388763939734281898963119329431918423')
+    >>> ellipfun("sn", 1, 0.5)**2 + ellipfun("cn", 1, 0.5)**2
+    Num('1')
     """
     if kind not in _JACOBI:
         raise ValueError("kind should be two letters from s, c, d, n, like 'sn'")
@@ -382,8 +696,37 @@ def ellipfun(kind, u, m):
 
 @_special_guard
 def jacobi_am(u, m):
-    """The Jacobi amplitude am(u | m) for real u and real m < 1: the angle
-    with F(am(u), m) = u, so sn = sin(am) and cn = cos(am)."""
+    """The Jacobi amplitude am(u, m).
+
+    Parameters
+    ----------
+    u : number
+        A real number.
+    m : number
+        The parameter, a real number below 1.
+
+    Returns
+    -------
+    Num
+        The angle phi with ellipf(phi, m) = u.
+
+    Raises
+    ------
+    ValueError
+        If u isn't real, or m isn't real or is 1 or more.
+
+    See Also
+    --------
+    ellipf : The inverse.
+    ellipfun : The elliptic functions.
+
+    Examples
+    --------
+    >>> jacobi_am(1, 0.5)
+    Num('0.93231507988385386595169561051625772744477372520109')
+    >>> sin(jacobi_am(1, 0.5))
+    Num('0.80300182489564388763939734281898963119329431918422')
+    """
     u, m = Num(u), Num(m)
     if not (u.is_real() and m.is_real()) or m >= 1:
         raise ValueError("jacobi_am is for real u and real m < 1")

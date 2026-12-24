@@ -25,19 +25,44 @@ def _squarefree_part(d):
 
 
 class QuadraticIntegers(Ring):
-    """The algebraic integers of the field QQ(sqrt(d)), for a d that is not a
-    square.
+    """The algebraic integers of the field with sqrt(d) in it.
 
-        Z = QuadraticIntegers(-1)            # the Gaussian integers
-        i = Z.generator
-        (2 + i) * (2 - i), (3 + 4*i).norm(), (3 + 4*i).conjugate()
-        Z(5).factor()                        # -i * (1 + 2*i) * (2 + i)
-        (7 + i).gcd(5)
-        Z.units(), Z.is_euclidean(), Z.class_number()
+    Parameters
+    ----------
+    d : int
+        A whole number that isn't a square.
 
-    The generator w is sqrt(d), or (1 + sqrt(d))/2 if d has remainder 1 modulo
-    4. QuadraticIntegers(-3) are the Eisenstein integers. Factoring and gcd
-    are for the d where the norm gives a division with remainder.
+    Raises
+    ------
+    ValueError
+        If d is a square.
+
+    See Also
+    --------
+    QuadraticField : The field.
+    class_number, fundamental_unit : Two numbers that describe it.
+
+    Notes
+    -----
+    .generator is sqrt(d), or (1 + sqrt(d))/2 if d leaves remainder 1 when divided by 4.
+    QuadraticIntegers(-1) are the Gaussian integers and QuadraticIntegers(-3) the Eisenstein
+    integers.
+
+    Factoring and gcd work for the d where the norm gives a division with remainder. is_euclidean()
+    says if it does.
+
+    Examples
+    --------
+    >>> Z = QuadraticIntegers(-1)
+    >>> i = Z.generator
+    >>> (2 + i) * (2 - i)
+    5
+    >>> (3 + 4*i).norm()
+    25
+    >>> Z(5).factor()
+    (-i, [(1 + 2*i, 1), (2 + i, 1)])
+    >>> Z.units()
+    [1, -1, i, -i]
     """
 
     _zero, _one = (0, 0), (1, 0)
@@ -55,6 +80,7 @@ class QuadraticIntegers(Ring):
 
     @property
     def generator(self):
+        """The number that makes the others: sqrt(d) or (1 + sqrt(d))/2."""
         return RingElement(self, (0, 1))
 
     def _read(self, x):
@@ -265,6 +291,7 @@ class QuadraticIntegers(Ring):
         return self.class_number() == 1
 
     def characteristic(self):
+        """How often you add 1 to get 0. That never happens here, so it is 0."""
         return 0
 
     def __repr__(self):
@@ -296,21 +323,74 @@ def _unit(d):
 
 
 def fundamental_unit(d):
-    """The smallest unit above 1 of the ring QuadraticIntegers(d), for d > 0.
+    """The smallest unit above 1 of the ring QuadraticIntegers(d).
 
-        fundamental_unit(2)          # 1 + sqrt(2)
+    Parameters
+    ----------
+    d : int
+        A whole number above 0 that isn't a square.
 
-    Its powers give all the solutions of x**2 - d*y**2 = 1 (Pell's equation)
-    and x**2 - d*y**2 = -1.
+    Returns
+    -------
+    RingElement
+        The unit.
+
+    Raises
+    ------
+    ValueError
+        If d is negative or a square.
+
+    See Also
+    --------
+    pell : Solves ``x**2 - d*y**2 = n``.
+
+    Notes
+    -----
+    Its powers give all solutions of ``x**2 - d*y**2 = 1`` and of ``x**2 - d*y**2 = -1``.
+
+    Examples
+    --------
+    >>> fundamental_unit(2)
+    1 + sqrt(2)
+    >>> fundamental_unit(7)
+    8 + 3*sqrt(7)
     """
     return QuadraticIntegers(d).fundamental_unit()
 
 
 def class_number(d):
-    """The class number of the field QQ(sqrt(d)), found by counting quadratic
-    forms. It is 1 exactly if its whole numbers have unique factorization.
+    """The class number of the field with sqrt(d) in it.
 
-        class_number(-5), class_number(-163), class_number(10)      # 2, 1, 2
+    Parameters
+    ----------
+    d : int
+        A whole number that isn't a square.
+
+    Returns
+    -------
+    int
+        1 if its whole numbers factor in only one way. The larger it is, the further they are
+        from that.
+
+    Raises
+    ------
+    ValueError
+        If d is a square.
+
+    See Also
+    --------
+    QuadraticIntegers : Those whole numbers.
+
+    Notes
+    -----
+    It is found by counting quadratic forms.
+
+    Examples
+    --------
+    >>> class_number(-5)
+    2
+    >>> class_number(-163)
+    1
     """
     d = _squarefree_part(_whole_number(d, "class_number"))
     if d in (0, 1):

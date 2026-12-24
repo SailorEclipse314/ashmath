@@ -25,10 +25,42 @@ def _from_0(n, what):
 
 
 def factorial(n):
-    """n! = 1 * 2 * ... * n, exactly: the number of ways to put n things in
-    order. factorial(5) = 120 and factorial(0) = 1. For any other number it
-    is gamma(n + 1), so factorial(0.5) = sqrt(pi)/2. For negative whole
-    numbers that is infinite, which raises a ValueError."""
+    """The factorial n! = 1 * 2 * ... * n.
+
+    Parameters
+    ----------
+    n : number
+        Usually a whole number of 0 or more, but any other number works too.
+
+    Returns
+    -------
+    int or Num
+        n!, exactly if n is a whole number. For other numbers it is gamma(n + 1).
+
+    Raises
+    ------
+    ValueError
+        If n is a negative whole number, because it is infinite there.
+
+    See Also
+    --------
+    gamma : The function behind it.
+    binomial, permutations : Count choices.
+    double_factorial : Takes steps of 2.
+
+    Notes
+    -----
+    It is the number of ways to put n things in order.
+
+    Examples
+    --------
+    >>> factorial(5)
+    120
+    >>> factorial(0)
+    1
+    >>> factorial(0.5)
+    Num('0.88622692545275801364908374167057259139877472806119')
+    """
     if not _is_whole(n):
         from ..special.gamma_family import gamma
         return gamma((Num(n) if isinstance(n, (float, str)) else n) + 1)
@@ -39,8 +71,34 @@ def factorial(n):
 
 
 def double_factorial(n):
-    """n!! = n * (n-2) * (n-4) * ..., down to 1 or 2, exactly.
-    double_factorial(7) = 7 * 5 * 3 * 1 = 105. For n = 0 and -1 it is 1."""
+    """The double factorial n!! = n (n - 2) (n - 4) ...
+
+    Parameters
+    ----------
+    n : int
+        A whole number of -1 or more.
+
+    Returns
+    -------
+    int
+        The product, down to 1 or 2. It is 1 for n = 0 and n = -1.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of -1 or more.
+
+    See Also
+    --------
+    factorial : Takes steps of 1.
+
+    Examples
+    --------
+    >>> double_factorial(7)
+    105
+    >>> double_factorial(8)
+    384
+    """
     n = _whole_number(n, "double_factorial")
     if n < -1:
         raise ValueError("double_factorial needs n >= -1")
@@ -48,17 +106,47 @@ def double_factorial(n):
 
 
 def binomial(n, k):
-    """The binomial coefficient C(n, k) = n! / (k! (n-k)!), exactly: the
-    number of ways to choose k things out of n when their order doesn't
-    matter. binomial(5, 2) = 10, and it is 0 when k > n.
+    """The binomial coefficient C(n, k), "n choose k".
 
-    n can be any number. Then it is n (n-1) ... (n-k+1) / k!, the coefficient
-    of x**k in (1 + x)**n:
+    Parameters
+    ----------
+    n : number
+        How many things there are. It can be any number, also complex.
+    k : number
+        How many to choose.
 
-        binomial(-2, 3)           # -4
-        binomial(Num("0.5"), 2)   # -0.125
+    Returns
+    -------
+    int or Num
+        C(n, k), exactly if n and k are whole numbers. It is 0 if k is a negative whole number.
 
-    For a negative whole number k it is 0. For other k it uses gamma.
+    Raises
+    ------
+    ValueError
+        If n is a negative whole number and k isn't whole, because it is infinite there.
+
+    See Also
+    --------
+    permutations : When the order matters.
+    multinomial : More than two groups.
+    binomial_pmf : The probability distribution.
+
+    Notes
+    -----
+    It is the number of ways to choose k things out of n when the order doesn't matter, and 0 if k
+    is larger than n.
+
+    If n isn't a whole number of 0 or more, it is the coefficient of ``x**k`` in ``(1 + x)**n``,
+    which is n (n - 1) ... (n - k + 1) / k!. For a k that isn't whole it uses gamma.
+
+    Examples
+    --------
+    >>> binomial(5, 2)
+    10
+    >>> binomial(-2, 3)
+    -4
+    >>> binomial(Num("0.5"), 2)
+    Num('-0.125')
     """
     if _is_whole(k):
         k = _whole_number(k, "binomial")
@@ -99,10 +187,34 @@ _binomial_of_any = _special(_binomial_of_any)
 
 
 def multinomial(*counts):
-    """(a + b + c + ...)! / (a! b! c! ...), exactly: the number of ways to put
-    things in order when a of them are the same, b others are the same, and so
-    on. multinomial(1, 4, 4, 2) = 34650 is for the letters of MISSISSIPPI.
-    Takes numbers or a list."""
+    """In how many ways you can put things in order when some are the same.
+
+    Parameters
+    ----------
+    *counts : int
+        How many there are of each kind, one by one or in a list.
+
+    Returns
+    -------
+    int
+        (a + b + c + ...)! / (a! b! c! ...), exactly.
+
+    Raises
+    ------
+    ValueError
+        If a count isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    binomial : The same with two kinds.
+
+    Examples
+    --------
+    MISSISSIPPI has one M, four I's, four S's and two P's:
+
+    >>> multinomial(1, 4, 4, 2)
+    34650
+    """
     if len(counts) == 1 and isinstance(counts[0], (list, tuple)):
         counts = counts[0]
     total, out = 0, 1
@@ -114,9 +226,37 @@ def multinomial(*counts):
 
 
 def permutations(n, k=None):
-    """n! / (n-k)!, exactly: the number of ways to pick k things out of n
-    when their order matters. permutations(5, 2) = 20, and it is 0 when
-    k > n. permutations(n) uses all n things, so it is n!."""
+    """The number of ways to pick k things out of n when the order matters.
+
+    Parameters
+    ----------
+    n : int
+        How many things there are.
+    k : int, optional
+        How many to pick. All of them if you leave it out.
+
+    Returns
+    -------
+    int
+        n! / (n - k)!, exactly. It is 0 if k is larger than n.
+
+    Raises
+    ------
+    ValueError
+        If n or k isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    binomial : When the order doesn't matter.
+    factorial : The same as permutations(n).
+
+    Examples
+    --------
+    >>> permutations(5, 2)
+    20
+    >>> permutations(5)
+    120
+    """
     n = _whole_number(n, "permutations")
     k = n if k is None else _whole_number(k, "permutations")
     if n < 0 or k < 0:
@@ -127,8 +267,34 @@ def permutations(n, k=None):
 
 
 def derangements(n):
-    """The number of ways to put n things in order with none in its own
-    place, exactly. derangements(4) = 9. Also written !n."""
+    """In how many ways you can put n things in order with none in its own place.
+
+    Parameters
+    ----------
+    n : int
+        How many things, 0 or more.
+
+    Returns
+    -------
+    int
+        The number of ways, exactly. It is also written !n.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    factorial : All orders. About 1 in e of them is a derangement.
+
+    Examples
+    --------
+    >>> derangements(4)
+    9
+    >>> [derangements(n) for n in range(7)]
+    [1, 0, 1, 2, 9, 44, 265]
+    """
     n = _from_0(n, "derangements")
     out = 1
     for k in range(1, n + 1):
@@ -137,8 +303,39 @@ def derangements(n):
 
 
 def fibonacci(n):
-    """The Fibonacci number F_n, exactly: F_0 = 0, F_1 = 1, and each one
-    after that is the sum of the two before it. fibonacci(10) = 55."""
+    """The Fibonacci number F_n.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+
+    Returns
+    -------
+    int
+        F_n, exactly.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    lucas : The same rule with another start.
+    golden_ratio : What F_(n+1) / F_n goes to.
+
+    Notes
+    -----
+    F_0 = 0, F_1 = 1, and each one after that is the sum of the two before it.
+
+    Examples
+    --------
+    >>> [fibonacci(n) for n in range(11)]
+    [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55]
+    >>> fibonacci(100)
+    354224848179261915075
+    """
     n = _whole_number(n, "fibonacci")
     if n < 0:
         raise ValueError("fibonacci needs n >= 0")
@@ -153,16 +350,72 @@ def fibonacci(n):
 
 
 def lucas(n):
-    """The Lucas number L_n, exactly: like Fibonacci's, each is the sum of the
-    two before it, but they start with L_0 = 2, L_1 = 1. lucas(10) = 123."""
+    """The Lucas number L_n.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+
+    Returns
+    -------
+    int
+        L_n, exactly.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    fibonacci : The same rule with another start.
+
+    Notes
+    -----
+    L_0 = 2, L_1 = 1, and each one after that is the sum of the two before it.
+
+    Examples
+    --------
+    >>> [lucas(n) for n in range(11)]
+    [2, 1, 3, 4, 7, 11, 18, 29, 47, 76, 123]
+    """
     n = _from_0(n, "lucas")
     return 2 * fibonacci(n + 1) - fibonacci(n)
 
 
 def catalan(n):
-    """The Catalan number C_n = C(2n, n) / (n + 1), exactly: the number of
-    ways to match up n pairs of brackets. catalan(0), catalan(1), ... are
-    1, 1, 2, 5, 14, 42. (Catalan's constant is dirichlet_beta(2).)"""
+    """The Catalan number C_n.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 0 or more.
+
+    Returns
+    -------
+    int
+        C(2n, n) / (n + 1), exactly.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    catalan_constant : Another thing with this name.
+    binomial : C(2n, n).
+
+    Notes
+    -----
+    It is the number of ways to match up n pairs of brackets, and it counts many other things.
+
+    Examples
+    --------
+    >>> [catalan(n) for n in range(8)]
+    [1, 1, 2, 5, 14, 42, 132, 429]
+    """
     n = _whole_number(n, "catalan")
     if n < 0:
         raise ValueError("catalan needs n >= 0")
@@ -170,8 +423,32 @@ def catalan(n):
 
 
 def bell(n):
-    """The Bell number B_n, exactly: the number of ways to split n things into
-    groups. bell(0), bell(1), ... are 1, 1, 2, 5, 15, 52."""
+    """The Bell number B_n.
+
+    Parameters
+    ----------
+    n : int
+        How many things, 0 or more.
+
+    Returns
+    -------
+    int
+        In how many ways you can split n things into groups, exactly.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    stirling2 : With a fixed number of groups.
+
+    Examples
+    --------
+    >>> [bell(n) for n in range(8)]
+    [1, 1, 2, 5, 15, 52, 203, 877]
+    """
     n = _from_0(n, "bell")
     row = [1]                                       # the Bell triangle
     for _ in range(n):
@@ -185,9 +462,36 @@ def bell(n):
 def harmonic(n, exact=False):
     """The harmonic number H_n = 1 + 1/2 + 1/3 + ... + 1/n.
 
-        harmonic(4)                # 2.08333...
-        harmonic(4, exact=True)    # (25, 12), which means 25/12
-        harmonic(Num("0.5"))       # 2 - 2 ln(2): digamma(n + 1) + euler_gamma()
+    Parameters
+    ----------
+    n : number
+        Usually a whole number of 0 or more, but any other number works too.
+    exact : bool, optional
+        If True, you get a fraction. Then n must be a whole number.
+
+    Returns
+    -------
+    Num or (int, int)
+        H_n, or its numerator and denominator if exact is True.
+
+    Raises
+    ------
+    ValueError
+        If n is a negative whole number, where it is infinite, or exact is True and n isn't
+        whole.
+
+    See Also
+    --------
+    digamma : H_n is digamma(n + 1) + euler_gamma(), also if n isn't whole.
+
+    Examples
+    --------
+    >>> harmonic(4)
+    Num('2.0833333333333333333333333333333333333333333333333')
+    >>> harmonic(4, exact=True)
+    (25, 12)
+    >>> harmonic(0.5)
+    Num('0.61370563888010938116553575708364686384899973127949')
     """
     if exact or _is_whole(n) and 0 <= n <= 1000:
         n = _from_0(n, "harmonic")

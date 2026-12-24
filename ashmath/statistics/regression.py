@@ -69,16 +69,29 @@ def _short(x):
 
 
 class LinearRegression:
-    """What linear_regression returns. Call it to predict y.
+    """A line fitted to points. This is what linear_regression returns.
 
-        fit(x)                  or fit(x1, x2, ...) for several variables
-        fit.slope, fit.intercept
-        fit.coefficients        [intercept, slope], or all the slopes after it
-        fit.r_squared           the part of the variance of y that it explains
-        fit.residuals           each y minus what the fit gives there
-        fit.standard_errors     of each coefficient
-        fit.p_values            for each coefficient, whether it could be 0 (a t-test)
-        fit.df                  degrees of freedom: points minus coefficients
+    See Also
+    --------
+    linear_regression : How to get one.
+    CurveFit : The same for other curves.
+
+    Notes
+    -----
+    ``fit(x)`` gives the y that the fit predicts, or ``fit(x1, x2, ...)`` with several variables.
+    .df is the degrees of freedom: the number of points minus the number of coefficients.
+
+    Examples
+    --------
+    >>> fit = linear_regression([1, 2, 3, 4], [2, 4, 5, 9])
+    >>> fit.slope, fit.intercept
+    (Num('2.2'), Num('-0.5'))
+    >>> fit.residuals
+    [Num('0.3'), Num('0.1'), Num('-1.1'), Num('0.7')]
+    >>> fit.df
+    2
+    >>> fit.p_values
+    [Num('0.70888874513020901276608726456894724641377880541556'), Num('0.035236178762267863807958516828130825397226275378421')]
     """
 
     def __init__(self, exact, inverse, left, rows, ys):
@@ -88,14 +101,17 @@ class LinearRegression:
 
     @property
     def coefficients(self):
+        """A list with the intercept first and then every slope."""
         return [c.num() for c in self._exact]
 
     @property
     def intercept(self):
+        """The y where all x are 0."""
         return self._exact[0].num()
 
     @property
     def slope(self):
+        """How much y goes up when x goes up by 1. A ValueError if there are several variables."""
         if len(self._exact) != 2:
             raise ValueError("there are several slopes: use coefficients[1:]")
         return self._exact[1].num()
@@ -109,6 +125,7 @@ class LinearRegression:
 
     @property
     def residuals(self):
+        """For every point, y minus what the line gives there."""
         out = []
         for row, y in zip(self._rows, self._ys):
             fitted = self._exact[0]
@@ -119,16 +136,19 @@ class LinearRegression:
 
     @property
     def r_squared(self):
+        """The part of the variance of y that the line explains, from 0 to 1."""
         return _r_squared(self._left, self._ys)
 
     @property
     def standard_errors(self):
+        """For every coefficient, about how far off it may be. It needs more points than coefficients."""
         if not self.df:
             raise ValueError("there are no points to spare to work out the errors from")
         return [sqrt((v * self._left / self.df).num()) for v in self._inverse]
 
     @property
     def p_values(self):
+        """For every coefficient, how likely such a value is by chance if it is really 0 (a t-test)."""
         out = []
         for c, error in zip(self.coefficients, self.standard_errors):
             if error:
@@ -151,20 +171,51 @@ def _two_sided(value, error, df):
 
 
 def linear_regression(xs, ys):
-    """The line y = intercept + slope*x that fits the points best: the one with the
-    smallest sum of squared errors in y.
+    """The straight line that fits points best (least squares).
 
-        fit = linear_regression([1, 2, 3, 4], [2, 4, 5, 9])
-        fit                     # <linear regression: y = -0.5 + 2.2*x>
-        fit.slope, fit.intercept, fit.r_squared
-        fit(5)                  # 10.5
+    Parameters
+    ----------
+    xs : list
+        The x of each point. For several variables, a list of numbers for each point.
+    ys : list of number
+        The y of each point.
 
-    For several variables, xs holds a list for each point:
+    Returns
+    -------
+    LinearRegression
+        The fit. It has .slope, .intercept, .r_squared and more, and you can call it to predict
+        y.
 
-        linear_regression([[1, 5], [2, 3], [3, 8], [4, 1]], [1, 2, 3, 5])
+    Raises
+    ------
+    ValueError
+        If there are too few points, the lists differ in length, or no single line is best
+        because all x are the same.
 
-    help(LinearRegression) lists all it can tell you. For curves, see polyfit
-    and curve_fit.
+    See Also
+    --------
+    polyfit : A polynomial instead of a line.
+    curve_fit : Any other curve.
+    correlation : How close the points are to a line.
+
+    Notes
+    -----
+    The best line has the smallest sum of squared errors in y.
+
+    Examples
+    --------
+    >>> fit = linear_regression([1, 2, 3, 4], [2, 4, 5, 9])
+    >>> fit
+    <linear regression: y = -0.5 + 2.2*x>
+    >>> fit(5)
+    Num('10.5')
+    >>> fit.r_squared
+    Num('0.93076923076923076923076923076923076923076923076923')
+
+    With two variables:
+
+    >>> linear_regression([[1, 5], [2, 3], [3, 8], [4, 1]], [1, 2, 3, 5])
+    <linear regression: y = 0.0432099 + 1.23663*x1 - 0.090535*x2>
     """
     rows = [list(x) if isinstance(x, (list, tuple, Vector)) else [x] for x in xs]
     rows, ys = [[Num(x) for x in row] for row in rows], [Num(y) for y in ys]

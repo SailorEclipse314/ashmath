@@ -16,29 +16,45 @@ __all__ = ["Surface"]
 class Surface:
     """A surface in space, given by its point for each u and v.
 
-        ball = Surface(lambda theta, phi: [sin(theta)*cos(phi), sin(theta)*sin(phi), cos(theta)])
-        torus = Surface(lambda u, v, R, r:                  # R and r are constants
-                        [(R + r*cos(v))*cos(u), (R + r*cos(v))*sin(u), r*sin(v)])
-        Surface.graph(lambda x, y: x*y)                     # all the points (x, y, x*y)
+    Parameters
+    ----------
+    f : function
+        A function of 2 variables that returns 3 coordinates. Variables after those are
+        constants.
 
-    These are formulas:
+    Raises
+    ------
+    ValueError
+        If f doesn't take 2 variables and return 3 coordinates, or the points lie on a curve.
 
-        s.gaussian_curvature()        # 1/r**2 for a ball, 0 for a cylinder
-        s.mean_curvature()            # the average of the two principal curvatures
-        s.principal_curvatures()      # how much it bends in the two main directions
-        s.normal()                    # the unit vector at right angles to it
-        s.first_form(), s.second_form(), s.shape_operator()       # TensorFields
-        s.metric()                    # its Metric, for geodesics, distances and so on
-        s.is_minimal()                # is the mean curvature 0, as in a soap film?
+    See Also
+    --------
+    Curve : A curve.
+    Metric : Everything you can measure without leaving the surface.
 
-    and these are numbers, for u and v between limits written as for integral():
+    Notes
+    -----
+    ``s(u, v)`` is a point. The curvatures are formulas, and area and total_curvature are numbers.
+    Surface.graph makes the surface z = f(x, y).
 
-        s.area([0, 0], [2*pi(), 2*pi()], constants={"R": 2, "r": 1})
-        s.total_curvature([0, 0], [2*pi(), 2*pi()], constants={"R": 2, "r": 1})
+    The mean and principal curvatures are positive where the surface bends towards normal(). So a
+    ball whose normal points out has negative ones. If you swap u and v, the normal turns around.
 
-    The mean and principal curvatures are positive where the surface bends towards
-    normal(), so a ball with its normal pointing out has negative ones. Swapping u
-    and v turns the normal around. s(u, v) is a point.
+    Examples
+    --------
+    >>> torus = Surface(lambda u, v, R, r:
+    ...                 [(R + r*cos(v))*cos(u), (R + r*cos(v))*sin(u), r*sin(v)])
+    >>> torus.gaussian_curvature()
+    lambda u, v, R, r: cos(v)/(r*(R + r*cos(v)))
+    >>> torus.area([0, 0], [2*pi(), 2*pi()], constants={"R": 2, "r": 1})
+    Num('78.9568352087149')
+    >>> 8 * pi()**2
+    Num('78.956835208714868950675927999009209082509595257926')
+
+    A saddle:
+
+    >>> Surface.graph(lambda x, y: x*y).gaussian_curvature()
+    lambda x, y: -1/(x**2 + y**2 + 1)**2
     """
 
     def __init__(self, f):

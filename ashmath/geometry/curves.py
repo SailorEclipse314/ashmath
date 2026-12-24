@@ -72,24 +72,44 @@ def _cross(v, w):
 class Curve:
     """A curve, given by its point at each t.
 
-        helix = Curve(lambda t: [cos(t), sin(t), t])
-        helix = Curve(lambda t, a, b: [a*cos(t), a*sin(t), b*t])   # a and b are constants
-        Curve(Vector(cos, sin))                                    # a vector function
+    Parameters
+    ----------
+    f : function or VectorFunction
+        A function of t that returns the coordinates of a point. Variables after t are
+        constants.
 
-    It can be in the plane, in space, or in more dimensions. These are formulas:
+    Raises
+    ------
+    ValueError
+        If f doesn't return at least 2 coordinates, or the point doesn't move.
 
-        c.speed()                # how fast the point moves
-        c.curvature()            # how sharply it bends: 1/radius for a circle
-        c.torsion()              # how fast it twists out of its plane (in space)
-        c.signed_curvature()     # in the plane: positive when it turns left
-        c.tangent(), c.normal(), c.binormal()       # unit vectors
-        c.evolute()              # the Curve of the centers of curvature
+    See Also
+    --------
+    Surface : A surface.
+    VectorFunction : Derivatives and integrals of vector functions.
 
-    and this is a number:
+    Notes
+    -----
+    The curve can be in the plane, in space, or in more dimensions. ``c(t)`` is the point at t, and
+    ``c(t, a, b)`` if there are constants. The curvature, torsion and so on are formulas. The length
+    is a number.
 
-        c.length(0, 2*pi(), constants={"a": 3, "b": 4})
+    Examples
+    --------
+    A helix, where a and b are constants:
 
-    c(t) is the point at t, or c(t, a, b) with constants.
+    >>> helix = Curve(lambda t, a, b: [a*cos(t), a*sin(t), b*t])
+    >>> helix.curvature()
+    lambda t, a, b: abs(a)/(a**2 + b**2)
+    >>> helix.torsion()
+    lambda t, a, b: b/(a**2 + b**2)
+    >>> helix.length(0, 2*pi(), constants={"a": 3, "b": 4})
+    Num('31.4159265358979')
+
+    A circle in the plane:
+
+    >>> Curve(lambda t: [cos(t), sin(t)]).signed_curvature()
+    lambda t: 1
     """
 
     def __init__(self, f):
@@ -108,6 +128,7 @@ class Curve:
 
     @property
     def dimension(self):
+        """How many coordinates its points have."""
         return len(self._trees)
 
     @property

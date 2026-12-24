@@ -246,41 +246,73 @@ def _with_multipliers(L, vary, zero, fixed):
 
 
 def euler_lagrange(L, zero=None, fixed=None, vary=None):
-    """The Euler-Lagrange equations: what a function must obey if the integral of L is
-    to be smallest, largest, or just not change when the function changes a little.
+    """The Euler-Lagrange equations: when is the integral of L smallest or largest?
 
-        y = UnknownFunction("y")
-        euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)
-                                     # lambda x: 2*(y(x) - derivative(y, 2)(x))
+    More exactly, they say what an unknown function must obey so that the integral of L doesn't
+    change when the function changes a little.
 
-    The answer is what must be 0, here y'' = y. L can have higher derivatives and
-    several unknown functions. Then you get {name: formula}, one for each function.
-    Variables of L that no unknown function has are constants:
+    Parameters
+    ----------
+    L : function
+        A function of the variables, made with UnknownFunctions and their derivatives. Variables
+        that no unknown function has are constants.
+    zero : function or list of function, optional
+        What must be 0 everywhere, such as ``lambda t: x(t)**2 + y(t)**2 - 1``. The answer then
+        has a new unknown function mu in it, the Lagrange multiplier.
+    fixed : function or list of function, optional
+        What must keep the same integral, such as the length of a rope. The answer then has a
+        new constant mu, its last variable.
+    vary : str, optional
+        Which functions to look for, like "x, y". You need it if L also has functions that are
+        given.
 
-        q = UnknownFunction("q", "t")
-        euler_lagrange(lambda t, m, k: m*derivative(q)(t)**2/2 - k*q(t)**2/2)
-                                     # lambda t, m, k: -(m*derivative(q, 2)(t) + k*q(t))
+    Returns
+    -------
+    function or dict
+        What must be 0. It prints as a formula. With several unknown functions, you get a
+        formula for each name.
 
-    With functions of several variables it is a partial differential equation:
+    Raises
+    ------
+    ValueError
+        If L has no unknown function, or can't be written as a formula.
+    TypeError
+        If L isn't a function.
 
-        u = UnknownFunction("u", "x, t")
-        euler_lagrange(lambda x, t: partial(u, "t")(x, t)**2 - partial(u, "x")(x, t)**2)
+    See Also
+    --------
+    UnknownFunction : How to make the functions in L.
+    extremal : Finds the function itself, as numbers.
+    conserved_quantities : What stays the same along the solutions.
 
-    Constraints are functions of the same variables as L, or lists of them:
-        zero    what must be 0 everywhere, like lambda t: x(t)**2 + y(t)**2 - 1.
-                The answer then also has the multiplier, a new unknown function mu,
-                and the constraint itself is the formula with that name.
-        fixed   what must keep the same integral, like the length of a rope. The
-                multiplier mu is a new constant, the last variable of the answer.
-    With more than one constraint, the multipliers are mu1, mu2, ...: first those of
-    zero, then those of fixed.
+    Notes
+    -----
+    L can have higher derivatives, and functions of several variables. Then you get a partial
+    differential equation. With more than one constraint, the multipliers are mu1, mu2, ..., first
+    those of zero.
 
-    An unknown function of something else, like V in V(q(t)), or of fewer variables is
-    one that is given and not looked for. If L has others that are given, like a force
-    F(t), say which to look for: vary="q", or "x, y" for several.
+    An unknown function of something else, like V in V(q(t)), counts as given. All variables and
+    functions are taken to be real.
 
-    All variables and functions are taken to be real. extremal() finds the function
-    itself, as numbers.
+    Examples
+    --------
+    The answer means y'' = y:
+
+    >>> y = UnknownFunction("y")
+    >>> euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)
+    lambda x: 2*(y(x) - derivative(y, 2)(x))
+
+    A mass on a spring, with constants m and k:
+
+    >>> q = UnknownFunction("q", "t")
+    >>> euler_lagrange(lambda t, m, k: m*derivative(q)(t)**2/2 - k*q(t)**2/2)
+    lambda t, m, k: -(m*derivative(q, 2)(t) + k*q(t))
+
+    The wave equation:
+
+    >>> u = UnknownFunction("u", "x, t")
+    >>> euler_lagrange(lambda x, t: partial(u, "t")(x, t)**2 - partial(u, "x")(x, t)**2)
+    lambda x, t: 2*(partial(u, "x", "x")(x, t) - partial(u, "t", "t")(x, t))
     """
     action, multipliers, _ = _with_multipliers(L, vary, zero, fixed)
     out = {name: action.formula(action.equation(action.tree, name)) for name in action.functions}

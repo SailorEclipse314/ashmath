@@ -67,10 +67,25 @@ def _moved(c, at):
 
 
 class Pade:
-    """A Pade approximant, from pade(). Call it like a function, or print it.
+    """A Pade approximant. This is what pade returns.
 
-        r(x)
-        r.numerator, r.denominator      Polynomials in x
+    See Also
+    --------
+    pade : How to make one.
+
+    Notes
+    -----
+    Call it like a function. .numerator and .denominator are Polynomials.
+
+    Examples
+    --------
+    >>> r = pade(exp, 1, 1)
+    >>> r.numerator
+    -x - 2
+    >>> r.denominator
+    x - 2
+    >>> r(0.1)
+    Num('1.1052631578947368421052631578947368421052631578947')
     """
 
     def __init__(self, numerator, denominator):
@@ -103,18 +118,52 @@ class Pade:
 
 
 def pade(f, m, n, at=0):
-    """The Pade approximant of f: the fraction P/Q, with P of degree m and Q of
-    degree n at most, that has the same Taylor series as f up to the power m + n.
-    It is often good much further out than the series itself.
+    """The Pade approximant of a function: a fraction of two polynomials close to it.
 
-        pade(exp, 2, 2)                     # (x**2 + 6*x + 12)/(x**2 - 6*x + 12)
-        pade(ln, 1, 1, at=1)                # (2*x - 2)/(x + 1)
-        pade([1, 1, "0.5"], 1, 1)           # from Taylor coefficients instead
+    Parameters
+    ----------
+    f : function or list of number
+        The function, or its Taylor coefficients, with at least m + n + 1 of them and the lowest
+        power first.
+    m : int
+        The degree of the top, at most.
+    n : int
+        The degree of the bottom, at most.
+    at : number, optional
+        Around which x. 0 if left out.
 
-    f is a function, or a list of at least m + n + 1 coefficients, lowest power
-    first. at is the point to copy it near.
-    Some functions have no approximant of a certain size, like cos with m = n = 1.
-    Then it raises a ValueError.
+    Returns
+    -------
+    Pade
+        The fraction. You can call it like a function, and it prints as a formula.
+
+    Raises
+    ------
+    ValueError
+        If there is none of this size, m or n is negative, or f isn't real.
+
+    See Also
+    --------
+    taylor : Only a polynomial.
+
+    Notes
+    -----
+    It has the same Taylor series as f up to the power m + n. It is often good much further out than
+    the series.
+
+    Some functions have none of a certain size, such as cos with m = n = 1. Then try another size.
+
+    Examples
+    --------
+    >>> r = pade(exp, 2, 2)
+    >>> r
+    lambda x: (x**2 + 6*x + 12)/(x**2 - 6*x + 12)
+    >>> r(1)
+    Num('2.7142857142857142857142857142857142857142857142857')
+    >>> pade(ln, 1, 1, at=1)
+    lambda x: (2*x - 2)/(x + 1)
+    >>> pade([1, 1, 0.5], 1, 1)
+    lambda x: (-x - 2)/(x - 2)
     """
     m, n, at = _whole_number(m, "m"), _whole_number(n, "n"), Num(at)
     if m < 0 or n < 0:

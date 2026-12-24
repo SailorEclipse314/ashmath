@@ -53,26 +53,68 @@ def _two_sided(f, w, p, breaks):
 
 
 def fourier_transform(f, w=None, breaks=(), precision=None):
-    """The Fourier transform of f at the angular frequency w:
+    """The Fourier transform of a function.
 
-        F(w) = integral of f(t) * e**(-i*w*t) for t from -inf to inf
+    Parameters
+    ----------
+    f : function
+        The function.
+    w : number, optional
+        The angular frequency. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where f jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        fourier_transform(lambda t: exp(-t**2), 1)     # sqrt(pi) * e**(-1/4)
-        F = fourier_transform(lambda t: exp(-abs(t)))  # a function
-        F(2)                                           # 2/5
-        print(F)                                       # lambda w: 2/(w**2 + 1)
+    Returns
+    -------
+    Num or function
+        The integral of ``f(t) e**(-i w t)`` over t from -infinity to infinity. Without w, a
+        function of w that prints as a formula if one is found.
 
-    Without w it gives a new function, which prints as a formula if one is
-    found. F(w) then comes from the formula, to Num.precision digits. breaks lists the places where f jumps,
-    has a corner, or has a narrow peak far from 0 (0 itself is never needed):
+    Raises
+    ------
+    ValueError
+        If w isn't real, or an option can't be used.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
 
-        pulse = lambda t: 1 if abs(t) < 1 else 0
-        fourier_transform(pulse, 2, breaks=[-1, 1])    # sin(2)
+    See Also
+    --------
+    inverse_fourier_transform : Goes back.
+    fourier_series : For functions that repeat.
+    fft : For a list of numbers.
 
-    precision is the number of significant digits, normally 15. A result far
-    smaller than f, by more than that many digits, shows as 0. If f doesn't
-    die away but swings, like cos(t), you get the value where the swings
-    cancel out, which may be 0. For frequencies in cycles, use w = 2*pi()*k.
+    Notes
+    -----
+    For a frequency k in cycles, use w = 2 pi k. There are other conventions, with a factor in
+    front.
+
+    A result that is smaller than f by more than precision digits shows as 0. If f doesn't die away
+    but swings, like cos(t), you get the value where the swings cancel out, which may be 0.
+
+    Examples
+    --------
+    >>> fourier_transform(lambda t: exp(-t**2), 1)
+    Num('1.38038844704314')
+    >>> sqrt(pi()) * exp(-Num(1)/4)
+    Num('1.3803884470431429747734152467255912742707724655622')
+
+    As a function:
+
+    >>> F = fourier_transform(lambda t: exp(-abs(t)))
+    >>> F
+    lambda w: 2/(w**2 + 1)
+    >>> F(2)
+    Num('0.4')
+
+    A pulse:
+
+    >>> fourier_transform(lambda t: 1 if abs(t) < 1 else 0, 2, breaks=[-1, 1])
+    Num('0.909297426825682')
     """
     breaks = _checked_breaks(breaks)
 
@@ -84,16 +126,50 @@ def fourier_transform(f, w=None, breaks=(), precision=None):
 
 
 def inverse_fourier_transform(F, t=None, breaks=(), precision=None):
-    """The function whose Fourier transform is F, at t:
+    """The function that has a given Fourier transform.
 
-        f(t) = 1/(2*pi) * integral of F(w) * e**(i*w*t) for w from -inf to inf
+    Parameters
+    ----------
+    F : function
+        The transform. Give it as a formula if you can.
+    t : number, optional
+        Where to work it out. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where F jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        inverse_fourier_transform(lambda w: 2/(1 + w**2), 1)     # e**(-1)
+    Returns
+    -------
+    Num or function
+        The integral of ``F(w) e**(i w t)`` over w from -infinity to infinity, divided by 2 pi.
+        Without t, a function of t that prints as a formula if one is found.
 
-    Works like fourier_transform(), also with formulas. breaks are places on the w line. Where f
-    jumps, the answer is halfway between the two sides. Give F as a formula if
-    you can: F = fourier_transform(f) works too, but can take minutes, because
-    it does an integral for each of the many values of F that this needs.
+    Raises
+    ------
+    ValueError
+        If t isn't real, or an option can't be used.
+    TypeError
+        If F isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    fourier_transform : The transform itself.
+
+    Notes
+    -----
+    Where f jumps, the answer is halfway between the two sides. You can give F =
+    fourier_transform(f) even if that has no formula, but then it can take minutes.
+
+    Examples
+    --------
+    >>> inverse_fourier_transform(lambda w: 2/(1 + w**2), 1)
+    Num('0.367879441171442')
+    >>> inverse_fourier_transform(lambda w: 2/(1 + w**2))
+    lambda t: exp(-abs(t))
     """
     breaks = _checked_breaks(breaks)
 
@@ -131,47 +207,195 @@ def _one_sided(name, kind, inverse, f, x, breaks, precision):
 
 
 def sine_transform(f, w=None, breaks=(), precision=None):
-    """The Fourier sine transform of f at w:
+    """The Fourier sine transform of a function.
 
-        F(w) = integral of f(t) * sin(w*t) for t from 0 to inf
+    Parameters
+    ----------
+    f : function
+        The function.
+    w : number, optional
+        The angular frequency. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where f jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        sine_transform(lambda t: exp(-t), 2)           # 2/5
-        print(sine_transform(lambda t: exp(-t)))       # lambda w: w/(w**2 + 1)
+    Returns
+    -------
+    Num or function
+        The integral of f(t) sin(w t) over t from 0 to infinity. Without w, a function of w that
+        prints as a formula if one is found.
 
-    Without w it gives a function. See fourier_transform() for the options.
+    Raises
+    ------
+    ValueError
+        If w isn't real, or an option can't be used.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    inverse_sine_transform : Goes back.
+    fourier_transform : With the whole line.
+
+    Notes
+    -----
+    Only the values of f for positive t matter.
+
+    Examples
+    --------
+    >>> sine_transform(lambda t: exp(-t), 2)
+    Num('0.4')
+    >>> sine_transform(lambda t: exp(-t))
+    lambda w: w/(w**2 + 1)
     """
     return _one_sided("sine_transform", "sin", False, f, w, breaks, precision)
 
 
 def inverse_sine_transform(F, t=None, breaks=(), precision=None):
-    """The function whose sine transform is F, at t:
+    """The function that has a given Fourier sine transform.
 
-        f(t) = 2/pi * integral of F(w) * sin(w*t) for w from 0 to inf
+    Parameters
+    ----------
+    F : function
+        The transform. Give it as a formula if you can.
+    t : number, optional
+        Where to work it out. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where F jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        inverse_sine_transform(lambda w: w/(1 + w**2), 1)        # e**(-1)
+    Returns
+    -------
+    Num or function
+        The integral of F(w) sin(w t) over w from 0 to infinity, times 2/pi. Without t, a
+        function of t that prints as a formula if one is found.
+
+    Raises
+    ------
+    ValueError
+        If t isn't real, or an option can't be used.
+    TypeError
+        If F isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    sine_transform : The transform itself.
+
+    Notes
+    -----
+    Apart from the factor 2/pi it is the same as sine_transform.
+
+    Examples
+    --------
+    >>> inverse_sine_transform(lambda w: w/(1 + w**2), 1)
+    Num('0.367879441171442')
+    >>> inverse_sine_transform(lambda w: w/(1 + w**2))
+    lambda t: t*exp(-abs(t))/abs(t)
     """
     return _one_sided("inverse_sine_transform", "sin", True, F, t, breaks, precision)
 
 
 def cosine_transform(f, w=None, breaks=(), precision=None):
-    """The Fourier cosine transform of f at w:
+    """The Fourier cosine transform of a function.
 
-        F(w) = integral of f(t) * cos(w*t) for t from 0 to inf
+    Parameters
+    ----------
+    f : function
+        The function.
+    w : number, optional
+        The angular frequency. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where f jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        cosine_transform(lambda t: exp(-t), 2)         # 1/5
-        print(cosine_transform(lambda t: exp(-t)))     # lambda w: 1/(w**2 + 1)
+    Returns
+    -------
+    Num or function
+        The integral of f(t) cos(w t) over t from 0 to infinity. Without w, a function of w that
+        prints as a formula if one is found.
 
-    Without w it gives a function. See fourier_transform() for the options.
+    Raises
+    ------
+    ValueError
+        If w isn't real, or an option can't be used.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    inverse_cosine_transform : Goes back.
+    fourier_transform : With the whole line.
+
+    Notes
+    -----
+    Only the values of f for positive t matter.
+
+    Examples
+    --------
+    >>> cosine_transform(lambda t: exp(-t), 2)
+    Num('0.2')
+    >>> cosine_transform(lambda t: exp(-t))
+    lambda w: 1/(w**2 + 1)
     """
     return _one_sided("cosine_transform", "cos", False, f, w, breaks, precision)
 
 
 def inverse_cosine_transform(F, t=None, breaks=(), precision=None):
-    """The function whose cosine transform is F, at t:
+    """The function that has a given Fourier cosine transform.
 
-        f(t) = 2/pi * integral of F(w) * cos(w*t) for w from 0 to inf
+    Parameters
+    ----------
+    F : function
+        The transform. Give it as a formula if you can.
+    t : number, optional
+        Where to work it out. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where F jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        inverse_cosine_transform(lambda w: 1/(1 + w**2), 1)      # e**(-1)
+    Returns
+    -------
+    Num or function
+        The integral of F(w) cos(w t) over w from 0 to infinity, times 2/pi. Without t, a
+        function of t that prints as a formula if one is found.
+
+    Raises
+    ------
+    ValueError
+        If t isn't real, or an option can't be used.
+    TypeError
+        If F isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    cosine_transform : The transform itself.
+
+    Notes
+    -----
+    Apart from the factor 2/pi it is the same as cosine_transform.
+
+    Examples
+    --------
+    >>> inverse_cosine_transform(lambda w: 1/(1 + w**2), 1)
+    Num('0.367879441171442')
+    >>> inverse_cosine_transform(lambda w: 1/(1 + w**2))
+    lambda t: exp(-abs(t))
     """
     return _one_sided("inverse_cosine_transform", "cos", True, F, t, breaks, precision)
 
@@ -179,24 +403,59 @@ def inverse_cosine_transform(F, t=None, breaks=(), precision=None):
 # ---- Laplace ----
 
 def laplace_transform(f, s=None, breaks=(), precision=None):
-    """The Laplace transform of f at s, a real or complex number:
+    """The Laplace transform of a function.
 
-        F(s) = integral of f(t) * e**(-s*t) for t from 0 to inf
+    Parameters
+    ----------
+    f : function
+        The function.
+    s : number, optional
+        A real or complex number. Its real part must be large enough for the integral to settle.
+        Leave it out to get a function.
+    breaks : list of number, optional
+        Places where f jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        laplace_transform(sin, 2)                      # 1/5
-        F = laplace_transform(lambda t: t**2)          # a function
-        F(3)                                           # 2/27
-        print(F)                                       # lambda s: 2/s**3
+    Returns
+    -------
+    Num or function
+        The integral of ``f(t) e**(-s t)`` over t from 0 to infinity. Without s, a function of s
+        that prints as a formula if one is found.
 
-    Without s it gives a new function, which prints as a formula if one is
-    found. F(s) then comes from the formula, to Num.precision digits. breaks lists the places where f jumps
-    or has a corner:
+    Raises
+    ------
+    ValueError
+        If an option can't be used.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
 
-        step = lambda t: 1 if t > 2 else 0
-        laplace_transform(step, 1, breaks=[2])         # e**(-2)
+    See Also
+    --------
+    inverse_laplace_transform : Goes back.
+    solve_ode : Solves differential equations as numbers.
 
-    The real part of s must be large enough for the integral to settle.
-    precision is the number of significant digits, normally 15.
+    Notes
+    -----
+    It turns derivatives into products with s, which makes it useful for linear differential
+    equations.
+
+    Examples
+    --------
+    >>> laplace_transform(sin, 2)
+    Num('0.2')
+    >>> laplace_transform(sin)
+    lambda s: 1/(s**2 + 1)
+    >>> laplace_transform(lambda t: t**2)
+    lambda s: 2/s**3
+
+    A step at t = 2:
+
+    >>> laplace_transform(lambda t: 1 if t > 2 else 0, 1, breaks=[2])
+    Num('0.135335283236613')
     """
     breaks = _checked_breaks(breaks)
 
@@ -303,20 +562,48 @@ def _two_lines(F, t, both, p):
 
 
 def inverse_laplace_transform(F, t=None, precision=None):
-    """The function whose Laplace transform is F, at t > 0:
+    """The function that has a given Laplace transform.
 
-        inverse_laplace_transform(lambda s: 1/(s**2 + 1), 2)     # sin(2)
-        f = inverse_laplace_transform(lambda s: 1/s**2)          # a function
-        f(5)                                                     # 5
-        print(f)                                                 # lambda t: t
+    Parameters
+    ----------
+    F : function
+        The transform. Give it as a formula if you can.
+    t : number, optional
+        Where to work it out, above 0. Leave it out to get a function.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-    F must work for complex s. Without t it gives a new function, which prints
-    as a formula if one is found. precision
-    is the number of significant digits, normally 15.
+    Returns
+    -------
+    Num or function
+        The value of that function at t. Without t, a function of t that prints as a formula if
+        one is found.
 
-    F is only looked at in a region around 0. If it blows up at an s whose
-    imaginary part is above about 100/t, as 1/(s**2 + 10**8) does for t = 1,
-    that part of the answer can be missed. It works best if F is a formula.
+    Raises
+    ------
+    ValueError
+        If t isn't real and above 0, or an option can't be used.
+    TypeError
+        If F isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    laplace_transform : The transform itself.
+
+    Notes
+    -----
+    F must work for complex s, and it is best if it is a formula. F is only looked at in a region
+    around 0. If it blows up at an s whose imaginary part is above about 100/t, like ``1/(s**2 +
+    10**8)`` does for t = 1, that part of the answer can be missed.
+
+    Examples
+    --------
+    >>> inverse_laplace_transform(lambda s: 1/(s**2 + 1), 2)
+    Num('0.909297426825682')
+    >>> inverse_laplace_transform(lambda s: 1/(s**2 + 1))
+    lambda t: sin(t)
     """
     F, given = _plain(F), F
 
@@ -348,17 +635,53 @@ def inverse_laplace_transform(F, t=None, precision=None):
 # ---- Mellin ----
 
 def mellin_transform(f, s=None, breaks=(), precision=None):
-    """The Mellin transform of f at s, a real or complex number:
+    """The Mellin transform of a function.
 
-        F(s) = integral of f(t) * t**(s - 1) for t from 0 to inf
+    Parameters
+    ----------
+    f : function
+        The function.
+    s : number, optional
+        A real or complex number. The integral usually only settles for s in a strip, like 0 < s
+        < 1 for 1/(1 + t). Leave it out to get a function.
+    breaks : list of number, optional
+        Places where f jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        mellin_transform(lambda t: exp(-t), 5)         # gamma(5) = 24
-        mellin_transform(lambda t: 1/(1 + t), "0.5")   # pi
-        print(mellin_transform(lambda t: exp(-t)))     # lambda s: gamma(s)
+    Returns
+    -------
+    Num or function
+        The integral of ``f(t) t**(s - 1)`` over t from 0 to infinity. Without s, a function of
+        s that prints as a formula if one is found.
 
-    Without s it gives a new function, as a formula if one is found. It usually only exists for s in a
-    strip, like 0 < s < 1 for 1/(1 + t). breaks lists the places where f jumps
-    or has a corner. precision is the number of significant digits, normally 15.
+    Raises
+    ------
+    ValueError
+        If an option can't be used.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    inverse_mellin_transform : Goes back.
+    gamma : The transform of e**(-t).
+
+    Notes
+    -----
+    It is used a lot in number theory, because it connects series with functions like zeta.
+
+    Examples
+    --------
+    >>> mellin_transform(lambda t: exp(-t), 5)
+    Num('24')
+    >>> mellin_transform(lambda t: exp(-t))
+    lambda s: gamma(s)
+    >>> mellin_transform(lambda t: 1/(1 + t), 0.5)
+    Num('3.14159265358979')
     """
     breaks = _checked_breaks(breaks)
 
@@ -371,17 +694,52 @@ def mellin_transform(f, s=None, breaks=(), precision=None):
 
 
 def inverse_mellin_transform(F, c, x=None, precision=None):
-    """The function whose Mellin transform is F, at x > 0:
+    """The function that has a given Mellin transform.
 
-        f(x) = 1/(2*pi*i) * integral of F(s) * x**(-s) along the line Re s = c
+    Parameters
+    ----------
+    F : function
+        The transform. Give it as a formula if you can.
+    c : number
+        A real number in the strip where F is the transform.
+    x : number, optional
+        Where to work it out, above 0. Leave it out to get a function.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        inverse_mellin_transform(gamma, 1, 2)          # e**(-2)
-        f = inverse_mellin_transform(gamma, 1)         # a function
-        print(f)                                       # lambda x: exp(-x)
+    Returns
+    -------
+    Num or function
+        The value of that function at x. Without x, a function of x that prints as a formula if
+        one is found.
 
-    c is a real number inside the strip where F is the transform. In another
-    strip F belongs to another function, so c matters: gamma with c = -0.5
-    gives e**(-x) - 1. F must work for complex s.
+    Raises
+    ------
+    ValueError
+        If x isn't real and above 0, or an option can't be used.
+    TypeError
+        If F isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    mellin_transform : The transform itself.
+
+    Notes
+    -----
+    It is the integral of ``F(s) x**(-s)`` along the line where the real part of s is c, divided by
+    2 pi i. F must work for complex s.
+
+    In another strip F can belong to another function, so c matters: gamma with c = -0.5 gives
+    ``e**(-x) - 1``.
+
+    Examples
+    --------
+    >>> inverse_mellin_transform(gamma, 1, 2, precision=8)
+    Num('0.13533528')
+    >>> inverse_mellin_transform(gamma, 1)
+    lambda x: exp(-x)
     """
     c = _real(c, "c")
     F, given = _plain(F), F
@@ -402,17 +760,53 @@ def inverse_mellin_transform(F, c, x=None, precision=None):
 # ---- Hankel ----
 
 def hankel_transform(f, k=None, nu=0, breaks=(), precision=None):
-    """The Hankel transform of f at k >= 0, with the Bessel function J_nu:
+    """The Hankel transform of a function.
 
-        F(k) = integral of f(r) * besselj(nu, k*r) * r for r from 0 to inf
+    Parameters
+    ----------
+    f : function
+        The function.
+    k : number, optional
+        The frequency, 0 or more. Leave it out to get a function.
+    nu : number, optional
+        The order of the Bessel function, above -1.
+    breaks : list of number, optional
+        Places where f jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        hankel_transform(lambda r: exp(-r**2/2), 1)    # e**(-1/2)
-        hankel_transform(lambda r: 1/r, 4)             # 1/4
-        print(hankel_transform(lambda r: 1/r))         # lambda k: 1/k
+    Returns
+    -------
+    Num or function
+        The integral of f(r) J_nu(k r) r over r from 0 to infinity. Without k, a function of k
+        that prints as a formula if one is found.
 
-    With nu = 0 this is the Fourier transform of a function on the plane that
-    only depends on the distance r (divided by 2*pi). Without k it gives a
-    new function. See fourier_transform() for the options.
+    Raises
+    ------
+    ValueError
+        If k isn't real or is negative, nu is -1 or less, or an option can't be used.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    inverse_hankel_transform : Goes back.
+    besselj : The function J_nu.
+
+    Notes
+    -----
+    With nu = 0 it is the Fourier transform of a function on the plane that only depends on the
+    distance r, divided by 2 pi.
+
+    Examples
+    --------
+    >>> hankel_transform(lambda r: exp(-r**2/2), 1)
+    Num('0.606530659712633')
+    >>> hankel_transform(lambda r: 1/r)
+    lambda k: 1/k
     """
     return _hankel(f, k, nu, breaks, precision, "k")
 
@@ -433,25 +827,100 @@ def _hankel(f, k, nu, breaks, precision, var):
 
 
 def inverse_hankel_transform(F, r=None, nu=0, breaks=(), precision=None):
-    """The function whose Hankel transform is F, at r. The Hankel transform
-    undoes itself, so this is the same as hankel_transform(F, r, nu)."""
+    """The function that has a given Hankel transform.
+
+    Parameters
+    ----------
+    F : function
+        The transform. Give it as a formula if you can.
+    r : number, optional
+        Where to work it out, 0 or more. Leave it out to get a function.
+    nu : number, optional
+        The order of the Bessel function, above -1.
+    breaks : list of number, optional
+        Places where F jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
+
+    Returns
+    -------
+    Num or function
+        The integral of F(k) J_nu(k r) k over k from 0 to infinity. Without r, a function of r
+        that prints as a formula if one is found.
+
+    Raises
+    ------
+    ValueError
+        If r isn't real or is negative, nu is -1 or less, or an option can't be used.
+    TypeError
+        If F isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    hankel_transform : The transform itself.
+
+    Notes
+    -----
+    The Hankel transform undoes itself, so this is the same as hankel_transform.
+
+    Examples
+    --------
+    >>> inverse_hankel_transform(lambda k: exp(-k**2/2), 1)
+    Num('0.606530659712633')
+    """
     return _hankel(F, r, nu, breaks, precision, "r")
 
 
 # ---- Hilbert ----
 
 def hilbert_transform(f, t=None, breaks=(), precision=None):
-    """The Hilbert transform of f at a real t:
+    """The Hilbert transform of a function.
 
-        H(t) = 1/pi * integral of f(x) / (t - x) for x from -inf to inf
+    Parameters
+    ----------
+    f : function
+        The function.
+    t : number, optional
+        Where to work it out. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where f jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
 
-        hilbert_transform(lambda x: 1/(1 + x**2), 2)   # 2/5
-        hilbert_transform(cos, 1)                      # sin(1)
-        print(hilbert_transform(cos))                  # lambda t: sin(t)
+    Returns
+    -------
+    Num or function
+        The integral of f(x) / (t - x) over x from -infinity to infinity, divided by pi. Without
+        t, a function of t that prints as a formula if one is found.
 
-    The integral blows up at x = t, but the two sides cancel (the principal
-    value). Without t it gives a new function. See fourier_transform() for
-    the options.
+    Raises
+    ------
+    ValueError
+        If t isn't real or is one of the breaks, or an option can't be used.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    inverse_hilbert_transform : Goes back.
+
+    Notes
+    -----
+    The integral blows up at x = t, but the two sides cancel out (the principal value). It turns cos
+    into sin, and moves every wave by a quarter of a turn.
+
+    Examples
+    --------
+    >>> hilbert_transform(lambda x: 1/(1 + x**2), 2)
+    Num('0.4')
+    >>> hilbert_transform(cos)
+    lambda t: sin(t)
     """
     breaks = _checked_breaks(breaks)
 
@@ -468,7 +937,50 @@ def hilbert_transform(f, t=None, breaks=(), precision=None):
 
 
 def inverse_hilbert_transform(H, x=None, breaks=(), precision=None):
-    """The function whose Hilbert transform is H, at x: the Hilbert transform
-    again, with a minus sign. A constant is lost, since its transform is 0."""
+    """The function that has a given Hilbert transform.
+
+    Parameters
+    ----------
+    H : function
+        The transform.
+    x : number, optional
+        Where to work it out. Leave it out to get a function.
+    breaks : list of number, optional
+        Places where H jumps, has a corner, or has a narrow peak far from 0. You don't need to
+        list 0.
+    precision : int, optional
+        How many significant digits you want. 15 if left out.
+
+    Returns
+    -------
+    Num or function
+        The value of that function at x. Without x, a function of x that prints as a formula if
+        one is found.
+
+    Raises
+    ------
+    ValueError
+        If x isn't real or is one of the breaks, or an option can't be used.
+    TypeError
+        If H isn't a function.
+    ArithmeticError
+        If the integral doesn't settle.
+
+    See Also
+    --------
+    hilbert_transform : The transform itself.
+
+    Notes
+    -----
+    It is the Hilbert transform again, with a minus sign. If f had a constant in it, that is lost,
+    because the transform of a constant is 0.
+
+    Examples
+    --------
+    >>> inverse_hilbert_transform(sin)
+    lambda x: cos(x)
+    >>> inverse_hilbert_transform(lambda t: t/(1 + t**2), 2)
+    Num('0.2')
+    """
     return _function_or_value(lambda x: -hilbert_transform(H, x, breaks, precision), x, H,
                               "inverse_hilbert_transform", formulas._inverse_hilbert, "x", precision)

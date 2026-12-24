@@ -22,52 +22,57 @@ __all__ = ["Metric"]
 
 
 class Metric:
-    """The metric of a surface or space, which says how long small steps are.
-    Give a function that returns its matrix:
+    """The metric of a surface or a space: how long small steps are.
 
-        sphere = Metric(lambda theta, phi: [[1, 0], [0, sin(theta)**2]])
-        sphere = Metric(lambda theta, phi: [1, sin(theta)**2])      # only the diagonal
+    Parameters
+    ----------
+    f : function
+        A function of the coordinates that returns the matrix of the metric, or a list with only
+        its diagonal. Variables after the coordinates are constants.
 
-    Variables after the coordinates are constants, like the mass M here:
+    Raises
+    ------
+    ValueError
+        If the matrix isn't square and symmetric, or its determinant is 0.
 
-        Metric(lambda t, r, theta, phi, M:
-               [-(1 - 2*M/r), 1/(1 - 2*M/r), r**2, r**2*sin(theta)**2])
+    See Also
+    --------
+    sphere, hyperbolic_space, flat_space : Ready-made ones.
+    Surface.metric : The metric of a surface.
+    TensorField : The fields it works with.
 
-    For a surface given by its points, or for other coordinates:
+    Notes
+    -----
+    From the metric you get lengths, angles and curvature. The answers of christoffel, riemann,
+    ricci, scalar_curvature and so on are formulas. Paths, distances and volumes are numbers.
 
-        Metric.from_map(lambda theta, phi: [sin(theta)*cos(phi), sin(theta)*sin(phi), cos(theta)])
+    Metric.from_map makes the metric of a surface that you give by its points, or of ordinary space
+    in other coordinates. The functions in a metric can be UnknownFunctions.
 
-    All answers are formulas:
+    The coordinates are taken to be real. The signs are those of Misner, Thorne and Wheeler: spheres
+    have a positive curvature, and riemann()[i, j, k, l] starts with the derivative by k of
+    christoffel()[i, j, l].
 
-        g.christoffel()                  # the Christoffel symbols
-        g.riemann(), g.ricci()           # curvature
-        g.scalar_curvature()             # for a surface, twice the Gaussian curvature
-        g.einstein(), g.weyl(), g.kretschmann()
-        g.covariant_derivative(T)        # of a TensorField or a function
-        g.raise_index(T, 0), g.lower_index(T, 0)
-        g.gradient(f), g.divergence(V), g.laplacian(f)
-        g.tensor(), g.inverse()          # the metric with its indices down, or up
-        g.det(), g.volume_element()
-        g(1, 2)                          # its Matrix at a point
-        g.geodesic(start, velocity)      # the straightest path, as numbers
-        g.parallel_transport(v, path)
+    Examples
+    --------
+    A sphere of radius 1:
 
-        g.sectional_curvature(V, W)      # the curvature in the plane of two directions
-        g.distance(p, q), g.geodesic_between(p, q)      # the straightest path from p to q
-        g.length(path, 0, 1), g.volume([0, 0], [1, 1])
-        g.killing_fields(), g.is_killing(V)             # its symmetries
+    >>> g = Metric(lambda theta, phi: [1, sin(theta)**2])
+    >>> g.scalar_curvature()
+    lambda theta, phi: 2
+    >>> g.christoffel().nonzero()
+    {(0, 1, 1): lambda theta, phi: -sin(theta)*cos(theta), (1, 0, 1): lambda theta, phi: cos(theta)/sin(theta), (1, 1, 0): lambda theta, phi: cos(theta)/sin(theta)}
+    >>> g.laplacian(lambda theta, phi: cos(theta))
+    lambda theta, phi: -2*cos(theta)
 
-    Functions that aren't known yet work too, see UnknownFunction:
+    A black hole with mass M. Space is empty around it, so the Ricci tensor is 0:
 
-        a = UnknownFunction("a")                        # an expanding universe
-        g = Metric(lambda t, x, y, z: [-1, a(t)**2, a(t)**2, a(t)**2])
-        g.replace(a=lambda t: t**2)                     # with a real function in its place
-
-    sphere(), hyperbolic_space() and flat_space() are ready-made ones.
-
-    The coordinates are taken to be real. The signs are those of Misner, Thorne and
-    Wheeler: spheres have positive curvature, and riemann()[i, j, k, l] starts
-    with the derivative by k of christoffel()[i, j, l].
+    >>> g = Metric(lambda t, r, theta, phi, M:
+    ...            [-(1 - 2*M/r), 1/(1 - 2*M/r), r**2, r**2*sin(theta)**2])
+    >>> g.ricci().is_zero()
+    True
+    >>> g.kretschmann()
+    lambda t, r, theta, phi, M: 48*M**2/r**6
     """
 
     _distance = None           # for ready-made spaces: a function of p, q and the constants
@@ -131,6 +136,7 @@ class Metric:
 
     @property
     def dimension(self):
+        """How many coordinates there are."""
         return self._g.dimension
 
     @property

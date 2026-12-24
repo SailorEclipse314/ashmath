@@ -34,14 +34,67 @@ def _deviations(whole):
 
 @_special
 def mean(data):
-    """The average: mean([1, 2, 6]) is 3."""
+    """The average of some numbers.
+
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 1.
+
+    Returns
+    -------
+    Num
+        Their sum divided by how many there are.
+
+    Raises
+    ------
+    ValueError
+        If data is empty, or has something that isn't a real number.
+
+    See Also
+    --------
+    median : The middle one, which outliers hardly change.
+
+    Examples
+    --------
+    >>> mean([1, 2, 6])
+    Num('3')
+    """
     whole, e = _whole_data(data, "mean")
     return Num(sum(whole)) / len(whole) * Num(10) ** e
 
 
 @_special
 def median(data):
-    """The middle number in order, or the average of the middle two."""
+    """The middle number.
+
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 1.
+
+    Returns
+    -------
+    Num
+        The middle one when they are in order. If there are two in the middle, their average.
+
+    Raises
+    ------
+    ValueError
+        If data is empty, or has something that isn't a real number.
+
+    See Also
+    --------
+    mean : The average.
+    quantile : Any other place in the order.
+
+    Examples
+    --------
+    >>> median([5, 1, 100])
+    Num('5')
+    >>> median([1, 2, 3, 4])
+    Num('2.5')
+    """
     whole, e = _whole_data(data, "median")
     whole.sort()
     n = len(whole)
@@ -49,7 +102,32 @@ def median(data):
 
 
 def mode(data):
-    """The number that occurs most often (the first of them if there's a tie)."""
+    """The number that occurs most often.
+
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 1.
+
+    Returns
+    -------
+    Num
+        The number. If several occur just as often, the one that comes first in the list.
+
+    Raises
+    ------
+    ValueError
+        If data is empty, or has something that isn't a number.
+
+    See Also
+    --------
+    median, mean : Other ways to pick one number for all of them.
+
+    Examples
+    --------
+    >>> mode([3, 1, 3, 2])
+    Num('3')
+    """
     values = [Num(x) for x in data]
     if not values:
         raise ValueError("mode needs at least 1 number")
@@ -61,12 +139,39 @@ def mode(data):
 
 @_special
 def quantile(data, p):
-    """The number that a fraction p of the data lies below, for 0 <= p <= 1.
+    """The number that a part p of the data lies below.
 
-        quantile([1, 2, 3, 4], 0.25)      # 1.75
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 1.
+    p : number
+        Which part, from 0 to 1. 0 gives the smallest number, 0.5 the median and 1 the largest.
 
-    p = 0 is the smallest number, 0.5 the median and 1 the largest. In between,
-    it goes in a straight line from one number to the next.
+    Returns
+    -------
+    Num
+        The number. Between two numbers in order, it goes in a straight line from one to the
+        next.
+
+    Raises
+    ------
+    ValueError
+        If data is empty, or p isn't from 0 to 1.
+
+    See Also
+    --------
+    median : The same as p = 0.5.
+
+    Notes
+    -----
+    There are several rules for this. This one is also the usual one in numpy, R and Excel
+    (QUARTILE.INC).
+
+    Examples
+    --------
+    >>> quantile([1, 2, 3, 4], 0.25)
+    Num('1.75')
     """
     whole, e = _whole_data(data, "quantile")
     p = Num(p)
@@ -90,14 +195,76 @@ def _variance(data, population, what):
 
 @_special
 def variance(data, population=False):
-    """The variance, from a sample: the sum of (x - mean)**2 over n - 1.
-    population=True divides by n instead, for when data is everything there is."""
+    """The variance: how spread out numbers are.
+
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 2, or at least 1 if population is True.
+    population : bool, optional
+        True if data is everything there is, and False if it is a sample from something bigger.
+
+    Returns
+    -------
+    Num
+        The sum of ``(x - mean)**2``, divided by n - 1 for a sample, or by n for a population.
+
+    Raises
+    ------
+    ValueError
+        If there are too few numbers.
+
+    See Also
+    --------
+    standard_deviation : The square root.
+    covariance : For two lists.
+
+    Notes
+    -----
+    numpy divides by n unless you say otherwise.
+
+    Examples
+    --------
+    >>> variance([1, 2, 6])
+    Num('7')
+    >>> variance([1, 2, 6], population=True)
+    Num('4.6666666666666666666666666666666666666666666666667')
+    """
     return _variance(data, population, "variance")
 
 
 @_special
 def standard_deviation(data, population=False):
-    """The square root of the variance (see variance for population)."""
+    """The standard deviation: how far numbers are from their mean.
+
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 2, or at least 1 if population is True.
+    population : bool, optional
+        True if data is everything there is, and False if it is a sample from something bigger.
+
+    Returns
+    -------
+    Num
+        The square root of the variance.
+
+    Raises
+    ------
+    ValueError
+        If there are too few numbers.
+
+    See Also
+    --------
+    variance : Its square.
+
+    Examples
+    --------
+    >>> standard_deviation([2, 4, 4, 4, 5, 5, 7, 9], population=True)
+    Num('2')
+    >>> standard_deviation([2, 4, 4, 4, 5, 5, 7, 9])
+    Num('2.1380899352993950774764278470380281724320113187307')
+    """
     return sqrt(_variance(data, population, "standard_deviation"))
 
 
@@ -115,11 +282,40 @@ def _shape(data, k, what, least):
 
 @_special
 def skewness(data, population=False):
-    """How lopsided the data is: 0 if it's symmetric, positive if the longer tail
-    is on the right.
+    """How lopsided some numbers are.
 
-    From a sample, it is corrected for the sample's size (as SKEW in Excel).
-    population=True leaves that out: the average of ((x - mean) / sd)**3.
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 3, or fewer if population is True.
+    population : bool, optional
+        True if data is everything there is, and False if it is a sample.
+
+    Returns
+    -------
+    Num
+        0 if they are symmetric, and positive if the longer tail is on the right.
+
+    Raises
+    ------
+    ValueError
+        If there are too few numbers, or they are all the same.
+
+    See Also
+    --------
+    kurtosis : How heavy the tails are.
+
+    Notes
+    -----
+    For a population it is the average of ``((x - mean) / sd)**3``. For a sample that is corrected
+    for its size, like SKEW in Excel.
+
+    Examples
+    --------
+    >>> skewness([1, 2, 3])
+    Num('0')
+    >>> skewness([1, 2, 9])
+    Num('1.6300591617118862314459627917480557174058047919844')
     """
     value, n = _shape(data, 3, "skewness", 1 if population else 3)
     return value if population else value * sqrt(Num(n * (n - 1))) / (n - 2)
@@ -127,11 +323,41 @@ def skewness(data, population=False):
 
 @_special
 def kurtosis(data, population=False):
-    """How heavy the tails are, compared with the normal distribution, which has 0
-    (this is called excess kurtosis).
+    """How heavy the tails of some numbers are.
 
-    From a sample, it is corrected for the sample's size (as KURT in Excel).
-    population=True leaves that out: the average of ((x - mean) / sd)**4, minus 3.
+    Parameters
+    ----------
+    data : list of number
+        The numbers, at least 4, or fewer if population is True.
+    population : bool, optional
+        True if data is everything there is, and False if it is a sample.
+
+    Returns
+    -------
+    Num
+        0 for the normal distribution, and positive if the tails are heavier. This is also
+        called the excess kurtosis.
+
+    Raises
+    ------
+    ValueError
+        If there are too few numbers, or they are all the same.
+
+    See Also
+    --------
+    skewness : How lopsided they are.
+
+    Notes
+    -----
+    For a population it is the average of ``((x - mean) / sd)**4``, minus 3. For a sample that is
+    corrected for its size, like KURT in Excel.
+
+    Examples
+    --------
+    >>> kurtosis([1, 2, 3, 9])
+    Num('3.0143600416233090530697190426638917793964620187305')
+    >>> kurtosis([1, 2, 3, 9], population=True)
+    Num('-0.7980853277835587929240374609781477627471383975026')
     """
     value, n = _shape(data, 4, "kurtosis", 1 if population else 4)
     if population:
@@ -150,8 +376,35 @@ def _pairs(xs, ys, what, least):
 
 @_special
 def covariance(xs, ys, population=False):
-    """The covariance of two lists of the same length: the sum of
-    (x - mean of xs) * (y - mean of ys) over n - 1, or over n with population=True."""
+    """The covariance: whether two lists of numbers go up together.
+
+    Parameters
+    ----------
+    xs, ys : list of number
+        Two lists of the same length.
+    population : bool, optional
+        True if the data is everything there is, and False if it is a sample.
+
+    Returns
+    -------
+    Num
+        The sum of (x - mean of xs) (y - mean of ys), divided by n - 1 for a sample, or by n for
+        a population.
+
+    Raises
+    ------
+    ValueError
+        If the lists differ in length, or there are too few numbers.
+
+    See Also
+    --------
+    correlation : The same on a scale from -1 to 1.
+
+    Examples
+    --------
+    >>> covariance([1, 2, 3], [2, 4, 9])
+    Num('3.5')
+    """
     xs, ys, e = _pairs(xs, ys, "covariance", 1 if population else 2)
     n = len(xs)
     total = sum(x * y for x, y in zip(xs, ys))
@@ -160,7 +413,35 @@ def covariance(xs, ys, population=False):
 
 @_special
 def correlation(xs, ys):
-    """Pearson's correlation of two lists of the same length, from -1 to 1."""
+    """Pearson's correlation: how close two lists are to a straight line.
+
+    Parameters
+    ----------
+    xs, ys : list of number
+        Two lists of the same length.
+
+    Returns
+    -------
+    Num
+        From -1 to 1. It is 1 if all points are on a line that goes up, and -1 if it goes down.
+
+    Raises
+    ------
+    ValueError
+        If the lists differ in length, or all numbers in one of them are the same.
+
+    See Also
+    --------
+    linear_regression : Finds the line.
+    covariance : Without the scale.
+
+    Examples
+    --------
+    >>> correlation([1, 2, 3, 4], [2, 4, 5, 9])
+    Num('0.96476382123773213619204148317186917460277372462158')
+    >>> correlation([1, 2, 3], [3, 2, 1])
+    Num('-1')
+    """
     xs, ys, _ = _pairs(xs, ys, "correlation", 2)
     size = sum(x * x for x in xs) * sum(y * y for y in ys)
     if not size:

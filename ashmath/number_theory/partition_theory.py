@@ -212,21 +212,68 @@ class _Rule:
 
 
 def partition(n, parts=None, length=None, max_part=None, distinct=False, repeat=None, gap=None):
-    """The partition function p(n): the number of ways to write n as a sum
-    of positive whole numbers, ignoring order (p(4) = 5: 4, 3+1, 2+2,
-    2+1+1, 1+1+1+1). With conditions it counts only those that meet them all:
+    """The partition function p(n): in how many ways n is a sum.
 
-        partition(100, distinct=True)              # no part twice
-        partition(100, parts=[1, 5, 10, 25, 50])   # 292 ways to pay 1 dollar in coins
-        partition(100, parts=lambda k: k % 2)      # with odd parts only
-        partition(100, length=3)                   # with exactly 3 parts
-        partition(100, max_part=10)                # no part above 10
-        partition(100, repeat=2)                   # each part at most 2 times
-        partition(100, gap=2)                      # parts at least 2 apart
+    More exactly, how many ways there are to write n as a sum of positive whole numbers when the
+    order doesn't matter. You can add conditions, and then it only counts those that meet them all.
 
-    partitions(...) lists them, partition_series(...) is the generating function.
-    Without conditions it is quick for n up to about 10**7 (it uses Rademacher's
-    exact series), and with them up to some thousands.
+    Parameters
+    ----------
+    n : int
+        The number to split. The answer is 0 if it is negative.
+    parts : list or function, optional
+        Which parts are allowed: a list of them, or a function that says yes or no to a part.
+    length : int, optional
+        Exactly how many parts.
+    max_part : int, optional
+        The largest a part can be.
+    distinct : bool, optional
+        If True, no part is used twice.
+    repeat : int, optional
+        How often a part can be used at most.
+    gap : int, optional
+        How far apart the parts must be at least.
+
+    Returns
+    -------
+    int
+        How many there are.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number, or a condition is a number that makes no sense.
+
+    See Also
+    --------
+    partitions : Lists them.
+    partition_series : The generating function.
+
+    Notes
+    -----
+    Without conditions it uses Rademacher's exact series, which is quick for n up to about 10**7.
+    With conditions it is quick for n up to some thousands.
+
+    Examples
+    --------
+    p(4) = 5, from 4, 3+1, 2+2, 2+1+1 and 1+1+1+1:
+
+    >>> partition(4)
+    5
+    >>> partition(1000)
+    24061467864032622473692149727991
+
+    In how many ways you can pay a dollar in coins:
+
+    >>> partition(100, parts=[1, 5, 10, 25, 50])
+    292
+
+    As many partitions have only odd parts as have no part twice:
+
+    >>> partition(100, parts=lambda k: k % 2)
+    444793
+    >>> partition(100, distinct=True)
+    444793
     """
     n = _whole_number(n, "partition")
     rule = _Rule(parts, length, max_part, distinct, repeat, gap)
@@ -234,13 +281,53 @@ def partition(n, parts=None, length=None, max_part=None, distinct=False, repeat=
 
 
 def partitions(n, parts=None, length=None, max_part=None, distinct=False, repeat=None, gap=None):
-    """All the ways to write n as a sum, biggest parts first. They number the
-    classes and the irreducible representations of S_n. (partition(n) counts
-    them.) It takes the same conditions as partition:
+    """A list of all the ways to write n as a sum.
 
-        partitions(4)                    # [(4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)]
-        partitions(6, distinct=True)     # [(6,), (5, 1), (4, 2), (3, 2, 1)]
-        partitions(6, length=2)          # [(5, 1), (4, 2), (3, 3)]
+    Parameters
+    ----------
+    n : int
+        The number to split.
+    parts : list or function, optional
+        Which parts are allowed: a list of them, or a function that says yes or no to a part.
+    length : int, optional
+        Exactly how many parts.
+    max_part : int, optional
+        The largest a part can be.
+    distinct : bool, optional
+        If True, no part is used twice.
+    repeat : int, optional
+        How often a part can be used at most.
+    gap : int, optional
+        How far apart the parts must be at least.
+
+    Returns
+    -------
+    list of tuple
+        The partitions. Each has its largest part first.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number, or a condition is a number that makes no sense.
+
+    See Also
+    --------
+    partition : Only counts them, which works for much larger n.
+    ferrers_diagram : Draws one.
+
+    Notes
+    -----
+    The partitions of n also number the conjugacy classes and the irreducible representations of the
+    symmetric group S_n.
+
+    Examples
+    --------
+    >>> partitions(4)
+    [(4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)]
+    >>> partitions(6, distinct=True)
+    [(6,), (5, 1), (4, 2), (3, 2, 1)]
+    >>> partitions(6, length=2)
+    [(5, 1), (4, 2), (3, 3)]
     """
     n = _whole_number(n, "partitions")
     rule = _Rule(parts, length, max_part, distinct, repeat, gap)
@@ -248,13 +335,48 @@ def partitions(n, parts=None, length=None, max_part=None, distinct=False, repeat
 
 
 def partition_series(parts=None, length=None, max_part=None, distinct=False, repeat=None, gap=None):
-    """The generating function of partitions, as a PowerSeries in q: the coefficient of
-    q**n is how many partitions n has. It takes the same conditions as partition.
+    """The generating function of partitions, as a power series in q.
 
-        partition_series()                                  # 1 + q + 2*q**2 + 3*q**3 + 5*q**4 + ...
-        distinct = partition_series(distinct=True)
-        odd = partition_series(parts=lambda k: k % 2)
-        distinct.agrees(odd, 200)                           # True, as Euler proved
+    Parameters
+    ----------
+    parts : list or function, optional
+        Which parts are allowed: a list of them, or a function that says yes or no to a part.
+    length : int, optional
+        Exactly how many parts.
+    max_part : int, optional
+        The largest a part can be.
+    distinct : bool, optional
+        If True, no part is used twice.
+    repeat : int, optional
+        How often a part can be used at most.
+    gap : int, optional
+        How far apart the parts must be at least.
+
+    Returns
+    -------
+    PowerSeries
+        The coefficient of ``q**n`` is how many partitions n has.
+
+    Raises
+    ------
+    ValueError
+        If a condition is a number that makes no sense.
+
+    See Also
+    --------
+    partition : One coefficient.
+
+    Examples
+    --------
+    >>> partition_series()
+    1 + q + 2*q**2 + 3*q**3 + 5*q**4 + 7*q**5 + ...
+
+    Euler proved that these two are the same. This looks at the first 200 coefficients:
+
+    >>> distinct = partition_series(distinct=True)
+    >>> odd = partition_series(parts=lambda k: k % 2)
+    >>> distinct.agrees(odd, 200)
+    True
     """
     from ..calculus.power_series import PowerSeries
     rule = _Rule(parts, length, max_part, distinct, repeat, gap)
@@ -273,10 +395,31 @@ def _shape(p, what):
 
 
 def conjugate_partition(p):
-    """The partition with rows and columns of the diagram swapped: its parts say how
-    many parts of p are at least 1, at least 2, and so on.
+    """A partition with the rows and columns of its diagram swapped.
 
-        conjugate_partition((4, 2, 1))     # (3, 2, 1, 1)
+    Parameters
+    ----------
+    p : tuple or list
+        A partition: positive whole numbers, largest first.
+
+    Returns
+    -------
+    tuple
+        How many parts of p are at least 1, at least 2, and so on.
+
+    Raises
+    ------
+    ValueError
+        If p isn't a partition.
+
+    See Also
+    --------
+    ferrers_diagram : Draws the diagram.
+
+    Examples
+    --------
+    >>> conjugate_partition((4, 2, 1))
+    (3, 2, 1, 1)
     """
     p = _shape(p, "conjugate_partition")
     out = []
@@ -286,16 +429,65 @@ def conjugate_partition(p):
 
 
 def partition_rank(p):
-    """Dyson's rank: the largest part minus the number of parts. partition_rank((4, 2, 1)) is 1."""
+    """Dyson's rank of a partition.
+
+    Parameters
+    ----------
+    p : tuple or list
+        A partition: positive whole numbers, largest first.
+
+    Returns
+    -------
+    int
+        The largest part minus the number of parts.
+
+    Raises
+    ------
+    ValueError
+        If p isn't a partition.
+
+    See Also
+    --------
+    partition_rank_counts : How many partitions have each rank.
+    partition_crank : A related number.
+
+    Examples
+    --------
+    >>> partition_rank((4, 2, 1))
+    1
+    """
     p = _shape(p, "partition_rank")
     return p[0] - len(p) if p else 0
 
 
 def partition_crank(p):
-    """The crank of Andrews and Garvan: the largest part if there is no 1. Otherwise the
-    number of parts above w, minus w, where w is how many 1s there are.
+    """The crank of a partition, by Andrews and Garvan.
 
-        partition_crank((4, 2, 1))     # 2 - 1 = 1
+    Parameters
+    ----------
+    p : tuple or list
+        A partition: positive whole numbers, largest first.
+
+    Returns
+    -------
+    int
+        The largest part if there is no 1. Otherwise the number of parts larger than w, minus w,
+        where w is how many 1s there are.
+
+    Raises
+    ------
+    ValueError
+        If p isn't a partition.
+
+    See Also
+    --------
+    partition_crank_counts : How many partitions have each crank.
+    partition_rank : A related number.
+
+    Examples
+    --------
+    >>> partition_crank((4, 2, 1))
+    1
     """
     p = _shape(p, "partition_crank")
     ones = p.count(1)
@@ -325,37 +517,135 @@ def _statistic(n, what, first):
 
 
 def partition_rank_counts(n):
-    """How many partitions of n have each rank, as {rank: how many}.
+    """How many partitions of n have each rank.
 
-        partition_rank_counts(4)     # {-3: 1, -1: 1, 0: 1, 1: 1, 3: 1}
+    Parameters
+    ----------
+    n : int
+        The number to split.
 
-    The ranks modulo 5 split the partitions of 5*k + 4 in 5 parts of the same size, and
-    modulo 7 those of 7*k + 5 in 7. That is why p(5*k + 4) is a multiple of 5.
+    Returns
+    -------
+    dict
+        Each rank, with how many partitions have it.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number.
+
+    See Also
+    --------
+    partition_rank : The rank of one partition.
+    partition_crank_counts : The same for the crank.
+
+    Notes
+    -----
+    The rank modulo 5 splits the partitions of 5*k + 4 in 5 groups of the same size, and modulo 7 it
+    splits those of 7*k + 5 in 7. That is why p(5*k + 4) is a multiple of 5.
+
+    Examples
+    --------
+    >>> partition_rank_counts(4)
+    {-3: 1, -1: 1, 0: 1, 1: 1, 3: 1}
     """
     return _statistic(n, "partition_rank_counts", 3)
 
 
 def partition_crank_counts(n):
-    """How many partitions of n have each crank, as {crank: how many}.
+    """How many partitions of n have each crank.
 
-        partition_crank_counts(4)    # {-4: 1, -2: 1, 0: 1, 2: 1, 4: 1}
+    Parameters
+    ----------
+    n : int
+        The number to split.
 
-    The cranks do what ranks do modulo 5 and 7, and also split the partitions
-    of 11*k + 6 in 11 parts of the same size.
+    Returns
+    -------
+    dict
+        Each crank, with how many partitions have it.
+
+    Raises
+    ------
+    ValueError
+        If n isn't a whole number.
+
+    See Also
+    --------
+    partition_crank : The crank of one partition.
+    partition_rank_counts : The same for the rank.
+
+    Notes
+    -----
+    The crank does what the rank does modulo 5 and 7, and it also splits the partitions of 11*k + 6
+    in 11 groups of the same size.
+
+    Examples
+    --------
+    >>> partition_crank_counts(4)
+    {-4: 1, -2: 1, 0: 1, 2: 1, 4: 1}
     """
     return _statistic(n, "partition_crank_counts", 1)
 
 
 def durfee_square(p):
-    """The side of the largest square that fits in the diagram: durfee_square((4, 3, 1)) is 2."""
+    """The side of the largest square that fits in the diagram of a partition.
+
+    Parameters
+    ----------
+    p : tuple or list
+        A partition: positive whole numbers, largest first.
+
+    Returns
+    -------
+    int
+        The side of the square.
+
+    Raises
+    ------
+    ValueError
+        If p isn't a partition.
+
+    See Also
+    --------
+    ferrers_diagram : Draws the diagram.
+    frobenius_symbol : Has this many columns.
+
+    Examples
+    --------
+    >>> durfee_square((4, 3, 1))
+    2
+    """
     return sum(1 for i, k in enumerate(_shape(p, "durfee_square")) if k > i)
 
 
 def frobenius_symbol(p):
-    """The Frobenius symbol: for each box on the diagonal of the diagram, how many boxes are
-    to its right, and how many are below it.
+    """The Frobenius symbol of a partition.
 
-        frobenius_symbol((4, 3, 1))     # ((3, 1), (2, 0))
+    Parameters
+    ----------
+    p : tuple or list
+        A partition: positive whole numbers, largest first.
+
+    Returns
+    -------
+    (tuple, tuple)
+        For each box on the diagonal of the diagram, how many boxes are to its right, and how
+        many are below it.
+
+    Raises
+    ------
+    ValueError
+        If p isn't a partition.
+
+    See Also
+    --------
+    durfee_square : How many boxes are on the diagonal.
+
+    Examples
+    --------
+    >>> frobenius_symbol((4, 3, 1))
+    ((3, 1), (2, 0))
     """
     p = _shape(p, "frobenius_symbol")
     side = range(durfee_square(p))
@@ -364,10 +654,37 @@ def frobenius_symbol(p):
 
 
 def hook_lengths(p):
-    """The hook length of each box, row by row: the box itself and all those to its right
-    and below it.
+    """The hook length of every box in the diagram of a partition.
 
-        hook_lengths((4, 2, 1))     # [[6, 4, 2, 1], [3, 1], [1]]
+    Parameters
+    ----------
+    p : tuple or list
+        A partition: positive whole numbers, largest first.
+
+    Returns
+    -------
+    list of list
+        For each row, the hook lengths. A hook is the box itself, those to its right and those
+        below it.
+
+    Raises
+    ------
+    ValueError
+        If p isn't a partition.
+
+    See Also
+    --------
+    ferrers_diagram : Draws the diagram.
+
+    Notes
+    -----
+    n! divided by all the hook lengths is the dimension of the irreducible representation of S_n
+    that belongs to the partition.
+
+    Examples
+    --------
+    >>> hook_lengths((4, 2, 1))
+    [[6, 4, 2, 1], [3, 1], [1]]
     """
     p = _shape(p, "hook_lengths")
     turned = conjugate_partition(p)
@@ -375,11 +692,37 @@ def hook_lengths(p):
 
 
 def ferrers_diagram(p, dot="*"):
-    """The diagram of a partition as text, with a row of dots for each part.
+    """Draw a partition with rows of dots.
 
-        print(ferrers_diagram((4, 2, 1)))
-        # * * * *
-        # * *
-        # *
+    Parameters
+    ----------
+    p : tuple or list
+        A partition: positive whole numbers, largest first.
+    dot : str, optional
+        What to use as a dot.
+
+    Returns
+    -------
+    str
+        The diagram, with a row for each part. Print it to see it.
+
+    Raises
+    ------
+    ValueError
+        If p isn't a partition.
+
+    See Also
+    --------
+    conjugate_partition : Swaps the rows and columns.
+
+    Examples
+    --------
+    >>> print(ferrers_diagram((4, 2, 1)))
+    * * * *
+    * *
+    *
+    >>> print(ferrers_diagram((3, 1), dot="o"))
+    o o o
+    o
     """
     return "\n".join(" ".join([dot] * k) for k in _shape(p, "ferrers_diagram"))

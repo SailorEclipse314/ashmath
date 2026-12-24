@@ -43,11 +43,37 @@ def _clear(rows, k, c, others):
 
 
 def smith_normal_form(A, transform=False):
-    """The Smith normal form of a matrix of whole numbers: D is diagonal, and
-    each number on its diagonal divides the next. With transform=True it gives
-    (D, U, V) with D = U * A * V, where U and V have determinant 1 or -1.
+    """The Smith normal form of a matrix of whole numbers.
 
-        smith_normal_form([[2, 4, 4], [-6, 6, 12], [10, 4, 16]])   # 2, 2, 156
+    Parameters
+    ----------
+    A : Matrix or list
+        The matrix, of any shape.
+    transform : bool, optional
+        If True, you also get U and V with D = U A V.
+
+    Returns
+    -------
+    Matrix or (Matrix, Matrix, Matrix)
+        D, which is diagonal, and where each number divides the next. With transform, (D, U, V).
+        U and V have determinant 1 or -1.
+
+    Raises
+    ------
+    ValueError
+        If the entries aren't whole numbers, or the rows differ in length.
+
+    See Also
+    --------
+    hermite_normal_form : Only changes rows.
+    abelian_group_from_relations : What it is used for.
+
+    Examples
+    --------
+    >>> smith_normal_form([[2, 4, 4], [-6, 6, 12], [10, 4, 16]])
+    Matrix([[2, 0,   0],
+            [0, 2,   0],
+            [0, 0, 156]])
     """
     D = _whole_rows(A, "smith_normal_form")
     m, n = len(D), len(D[0])
@@ -89,10 +115,37 @@ def smith_normal_form(A, transform=False):
 
 
 def hermite_normal_form(A, transform=False):
-    """The Hermite normal form of a matrix of whole numbers: the row echelon
-    form over ZZ. Its pivots are positive, and the numbers above a pivot are
-    from 0 up to less than it. With transform=True it gives (H, U) with
-    H = U * A, where U has determinant 1 or -1."""
+    """The Hermite normal form: row reduction with only whole numbers.
+
+    Parameters
+    ----------
+    A : Matrix or list
+        A matrix of whole numbers, of any shape.
+    transform : bool, optional
+        If True, you also get U with H = U A.
+
+    Returns
+    -------
+    Matrix or (Matrix, Matrix)
+        H, in echelon form. Its pivots are positive, and the numbers above a pivot are from 0 up
+        to less than it. With transform, (H, U). U has determinant 1 or -1.
+
+    Raises
+    ------
+    ValueError
+        If the entries aren't whole numbers, or the rows differ in length.
+
+    See Also
+    --------
+    rref : With fractions.
+    smith_normal_form : Changes columns too.
+
+    Examples
+    --------
+    >>> hermite_normal_form([[2, 4], [3, 5]])
+    Matrix([[1, 1],
+            [0, 2]])
+    """
     H = _whole_rows(A, "hermite_normal_form")
     m, n = len(H), len(H[0])
     U = _one(m) if transform else [[]] * m
@@ -118,13 +171,36 @@ def hermite_normal_form(A, transform=False):
 
 
 def abelian_group_from_relations(relations):
-    """The structure of an abelian group given by relations between its
-    generators: each row says that this combination of them is 0. The answer
-    is (r, [n1, n2, ...]) for ZZ**r x C_n1 x C_n2 x ..., each n dividing the
-    next. This is the structure theorem for finitely generated modules.
+    """Which abelian group some relations give.
 
-        abelian_group_from_relations([[2, 0], [0, 6]])        # (0, [2, 6])
-        abelian_group_from_relations([[2, 4, 4], [0, 6, 0]])  # (1, [2, 6])
+    Parameters
+    ----------
+    relations : list
+        A row for each relation. It says that this combination of the generators is 0.
+
+    Returns
+    -------
+    (int, list of int)
+        (r, [n1, n2, ...]) for ``ZZ**r`` times cyclic groups of orders n1, n2, ..., where each
+        divides the next.
+
+    Raises
+    ------
+    ValueError
+        If the entries aren't whole numbers, or the rows differ in length.
+
+    See Also
+    --------
+    smith_normal_form : How it is worked out.
+    abelian_group : Makes such a group if it is finite.
+    presented_group : For groups that aren't abelian.
+
+    Examples
+    --------
+    >>> abelian_group_from_relations([[2, 0], [0, 6]])
+    (0, [2, 6])
+    >>> abelian_group_from_relations([[2, 4, 4], [0, 6, 0]])
+    (1, [2, 6])
     """
     D = smith_normal_form(relations)
     m, n = D.shape

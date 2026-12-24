@@ -32,32 +32,48 @@ HodgeDecomposition = namedtuple("HodgeDecomposition", "exact coexact harmonic")
 # ---------------------------------------------------------------------------
 
 class Mesh:
-    """A curve, surface or solid made of straight pieces: edges, triangles or
-    tetrahedra. Give the points, and the corners of each piece as numbers from 0:
+    """A curve, surface or solid made of straight pieces.
 
-        square = Mesh([[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]])
-        Mesh.rectangle(2, 1, columns=8, rows=6)       # well-shaped triangles
-        mesh.refine()                                 # each triangle into 4
-        mesh.refine(onto=lambda x, y, z: ...)         # and move the new points
+    Parameters
+    ----------
+    points : list
+        The points, each a list of coordinates.
+    pieces : list
+        The corners of each edge, triangle or tetrahedron, as numbers of points counted from 0.
+        They must all be the same kind.
 
-    Differential forms on it are DiscreteForms:
+    Raises
+    ------
+    ValueError
+        If the points or pieces don't fit together, or a piece is flat.
 
-        w = mesh.sample(DifferentialForm(lambda x, y: [-y, x]))
-        f = mesh.sample(lambda x, y: x**2)            # a function: a number for each point
-        mesh.form(1, values)                          # a number for each of simplices(1)
-        w.d(), w.codifferential(), w.laplacian(), w.decompose()
-        mesh.harmonic_forms(1)                        # one for each hole
-        mesh.laplacian_matrix(0)
+    See Also
+    --------
+    DiscreteForm : Forms on a mesh.
+    SimplicialComplex : Only the way the pieces are joined.
 
-        mesh.simplices(1), mesh.volumes(1)            # the edges and their lengths
-        mesh.dual_volumes(1), mesh.hodge_star(1)
-        mesh.dimension, mesh.points, mesh.complex     # a SimplicialComplex
+    Notes
+    -----
+    mesh.sample(w) turns a DifferentialForm or a function into a DiscreteForm, with a number for
+    each piece. Then you can take derivatives and Laplacians of it as numbers. .points, .dimension
+    and .complex are the points, the dimension and the SimplicialComplex.
 
-    decompose(), harmonic_forms() and the Laplacian for degree 1 and up need triangles
-    whose corners aren't too wide: across each inner edge, the two opposite angles
-    together must be less than 180 degrees. (The diagonal of a square doesn't pass.)
-    Laplacians of functions do without that. Everything is worked out with whole matrices,
-    so a few hundred pieces are quick, and thousands are not.
+    decompose, harmonic_forms and the Laplacian for degree 1 and up need triangles that aren't too
+    wide: for each inner edge, the two angles across it must add up to less than 180 degrees.
+    Mesh.rectangle makes such triangles.
+
+    It works with whole matrices, so a few hundred pieces are quick and thousands aren't.
+
+    Examples
+    --------
+    >>> square = Mesh([[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]])
+    >>> square.simplices(1)
+    [(0, 1), (0, 2), (0, 3), (1, 2), (2, 3)]
+    >>> square.volumes(2)
+    [Num('0.5'), Num('0.5')]
+    >>> w = square.sample(DifferentialForm(lambda x, y: [-y, x]))
+    >>> w.d().values
+    [Num('1'), Num('1')]
     """
 
     def __init__(self, points, pieces):
@@ -347,22 +363,43 @@ def _piece_formula(w, k, n):
 
 
 class DiscreteForm:
-    """A differential form on a Mesh: a number for each piece of dimension k, which is
-    its integral over that piece. Make them with mesh.sample(w) or mesh.form(k, values).
+    """A differential form on a mesh, with a number for each piece.
 
-        w[0, 1]                      # the value from point 0 to point 1; w[1, 0] is minus that
-        w.values                     # in the order of mesh.simplices(w.degree)
-        w.integral([(0, 1), (1, 2)])                # over these pieces, along their corners
-        v + w, v - w, 2 * w, w / 2
-        v * w                        # the wedge product
-        w.d()                        # the exterior derivative, exact as in Stokes's theorem
-        w.codifferential(), w.laplacian()           # with the lengths of the mesh
-        v.inner(w), w.norm()         # the integral of v * hodge_star(w), and its root
-        w.is_closed(), w.is_coclosed()
-        w.decompose()                # exact + coexact + harmonic
+    Parameters
+    ----------
+    mesh : Mesh
+        The mesh.
+    degree : int
+        0 for a number at each point, 1 for each edge, 2 for each triangle.
+    values : list of number
+        The integral of the form over each piece, in the order of mesh.simplices(degree).
 
-    laplacian() has the sign of hodge_laplacian(), so it is minus the usual one for
-    functions.
+    Raises
+    ------
+    ValueError
+        If the number of values isn't right.
+
+    See Also
+    --------
+    Mesh : Mesh.sample and Mesh.form are the usual ways to make one.
+    DifferentialForm : Forms as formulas.
+
+    Notes
+    -----
+    ``w[0, 1]`` is the value from point 0 to point 1, and ``w[1, 0]`` is minus that. You can add
+    forms on the same mesh, and ``v * w`` is the wedge product. laplacian() has the sign of
+    hodge_laplacian, so for functions it is minus the usual one.
+
+    Examples
+    --------
+    >>> square = Mesh([[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]])
+    >>> f = square.sample(lambda x, y: x + 2*y)
+    >>> f.values
+    [Num('0'), Num('1'), Num('3'), Num('2')]
+    >>> f.d()[0, 1], f.d()[1, 0]
+    (Num('1'), Num('-1'))
+    >>> f.d().is_closed()
+    True
     """
 
     def __init__(self, mesh, degree, values):

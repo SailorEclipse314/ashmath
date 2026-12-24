@@ -23,13 +23,37 @@ def _data(xs, ys, what):
 
 
 def polyfit(xs, ys, degree):
-    """The polynomial of this degree that fits the points best: the one with the
-    smallest sum of squared errors in y. Its coefficients are exact fractions.
+    """The polynomial of a given degree that fits points best (least squares).
 
-        polyfit([0, 1, 2, 3], [1, 2, 4, 9], 2)      # (10*x**2 - 4*x + 11)/10
+    Parameters
+    ----------
+    xs, ys : list of number
+        The points.
+    degree : int
+        The highest power it can have.
 
-    Degree 1 is the same line as linear_regression, which also tells you how good
-    the fit is. For the polynomial through all the points, use interpolate.
+    Returns
+    -------
+    Polynomial
+        The one with the smallest sum of squared errors in y. Its coefficients are exact
+        fractions.
+
+    Raises
+    ------
+    ValueError
+        If the lists differ in length, degree is negative, or there are fewer than degree + 1
+        different x.
+
+    See Also
+    --------
+    linear_regression : For a line, and tells you how good the fit is.
+    interpolate : Goes through all the points.
+    curve_fit : Curves that aren't polynomials.
+
+    Examples
+    --------
+    >>> polyfit([0, 1, 2, 3], [1, 2, 4, 9], 2)
+    (10*x**2 - 4*x + 11)/10
     """
     xs, ys = _data(xs, ys, "polyfit")
     degree = _whole_number(degree, "degree")
@@ -180,14 +204,27 @@ def _shown(p):
 
 
 class CurveFit:
-    """What curve_fit returns. Call it to get the fitted curve's value.
+    """A curve fitted to points. This is what curve_fit returns.
 
-        fit(x)
-        fit.parameters          the best parameters, as a Vector
-        fit.standard_errors     about how far off each one may be, as a Vector
-        fit.residuals           each y minus what the curve gives there
-        fit.r_squared           the part of the variance of y that it explains
-        fit.df                  degrees of freedom: points minus parameters
+    See Also
+    --------
+    curve_fit : How to get one.
+    LinearRegression : The same for lines.
+
+    Notes
+    -----
+    ``fit(x)`` gives the curve's value. .parameters is a Vector with the best parameters, and .df is
+    the number of points minus the number of parameters.
+
+    Examples
+    --------
+    >>> fit = curve_fit(lambda x, a: a * x**2, [1, 2, 3], [2, 8, 17], 1, precision=10)
+    >>> fit.parameters
+    Vector(1.908163265)
+    >>> fit.residuals
+    [Num('0.091836734693877551020408163265306122449'), Num('0.367346938775510204081632653061224489796'), Num('-0.17346938775510204081632653061224489796')]
+    >>> fit.df
+    2
     """
 
     def __init__(self, f, parameters, spreads, gaps, ys):
@@ -200,14 +237,17 @@ class CurveFit:
 
     @property
     def residuals(self):
+        """For every point, y minus what the curve gives there."""
         return [-r + 0 for r in self._gaps]
 
     @property
     def r_squared(self):
+        """The part of the variance of y that the curve explains."""
         return _r_squared(_Q.of(_squares(self._gaps)), self._ys)
 
     @property
     def standard_errors(self):
+        """How far off each parameter may be, as a Vector. It needs more points than parameters."""
         if not self.df:
             raise ValueError("there are no points to spare to work out the errors from")
         return Vector([sqrt(v * _squares(self._gaps) / self.df) for v in self._spreads])
@@ -217,19 +257,53 @@ class CurveFit:
 
 
 def curve_fit(f, xs, ys, start, precision=None):
-    """Find the parameters that make a curve fit the points best: those with the
-    smallest sum of squared errors in y. f takes x first and then the parameters.
+    """Find the parameters that make a curve fit points best (least squares).
 
-        fit = curve_fit(lambda x, a, b: a * exp(b * x), [0, 1, 2, 3], [2, 3, 5, 7], [1, 1])
-        fit.parameters          # Vector(2.0800..., 0.4094...)
-        fit(4)                  # the curve's value there
+    Parameters
+    ----------
+    f : function
+        The curve. It takes x first and then the parameters, and must be smooth in them.
+    xs, ys : list of number
+        The points.
+    start : list of number, or number
+        A guess for each parameter.
+    precision : int, optional
+        How many significant digits to work out, Num.precision if left out.
 
-    start holds a guess for each parameter (or is a number, if there's only one).
-    It goes downhill from there, so a poor guess can end in a fit that isn't the
-    best of all. f must be smooth in its parameters.
+    Returns
+    -------
+    CurveFit
+        The fit. It has .parameters, .r_squared and more, and you can call it to get the curve.
 
-    precision is the number of significant digits (Num.precision if left out).
-    help(CurveFit) lists all it can tell you.
+    Raises
+    ------
+    ValueError
+        If there are fewer points than parameters, or start doesn't fit f or gives no real
+        values.
+    TypeError
+        If f isn't a function.
+    ArithmeticError
+        If it finds no best choice from this start.
+
+    See Also
+    --------
+    linear_regression, polyfit : Easier, and they need no guess.
+    minimize : Finds the lowest point of any function.
+
+    Notes
+    -----
+    It goes downhill from start, to the smallest sum of squared errors in y. A poor guess can end in
+    a fit that isn't the best of all.
+
+    Examples
+    --------
+    >>> fit = curve_fit(lambda x, a, b: a * exp(b * x), [0, 1, 2, 3], [2, 3, 5, 7], [1, 1])
+    >>> fit.parameters
+    Vector(2.080068841941368549722850878730654795352900408389, 0.40948329270447361769165940969596147082282984606956)
+    >>> fit(4)
+    Num('10.700967533490875107907612517532347455904476639691')
+    >>> fit.r_squared
+    Num('0.99222478667613749794735828089010400197084516736789')
     """
     if not _is_function(f):
         raise TypeError("f must be a function, like lambda x, a, b: a*x + b")

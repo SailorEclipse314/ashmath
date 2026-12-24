@@ -134,9 +134,40 @@ def _rref_raw(rows, tol=None):
 
 @_guarded()
 def rref(A):
-    """Reduced row echelon form: (R, pivot columns).
+    """The reduced row echelon form of a matrix, by row operations.
 
-        R, pivots = rref(Matrix([[1, 2, 3], [2, 4, 7]]))
+    Parameters
+    ----------
+    A : Matrix or list
+        The matrix.
+
+    Returns
+    -------
+    (Matrix, list)
+        The reduced matrix, and the list of its pivot columns, counted from 0.
+
+    See Also
+    --------
+    rank : How many pivots there are.
+    solve : Solves a system of equations.
+    null_space : Everything A sends to 0.
+
+    Notes
+    -----
+    Every pivot is 1 and is the only entry in its column that isn't 0. Rows of zeros are at the
+    bottom.
+
+    To solve A x = b by hand, put b beside A as an extra column and reduce that. If the extra column
+    has a pivot, there is no solution.
+
+    Examples
+    --------
+    >>> R, pivots = rref(Matrix([[1, 2, 3], [2, 4, 7]]))
+    >>> R
+    Matrix([[1, 2, 0],
+            [0, 0, 1]])
+    >>> pivots
+    [0, 2]
     """
     A = _as_matrix(A)
     rows = [list(r) for r in A.entries]
@@ -145,12 +176,57 @@ def rref(A):
 
 
 def rank(A):
-    """The rank: the number of independent rows (or columns)."""
+    """The rank of a matrix: how many of its rows are independent.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    int
+        The rank. It is the same for rows and for columns.
+
+    See Also
+    --------
+    nullity : The number of columns minus the rank.
+    column_space : A subspace whose dimension is the rank.
+    dimension : The same for a list of vectors.
+
+    Examples
+    --------
+    >>> rank(Matrix([[1, 2], [2, 4]]))
+    1
+    >>> rank(Matrix([[1, 2], [3, 4]]))
+    2
+    """
     return len(rref(A)[1])
 
 
 def nullity(A):
-    """The dimension of the null space: columns minus rank."""
+    """The dimension of the null space of a matrix.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    int
+        The number of columns minus the rank.
+
+    See Also
+    --------
+    null_space : The space itself.
+    rank : The number of independent rows.
+
+    Examples
+    --------
+    >>> nullity(Matrix([[1, 2, 3], [2, 4, 6]]))
+    2
+    """
     return _as_matrix(A).shape[1] - rank(A)
 
 
@@ -171,7 +247,32 @@ def _null_basis(A, tol=None):
 
 @_guarded()
 def null_space(A):
-    """The null space (kernel) of A: all x with A x = 0, as a Subspace."""
+    """The null space (kernel) of a matrix: every x with A x = 0.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    Subspace
+        The null space. Its basis is in .basis.
+
+    See Also
+    --------
+    left_null_space : Every y with y A = 0.
+    nullity : Its dimension.
+    solve : One solution of A x = b. Add the null space to get them all.
+
+    Examples
+    --------
+    >>> N = null_space(Matrix([[1, 2, 3], [2, 4, 6]]))
+    >>> N
+    <2-dimensional subspace of 3-space, spanned by Vector(-2, 1, 0), Vector(-3, 0, 1)>
+    >>> N.dim
+    2
+    """
     from .subspaces import Subspace
     A = _as_matrix(A)
     return Subspace(_null_basis(A), A.shape[1], _ready=True)
@@ -179,7 +280,33 @@ def null_space(A):
 
 @_guarded()
 def column_space(A):
-    """The column space (image) of A, as a Subspace."""
+    """The column space (image) of a matrix: everything A x can be.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    Subspace
+        The span of the columns. Its basis is made of columns of A.
+
+    See Also
+    --------
+    row_space : The span of the rows.
+    rank : Its dimension.
+
+    Examples
+    --------
+    >>> column_space(Matrix([[1, 2], [2, 4], [0, 1]]))
+    <2-dimensional subspace of 3-space, spanned by Vector(1, 2, 0), Vector(2, 4, 1)>
+
+    A x = b has a solution when b is in the column space:
+
+    >>> Vector(1, 2, 5) in column_space(Matrix([[1, 2], [2, 4], [0, 1]]))
+    True
+    """
     from .subspaces import Subspace
     A = _as_matrix(A)
     rows = [list(r) for r in A.entries]
@@ -189,7 +316,28 @@ def column_space(A):
 
 @_guarded()
 def row_space(A):
-    """The row space of A, as a Subspace."""
+    """The row space of a matrix: the span of its rows.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    Subspace
+        The span of the rows.
+
+    See Also
+    --------
+    column_space : The span of the columns.
+    null_space : Everything perpendicular to the row space, if A is real.
+
+    Examples
+    --------
+    >>> row_space(Matrix([[1, 2, 3], [2, 4, 6]]))
+    <1-dimensional subspace of 3-space, spanned by Vector(1, 2, 3)>
+    """
     from .subspaces import Subspace
     A = _as_matrix(A)
     rows = [list(r) for r in A.entries]
@@ -199,7 +347,27 @@ def row_space(A):
 
 @_guarded()
 def left_null_space(A):
-    """All y with y A = 0 (the null space of the transpose), as a Subspace."""
+    """The left null space of a matrix: every y with y A = 0.
+
+    Parameters
+    ----------
+    A : Matrix, LinearMap or list
+        The matrix.
+
+    Returns
+    -------
+    Subspace
+        The null space of the transpose of A.
+
+    See Also
+    --------
+    null_space : Every x with A x = 0.
+
+    Examples
+    --------
+    >>> left_null_space(Matrix([[1, 2], [2, 4], [0, 1]]))
+    <1-dimensional subspace of 3-space, spanned by Vector(-2, 1, 0)>
+    """
     from .subspaces import Subspace
     A = _as_matrix(A)
     return Subspace(_null_basis(A.T), A.shape[0], _ready=True)

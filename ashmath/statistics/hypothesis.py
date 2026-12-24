@@ -32,19 +32,65 @@ def _finished(test):
 
 @_finished
 def t_test(xs, ys=None, mean=0, paired=False, equal_variances=False, tail="both"):
-    """Student's t-test, for whether a mean is what you think.
+    """Student's t-test: whether a mean is what you think it is.
 
-        t_test(data, mean=100)          # is the mean of what data comes from 100?
-        t_test(xs, ys)                  # do xs and ys come from equal means?
-        t_test(before, after, paired=True)      # the same, for pairs that belong together
-        t_test(data, mean=100).p_value
+    Parameters
+    ----------
+    xs : list of number
+        The data, at least 2 numbers.
+    ys : list of number, optional
+        More data, to compare xs with.
+    mean : number, optional
+        The mean you expect. With two lists, the difference you expect between their means.
+    paired : bool, optional
+        True if the numbers in xs and ys belong together in pairs, like before and after.
+    equal_variances : bool, optional
+        True if both lists come from something with the same variance. That is the classic test.
+        If False, it is Welch's test.
+    tail : {"both", "upper", "lower"}, optional
+        Which means would surprise you: any other one, only a higher one, or only a lower one.
 
-    With two lists, mean is the difference you expect between them (xs minus ys).
-    They may have different variances (Welch's t-test), unless you say
-    equal_variances=True (the classic one).
+    Returns
+    -------
+    TestResult
+        It has .statistic (the value of t), .df (the degrees of freedom) and .p_value.
 
-    tail says which means would surprise you: "both" for any other mean,
-    "upper" only for a higher one, "lower" only for a lower one.
+    Raises
+    ------
+    ValueError
+        If there are too few numbers, all are the same, or the options don't go together.
+
+    See Also
+    --------
+    chi_square_test : For counts.
+    t_cdf : Where the p-value comes from.
+
+    Notes
+    -----
+    The p-value is the chance of data at least this far off if the mean is what you say. A small
+    one, such as below 0.05, makes that hard to believe. The test expects data that is about normal,
+    or a lot of it.
+
+    Examples
+    --------
+    Is 100 the mean of what this data comes from?
+
+    >>> data = [101, 106, 98, 110, 104]
+    >>> t_test(data, mean=100).p_value
+    Num('0.13872017516352906955059858368398459802729305202824')
+
+    Do these two have the same mean?
+
+    >>> result = t_test([5, 7, 6, 8], [9, 8, 10, 11])
+    >>> result.statistic
+    Num('-3.2863353450309966807418186968048128037164681699879')
+    >>> result.p_value
+    Num('0.016689984315831457114037607656059906986585355727247')
+
+    The same people before and after:
+
+    >>> t_test([5, 7, 6, 8], [6, 9, 7, 8], paired=True).p_value
+    Num('0.09172111331157191365245582888685071709510393278766')
     """
     if tail not in ("both", "upper", "lower"):
         raise ValueError('tail must be "both", "upper" or "lower"')
@@ -92,22 +138,53 @@ def _counts(row):
 
 @_finished
 def chi_square_test(observed, expected=None, fitted=0):
-    """The chi-square test, for counts of how often things happened.
+    """The chi-square test: whether counts are what you expect.
 
-        chi_square_test([18, 22, 16, 25, 12, 27])       # is this die fair?
-        chi_square_test([90, 10], [75, 25])             # do counts fit these?
-        chi_square_test([[20, 30], [35, 15]])           # do rows and columns matter
-                                                        # to each other?
+    Parameters
+    ----------
+    observed : list of number, or a table
+        How often each thing happened. A table is a list of rows, or a Matrix.
+    expected : list of number, optional
+        How often you expected each. They must have the same sum. Without it, all are expected
+        to be equal.
+    fitted : int, optional
+        How many numbers you estimated from this data to work out expected, such as its mean.
+        Each takes away a degree of freedom.
 
-    With one list, expected holds the counts you expect, and they must have the
-    same sum. Without it, all are expected to be equal. If you worked out the
-    expected counts using numbers estimated from this data, such as its mean, say
-    how many with fitted=, as each takes away a degree of freedom.
+    Returns
+    -------
+    TestResult
+        It has .statistic (chi-square), .df (the degrees of freedom) and .p_value.
 
-    With a table (a list of rows, or a Matrix) it tests if the rows and columns
-    are independent. It doesn't use Yates's correction for 2 by 2 tables.
+    Raises
+    ------
+    ValueError
+        If counts are negative, there are too few, or observed and expected don't fit together.
 
-    The p-value is an approximation, good if the expected counts are about 5 or more.
+    See Also
+    --------
+    t_test : For means.
+    chi_square_cdf : Where the p-value comes from.
+
+    Notes
+    -----
+    For a table it tests if the rows and columns have nothing to do with each other. It doesn't use
+    Yates's correction for 2 by 2 tables.
+
+    The p-value is the chance of counts at least this far off if there is nothing to find. It is an
+    approximation, which is good if the expected counts are about 5 or more.
+
+    Examples
+    --------
+    Is this die fair?
+
+    >>> chi_square_test([18, 22, 16, 25, 12, 27])
+    TestResult(statistic=Num('8.1'), df=Num('5'), p_value=Num('0.15080986287012521404328854874162875593907970773425'))
+
+    Do rows and columns have anything to do with each other?
+
+    >>> chi_square_test([[20, 30], [35, 15]]).p_value
+    Num('0.0025688315270227180954720341387367037209462992424403')
     """
     rows = list(observed.entries) if isinstance(observed, Matrix) else list(observed)
     if rows and isinstance(rows[0], (list, tuple, Vector)):

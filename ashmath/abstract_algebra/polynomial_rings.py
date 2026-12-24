@@ -10,21 +10,58 @@ __all__ = ["PolynomialRing", "factor", "cyclotomic_polynomial"]
 
 
 def PolynomialRing(base, *names, order="grevlex"):
-    """The polynomials in these variables, with coefficients in a ring.
+    """The polynomials in some variables, with coefficients in a ring.
 
-        R = PolynomialRing(QQ, "x")
-        x = R.x
-        f = x**4 - 1                      # or R([-1, 0, 0, 0, 1]), lowest power first
-        f.factor(), f.gcd(x**3 - 1), divmod(f, x**2 + 2), f(3)
-        f.roots(), f.degree(), f.coefficients(), f.derivative()
-        f.discriminant(), f.resultant(x - 2)
+    Parameters
+    ----------
+    base : Ring
+        The ring of the coefficients. It must be commutative.
+    *names : str
+        The names of the variables.
+    order : {"grevlex", "lex", "grlex"}, optional
+        Which term of a polynomial in several variables comes first.
 
-        R = PolynomialRing(GF(7), "x", "y")          # several variables
-        x, y = R.variables
-        R.ideal(x**2 + y, x*y - 1).groebner_basis()
+    Returns
+    -------
+    Ring
+        The ring. Its variables are in .variables, and R.x is the one that is called x.
 
-    order says which term of several variables comes first: "lex", "grlex" or
-    "grevlex".
+    Raises
+    ------
+    TypeError
+        If base isn't a commutative ring.
+    ValueError
+        If two variables have the same name.
+
+    See Also
+    --------
+    Polynomial : Polynomials with ordinary numbers.
+    Ideal : Ideals and Groebner bases.
+    factor : Factors a polynomial.
+
+    Notes
+    -----
+    A polynomial f in one variable has f.factor(), f.gcd(g), f.roots(), f.degree(), f.derivative(),
+    f.discriminant() and f.resultant(g), and divmod(f, g) divides with remainder.
+
+    Examples
+    --------
+    >>> R = PolynomialRing(QQ, "x")
+    >>> x = R.x
+    >>> f = x**4 - 1
+    >>> f.factor()
+    (1, [(x - 1, 1), (x + 1, 1), (x**2 + 1, 1)])
+    >>> f.gcd(x**3 - 1)
+    x - 1
+    >>> divmod(f, x**2 + 2)
+    (x**2 - 2, 3)
+
+    Two variables over the field with 7 elements:
+
+    >>> R = PolynomialRing(GF(7), "x", "y")
+    >>> x, y = R.variables
+    >>> (x + y)**7
+    x**7 + y**7
     """
     if not isinstance(base, Ring) or not base.is_commutative():
         raise TypeError("the coefficients must be in a commutative ring, such as QQ or GF(7)")
@@ -478,15 +515,41 @@ class _OneVariable(Ring):
 
 
 def factor(f, field=None):
-    """The factors of a polynomial that can't be factored further, as
-    (constant, [(factor, power), ...]). f can be a function, a Polynomial or an
-    element of a PolynomialRing or another ring where it makes sense.
+    """Factor a polynomial.
 
-        factor(lambda x: x**4 - 1)              # (1, [(x - 1, 1), (x + 1, 1), (x**2 + 1, 1)])
-        factor(lambda x: x**4 + 1, GF(5))       # (1, [(x**2 + 2, 1), (x**2 + 3, 1)])
-        factor(lambda x: x**4 - 4, QuadraticField(2))
+    Parameters
+    ----------
+    f : function, Polynomial or RingElement
+        What to factor.
+    field : Ring, optional
+        Over which field. The fractions if you leave it out.
 
-    Without a field, it uses fractions. For whole numbers, use factorint.
+    Returns
+    -------
+    (constant, list)
+        The constant, and a list of (factor, power). The factors can't be factored any further.
+
+    Raises
+    ------
+    TypeError
+        If f is just a number, or the ring has no factoring.
+
+    See Also
+    --------
+    factorint : For whole numbers.
+    polyroots : The roots as numbers.
+
+    Examples
+    --------
+    >>> factor(lambda x: x**4 - 1)
+    (1, [(x - 1, 1), (x + 1, 1), (x**2 + 1, 1)])
+
+    More factors in a larger field:
+
+    >>> factor(lambda x: x**4 + 1, GF(5))
+    (1, [(x**2 + 2, 1), (x**2 + 3, 1)])
+    >>> factor(lambda x: x**4 - 4, QuadraticField(2))
+    (1, [(x - sqrt(2), 1), (x + sqrt(2), 1), (x**2 + 2, 1)])
     """
     if isinstance(f, RingElement):
         if field is None:
@@ -503,8 +566,42 @@ def factor(f, field=None):
 
 
 def cyclotomic_polynomial(n, name="x"):
-    """The cyclotomic polynomial of n, over ZZ: its roots are the exp(2 pi i k/n)
-    where k and n share no factor. cyclotomic_polynomial(6) is x**2 - x + 1."""
+    """The n-th cyclotomic polynomial.
+
+    Parameters
+    ----------
+    n : int
+        Which one, 1 or more.
+    name : str, optional
+        The name of the variable.
+
+    Returns
+    -------
+    RingElement
+        The polynomial with whole coefficients whose roots are the ``e**(2 pi i k/n)`` where k
+        and n share no factor.
+
+    Raises
+    ------
+    ValueError
+        If n is below 1.
+
+    See Also
+    --------
+    roots_of_unity : The roots.
+    CyclotomicField : The field with one of these roots.
+
+    Notes
+    -----
+    ``x**n - 1`` is the product of these for all divisors of n.
+
+    Examples
+    --------
+    >>> cyclotomic_polynomial(6)
+    x**2 - x + 1
+    >>> cyclotomic_polynomial(12)
+    x**4 - x**2 + 1
+    """
     from .characters import _cyclotomic
     n = _whole_number(n, "cyclotomic_polynomial")
     if n < 1:

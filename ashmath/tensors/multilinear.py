@@ -19,16 +19,47 @@ def _power_of(k):
 
 
 def exterior_power(A, k):
-    """The k-th exterior power of a matrix, also called its compound matrix: what A
-    does to wedge products of k vectors. Its entries are the k by k minors of A.
+    """What a matrix does to wedge products of k vectors.
 
-        exterior_power(A, 1) == A
-        exterior_power(A, n)[0, 0] == det(A)          # for an n by n matrix
-        exterior_power(A * B, k) == exterior_power(A, k) * exterior_power(B, k)
+    Parameters
+    ----------
+    A : Matrix
+        The matrix.
+    k : int
+        How many vectors, from 0 to the smaller size of A.
 
-    Rows and columns go through the choices of k different indices in order:
-    (0, 1), (0, 2), (1, 2) for k = 2 in 3 dimensions. Its eigenvalues are the
-    products of k different eigenvalues of A.
+    Returns
+    -------
+    Matrix
+        The k-th exterior power, also called the compound matrix. Its entries are the
+        determinants of the k by k parts of A.
+
+    Raises
+    ------
+    ValueError
+        If k is negative or too large.
+
+    See Also
+    --------
+    symmetric_power : Products whose order doesn't matter.
+    minor : One of the entries.
+    wedge : The wedge product.
+
+    Notes
+    -----
+    Rows and columns are the choices of k different indices, in the order (0, 1), (0, 2), (1, 2).
+    The power of ``A @ B`` is the product of the powers. Its eigenvalues are the products of k
+    different eigenvalues of A.
+
+    Examples
+    --------
+    >>> A = Matrix([[1, 2, 0], [0, 1, 3], [4, 0, 1]])
+    >>> exterior_power(A, 2)
+    Matrix([[ 1,   3, 6],
+            [-8,   1, 2],
+            [-4, -12, 1]])
+    >>> exterior_power(A, 3)[0, 0] == det(A)
+    True
     """
     A, k = _matrix_of(A), _power_of(k)
     m, n = A.shape
@@ -50,17 +81,42 @@ def exterior_power(A, k):
 
 
 def symmetric_power(A, k):
-    """The k-th symmetric power of a matrix: what A does to products of k vectors
-    whose order doesn't matter, such as the powers x**2, x*y, y**2.
+    """What a matrix does to products of k vectors whose order doesn't matter.
 
-        symmetric_power(A, 1) == A
-        symmetric_power(A * B, k) == symmetric_power(A, k) * symmetric_power(B, k)
+    Parameters
+    ----------
+    A : Matrix
+        The matrix.
+    k : int
+        How many vectors, 0 or more.
 
-    Rows and columns go through the choices of k indices in order, where one may
-    come back: (0, 0), (0, 1), (1, 1) for k = 2 in 2 dimensions. Column (0, 1)
-    holds the numbers in front of x**2, x*y and y**2 in the product of
-    A[0, 0]*x + A[1, 0]*y and A[0, 1]*x + A[1, 1]*y. Its eigenvalues are the
-    products of k eigenvalues of A.
+    Returns
+    -------
+    Matrix
+        The k-th symmetric power.
+
+    Raises
+    ------
+    ValueError
+        If k isn't a whole number of 0 or more.
+
+    See Also
+    --------
+    exterior_power : Products that change sign.
+    symmetric_product : Multiplies vectors.
+
+    Notes
+    -----
+    Rows and columns are the choices of k indices, where one may come back: (0, 0), (0, 1), (1, 1).
+    So it also says how A changes ``x**2``, x y and ``y**2``. Its eigenvalues are the products of k
+    eigenvalues of A.
+
+    Examples
+    --------
+    >>> symmetric_power(Matrix([[1, 2], [3, 4]]), 2)
+    Matrix([[1,  2,  4],
+            [6, 10, 16],
+            [9, 12, 16]])
     """
     A, k = _matrix_of(A), _power_of(k)
     m, n = A.shape
@@ -79,11 +135,27 @@ def symmetric_power(A, k):
 
 
 def symmetric_product(*tensors):
-    """The product of vectors, or symmetric tensors, whose order doesn't matter: the
-    average of tensor_product over every order of the indices.
+    """The product of vectors when their order doesn't matter.
 
-        symmetric_product(Vector(1, 0), Vector(0, 1))      # Tensor([[0, 0.5], [0.5, 0]])
-        symmetric_product(v, v) == tensor_product(v, v)
+    Parameters
+    ----------
+    *tensors : Vector or Tensor
+        The vectors, or symmetric tensors.
+
+    Returns
+    -------
+    Tensor
+        The average of their tensor products over every order.
+
+    See Also
+    --------
+    wedge : A product that changes sign.
+    tensor_product : Without the average.
+
+    Examples
+    --------
+    >>> symmetric_product(Vector(1, 0), Vector(0, 1))
+    Tensor([[0, 0.5], [0.5, 0]])
     """
     return tensor_product(*tensors).symmetric()
 
@@ -121,13 +193,38 @@ def _from_rising(parts, rank, size):
 
 
 def wedge_factors(T):
-    """Vectors whose wedge product is the antisymmetric tensor T.
+    """Find vectors whose wedge product is a given tensor.
 
-        u, v = wedge_factors(wedge(Vector(1, 2, 0), Vector(0, 1, 1)))
+    Parameters
+    ----------
+    T : Tensor
+        A tensor that changes sign when you swap two indices.
 
-    They span the plane (or line, or space) that T stands for. Not every
-    antisymmetric tensor is one wedge product: in 4 dimensions e0*e1 + e2*e3 isn't.
-    Then you get a ValueError.
+    Returns
+    -------
+    list of Vector
+        The vectors. They span the plane, line or space that T stands for.
+
+    Raises
+    ------
+    ValueError
+        If T doesn't change sign, or isn't one single wedge product.
+
+    See Also
+    --------
+    wedge : The wedge product.
+
+    Notes
+    -----
+    Not every such tensor is one product. In 4 dimensions, the sum of a product of e0 and e1 and one
+    of e2 and e3 isn't.
+
+    Examples
+    --------
+    >>> T = wedge(Vector(1, 2, 0), Vector(0, 1, 1))
+    >>> u, v = wedge_factors(T)
+    >>> wedge(u, v) == T
+    True
     """
     T = _as_tensor(T)
     if not T.rank or len(set(T.shape)) > 1:
@@ -153,13 +250,36 @@ def _factors(T, best, tolerance):
 
 
 def polarization(f):
-    """The symmetric tensor of a homogeneous polynomial, one whose terms all have the
-    same degree, such as x**2 + 3*x*y.
+    """The symmetric tensor that belongs to a polynomial.
 
-        T = polarization(lambda x, y: x**2 + 3*x*y)       # Tensor([[1, 1.5], [1.5, 0]])
-        T(v, v)                                           # f at v = (x, y) again
+    Parameters
+    ----------
+    f : function
+        A polynomial in several variables whose terms all have the same degree, such as ``x**2 +
+        3*x*y``.
 
-    For degree k the tensor has k indices.
+    Returns
+    -------
+    Tensor
+        A tensor T with one index for each degree, so that T(v, v, ...) is f at v.
+
+    Raises
+    ------
+    ValueError
+        If the terms have different degrees, or f is 0.
+
+    See Also
+    --------
+    hessian : For degree 2, half of this matrix.
+    symmetric_power : How a matrix changes polynomials.
+
+    Examples
+    --------
+    >>> T = polarization(lambda x, y: x**2 + 3*x*y)
+    >>> T
+    Tensor([[1, 1.5], [1.5, 0]])
+    >>> T(Vector(2, 1), Vector(2, 1))
+    Num('10')
     """
     from ..core.expressions import _arity
     n = _arity(f)

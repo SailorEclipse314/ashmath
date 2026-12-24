@@ -68,52 +68,194 @@ def _with_a_formula(f):
 
 @_with_a_formula
 def golden_ratio():
-    """The golden ratio (1 + sqrt(5))/2 = 1.6180339887..., where x**2 = x + 1."""
+    """The golden ratio, 1.6180339887...
+
+    It is (1 + sqrt(5))/2, the positive number with ``x**2 = x + 1``. The ratio of two Fibonacci
+    numbers in a row goes to it.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    silver_ratio : The next metallic ratio.
+    fibonacci : The Fibonacci numbers.
+
+    Examples
+    --------
+    >>> golden_ratio()
+    Num('1.6180339887498948482045868343656381177203091798058')
+    >>> continued_fraction(golden_ratio(), 8)
+    [1, 1, 1, 1, 1, 1, 1, 1]
+    """
     return (1 + sqrt(5)) / 2
 
 
 @_with_a_formula
 def silver_ratio():
-    """The silver ratio 1 + sqrt(2) = 2.4142135623..., where x**2 = 2*x + 1."""
+    """The silver ratio, 2.4142135623...
+
+    It is 1 + sqrt(2), the positive number with ``x**2 = 2*x + 1``.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    golden_ratio : The first metallic ratio.
+
+    Examples
+    --------
+    >>> silver_ratio()
+    Num('2.4142135623730950488016887242096980785696718753769')
+    """
     return 1 + sqrt(2)
 
 
 @_to_any_precision
 def plastic_ratio():
-    """The plastic ratio 1.3247179572..., the real number where x**3 = x + 1."""
+    """The plastic ratio, 1.3247179572...
+
+    It is the real number with ``x**3 = x + 1``.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    golden_ratio : The same with a square.
+
+    Examples
+    --------
+    >>> plastic_ratio()
+    Num('1.3247179572447460259609088544780973407344040569017')
+    """
     return _newton(lambda x: x - (x ** 3 - x - 1) / (3 * x * x - 1), "1.32471795724474602596")
 
 
 @_with_a_formula
 def square_ice_constant():
-    """Lieb's square ice constant (4/3)**(3/2) = 1.5396007178...: n molecules of
-    ice in a flat square grid can be arranged in about 1.5396**n ways."""
+    """Lieb's square ice constant, 1.5396007178...
+
+    It is ``(4/3)**(3/2)``. There are about ``1.5396**n`` ways to arrange n molecules of ice in a
+    flat square grid.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    madelung_constant : Another constant for crystals.
+
+    Examples
+    --------
+    >>> square_ice_constant()
+    Num('1.5396007178390020386910634146718865483936046700537')
+    """
     return 8 * sqrt(3) / 9
 
 
 @_with_a_formula
 def parabolic_constant():
-    """The universal parabolic constant sqrt(2) + ln(1 + sqrt(2)) = 2.2955871493...:
-    the length of a parabola's arc beside its focus, divided by half its width there."""
+    """The universal parabolic constant, 2.2955871493...
+
+    It is sqrt(2) + ln(1 + sqrt(2)). Cut a parabola through its focus, straight across. The length
+    of the piece of the curve, divided by half the width there, is this for every parabola.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    Curve.length : Lengths of curves.
+
+    Examples
+    --------
+    >>> parabolic_constant()
+    Num('2.2955871493926380740342980491894903875978322036386')
+    """
     return sqrt(2) + ln(1 + sqrt(2))
 
 
 @_with_a_formula
 def gelfond_constant():
-    """Gelfond's constant e**pi = 23.1406926327..."""
+    """Gelfond's constant, 23.1406926327...
+
+    It is ``e**pi``, and it is transcendental.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    gelfond_schneider_constant : Another one from the same theorem.
+
+    Examples
+    --------
+    >>> gelfond_constant()
+    Num('23.1406926327792690057290863679485473802661062426')
+    """
     return exp(pi())
 
 
 @_with_a_formula
 def gelfond_schneider_constant():
-    """The Gelfond-Schneider constant 2**sqrt(2) = 2.6651441426..."""
+    """The Gelfond-Schneider constant, 2.6651441426...
+
+    It is ``2**sqrt(2)``. Hilbert asked if it was transcendental, and Gelfond and Schneider proved
+    that such powers are.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    gelfond_constant : Another one from the same theorem.
+
+    Examples
+    --------
+    >>> gelfond_schneider_constant()
+    Num('2.6651441426902251886502972498731398482742113137147')
+    """
     return exp(sqrt(2) * ln(2))
 
 
 @_with_a_formula
 def levy_constant():
-    """Levy's constant exp(pi**2 / (12 ln 2)) = 3.2758229187...: the bottom of the
-    n-th convergent of almost every number grows like its n-th power."""
+    """Levy's constant, 3.2758229187...
+
+    It is ``e**(pi**2 / (12 ln(2)))``. The denominator of the n-th convergent of almost every number
+    grows like the n-th power of it.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    khinchin_constant : Another constant like this.
+    convergents : The convergents.
+
+    Examples
+    --------
+    >>> levy_constant()
+    Num('3.2758229187218111597876818824538438636084755259824')
+    """
     return exp(pi() ** 2 / (12 * ln(2)))
 
 
@@ -121,75 +263,269 @@ def levy_constant():
 
 @_with_a_formula
 def lemniscate_constant():
-    """The lemniscate constant 2.6220575542...: what pi is for a circle, for the
-    curve shaped like an 8 (half its length when each loop is 1 long)."""
+    """The lemniscate constant, 2.6220575542...
+
+    It is for a lemniscate, a curve shaped like an 8, what pi is for a circle. If each loop is 1
+    long from end to end, it is half the length of the whole curve.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    gauss_constant : This divided by pi.
+
+    Examples
+    --------
+    >>> lemniscate_constant()
+    Num('2.6220575542921198104648395898911194136827549514316')
+    """
     return gamma(Num(1) / 4) ** 2 / (2 * sqrt(2 * pi()))
 
 
 @_with_a_formula
 def gauss_constant():
-    """Gauss's constant 1/agm(1, sqrt(2)) = 0.8346268416...,
-    which is lemniscate_constant()/pi()."""
+    """Gauss's constant, 0.8346268416...
+
+    It is 1/agm(1, sqrt(2)), and also lemniscate_constant() / pi().
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    agm : The arithmetic-geometric mean.
+    lemniscate_constant : This times pi.
+
+    Examples
+    --------
+    >>> gauss_constant()
+    Num('0.83462684167407318628142973279904680899399301349035')
+    >>> 1 / agm(1, sqrt(2))
+    Num('0.83462684167407318628142973279904680899399301349038')
+    """
     return gamma(Num(1) / 4) ** 2 / (2 * pi() * sqrt(2 * pi()))
 
 
 @_to_any_precision
 def omega_constant():
-    """The omega constant 0.5671432904..., where x * e**x = 1. It is lambertw(1)."""
+    """The omega constant, 0.5671432904...
+
+    It is the number with ``x e**x = 1``.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    lambertw : This is lambertw(1).
+
+    Examples
+    --------
+    >>> omega_constant()
+    Num('0.56714329040978387299996866221035554975381578718651')
+    >>> omega_constant() * exp(omega_constant())
+    Num('1')
+    """
     return lambertw(1)
 
 
 @_with_a_formula
 def gompertz_constant():
-    """Gompertz's constant 0.5963473623...: the integral of exp(-x)/(1 + x)
-    from 0 to infinity, e * e1(1)."""
+    """Gompertz's constant, 0.5963473623...
+
+    It is the integral of ``e**(-x) / (1 + x)`` over x from 0 to infinity, which is e() * e1(1).
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    e1 : The exponential integral.
+
+    Examples
+    --------
+    >>> gompertz_constant()
+    Num('0.59634736232319407434107849936927937607417786015255')
+    """
     return e() * e1(1)
 
 
 @_with_a_formula
 def catalan_constant():
-    """Catalan's constant 1 - 1/3**2 + 1/5**2 - 1/7**2 + ... = 0.9159655941...
-    (For the Catalan numbers, see catalan.)"""
+    """Catalan's constant, 0.9159655941...
+
+    It is ``1 - 1/3**2 + 1/5**2 - 1/7**2 + ...``
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    dirichlet_beta : This is dirichlet_beta(2).
+    catalan : The Catalan numbers, which are something else.
+
+    Examples
+    --------
+    >>> catalan_constant()
+    Num('0.91596559417721901505460351493238411077414937428167')
+    """
     return dirichlet_beta(2)
 
 
 @_with_a_formula
 def apery_constant():
-    """Apery's constant zeta(3) = 1 + 1/2**3 + 1/3**3 + ... = 1.2020569031..."""
+    """Apery's constant, 1.2020569031...
+
+    It is ``1 + 1/2**3 + 1/3**3 + ...`` Roger Apery proved in 1978 that it isn't a fraction.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    zeta : This is zeta(3).
+
+    Examples
+    --------
+    >>> apery_constant()
+    Num('1.2020569031595942853997381615114499907649862923405')
+    >>> zeta(3)
+    Num('1.2020569031595942853997381615114499907649862923405')
+    """
     return zeta(3)
 
 
 @_with_a_formula
 def sierpinski_constant():
-    """Sierpinski's constant 2.5849817595...: the sum of r(k)/k for k up to n, where
-    r(k) counts the ways to write k as a**2 + b**2, is about pi*ln(n) plus this."""
+    """Sierpinski's constant, 2.5849817595...
+
+    Let r(k) be the number of pairs of whole numbers (a, b) with ``a**2 + b**2 = k``. Then the sum
+    of r(k)/k for k up to n is about pi ln(n) plus this.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    landau_ramanujan_constant : Counts the numbers k.
+
+    Examples
+    --------
+    >>> sierpinski_constant()
+    Num('2.5849817595792532170658935873831711600880516518526')
+    """
     return pi() * (2 * ln(2) + 3 * ln(pi()) + 2 * euler_gamma() - 4 * ln(gamma(Num(1) / 4)))
 
 
 @_to_any_precision
 def glaisher_constant():
-    """The Glaisher-Kinkelin constant A = 1.2824271291..., where
-    ln(A) = 1/12 - zeta'(-1)."""
+    """The Glaisher-Kinkelin constant A, 1.2824271291...
+
+    ln(A) is 1/12 - zeta'(-1). It appears in formulas for products like ``1**1 2**2 3**3 ... n**n``.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    k_function : That product.
+    barnes_g : A related function.
+
+    Examples
+    --------
+    >>> glaisher_constant()
+    Num('1.282427129100622636875342568869791727767688927325')
+    """
     return exp(_log_glaisher())
 
 
 @_to_any_precision
 def soldner_constant():
-    """The Ramanujan-Soldner constant 1.4513692348..., where li(x) = 0."""
+    """The Ramanujan-Soldner constant, 1.4513692348...
+
+    It is the positive number where the logarithmic integral li is 0.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    li : The logarithmic integral.
+
+    Examples
+    --------
+    >>> soldner_constant()
+    Num('1.451369234883381050283968485892027449493032283648')
+    """
     return _newton(lambda x: x - li(x) * ln(x), "1.45136923488338105028")
 
 
 @_to_any_precision
 def dottie_number():
-    """The Dottie number 0.7390851332..., where cos(x) = x. Pressing the cos key of a
-    calculator again and again leads there."""
+    """The Dottie number, 0.7390851332...
+
+    It is the number with cos(x) = x. If you press the cos key of a calculator again and again, you
+    end up there.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    find_root : Solves other equations.
+
+    Examples
+    --------
+    >>> dottie_number()
+    Num('0.73908513321516064165531208767387340401341175890076')
+    >>> cos(dottie_number())
+    Num('0.73908513321516064165531208767387340401341175890076')
+    """
     return _newton(lambda x: x - (x - cos(x)) / (1 + sin(x)), "0.73908513321516064166")
 
 
 @_to_any_precision
 def laplace_limit():
-    """The Laplace limit 0.6627434193...: Kepler's equation can be solved by a power
-    series in the eccentricity for every orbit whose eccentricity is below it."""
+    """The Laplace limit, 0.6627434193...
+
+    You can solve Kepler's equation for the orbit of a planet with a power series in the
+    eccentricity. That works for every orbit whose eccentricity is below this.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    lambertw : Solves another equation.
+
+    Examples
+    --------
+    >>> laplace_limit()
+    Num('0.66274341934918158097474209710925290705623354911502')
+    """
     # sqrt(y**2 - 1) for the y where y = coth(y)
     y = _newton(lambda y: y - (y - coth(y)) / (1 + 1 / sinh(y) ** 2), "1.19967864025773383392")
     return sqrt(y * y - 1)
@@ -208,8 +544,26 @@ def _newton(step, start):
 
 @_to_any_precision
 def khinchin_constant():
-    """Khinchin's constant 2.6854520010...: the geometric mean of the terms of the
-    continued fraction of almost every number."""
+    """Khinchin's constant, 2.6854520010...
+
+    It is the geometric mean of the terms in the continued fraction of almost every number.
+    Fractions and square roots are exceptions.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    continued_fraction : The terms.
+    levy_constant : Another constant like this.
+
+    Examples
+    --------
+    >>> khinchin_constant()
+    Num('2.6854520010653064453097148354817956938203822939945')
+    """
     # ln(2) ln(K) = -sum_{k=2}^{N} ln(1 - 1/k) ln(1 + 1/k)
     #     + sum_n zeta(2n, N + 1)/n * (1 - 1/2 + ... + 1/(2n - 1))
     # (D. Bailey, J. Borwein and R. Crandall, 1997)
@@ -231,8 +585,25 @@ def khinchin_constant():
 
 @_to_any_precision
 def liouville_constant():
-    """Liouville's constant 0.110001000000000000000001..., with a 1 at the places
-    1!, 2!, 3!, ... It was the first number shown to be transcendental."""
+    """Liouville's constant, 0.110001000000000000000001...
+
+    It has a 1 at places 1!, 2!, 3!, ... after the point, and 0 at all others. It was one of the
+    first numbers proven to be transcendental.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    factorial : The places.
+
+    Examples
+    --------
+    >>> liouville_constant()
+    Num('0.110001000000000000000001')
+    """
     total, place, k = Num(0), 1, 1
     while place <= Num.precision:
         total += Num(10) ** -place
@@ -258,20 +629,71 @@ def _count(n, following):
 
 @_to_any_precision
 def champernowne_constant():
-    """Champernowne's constant 0.12345678910111213..."""
+    """Champernowne's constant, 0.12345678910111213...
+
+    It is all whole numbers written one after the other.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    copeland_erdos_constant : The same with only primes.
+
+    Examples
+    --------
+    >>> champernowne_constant()
+    Num('0.12345678910111213141516171819202122232425262728293')
+    """
     return _joined(_count(1, lambda n: n + 1))
 
 
 @_to_any_precision
 def copeland_erdos_constant():
-    """The Copeland-Erdos constant 0.23571113171923..., made of the primes."""
+    """The Copeland-Erdos constant, 0.23571113171923...
+
+    It is all primes written one after the other.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    champernowne_constant : The same with all whole numbers.
+
+    Examples
+    --------
+    >>> copeland_erdos_constant()
+    Num('0.23571113171923293137414347535961677173798389971011')
+    """
     return _joined(_count(2, nextprime))
 
 
 @_to_any_precision
 def erdos_borwein_constant():
-    """The Erdos-Borwein constant 1/1 + 1/3 + 1/7 + 1/15 + ... = 1.6066951524...,
-    the sum of 1/(2**n - 1)."""
+    """The Erdos-Borwein constant, 1.6066951524...
+
+    It is 1/1 + 1/3 + 1/7 + 1/15 + ..., the sum of ``1/(2**n - 1)``. Erdos proved that it isn't a
+    fraction.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    reciprocal_fibonacci_constant : Another sum like this.
+
+    Examples
+    --------
+    >>> erdos_borwein_constant()
+    Num('1.6066951524152917637833015231909245804805796715058')
+    """
     total, n = Num(0), 1
     while n * n < 4 * Num.precision:         # Clausen's faster sum
         total += Num(2 ** n + 1) / ((2 ** n - 1) * 2 ** (n * n))
@@ -281,7 +703,24 @@ def erdos_borwein_constant():
 
 @_to_any_precision
 def reciprocal_fibonacci_constant():
-    """The sum of 1/F for the Fibonacci numbers F = 1, 1, 2, 3, 5, ...: 3.3598856662..."""
+    """The sum of 1/F for all Fibonacci numbers F, 3.3598856662...
+
+    The sum is 1/1 + 1/1 + 1/2 + 1/3 + 1/5 + ...
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    fibonacci : The Fibonacci numbers.
+
+    Examples
+    --------
+    >>> reciprocal_fibonacci_constant()
+    Num('3.359885666243177553172011302918927179688905133732')
+    """
     total, a, b = Num(0), 1, 1
     while _digits(a) <= Num.precision:
         total += Num(1) / a
@@ -291,9 +730,25 @@ def reciprocal_fibonacci_constant():
 
 @_to_any_precision
 def madelung_constant():
-    """The Madelung constant of table salt, 1.7475645946...: the energy that holds an
-    ion in the crystal is this times that of one pair of neighbours. (It is often
-    given with a minus sign.)"""
+    """The Madelung constant of table salt, 1.7475645946...
+
+    The energy that holds an ion in the crystal is this times the energy of one pair of neighbours.
+    Some books give it with a minus sign.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    square_ice_constant : Another constant for crystals.
+
+    Examples
+    --------
+    >>> madelung_constant()
+    Num('1.7475645946331821906362120355443974034851614366247')
+    """
     # 12 pi times the sum of sech(pi/2 sqrt(m**2 + n**2))**2 for odd m, n > 0
     end = (Num.precision * 3 // 2) ** 2            # sech**2 is below 10**-precision there
     total = Num(0)
@@ -343,31 +798,97 @@ def _digits_over(ratio):
 
 @_to_any_precision
 def meissel_mertens_constant():
-    """The Meissel-Mertens constant 0.2614972128...: the sum of 1/p for the primes p
-    up to n is about ln(ln(n)) plus this."""
+    """The Meissel-Mertens constant, 0.2614972128...
+
+    The sum of 1/p for the primes p up to n is about ln(ln(n)) plus this.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    euler_gamma : The same for all whole numbers.
+
+    Examples
+    --------
+    >>> meissel_mertens_constant()
+    Num('0.2614972128476427837554268386086958590515666482612')
+    """
     return euler_gamma() + _sum_over_primes(lambda p: ln(1 - 1 / p) + 1 / p, lambda n: Num(-1) / n)
 
 
 @_to_any_precision
 def twin_prime_constant():
-    """The twin prime constant 0.6601618158..., the product of 1 - 1/(p - 1)**2 for
-    the primes p > 2. There should be about 2*0.66*n/ln(n)**2 twin primes up to n."""
+    """The twin prime constant, 0.6601618158...
+
+    It is the product of ``1 - 1/(p - 1)**2`` for the primes p above 2. If a conjecture of Hardy and
+    Littlewood is true, there are about ``2 * 0.66 * n / ln(n)**2`` pairs of twin primes up to n.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    artin_constant : Another product over the primes.
+
+    Examples
+    --------
+    >>> twin_prime_constant()
+    Num('0.66016181584686957392781211001455577843262336028473')
+    """
     return exp(_sum_over_primes(lambda p: ln(1 - 1 / (p - 1) ** 2),
                                 lambda n: Num(2 - 2 ** n) / n, first=3))
 
 
 @_to_any_precision
 def artin_constant():
-    """Artin's constant 0.3739558136..., the product of 1 - 1/(p(p - 1)) for the
-    primes p: how often 2 should be a primitive root modulo a prime."""
+    """Artin's constant, 0.3739558136...
+
+    It is the product of 1 - 1/(p (p - 1)) for all primes p. Artin's conjecture says that 2 is a
+    primitive root for this part of the primes.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    twin_prime_constant : Another product over the primes.
+
+    Examples
+    --------
+    >>> artin_constant()
+    Num('0.37395581361920228805472805434641641511162924860615')
+    """
     return exp(_sum_over_primes(lambda p: ln(1 - 1 / (p * (p - 1))),
                                 lambda n: Num(1 - lucas(n)) / n))
 
 
 @_to_any_precision
 def landau_ramanujan_constant():
-    """The Landau-Ramanujan constant 0.7642236535...: about 0.764*n/sqrt(ln(n)) of
-    the numbers up to n are a sum of two squares."""
+    """The Landau-Ramanujan constant, 0.7642236535...
+
+    About 0.764 n / sqrt(ln(n)) of the numbers up to n are a sum of two squares.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    sierpinski_constant : Counts in how many ways.
+
+    Examples
+    --------
+    >>> landau_ramanujan_constant()
+    Num('0.76422365358922066299069873125009232811679054139341')
+    """
     # 1/sqrt(2) times the product of ((1 - 2**-m) zeta(m)/dirichlet_beta(m))**(1/(2m))
     # for m = 2, 4, 8, 16, ... (P. Flajolet and I. Vardi, 1996)
     m = 2
@@ -382,9 +903,27 @@ def landau_ramanujan_constant():
 
 @_to_any_precision
 def mills_constant():
-    """Mills' constant A = 1.3063778838...: A**(3**n), rounded down, is a prime for
-    every n = 1, 2, 3, ... (2, 11, 1361, 2521008887, ...). This is the smallest such A
-    if the Riemann hypothesis is true."""
+    """Mills' constant A, 1.3063778838...
+
+    ``A**(3**n)``, rounded down, is a prime for every n = 1, 2, 3, ... The primes are 2, 11, 1361,
+    2521008887, ... This is the smallest such A if the Riemann hypothesis is true.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    isprime : Checks a prime.
+
+    Examples
+    --------
+    >>> mills_constant()
+    Num('1.3063778838630806904686144926026057129167845851567')
+    >>> floor(mills_constant()**27)
+    Num('1361')
+    """
     p, n = 2, 1                                # each prime is the next one after p**3
     while 3 * _digits(p) < Num.precision + 10:
         p, n = nextprime(p ** 3), n + 1
@@ -427,16 +966,49 @@ def _integral_to_infinity(f):
 
 @_to_any_precision
 def golomb_dickman_constant():
-    """The Golomb-Dickman constant 0.6243299885...: the longest cycle of a random
-    permutation of n things has about 0.624*n of them. A random whole number's largest
-    prime factor has about 0.624 of its digits."""
+    """The Golomb-Dickman constant, 0.6243299885...
+
+    If you put n things in a random order, the longest cycle has about 0.624 n of them on average.
+    The largest prime factor of a random whole number has about 0.624 of its digits.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    factorint : Prime factors.
+
+    Examples
+    --------
+    >>> golomb_dickman_constant()
+    Num('0.62432998854355087099293638310083724417964262018053')
+    """
     return _integral_to_infinity(lambda x, log: exp(-x - e1(x)))
 
 
 @_to_any_precision
 def fransen_robinson_constant():
-    """The Fransen-Robinson constant 2.8077702420..., the integral of 1/gamma(x)
-    from 0 to infinity."""
+    """The Fransen-Robinson constant, 2.8077702420...
+
+    It is the integral of 1/gamma(x) over x from 0 to infinity. That is close to e, which is the sum
+    of 1/gamma(n) for n = 1, 2, 3, ...
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    gamma : The gamma function.
+
+    Examples
+    --------
+    >>> fransen_robinson_constant()
+    Num('2.8077702420285193652215011865577729323080859209302')
+    """
     return e() + _integral_to_infinity(lambda x, log: exp(-x) / (pi() ** 2 + log * log))
 
 
@@ -542,14 +1114,48 @@ def _solver(matrix, one):
 
 @_to_any_precision
 def feigenbaum_delta():
-    """Feigenbaum's first constant 4.6692016091...: in a system that turns chaotic by
-    doubling its period again and again, such as x -> r*x*(1 - x) for a growing r, each
-    doubling comes this many times sooner than the one before."""
+    """Feigenbaum's first constant, 4.6692016091...
+
+    Some systems turn chaotic by doubling their period again and again, such as x -> r x (1 - x)
+    when r grows. Each doubling comes this many times sooner than the one before, and the number is
+    the same for a lot of different systems.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    feigenbaum_alpha : The second constant.
+
+    Examples
+    --------
+    >>> feigenbaum_delta()
+    Num('4.6692016091029906718532038204662016172581855774758')
+    """
     return _feigenbaum(want_delta=True)
 
 
 @_to_any_precision
 def feigenbaum_alpha():
-    """Feigenbaum's second constant 2.5029078750...: how many times smaller the
-    branches get at each doubling (see feigenbaum_delta). Some give it as negative."""
+    """Feigenbaum's second constant, 2.5029078750...
+
+    It says how many times smaller the branches get each time the period doubles. Some books give it
+    as negative.
+
+    Returns
+    -------
+    Num
+        The constant, to Num.precision digits.
+
+    See Also
+    --------
+    feigenbaum_delta : The first constant, which explains the doubling.
+
+    Examples
+    --------
+    >>> feigenbaum_alpha()
+    Num('2.5029078750958928222839028732182157863812713767271')
+    """
     return _feigenbaum()

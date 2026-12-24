@@ -41,24 +41,128 @@ class _Condition:
 
 
 def dirichlet(g=0):
-    """Boundary condition: u = g on that side. g is a number or a function
-    of the same variables as u (with t first, for time-dependent problems)."""
+    """The condition u = g on a side, for solve_pde.
+
+    Parameters
+    ----------
+    g : number or function, optional
+        The value. A function takes the same variables as u, time first.
+
+    Returns
+    -------
+    BoundaryCondition
+        Something to put in boundary.
+
+    See Also
+    --------
+    neumann : Gives the derivative.
+    solve_pde : Where to use it.
+
+    Notes
+    -----
+    You can also put g in boundary without this.
+
+    Examples
+    --------
+    >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
+    ...               boundary={"all": dirichlet(0)}, initial=lambda x: sin(pi()*x))
+    >>> u(0.1, 0.5)
+    Num('0.3727078389')
+    """
     return _Condition("dirichlet", Num(1), Num(0), g)
 
 
 def neumann(g=0):
-    """Boundary condition: du/dn = g (the derivative across the side,
-    pointing out of the region)."""
+    """The condition du/dn = g on a side, for solve_pde.
+
+    Parameters
+    ----------
+    g : number or function, optional
+        The value. A function takes the same variables as u, time first.
+
+    Returns
+    -------
+    BoundaryCondition
+        Something to put in boundary.
+
+    See Also
+    --------
+    dirichlet : Gives u itself.
+    solve_pde : Where to use it.
+
+    Notes
+    -----
+    du/dn is the derivative straight across the side, pointing out. With g = 0 nothing gets through,
+    like the ends of a bar that is wrapped up.
+
+    Examples
+    --------
+    >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
+    ...               boundary={"all": neumann(0)}, initial=lambda x: cos(pi()*x))
+    >>> u(0.1, 0)
+    Num('0.3727078389')
+    """
     return _Condition("neumann", Num(0), Num(1), g)
 
 
 def robin(a, b, g=0):
-    """Boundary condition: a*u + b*du/dn = g."""
+    """The condition a u + b du/dn = g on a side, for solve_pde.
+
+    Parameters
+    ----------
+    a, b : number
+        The factors.
+    g : number or function, optional
+        The value. A function takes the same variables as u, time first.
+
+    Returns
+    -------
+    BoundaryCondition
+        Something to put in boundary.
+
+    See Also
+    --------
+    dirichlet, neumann : The same with b = 0 or a = 0.
+    solve_pde : Where to use it.
+
+    Notes
+    -----
+    du/dn is the derivative straight across the side, pointing out. This describes a bar that loses
+    heat to the air at its ends.
+
+    Examples
+    --------
+    >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), precision=4,
+    ...               boundary={"left": 0, "right": robin(1, 1)}, initial=lambda x: x*(3 - 2*x))
+    >>> u(0.1, 0.5)
+    Num('0.6532')
+    """
     return _Condition("robin", Num(a), Num(b), g)
 
 
 def periodic():
-    """Boundary condition: u wraps around (put it on both opposite sides)."""
+    """The condition that u wraps around, for solve_pde.
+
+    Returns
+    -------
+    BoundaryCondition
+        Something to put in boundary, on both opposite sides.
+
+    See Also
+    --------
+    solve_pde : Where to use it.
+
+    Notes
+    -----
+    What leaves on one side comes back in on the other, as on a ring.
+
+    Examples
+    --------
+    >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
+    ...               boundary={"all": periodic()}, initial=lambda x: sin(2*pi()*x))
+    >>> u(0.01, 0.25)
+    Num('0.6738254512')
+    """
     return _Condition("periodic", None, None, None)
 
 
@@ -332,12 +436,23 @@ def _dense(rows, n):
 
 
 class PDESolution:
-    """The solution of a PDE, made by solve_pde().
+    """The solution of a partial differential equation. This is what solve_pde returns.
 
-        u(x, y)        for a steady problem
-        u(t, x, y)     for a time-dependent one (t >= the start time)
+    See Also
+    --------
+    solve_pde : How to get one.
 
-    It works with integral(), find_root(), partial() and derivative().
+    Notes
+    -----
+    Call it with x, or x and y, and with t first if it depends on time. The time can't be before the
+    start. You can also give it to integral, find_root and partial.
+
+    Examples
+    --------
+    >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
+    ...               boundary={"all": 0}, initial=lambda x: sin(pi()*x))
+    >>> u(0, 0.5)
+    Num('1')
     """
 
     def __init__(self, solver, names, time, precision, description):
@@ -431,38 +546,70 @@ def _classify(problem, sample_U, t):
 def solve_pde(F, domain, boundary=None, initial=None, precision=10, t0=0):
     """Solve a partial differential equation on an interval or a rectangle.
 
-    The equation is a function that gets the variables, u, and D, where
-    D("x") is du/dx, D("x", "x") is d2u/dx2, D("x", "y") is d2u/dxdy, ...
+    Parameters
+    ----------
+    F : function
+        The equation. It takes the variables, then u, then D, where D("x") is du/dx, D("x", "x")
+        is the second derivative, and so on. See the notes for what it returns.
+    domain : tuple or list
+        (a, b) for one space variable, or [(a, b), (c, d)] for two.
+    boundary : dict, optional
+        A condition for each side: "left" and "right" for the first variable, "bottom" and "top"
+        for the second, or "all". A number or a function means that u is equal to it. The others
+        are dirichlet, neumann, robin and periodic.
+    initial : number, function or list, optional
+        u at the start, or [u, u_t] for a second derivative in time.
+    precision : int, optional
+        How many significant digits you want.
+    t0 : number, optional
+        The time at the start.
 
-    Steady problems (no initial values): the function returns an expression
-    that must be 0, and boundary conditions fix u on every side.
+    Returns
+    -------
+    PDESolution
+        The solution. Call it with the same variables, time first.
 
-        # Laplace's equation on the unit square, u = x*y on the edges
-        u = solve_pde(lambda x, y, u, D: D("x", "x") + D("y", "y"),
-                      [(0, 1), (0, 1)], boundary={"all": lambda x, y: x*y})
-        u(0.3, 0.6)
+    Raises
+    ------
+    ValueError
+        If the parts don't fit together, or it is a kind of problem that has no good solution.
+    TypeError
+        If F isn't a function.
+    ArithmeticError
+        If it can't reach the digits you want.
 
-    Time-dependent problems: give initial values, and the function returns
-    u_t (or u_tt, when initial is [u, u_t]):
+    See Also
+    --------
+    solve_ode, solve_bvp : Equations with one variable.
+    Metric.laplacian : The Laplace operator in other coordinates.
 
-        # heat equation u_t = u_xx, u(0, x) = sin(pi x), u = 0 at both ends
-        u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
-                      boundary={"all": 0}, initial=lambda x: sin(pi()*x))
-        u(0.1, 0.5)            # exp(-pi**2/10)
+    Notes
+    -----
+    If nothing depends on time, leave out initial. F then returns something that must be 0, and
+    every side needs a condition.
 
-        # wave equation u_tt = u_xx
-        u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), boundary={"all": 0},
-                      initial=[lambda x: sin(pi()*x), 0])
+    If you give initial, the first variable is the time and F returns u_t, or u_tt if initial is a
+    list of two. Leave out a side where no condition belongs, like the side where a wave leaves.
 
-    domain is (a, b) for one space variable or [(a, b), (c, d)] for two.
-    boundary maps sides ("left", "right" for x; "bottom", "top" for y; or
-    "all") to a condition: a number or function (u equals it), or
-    dirichlet(g), neumann(g), robin(a, b, g), periodic(). Functions get the
-    same variables as u (t first for time-dependent problems). Leave a side
-    out where no condition belongs (like the outflow side of u_t = -u_x).
+    More digits take longer, above all with two space variables.
 
-    precision is the number of digits wanted (10 by default; PDEs are slow
-    in pure Python, especially with two space variables).
+    Examples
+    --------
+    Laplace's equation on a square, with u = x y on the edges:
+
+    >>> u = solve_pde(lambda x, y, u, D: D("x", "x") + D("y", "y"),
+    ...               [(0, 1), (0, 1)], boundary={"all": lambda x, y: x*y})
+    >>> u(0.3, 0.6)
+    Num('0.18')
+
+    The heat equation u_t = u_xx, with both ends kept at 0:
+
+    >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
+    ...               boundary={"all": 0}, initial=lambda x: sin(pi()*x))
+    >>> u(0.1, 0.5)
+    Num('0.3727078389')
+    >>> exp(-pi()**2 / 10)
+    Num('0.37270783885343791357760209283935641313131600768077')
     """
     if not isinstance(precision, int) or precision < 1:
         raise ValueError("precision must be a whole number, 1 or more")
