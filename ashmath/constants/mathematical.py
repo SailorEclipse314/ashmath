@@ -1,5 +1,7 @@
 """Mathematical constants, worked out to any number of digits. (pi and e are in core.)"""
 
+from functools import wraps
+
 from ..core import state
 from ..core.functions import cos, coth, exp, ln, pi, e, sin, sinh, sqrt
 from ..core.integers import _digits
@@ -31,6 +33,7 @@ def _to_any_precision(f):
     """Work f() out with extra digits, keep the answer, and round it."""
     name = f.__name__
 
+    @wraps(f)
     def inner():
         if state._proving[0]:
             raise TypeError(f"{name} doesn't work inside proofs or with intervals")
@@ -47,7 +50,6 @@ def _to_any_precision(f):
                 state._tracing[0], state._naming[0] = tracing, naming
             _kept[name] = old, value
         return _kept[name][1] + 0
-    inner.__name__, inner.__doc__ = name, f.__doc__
     return inner
 
 
@@ -56,9 +58,9 @@ def _with_a_formula(f):
     and proofs use it to get an interval."""
     number = _to_any_precision(f)
 
+    @wraps(f)
     def inner():
         return f() if state._tracing[0] or state._proving[0] else number()
-    inner.__name__, inner.__doc__ = f.__name__, f.__doc__
     return inner
 
 

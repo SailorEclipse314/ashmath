@@ -1,6 +1,7 @@
 """Hypothesis tests: could the data have come out like this by chance?"""
 
 from collections import namedtuple
+from functools import wraps
 
 from ..core.num import Num
 from ..core.functions import sqrt
@@ -23,9 +24,9 @@ def _finished(test):
     """Let test work with extra digits, then round what it found."""
     worked_out = _special(test)
 
+    @wraps(test)
     def inner(*args, **kwargs):
         return TestResult(*[x + 0 for x in worked_out(*args, **kwargs)])
-    inner.__name__, inner.__doc__ = test.__name__, test.__doc__
     return inner
 
 

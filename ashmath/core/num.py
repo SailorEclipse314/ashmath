@@ -1,5 +1,7 @@
 """Num: an arbitrary-precision number, real or complex. I is the imaginary unit."""
 
+from inspect import signature
+
 from .number import Number
 from .arithmetic import ZERO, _norm, _round, _to_int
 from .state import _Live
@@ -153,5 +155,6 @@ from .dual import _Dual, _lift   # noqa: E402
 from .expressions import Expr   # noqa: E402
 
 Number._results_are(Num)
+Num.__signature__ = signature(Num._create)       # the C++ version has none, for help(Num)
 
 I = Num(0, 1)     # the imaginary unit

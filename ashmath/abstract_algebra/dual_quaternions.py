@@ -1,5 +1,7 @@
 """Dual quaternions: turning and moving things in space."""
 
+from functools import wraps
+
 from ..core.functions import cos, exp, ln, pi, sin, sqrt
 from ..core.matrix import Matrix, _is_number
 from ..core.num import Num
@@ -21,6 +23,7 @@ __all__ = ["DualQuaternion", "rigid_motion", "screw_motion", "sclerp"]
 
 def _guarded(fn):
     """Work with extra digits, round the answer back."""
+    @wraps(fn)
     def inner(*args, **kwargs):
         old = Num.precision
         Num.precision = old + 20
@@ -29,7 +32,6 @@ def _guarded(fn):
         finally:
             Num.precision = old
         return _tidy(result)
-    inner.__name__, inner.__doc__ = fn.__name__, fn.__doc__
     return inner
 
 

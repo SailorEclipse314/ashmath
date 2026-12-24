@@ -1,0 +1,4 @@
+# Only for building the website. ashmath itself needs nothing.
+sphinx>=8
+pydata-sphinx-theme>=0.16
+numpydoc>=1.8

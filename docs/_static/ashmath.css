@@ -1,0 +1,4 @@
+/* Long names in tables break at the end of a line rather than widening the page. */
+td .sig-name, td code { overflow-wrap: anywhere; }
+td dl.py { margin: 0; }
+td dl.py dd { margin: 0; }

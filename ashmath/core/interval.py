@@ -4,6 +4,8 @@ PythonInterval below and cpp/interval.cpp have the same steps written twice.
 They must give the same ends, and tests/test_number.py checks that they do.
 """
 
+from inspect import signature
+
 from .integers import _digits
 from .arithmetic import (
     MAX_EXACT, ONE, ZERO, _add, _cmp, _div, _mul, _neg, _norm, _round, _sqrt, _to_int, _top,
@@ -691,3 +693,4 @@ def _to_places_toward(x, places, to):
 
 
 IntervalNumber._results_are(Interval)
+Interval.__signature__ = signature(Interval._create)       # as for Num
