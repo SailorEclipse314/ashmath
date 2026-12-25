@@ -28,8 +28,10 @@ Read :doc:`Getting started <../getting_started>` first. The
    topology
    logic
    first_order
+   model_theory
    sets
    orders
+   set_theory
    proofs
    plotting
    fractals
