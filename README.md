@@ -54,6 +54,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Relation([(1, 2), (2, 3)]).transitive_closure()    # adds (1, 3); also orders and equivalence classes
     Poset.divisors(60).width()                   # 4: partial orders, and p.draw shows their Hasse diagrams
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
+    find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     p = Plot(); p.function(sin); p.show()        # a plot in your browser, in 2D or 3D, with sliders
     tetration(3, 3)                              # 7625597484987, a tower of three 3s; real numbers work too
     LargeNumber("3^^^4") < graham_number()       # True: numbers too large to write out, compared for sure
@@ -280,7 +281,7 @@ Other coordinates and complex functions work too:
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, split-complex, dual and other hypercomplex numbers, quaternion matrices, motions in space, number systems with your own rules |
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
-| `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures; subsets, ways to split a set, relations, and partial orders |
+| `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; subsets, ways to split a set, relations, and partial orders |
 
 `ashmath_summary.txt` lists every function.
 
@@ -343,6 +344,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_relations.py          # finite sets and relations
     python tests/test_orders.py             # partial orders and Hasse diagrams
     python tests/test_first_order.py        # "for all" and "there exists"
+    python tests/test_model_theory.py       # finding and comparing structures
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 

@@ -310,6 +310,8 @@ for _module in (
     logic.orders,
     logic.first_order,
     logic.structures,
+    logic.models,
+    logic.dense_orders,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,

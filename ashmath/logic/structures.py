@@ -1,13 +1,26 @@
 """Finite structures: a set, and what the signs in a formula mean there."""
 
+from inspect import signature
 from itertools import product
 
+from .comparing import _isomorphisms, _rounds
 from .first_order import _free, _QUANTIFIERS, FirstOrderFormula
 from .orders import Poset
 from .relations import Relation
 from .sets import _items
 
 __all__ = ["Structure"]
+
+
+def _inputs(name, f):
+    """The least and the most inputs that a function takes."""
+    try:
+        inputs = [p for p in signature(f).parameters.values() if p.kind != p.KEYWORD_ONLY]
+    except (TypeError, ValueError):
+        inputs = None
+    if inputs is None or any(p.kind == p.VAR_POSITIONAL for p in inputs):
+        raise ValueError(f"can't see how many inputs {name} has. Give it as lambda a, b: ...")
+    return sum(p.default is p.empty for p in inputs), len(inputs)
 
 
 class Structure:
@@ -280,6 +293,105 @@ class Structure:
             if all(within(now[k], container(now)) for k, container in inside) and check(now) == wanted:
                 return dict(zip(names, now))
         return None
+
+    # ----- the structure itself -----
+
+    @classmethod
+    def of(cls, thing):
+        """The structure of something else in ashmath.
+
+        - a Group: ``*``, inverse(x), and e for the identity
+        - a finite ring or field, such as GF(9): ``+``, ``-``, ``*``, 0 and 1
+        - a Poset: ``<=`` and ``<``
+        - a Relation on one set: ``R(x, y)``"""
+        if isinstance(thing, Poset):
+            return cls(thing.items, {"<=": thing})
+        if isinstance(thing, Relation):
+            thing._on_one_set()
+            return cls(thing.left, R=thing)
+        from ..abstract_algebra.groups import Group
+        from ..abstract_algebra.rings import Ring
+        if isinstance(thing, Group):
+            items = thing.elements()
+            return cls(items, {"*": lambda a, b: a * b, "inverse": lambda a: a ** -1, "e": items[0]})
+        if isinstance(thing, Ring):
+            if not thing.is_finite():
+                raise ValueError(f"{thing} is infinite")
+            return cls(thing.elements(), {"+": lambda a, b: a + b, "-": lambda a, b=None: -a if b is None else a - b,
+                                          "*": lambda a, b: a * b, "0": thing.zero, "1": thing.one})
+        raise TypeError(f"can't make a Structure of {type(thing).__name__}")
+
+    def tables(self):
+        """What each sign means, written out: a dict {inputs: value} for an operation, a set of tuples for a
+        relation, and a tuple with one thing for a constant.
+
+        A function that only gives True and False is a relation, unless those are the things in the set."""
+        found = {}
+        for name, value in self.meaning.items():
+            if name in self._constants:
+                found[name] = (value,)
+            elif isinstance(value, dict):
+                found[name] = {k if isinstance(k, tuple) and k not in self._set else (k,): v for k, v in value.items()}
+            elif isinstance(value, (set, frozenset)):
+                found[name] = {t if isinstance(t, tuple) else (t,) for t in value}
+            elif isinstance(value, Relation):
+                found[name] = set(value)
+            elif isinstance(value, Poset):
+                found[name] = set(value.relation())
+            else:
+                least, most = _inputs(name, value)
+                results = {inputs: value(*inputs) for k in range(least, most + 1) for inputs in product(self.items, repeat=k)}
+                if all(isinstance(v, bool) for v in results.values()) and not all(isinstance(x, bool) for x in self.items):
+                    found[name] = {inputs for inputs, v in results.items() if v}
+                else:
+                    operation = self._operation(name)
+                    found[name] = {inputs: operation(*inputs) for inputs in results}
+        return found
+
+    def isomorphism(self, other):
+        """A dict that takes this structure to the other one so that every sign keeps its meaning, or None if there
+        is none."""
+        return next(_isomorphisms(self, other), None)
+
+    def is_isomorphic(self, other):
+        """Do the two differ only in the names of their things? For finite structures that is so just when the
+        same sentences hold in both."""
+        return self.isomorphism(other) is not None
+
+    def automorphisms(self):
+        """All ways to rename its things that keep the meaning of every sign, one dict at a time."""
+        return _isomorphisms(self, self)
+
+    def orbits(self):
+        """The set split into groups of things that no formula can tell apart, because an automorphism takes one to
+        the other."""
+        groups = [{x} for x in self.items]
+        for f in self.automorphisms():
+            for a, b in f.items():
+                one, two = (next(g for g in groups if x in g) for x in (a, b))
+                if one is not two:
+                    one |= two
+                    groups.remove(two)
+            if len(groups) == 1:
+                break
+        return groups
+
+    def is_definable(self, items):
+        """Is there a formula with one free variable that holds for just these things? In a finite structure
+        that is so if they are whole orbits."""
+        items = set(items)
+        if not items <= self._set:
+            raise ValueError("some of these aren't in the set")
+        return all(group <= items or not group & items for group in self.orbits())
+
+    def rounds_to_tell_apart(self, other):
+        """How many "for all" and "there exists" inside each other a sentence needs to hold in one structure and
+        not in the other, or None if they are isomorphic.
+
+        It is the number of rounds after which one player wins the game of Ehrenfeucht and Fraïssé. An operation counts
+        as the relation f(x, y) = z, so formulas can't have one operation inside another. It can take
+        very long for more than about 8 things."""
+        return None if self.is_isomorphic(other) else _rounds(self, other)
 
     def __repr__(self):
         signs = ", ".join(map(str, self.meaning))

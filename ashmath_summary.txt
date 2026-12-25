@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 777 public names in about 92,500 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 210 Python files in
+It has 780 public names in about 93,300 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 213 Python files in
 18 folders (section 23).
 
     from ashmath import *
@@ -898,11 +898,19 @@ FirstOrderFormula(text)   forall x: ...  exists x: ...  exists! x: ...
                           + - * / ^  f(x)  and the words of Proposition
                           free  is_sentence  replace  negation  prenex  symbols
 Structure(items, meaning) a finite set, and what each sign means there
-                          holds  find  example  counterexample
+                          holds  find  example  counterexample  tables
+    comparing             isomorphism  is_isomorphic  automorphisms  orbits
+                          is_definable  rounds_to_tell_apart
+Structure.of(G)           from a group, finite ring, Poset or Relation
+find_model(axioms, size)  a structure where the axioms hold, or None
+all_models(axioms, size)  all of them, up to their names
+eliminate_quantifiers(f)  the same without "for all" and "there exists", for
+                          an endless order like that of the fractions
 
     Z5 = Structure(range(5), {"*": lambda a, b: a*b % 5})
     Z5.holds("forall x: x != 0 -> exists y: x*y = 1")           True
     Z5.find("exists y: y*y = x")                                x = 0, 1, 4
+    eliminate_quantifiers("exists x: a < x and x < b")          a < b
 
 Sets and relations (also in logic). Finite sets are Python's own sets.
 
@@ -1327,7 +1335,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1346,6 +1354,8 @@ separate scripts that are not part of the package.
 - Proposition.solve can take very long for hard statements, as every known method
   does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
+- find_model is only certain about the sizes it tried. all_models goes through all ways to rename
+  the things, so it is for sizes up to about 7.
 - Poset.count_linear_extensions raises an error if the order is too wide, from about 18 things
   that can't be compared. isomorphism can be slow for large, very regular orders.
 - partition(n) is quick up to about 10**7, and with conditions up to some thousands.
@@ -1745,6 +1755,9 @@ ashmath_project/
             orders.py           Poset
             first_order.py      FirstOrderFormula
             structures.py       Structure
+            comparing.py        isomorphisms and games between structures
+            models.py           find_model, all_models
+            dense_orders.py     eliminate_quantifiers
 
         plotting/
             __init__.py

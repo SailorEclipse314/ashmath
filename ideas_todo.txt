@@ -7,7 +7,7 @@ IDEAS TODO
 - Geometry
 - Functional analysis
 - Stochastic processes
-- ZFC and model theory
+- ZFC
 - combinatorics
 - optimization
 - plotting

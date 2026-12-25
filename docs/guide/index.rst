@@ -28,6 +28,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    topology
    logic
    first_order
+   model_theory
    sets
    orders
    proofs
