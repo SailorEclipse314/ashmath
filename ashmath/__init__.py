@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -119,6 +119,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Quantity('25 m/s')
     >>> physics_equation("kinetic energy")(K="9 J", m="2 kg")
     Quantity('3 m/s')
+    >>> van_der_waals_gas(a=3, b=1, R=1).critical_point().V     # thermodynamics
+    Num('3')
+    >>> EnergyLevels([0, 1]).formula("energy")             # statistical mechanics
+    lambda T: 1/(exp(1/T) + 1)
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -326,6 +330,11 @@ for _module in (
     graph_theory.directed,
     physics.quantities,
     physics.equations,
+    physics.potentials,
+    physics.engines,
+    physics.energy_levels,
+    physics.quantum_gases,
+    physics.ising,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,

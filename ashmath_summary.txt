@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 791 public names in about 99,600 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 236 Python files in
+It has 806 public names in about 103,300 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 243 Python files in
 20 folders (section 23).
 
     from ashmath import *
@@ -1330,6 +1330,50 @@ Drum(radius, speed)  Room(a, b, c)   .modes(count)  .frequency  .shape; Room.rev
 add_sound_levels(60, 60)  a_weighting(f)  note_frequency("A4")  nearest_note(f)
 sound_through_layers(layers, f)  air_absorption(f, temperature, humidity)
 
+Thermodynamics. Numbers are in SI units, or in any others that fit together. k_B is 1 for energy
+levels without units:
+
+ThermodynamicPotential(lambda T, V: ...)
+                          F(T, V), or U(S, V), H(S, p), G(T, p), S(U, V), by the names of the
+                          variables. n or N can be a third one. Everything else follows:
+    .T .p .V .S .U .H .F .G .mu            as formulas
+    .C_V  .C_p  .heat_capacity_ratio  .expansion  .compressibility  .adiabatic_compressibility
+    .joule_thomson
+    .derivative("S", "V", constant="T")    any other derivative
+    .to("G")                               another potential (Legendre transform), as a formula
+    .state(T="300 K", p="1 bar")           a ThermodynamicState, from any two values
+    .critical_point()  .coexistence(T)     where a liquid ends, and liquid and gas in balance
+ThermodynamicPotential.from_equation_of_state(lambda T, V: ..., C_V)      from the pressure
+ideal_gas(n, C_V, R)  van_der_waals_gas(a, b, n, C_V, R)      ready-made ones
+ThermodynamicCycle(gas, start, ("S", {"V": "0.1 L"}), ..., "V")
+                          steps where T, p, V or S stays the same. .states  .heat  .work
+                          .total_work  .efficiency  .performance  .is_closed  .curve()  .diagram()
+
+Statistical mechanics:
+
+EnergyLevels([0, 1], degeneracies), EnergyLevels(lambda n: ...)
+                          levels in a list, or without an end. Also .oscillator(spacing)
+                          .rotor(B)  .box(lowest)  .spin(j, splitting)
+    .partition_function(T)  .energy  .free_energy  .entropy  .heat_capacity  .energy_spread
+    .probabilities(T)  .levels()  .formula("energy")
+    .particles(N, "bosons")                N particles, also "fermions" and "distinguishable"
+    .occupations(T, mu, kind)  .chemical_potential(T, N, kind)      if particles come and go
+    a + b                                  two systems together, a StatisticalSystem
+StatisticalSystem.from_partition_function(lambda beta: ...)
+QuantumGas("fermions", mass, density)      a free gas at any temperature, for each particle
+    .fermi_energy  .fermi_temperature  .critical_temperature  .condensate_fraction(T)
+    .chemical_potential(T)  .energy  .pressure  .entropy  .heat_capacity
+fermi_dirac_integral(j, x)  bose_einstein_integral(j, x)  debye_function(n, x)
+debye_heat_capacity(T, T_D, n)             the heat capacity of a solid
+IsingModel(4, 4, J=1, h=0), IsingModel(graph)
+    .levels()  .magnetization(T)           exact, up to 22 spins
+    .simulate(T, sweeps)                   an IsingSample: .energy  .energy_error  .magnetization
+                                           .heat_capacity  .susceptibility  .spins
+onsager_energy(T, J)                       an endless square lattice, exactly
+
+    van_der_waals_gas(3, 1, R=1).p                       lambda T, V: T/(V - 1) - 3/V**2
+    EnergyLevels([0, 1]).formula("energy")               lambda T: 1/(exp(1/T) + 1)
+
 The equations, by topic:
 
   motion
@@ -1420,6 +1464,63 @@ The equations, by topic:
     otto_efficiency  refrigerator_performance  heat_pump_performance
     carnot_refrigerator  carnot_heat_pump  entropy_change  entropy_of_heating
     entropy_of_an_ideal_gas  boltzmann_entropy
+  potentials
+    enthalpy  helmholtz_free_energy  gibbs_energy  gibbs_energy_from_internal_energy
+    grand_potential  grand_potential_from_pressure  euler_relation
+    gibbs_energy_from_chemical_potential  change_of_internal_energy  change_of_enthalpy
+    change_of_free_energy  change_of_gibbs_energy  change_of_grand_potential
+    gibbs_duhem_equation  change_of_enthalpy_at_constant_pressure
+    change_of_free_energy_at_constant_temperature
+    change_of_gibbs_energy_at_constant_temperature  free_energy_of_expansion
+    chemical_potential_of_an_ideal_gas  difference_of_heat_capacities
+    ratio_of_compressibilities  availability  temperature_from_internal_energy
+    pressure_from_internal_energy  temperature_from_enthalpy  volume_from_enthalpy
+    entropy_from_free_energy  pressure_from_free_energy  entropy_from_gibbs_energy
+    volume_from_gibbs_energy  chemical_potential  maxwell_relation_of_internal_energy
+    maxwell_relation_of_enthalpy  maxwell_relation_of_free_energy
+    maxwell_relation_of_gibbs_energy  gibbs_helmholtz_equation
+    thermodynamic_equation_of_state  heat_capacity_from_entropy
+  real gases
+    compressibility_factor  virial_equation  van_der_waals_virial_coefficient
+    van_der_waals_critical_temperature  van_der_waals_critical_pressure
+    van_der_waals_critical_volume  reduced_van_der_waals_equation  van_der_waals_energy
+    boyle_temperature  inversion_temperature  joule_thomson_cooling
+    van_der_waals_joule_thomson_coefficient  redlich_kwong_equation  dieterici_equation
+    fugacity
+  phase changes
+    clapeyron_equation  clausius_clapeyron_equation  entropy_of_a_phase_change
+    troutons_rule  gibbs_phase_rule  raoults_law  henrys_law  boiling_point_elevation
+    freezing_point_depression  osmotic_pressure  kelvin_equation  critical_magnetization
+  engines
+    diesel_efficiency  brayton_efficiency  stirling_efficiency  stirling_work
+    curzon_ahlborn_efficiency  rankine_efficiency  lost_work  exergy_of_heat
+    clausius_inequality  steady_flow_energy_equation  polytropic_process
+    entropy_of_an_ideal_gas_from_pressure  entropy_of_mixing
+  reactions
+    gibbs_energy_of_a_reaction  gibbs_energy_and_equilibrium
+    gibbs_energy_away_from_equilibrium  van_t_hoff_equation  arrhenius_equation
+    electrochemical_gibbs_energy  nernst_equation  kirchhoffs_law_of_reactions
+  statistical mechanics
+    inverse_temperature  boltzmann_factor  boltzmann_probability  population_ratio
+    free_energy_from_partition_function  entropy_from_partition_function
+    two_level_partition_function  two_level_energy  schottky_heat_capacity
+    oscillator_partition_function  oscillator_average_energy
+    rotational_partition_function  thermal_wavelength  translational_partition_function
+    sackur_tetrode_equation  chemical_potential_from_density  equipartition_theorem
+    energy_fluctuations  number_fluctuations  gibbs_entropy  partition_function
+    average_energy  curies_law  curie_weiss_law  spin_half_magnetization
+    mean_field_magnetization  ising_critical_temperature  ising_magnetization
+    ising_chain_free_energy  ising_chain_correlation_length
+  quantum gases
+    fermi_dirac_distribution  bose_einstein_distribution  maxwell_boltzmann_occupation
+    fermi_energy  fermi_temperature  fermi_speed  fermi_wave_number  fermi_gas_energy
+    degeneracy_pressure  electron_heat_capacity  free_particle_density_of_states
+    bose_einstein_condensation_temperature  condensate_fraction
+    photon_gas_energy_density  photon_gas_pressure  photon_gas_entropy
+    photon_number_density
+  solids
+    dulong_petit_law  einstein_heat_capacity  einstein_temperature  debye_t3_law
+    debye_temperature  heat_capacity_of_a_cold_metal
   electricity
     coulombs_law  electric_field  electric_field_of_a_point_charge
     electric_field_of_a_line  electric_field_of_a_plane
@@ -1678,7 +1779,11 @@ installs as Python only. To see which one you have:
   degrees for most angles. Unknowns are 0 or more unless they are "signed".
 - 20 degC is a temperature, 293.15 K. A letter like Delta_T is a difference, so there 20 degC
   means 20 K. "J/kg K" raises a ValueError, as it could mean two things: write J/(kg K).
-- W in thermodynamics is the work done by the gas.
+- W in thermodynamics is the work done by the gas, and so is .work of a ThermodynamicCycle.
+- The heat capacities of a ThermodynamicPotential are for the whole amount. Those of a QuantumGas and
+  an IsingSample are for one particle or spin.
+- fermi_dirac_integral and bose_einstein_integral are divided by gamma(j + 1).
+- In an IsingModel, neighbors that point the same way have the energy -J.
 - R.then(S) does R first. Many books write that as S after R, with R on the right.
 
 21. TESTING
@@ -1694,7 +1799,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_units_in_calculus.py (derivatives and integrals with units), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1879,6 +1984,11 @@ separate scripts that are not part of the package.
 - obeys_maxwell tries some places with numbers and is no proof. solve_maxwell needs one material
   everywhere, that doesn't conduct, and no charges. simulate_light and fiber_pulse work with
   16-digit numbers in small steps.
+- ThermodynamicPotential.to only finds a formula if it can solve for the new variables. .state always
+  works with numbers, but can miss a state. Then give near=, a state close to it.
+- from_equation_of_state needs a sum of products like f(T)*g(V).
+- EnergyLevels without an end must grow past every limit, and at most 100,000 are added up.
+- IsingModel.levels stops at 22 spins. .simulate changes slowly near the critical temperature.
 - A Quantity doesn't work in plots, find_root, matrices or differential equations. Use plain numbers there.
 
 
@@ -2155,6 +2265,8 @@ ashmath_project/
             mechanics.py        motion, forces, energy, momentum, rotation, gravity
             matter.py           materials, fluids, oscillations, waves, sound
             heat.py             heat, gases, thermodynamics
+            thermodynamics.py   potentials, real gases, phase changes, engines, reactions
+            statistical.py      statistical mechanics, quantum gases, solids
             electricity.py      electricity, circuits, magnetism
             modern.py           light, relativity, quantum physics, nuclei
             light_and_sound.py  electromagnetic waves, optics, nonlinear optics, wave motion, acoustics
@@ -2168,6 +2280,11 @@ ashmath_project/
             nonlinear_optics.py phase_matching, second_harmonic, wave_mixing, fiber_pulse
             wave_motion.py      traveling_waves, DispersionRelation, Drum
             acoustics.py        levels, notes, Room, walls and air
+            potentials.py       ThermodynamicPotential, ideal_gas, van_der_waals_gas
+            engines.py          ThermodynamicCycle
+            energy_levels.py    EnergyLevels, StatisticalSystem
+            quantum_gases.py    QuantumGas, Fermi-Dirac, Bose-Einstein and Debye functions
+            ising.py            IsingModel, onsager_energy
 
         plotting/
             __init__.py

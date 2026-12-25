@@ -37,6 +37,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    electromagnetism
    optics
    waves
+   thermodynamics
    proofs
    plotting
    fractals
