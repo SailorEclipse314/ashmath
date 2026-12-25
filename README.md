@@ -55,6 +55,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Poset.divisors(60).width()                   # 4: partial orders, and p.draw shows their Hasse diagrams
     Graph.petersen().chromatic_number()          # 3: graph theory, with paths, flows, matchings, colors and symmetries
     DirectedGraph([(1, 2, 3), (2, 3, 5)]).distance(1, 3)     # 8: edges can have directions and weights
+    Graph([(1, 1), (1, 2), (1, 2)]).euler_path()     # [1, 1, 2, 1]: loops and double edges work too
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas

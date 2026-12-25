@@ -175,34 +175,41 @@ def _blocks(rows):
 # All edges, or all vertices
 # ---------------------------------------------------------------------------
 
-def _euler(rows, into, directed):
-    """A walk that uses every edge once, which ends where it starts if that's possible, or None."""
-    n = len(rows)
-    used = [i for i in range(n) if rows[i] or into[i]]
+def _euler(left, directed):
+    """A walk that uses every edge once, which ends where it starts if that's possible, or None. left says for
+    each vertex {the next one: how many edges lead there}."""
+    n = len(left)
+    into, both = [0] * n, [0] * n
+    for i, some in enumerate(left):
+        for j, k in some.items():
+            into[j] += k
+            both[i] |= 1 << j
+            both[j] |= 1 << i
+    used = [i for i in range(n) if both[i]]
     if not used:
         return [0] if n else []
-    both = [a | b for a, b in zip(rows, into)]
     if _reach(both, 1 << used[0]) != sum(1 << i for i in used):
         return None
     if directed:
-        extra = [_count(rows[i]) - _count(into[i]) for i in range(n)]
+        extra = [sum(some.values()) - k for some, k in zip(left, into)]
         odd = [i for i in used if extra[i]]
         if sorted(extra[i] for i in odd) not in ([], [-1, 1]):
             return None
         start = next((i for i in odd if extra[i] == 1), used[0])
     else:
-        odd = [i for i in used if _count(rows[i]) % 2]
+        odd = [i for i in used if (into[i] - left[i].get(i, 0)) % 2]            # a loop doesn't matter
         if len(odd) > 2:
             return None
         start = odd[0] if odd else used[0]
-    left, path, walk = list(rows), [start], []
+    path, walk = [start], []
     while path:                                       # Hierholzer
         i = path[-1]
         if left[i]:
-            j = next(_bits(left[i]))
-            left[i] ^= 1 << j
-            if not directed:
-                left[j] ^= 1 << i
+            j = min(left[i])
+            for a, b in [(i, j)] if directed or i == j else [(i, j), (j, i)]:
+                left[a][b] -= 1
+                if not left[a][b]:
+                    del left[a][b]
             path.append(j)
         else:
             walk.append(path.pop())
