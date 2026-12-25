@@ -1,6 +1,6 @@
 """Vectors, and vectors of functions of one variable."""
 
-from .state import LIBRARY, _tracing
+from .state import LIBRARY, _WithUnits, _tracing
 from .num import Num
 from .functions import sqrt
 from .dual import _Dual
@@ -146,19 +146,19 @@ class Vector:
     def __mul__(self, k):
         if isinstance(k, (Vector, VectorFunction)):
             raise TypeError("use dot(v, w) or cross(v, w) to multiply two vectors")
-        if _is_function(k):
+        if _is_function(k) or isinstance(k, _WithUnits):
             return NotImplemented
         return Vector([a * k for a in self])
 
     def __rmul__(self, k):
-        if _is_function(k):
+        if _is_function(k) or isinstance(k, _WithUnits):
             return NotImplemented
         return Vector([k * a for a in self])
 
     def __truediv__(self, k):
         if isinstance(k, (Vector, VectorFunction)):
             raise TypeError("can't divide by a vector")
-        if _is_function(k):
+        if _is_function(k) or isinstance(k, _WithUnits):
             return NotImplemented
         return Vector([a / k for a in self])
 

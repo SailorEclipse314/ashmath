@@ -3,7 +3,7 @@
 from inspect import cleandoc
 
 from .arithmetic import _to_int, _top
-from .state import _drawing, _proving, _proving_complex, _tracing
+from .state import _WithUnits, _drawing, _proving, _proving_complex, _tracing
 from .num import Num
 
 __all__ = ["sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc", "cot",
@@ -22,7 +22,7 @@ _SLOPES = {}       # each function's derivative rule, by name
 
 def _number(z):
     """What a function works on when z isn't part of a formula or a derivative."""
-    if isinstance(z, (Interval, _Taylor, ComplexInterval)):
+    if isinstance(z, (Interval, _Taylor, ComplexInterval, _WithUnits)):
         return z
     if _proving_complex[0]:
         return ComplexInterval(z)

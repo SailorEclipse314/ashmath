@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -115,6 +115,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     True
     >>> Graph.petersen().chromatic_number()                # graph theory
     3
+    >>> Quantity("90 km/h").to("m/s")                      # physics, with units
+    Quantity('25 m/s')
+    >>> physics_equation("kinetic energy")(K="9 J", m="2 kg")
+    Quantity('3 m/s')
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -131,7 +135,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, plotting
+from . import core, number_theory, linear_algebra, calculus, special, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, physics, plotting
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -150,11 +154,12 @@ from .abstract_algebra import *
 from .topology import *
 from .logic import *
 from .graph_theory import *
+from .physics import *
 from .plotting import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + plotting.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + physics.__all__ + plotting.__all__
 
 for _module in (
     core.integers,
@@ -319,6 +324,8 @@ for _module in (
     graph_theory.networks,
     graph_theory.graphs,
     graph_theory.directed,
+    physics.quantities,
+    physics.equations,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,

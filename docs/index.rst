@@ -12,6 +12,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
    Num('2')
    >>> factorint(360)
    {2: 3, 3: 2, 5: 1}
+   >>> physics_equation("kinetic energy")(K="9 J", m="2 kg")
+   Quantity('3 m/s')
 
 :doc:`Getting started <getting_started>`
    Install ashmath and take a first tour.
