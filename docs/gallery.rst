@@ -653,6 +653,78 @@ The numbers that ``x = r*x*(1 - x)`` comes back to, for each r. Zoom in to see s
    p.bifurcation(lambda r, x: r*x*(1 - x), r=(2.8, 4))
    p.show()
 
+Mechanics
+---------
+
+.. image:: _static/gallery/double_pendulum.png
+   :alt: Two tangled curves that start together and then go different ways
+
+A double pendulum, and one that starts a thousandth of a radian higher. These are the paths of their lower ends. They stay
+together for a while, and then go different ways:
+
+.. code-block:: python
+
+   a, b = UnknownFunction("a", "t"), UnknownFunction("b", "t")
+   first = lambda t: [sin(a(t)), -cos(a(t))]
+   second = lambda t: [sin(a(t)) + sin(b(t)), -cos(a(t)) - cos(b(t))]
+   double = Lagrangian.from_positions([(1, first), (1, second)],
+                                      V=lambda t: 9.81*(first(t)[1] + second(t)[1]))
+   p = Plot(title="Two double pendulums", x=(-2.5, 2.5), y=(-2.2, 1.6), equal=True)
+   for start, color in ((2.2, "blue"), (2.201, "red")):
+       motion = double.solve([start, 2.5], precision=8)
+       places = [motion(Num(k)/100) for k in range(1001)]
+       p.points([sin(u) + sin(v) for u, v in places], [-cos(u) - cos(v) for u, v in places],
+                size=3, line=True, color=color, label=f"start at {start}")
+   p.show()
+
+.. image:: _static/gallery/tennis_racket.png
+   :alt: Three curves. The middle one jumps between 1 and -1
+
+A tennis racket that spins around its middle axis flips over again and again:
+
+.. code-block:: python
+
+   spin = RigidBody([1, 2, 3]).spin([0, 1, 0.001], precision=8)
+   p = Plot(title="A tennis racket", x=(0, 60), y=(-1.3, 1.3), x_label="time")
+   times = [Num(k)/10 for k in range(601)]
+   omegas = [spin.omega(t) for t in times]
+   for k, name in enumerate(["first axis", "middle axis", "third axis"]):
+       p.points(times, [omega[k] for omega in omegas], size=3, line=True, label=name)
+   p.show()
+
+.. image:: _static/gallery/planets.png
+   :alt: The orbits of the four inner planets, with a dot on each
+
+The inner planets on December 25, 2026:
+
+.. code-block:: python
+
+   p = Plot(title="December 25, 2026", x=(-1.8, 1.8), y=(-1.8, 1.8), equal=True, legend=False)
+   p.points([0], [0], size=16, color="orange")
+   for name, color in (("mercury", "gray"), ("venus", "gold"), ("earth", "blue"), ("mars", "red")):
+       orbit = celestial_body(name).orbit_on("2026-12-25")
+       p.parametric(orbit.curve("au", dimensions=2), t=(0, 2*pi()), color=color, width=1.5)
+       x, y, z = orbit.position(0).to("au").value
+       p.points([x], [y], size=9, color=color)
+       p.text(name, x + 0.02, y + 0.12, dot=False)
+   p.show()
+
+.. image:: _static/gallery/lagrange_points.png
+   :alt: Contour lines around two bodies, with five points
+
+Where a spacecraft can stay in place, for two bodies where one is ten times as heavy. The lines show the energy that it needs
+to get somewhere:
+
+.. code-block:: python
+
+   system = RestrictedThreeBody(10, 1)
+   p = Plot(title="Lagrange points", x=(-1.6, 1.6), y=(-1.4, 1.4), equal=True, legend=False)
+   p.contours(lambda x, y: system.effective_potential(x, y), levels=[-2.4, -2, -1.8, -1.7, -1.6, -1.5, -1.47])
+   p.points([-system.mu, 1 - system.mu], [0, 0], size=14, color="black")
+   for name, (x, y) in system.lagrange_points().items():
+       p.text(name, x, y, color="red")
+   p.show()
+
 Fractals
 --------
 

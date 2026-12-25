@@ -32,6 +32,9 @@ lambda t, m, k: (m*derivative(q)(t)**2 + k*q(t)**2)/2
 >>> conserved_quantities(L)
 [lambda t, m, k: (m*derivative(q)(t)**2 + k*q(t)**2)/2]
 
+For mechanics, a `Lagrangian` does all of this and more, such as friction, constraints and the motion itself. See
+:doc:`analytical_mechanics`.
+
 The function itself
 -------------------
 

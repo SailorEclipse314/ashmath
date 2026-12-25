@@ -418,7 +418,8 @@ def physics_equation(name):
     key = _plain(name).replace(" ", "_")
     if key in _ALL:
         return _ALL[key]
-    found = [e for n, e in _ALL.items() if key in n] or physics_equations(name)
+    found = [e for n, e in _ALL.items() if "_" + key in "_" + n] or \
+        [e for n, e in _ALL.items() if key in n] or physics_equations(name)
     if len(found) == 1:
         return found[0]
     if not found:

@@ -65,7 +65,12 @@ Arbitrary-precision math in pure Python, with no dependencies.
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
-    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 406 equations of physics, solved for any letter
+    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 479 equations of physics, solved for any letter
+    theta = UnknownFunction("theta", "t")        # Lagrangian and Hamiltonian mechanics, from the energies
+    Lagrangian(lambda t, g: derivative(theta)(t)**2/2 + g*cos(theta(t))).accelerations()    # theta'' = -g*sin(theta(t))
+    RigidBody([1, 2, 3]).spin([0, 1, 0.001])     # how a tennis racket flips over
+    Orbit("6790 km", around="earth").period      # celestial mechanics: orbits, transfers, planets, many bodies
+    celestial_body("mars").distance_to("earth", "2026-12-25")    # where the planets are
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
