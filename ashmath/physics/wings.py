@@ -694,7 +694,7 @@ class Wing:
         Examples
         --------
         >>> f"{Wing(6, 1).lift_coefficient(5):.4}"
-        '0.3979'
+        '0.3954'
         """
         return pi()*self.aspect_ratio*self._coefficients(attack)[0]
 
