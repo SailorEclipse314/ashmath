@@ -150,18 +150,50 @@ for:
 >>> physics_equation("velocity definition")
 <velocity_definition: v = derivative(x)(t)>
 
-Use ashmath's calculus with plain numbers in SI units, and add the unit at the end. The velocity after 2 s, if the position
-is t\ :sup:`3` - 4t, and the work of a spring with k = 200 N/m that is pressed 0.1 m:
+Derivatives and integrals take numbers with units and give the right unit back. Here is a stone that is thrown up at
+20 m/s, with its velocity and its acceleration after 3 s:
 
->>> x = lambda t: t**3 - 4*t
->>> Quantity(derivative(x)(2), "m/s")
-Quantity('8 m/s')
->>> Quantity(integral(0, Num("0.1"), lambda x: 200*x), "J")
+>>> g, v0 = Quantity("9.8 m/s^2"), Quantity("20 m/s")
+>>> height = lambda t: v0*t - g*t**2/2
+>>> derivative(height)(Quantity("3 s"))
+Quantity('-9.4 m/s')
+>>> derivative(height, 2)(Quantity("3 s"))
+Quantity('-9.8 m/s^2')
+
+The work of a spring that is pressed 10 cm, and the work against gravity to lift 1 kg from the ground to infinitely far
+away:
+
+>>> integral(0, Quantity("10 cm"), lambda x: Quantity("200 N/m")*x).to("J")
 Quantity('1 J')
+>>> weight = lambda r: Quantity("3.986e14 N m^2")/r**2
+>>> f"{integral(Quantity('6371 km'), inf, weight).to('MJ'):.4}"
+'62.56 MJ'
+
+Without limits you get a formula, also with units in it:
+
+>>> integral(lambda t: Quantity("9.8 m/s^2")*t)
+lambda t: Quantity('9.8 m/s^2')*t**2/2
+
+Vectors work too. A position gives a velocity:
+
+>>> position = lambda t: Vector(Quantity("3 m/s")*t, v0*t - g*t**2/2)
+>>> derivative(position)(Quantity("1 s"))
+Quantity(Vector(3, 10.2), 'm/s')
+
+`partial`, `gradient` and double integrals take units as well. Units that don't fit raise an error:
+
+>>> integral(0, Quantity("3 s"), lambda t: v0 + t)
+Traceback (most recent call last):
+    ...
+ValueError: can't add s to m/s: one is a time and the other a speed
+
+If one limit has a unit, the other needs one too, except 0, inf and -inf. From 0 to inf, write ``Quantity("0 s")`` for the
+0, so that ashmath knows the unit. Temperatures count in kelvins and angles in radians.
 
 What to watch out for
 ---------------------
 
+- Plots, `find_root`, matrices and differential equations need plain numbers. Use ``.value`` there.
 - Measured constants are only known to some digits. The answers show all digits of the calculation, so round them.
 - The equations have the usual limits of a first course: no air for throws, small swings for pendulums, ideal gases.
 - ``W`` is the work that a gas does, so the first law is ``Delta_U = Q - W``. Some books, mostly in chemistry, use the

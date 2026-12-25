@@ -4,8 +4,10 @@ import re
 from contextlib import contextmanager
 from fractions import Fraction
 
+from ..calculus.to_infinity import _as_infinity
 from ..constants.physical import PhysicalConstant
 from ..core import state
+from ..core.dual import _Dual
 from ..core.expressions import Expr
 from ..core.interval import Interval
 from ..core.num import Num
@@ -35,7 +37,14 @@ def _rounded(value):
     """value to Num.precision digits."""
     if isinstance(value, Vector):
         return Vector([_rounded(part) for part in value])
-    return value + 0
+    return value if isinstance(value, Expr) else value + 0
+
+
+def _is_number(value):
+    """Is this a number that a Quantity can hold, or one of the stand-ins that derivative and
+    integral give to a function?"""
+    return isinstance(value, (Num, Vector, Interval, _Dual)) or (
+        isinstance(value, Expr) and state._units[0] > 0)
 
 
 def _read_text(text):
@@ -56,7 +65,8 @@ class Quantity(state._WithUnits):
     Parameters
     ----------
     value : str, number, Vector, list, Interval, PhysicalConstant or Quantity
-        Text with both, like ``"5 m/s"``, or only the number. A list becomes a Vector.
+        Text with both, like ``"5 m/s"``, or only the number, which can be inf. A list becomes a
+        Vector. Its parts can have units.
     unit : str, optional
         The unit, like ``"m/s"``. For something that has a unit already, this converts it.
 
@@ -88,6 +98,9 @@ class Quantity(state._WithUnits):
     A Quantity never changes. .value is its number, .unit its unit as text and .dimension what it
     measures. With a Vector as the value, dot and cross work, and q[0] is the first part.
 
+    derivative, partial, gradient, integral and antiderivative work with units. Plots and other
+    functions that search for numbers, such as find_root, need plain numbers.
+
     Examples
     --------
     >>> speed = Quantity("90 km/h")
@@ -114,6 +127,11 @@ class Quantity(state._WithUnits):
     >>> abs(force), force.dot(path).to("J")
     (Quantity('5 N'), Quantity('30 J'))
 
+    The work of a spring that is stretched 10 cm:
+
+    >>> integral(0, Quantity("10 cm"), lambda x: Quantity("2 N/cm")*x).to("J")
+    Quantity('1 J')
+
     The energy of an electron at rest:
 
     >>> f"{(Quantity(electron_mass) * Quantity(speed_of_light)**2).to('keV'):.6}"
@@ -134,15 +152,15 @@ class Quantity(state._WithUnits):
                 value, own = Num(value), {}
             if own:
                 value = _make(value, own)
+        if isinstance(value, (list, tuple)):
+            value = Vector(value)                         # a Quantity if its parts have units
         if isinstance(value, Quantity):
             if unit is not None:
                 value = value.to(unit)
             self._value, self._units = value._value, value._units
             return
-        if isinstance(value, (list, tuple)):
-            value = Vector(value)
-        if not isinstance(value, (Num, Vector, Interval)):
-            value = Num(value)
+        if not _is_number(value):
+            value = _as_infinity(value) or Num(value)
         self._value, self._units = value, read(unit or "")
 
     # ---- looking inside ----
@@ -291,9 +309,38 @@ class Quantity(state._WithUnits):
             return other
         if isinstance(other, PhysicalConstant):
             return Quantity(other)
-        if isinstance(other, (Num, int, float, complex, Vector, Interval)):
-            return _make(other if isinstance(other, (Num, Vector, Interval)) else Num(other), {})
+        if _is_number(other):
+            return _make(other, {})
+        if isinstance(other, (int, float, complex)):
+            return _make(Num(other), {})
         return None
+
+    def _with(self, change):
+        """The same unit with change(value) as the number. Temperatures turn into kelvins."""
+        a = self._kelvins()
+        return _make(change(a._value), a._units)
+
+    def _as_variable(self):
+        """This in a unit to integrate over or take a derivative by: kelvins, or radians for angles
+        and the like."""
+        if self._units and dimension(self._units) == NOTHING:
+            return _make(self._plain(), {"rad": 1})
+        return self._kelvins()
+
+    def _one_of_it(self):
+        """1 of that unit. Radians don't show in an integral or derivative, so that is only 1."""
+        units = self._as_variable()._units
+        return Num(1) if dimension(units) == NOTHING else _make(Num(1), units)
+
+    def _as_letter(self):
+        """This as a letter in a formula, or None for a vector."""
+        return Expr("q", self) if isinstance(self._value, Num) else None
+
+    def _vector_of(self, parts):
+        """Parts, of which this is one, as a Quantity with a Vector. All get the same unit."""
+        units = _units_of(self)
+        return _make(Vector([_taken_as(part, units, "the parts of a vector need the same kind of "
+                                                    "unit") for part in parts]), units)
 
     def _fitting(self, other, what):
         """other as a Quantity that can be added to this one, or None."""
@@ -389,10 +436,13 @@ class Quantity(state._WithUnits):
     def __pow__(self, power):
         if isinstance(power, Quantity):
             power = power._plain()
-        power = Num(power) if not isinstance(power, Fraction) else power
-        if isinstance(power, Num):
-            if not self._units:
-                return self._value ** power
+        if not isinstance(power, (Fraction, _Dual, Expr)):
+            power = Num(power)
+        if not isinstance(power, Fraction):
+            if dimension(self._units) == NOTHING:
+                return self._plain() ** power
+            if not isinstance(power, Num):
+                raise ValueError(f"a number in {self.unit} can't have a power that changes")
             if not power.is_real():
                 raise ValueError("a number with a unit can't have a complex power")
             exact = Fraction(str(power)).limit_denominator(1000)
@@ -533,6 +583,28 @@ def _make(value, units):
     self = object.__new__(Quantity)
     self._value, self._units = value, units
     return self
+
+
+def _units_of(value):
+    """The units of a Quantity, in kelvins for a temperature."""
+    return value._kelvins()._units
+
+
+def _taken_as(value, units, problem):
+    """value as a plain number that counts these units. A 0 doesn't need a unit."""
+    if not isinstance(value, Quantity):
+        if not units or not isinstance(value, (Expr, _Dual)) and not any(
+                value if isinstance(value, Vector) else [value]):
+            return value
+        value = _make(value, {})
+    value = value._kelvins()
+    if value._units == units:
+        return value._value
+    if dimension(value._units) != dimension(units):
+        raise ValueError(f"{problem}: {_two_kinds(units, value._units)}")
+    with _more_digits():
+        number = value._in_si() / factor(units)
+    return _rounded(number)
 
 
 def _product(a, b):

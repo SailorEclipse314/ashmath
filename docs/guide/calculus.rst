@@ -43,6 +43,8 @@ Num('2')
 >>> integral([0, 0], [1, lambda x: x], lambda x, y: x + y, n=2)
 Num('0.5')
 
+Limits and functions can have units, and derivatives can too. See :doc:`Physics <physics>`.
+
 Limits, sums and series
 -----------------------
 

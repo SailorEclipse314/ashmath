@@ -35,7 +35,22 @@ class _Live:
     __slots__ = ()
 
 
+_units = [0]         # above 0 while f gets symbols whose units are known. Otherwise a number with a
+#                      unit is a letter of its own in a formula
+
+_only_numbers = [0]  # above 0 while an antiderivative is looked for: 5 km counts as 5000
+
+
 class _WithUnits:
     """A number with a unit. sqrt, sin and so on use its own methods."""
 
     __slots__ = ()
+
+
+def _keeps_units(z):
+    """Does z have a unit that sin(z) and so on should see, instead of writing out a formula?"""
+    return isinstance(z, _WithUnits) and (_units[0] or not _tracing[0])
+
+
+class _NeedsUnits(TypeError):
+    """A plain number was needed, but there was one with a unit."""
