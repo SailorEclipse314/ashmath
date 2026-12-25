@@ -27,7 +27,7 @@ CONSTANTS = {
     "R": (physical.gas_constant, "J/(mol K)"),
     "sigma": (physical.stefan_boltzmann_constant, "W/(m^2 K^4)"),
     "b_wien": (physical.wien_wavelength_constant, "m K"),
-    "k_e": (lambda: 1 / (4 * pi() * physical.vacuum_permittivity()), "N m^2/C^2"),
+    "k_e": (lambda: 1 / (4 * pi() * physical.vacuum_permittivity.value), "N m^2/C^2"),
     "epsilon_0": (physical.vacuum_permittivity, "F/m"),
     "mu_0": (physical.vacuum_permeability, "T m/A"),
     "m_e": (physical.electron_mass, "kg"),
@@ -154,7 +154,7 @@ class PhysicsEquation:
     @property
     def constants(self):
         """The constants of nature in it, as {letter: Quantity}."""
-        return {letter: Quantity(CONSTANTS[letter][0](), CONSTANTS[letter][1])
+        return {letter: Quantity(_constant(letter), CONSTANTS[letter][1])
                 for letter in self._constants}
 
     def _unit_of(self, letter):
@@ -267,7 +267,7 @@ class PhysicsEquation:
                 numbers = {n: self._in_si(n, values[n]) for n in values}
                 for letter in self._constants:
                     if letter not in values and letter != unknown:
-                        numbers[letter] = CONSTANTS[letter][0]()
+                        numbers[letter] = _constant(letter)
                 if unknown in self._letters:
                     letter = self._letters[unknown]
                     low, high = (None if end is None else end * factor(units)
@@ -378,6 +378,12 @@ def _unit_name(units):
 
 def _listed(letters):
     return letters[0] if len(letters) == 1 else f"{', '.join(letters[:-1])} and {letters[-1]}"
+
+
+def _constant(letter):
+    """The value of a constant of nature in SI units, as a Num."""
+    constant = CONSTANTS[letter][0]
+    return constant.value if isinstance(constant, physical.PhysicalConstant) else constant()
 
 
 def _constant_name(letter):

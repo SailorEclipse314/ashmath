@@ -160,7 +160,7 @@ class DispersionRelation:
         """
         h = None if depth is None else to_si(depth, "m", "the depth", above=0)
         s = to_si(surface_tension, "N/m", "the surface tension", low=0) / to_si(density, "kg/m^3", "the density", above=0)
-        g = standard_gravity()
+        g = standard_gravity.value
 
         def omega(k):
             inside = g * k + s * k ** 3
@@ -181,7 +181,7 @@ class DispersionRelation:
         DispersionRelation
             omega = sqrt(omega_0**2 + c**2 k**2).
         """
-        w, c = 2 * pi() * to_si(frequency, "Hz", "the frequency", low=0), speed_of_light()
+        w, c = 2 * pi() * to_si(frequency, "Hz", "the frequency", low=0), speed_of_light.value
         return DispersionRelation(lambda k: sqrt(w ** 2 + c ** 2 * k ** 2))
 
     @staticmethod
@@ -225,11 +225,11 @@ class DispersionRelation:
         The group goes as fast as the particle, momentum divided by mass:
 
         >>> electron = DispersionRelation.matter(electron_mass)
-        >>> k = electron_mass() * 1000 / reduced_planck_constant()
+        >>> k = electron_mass.value * 1000 / reduced_planck_constant.value
         >>> f"{electron.group_velocity(k):.6}"
         '1000 m/s'
         """
-        m, hbar = to_si(mass, "kg", "the mass", above=0), reduced_planck_constant()
+        m, hbar = to_si(mass, "kg", "the mass", above=0), reduced_planck_constant.value
         return DispersionRelation(lambda k: hbar * k ** 2 / (2 * m))
 
     def _slope(self, k, n):

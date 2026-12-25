@@ -58,8 +58,8 @@ Quantity('10 K')
 
 The physical constants work too, and so do vectors:
 
->>> f"{Quantity(proton_mass, 'MeV/c^2'):.6}"
-'938.272 MeV/c^2'
+>>> f"{(electron_mass * speed_of_light**2).to('keV'):.6}"
+'510.999 keV'
 >>> Quantity([3, 4], "N").dot(Quantity([10, 0], "m")).to("J")
 Quantity('30 J')
 

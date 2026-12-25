@@ -149,15 +149,16 @@ def test_in_formulas():
     f = derivative(lambda x: omega_constant() * x**2 + khinchin_constant() * feigenbaum_alpha())
     close(f(3), 6 * omega_constant())
     close(khinchin_constant(), DIGITS[khinchin_constant], 48)
-    close(derivative(lambda t: speed_of_light() * t**2)(1), 2 * 299792458)
+    assert derivative(lambda t: speed_of_light() * t**2)(1) == Quantity(2 * 299792458, "m/s")
+    close(derivative(lambda t: speed_of_light.value * t**2)(1), 2 * 299792458)
     close(integral(0, 1, lambda x: omega_constant() * x), omega_constant() / 2, 14)
 
 
 def test_in_proofs():
     root, = proven_roots(lambda x: x**2 - x - 1 + 0 * golden_ratio(), 0, 5).proven
     assert golden_ratio() in root
-    root, = proven_roots(lambda x: x - reduced_planck_constant(), -1, 1).proven
-    assert reduced_planck_constant() in root
+    root, = proven_roots(lambda x: x - reduced_planck_constant.value, -1, 1).proven
+    assert reduced_planck_constant.value in root
     raises(TypeError, proven_roots, lambda x: x - omega_constant(), 0, 1)
 
 
@@ -180,21 +181,21 @@ def test_exact_physical():
             (magnetic_flux_quantum, "2.067833848e-15"), (conductance_quantum, "7.748091729e-5"),
             (josephson_constant, "483597.8484e9"), (von_klitzing_constant, "25812.80745"),
             (molar_volume, "22.41396954e-3"), (loschmidt_constant, "2.686780111e25")):
-        assert constant.is_exact and constant.uncertainty() == 0
-        assert 0 <= constant() / Num(digits) - 1 < Num("1e-8"), constant
-    assert light_year() == speed_of_light() * 86400 * 365.25
+        assert constant.is_exact and not constant.uncertainty()
+        assert 0 <= constant.value / Num(digits) - 1 < Num("1e-8"), constant
+    assert light_year() == speed_of_light() * Quantity("365.25 day")
     close(parsec() / light_year(), "3.2615637771674333", 15)
     old = reduced_planck_constant()
     Num.precision = 80
     try:
-        assert len(str(reduced_planck_constant())) > 80
+        assert len(str(reduced_planck_constant.value)) > 80
     finally:
         Num.precision = 50
     assert reduced_planck_constant() == old
 
 
 def test_measured_physical():
-    """Known equations between them, which a typing error would break."""
+    """Known equations between them, which a typing error in a number or a unit would break."""
     c, h, hbar, q = speed_of_light(), planck_constant(), reduced_planck_constant(), elementary_charge()
     alpha, m, G = fine_structure_constant(), electron_mass(), gravitational_constant()
     k, eps, mu = boltzmann_constant(), vacuum_permittivity(), vacuum_permeability()
@@ -202,6 +203,7 @@ def test_measured_physical():
     def same(constant, value, off="1e-9"):
         """off is how well the value is known, for its size."""
         agree(constant(), value, constant.uncertainty() + abs(value) * Num(off))
+        assert not constant.unit or Quantity(1, constant.unit).si().unit == value.si().unit
 
     same(vacuum_permittivity, q**2 / (2 * alpha * h * c))
     same(vacuum_permeability, 1 / (eps * c**2))
@@ -252,38 +254,65 @@ def test_measured_physical():
     # nuclei weigh less than their parts, by 2.2, 8.5, 7.7 and 28.3 MeV
     for nucleus, protons, neutrons, mev in ((deuteron_mass, 1, 1, 2.2246), (triton_mass, 1, 2, 8.4818),
                                             (helion_mass, 2, 1, 7.7180), (alpha_particle_mass, 2, 2, 28.2957)):
-        gone = protons * proton_mass() + neutrons * neutron_mass() - nucleus()
-        close(gone * c**2 / q / 10**6, mev, 3)
-    close(tau_mass() * c**2 / q / 10**6, "1776.86", 4)
+        gone = protons * proton_mass + neutrons * neutron_mass - nucleus
+        close(gone.to("MeV/c^2").value, mev, 3)
+    close(tau_mass.to("MeV/c^2").value, "1776.86", 4)
     close(1 - (w_boson_mass() / z_boson_mass()) ** 2, weak_mixing_angle(), 2)
-    close(w_boson_mass() * c**2 / q / 10**9, "80.3625")
-    close(fermi_constant() / Num("4.5437957e14"), 1, 7)
+    close(w_boson_mass.to("GeV/c^2").value, "80.3625")
+    close(fermi_constant.to("1/GeV^2").value, "1.1663787e-5", 20)
 
 
 def test_astronomy():
-    G, au, day = gravitational_constant(), astronomical_unit(), 86400
-    close(sqrt(4 * pi() ** 2 * au**3 / (G * solar_mass())) / day, "365.26", 4)       # Kepler
-    close(G * earth_mass() / earth_radius() ** 2, "9.80", 2)
-    close(solar_temperature(), (solar_luminosity() / (4 * pi() * solar_radius() ** 2
-                                                      * stefan_boltzmann_constant())) ** 0.25, 3)
-    close([solar_mass() / earth_mass(), solar_mass() / jupiter_mass()], ["332946", "1047.57"], 4)
-    close(1 / hubble_constant() / (365.25 * day) / 10**9, "14.5", 2)     # billions of years
-    assert 1.06e-3 < float(wien_wavelength_constant() / sky_temperature()) < 1.07e-3
+    G, au = gravitational_constant(), astronomical_unit()
+    close(sqrt(4 * pi() ** 2 * au**3 / (G * solar_mass())).to("day").value, "365.26", 4)       # Kepler
+    close((G * earth_mass() / earth_radius() ** 2).to("m/s^2").value, "9.80", 2)
+    close(solar_temperature.value, ((solar_luminosity() / (4 * pi() * solar_radius() ** 2
+                                                           * stefan_boltzmann_constant())) ** 0.25).value, 3)
+    close([solar_mass / earth_mass, solar_mass / jupiter_mass], ["332946", "1047.57"], 4)
+    close((1 / hubble_constant).to("Gyr").value, "14.5", 2)
+    close(hubble_constant.to("km/(s Mpc)").value, "67.4")
+    close((wien_wavelength_constant / sky_temperature).to("mm").value, "1.063", 3)
+
+
+def test_with_units():
+    """Constants work in calculations like the quantities that they are."""
+    c = speed_of_light
+    assert repr(c()) == "Quantity('299792458 m/s')" and c.value == 299792458 and isinstance(c.value, Num)
+    assert isinstance(fine_structure_constant(), Num) and 2 * proton_electron_ratio == 2 * proton_electron_ratio()
+    second = Quantity("1 s")
+    for ours, right in ((2 * c, 2 * c()), (c * 2, 2 * c()), (c * second, c() * second), (second * c, c() * second),
+                        (pi() * c, pi() * c()), (c / 2, c() / 2), (2 / c, 2 / c()), (c / second, c() / second),
+                        (c**2, c()**2), (-c, -c()), (+c, c()), (abs(electron_magnetic_moment), -electron_magnetic_moment()),
+                        (c + c, 2 * c()), (c - c / 2, c() / 2), (Quantity("0 m/s") + c, c()), (Quantity("0 m/s") - c, -c()),
+                        (2**fine_structure_constant, 2**fine_structure_constant()),
+                        (Num(1) + fine_structure_constant, 1 + fine_structure_constant())):
+        assert ours == right and type(ours) is type(right), f"{ours} is not {right}"
+    assert electron_mass < proton_mass and proton_mass > electron_mass() and proton_mass >= Quantity("1 mg") * 0
+    assert proton_mass <= neutron_mass and Quantity("1 kg") > electron_mass and c() == c and c == c()
+    assert gas_constant() == avogadro_constant * boltzmann_constant and len({c, c, gas_constant}) == 2
+    raises(ValueError, lambda: c + electron_mass)
+    raises(ValueError, lambda: c < electron_mass)
+    raises(ValueError, c.to, "kg")
+    raises(ValueError, fine_structure_constant.to, "m")
+    assert electron_mass.uncertainty().unit == "kg" and c.uncertainty() == Quantity("0 m/s")
+    close(integral(0, Quantity("2 s"), lambda t: c() * t).value, 2 * 299792458)
 
 
 def test_how_they_look():
-    assert repr(speed_of_light) == "<speed_of_light: 299792458 m s^-1, exactly>"
+    assert repr(speed_of_light) == "<speed_of_light: 299792458 m/s, exactly>"
     assert repr(electron_mass) == "<electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>"
     assert repr(electron_g_factor) == "<electron_g_factor: -2.00231930436092 +- 3.6e-13>"
     assert repr(w_boson_mass) == "<w_boson_mass: 1.43259e-25 +- 1.4e-29 kg>"
     assert planck_constant.symbol == "h" and electron_mass.unit == "kg"
-    assert electron_mass.uncertainty() == Num("2.8e-40") and not electron_mass.is_exact
+    assert electron_mass.uncertainty() == Quantity("2.8e-40 kg") and not electron_mass.is_exact
     assert electron_mass in physical_constants("electron_mass")
     assert len(physical_constants("magnetic moment")) >= 7 and physical_constants("xyz") == []
     for constant in physical_constants():
         assert getattr(ashmath, constant.name) is constant and constant.name in ashmath.__all__
         value, off = constant(), constant.uncertainty()
-        assert isinstance(value, Num) and value and 0 <= off < abs(value) / 100
+        assert isinstance(value, Quantity if constant.unit else Num) and value and 0 <= off < abs(value) / 100
+        assert constant.value == (value.value if constant.unit else value) and isinstance(constant.value, Num)
+        assert not constant.unit or value.unit == constant.unit
         assert repr(constant).startswith(f"<{constant.name}: ") and constant.about.endswith(".")
 
 

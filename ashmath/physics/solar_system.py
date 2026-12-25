@@ -167,7 +167,7 @@ class CelestialBody:
     @property
     def mass(self):
         """The mass."""
-        return Quantity(self.gm.value / gravitational_constant(), "kg")
+        return Quantity(self.gm.value / gravitational_constant.value, "kg")
 
     @property
     def day(self):

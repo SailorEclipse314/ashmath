@@ -1099,7 +1099,7 @@ def van_der_waals_gas(a, b, n=1, C_V=None, R=None):
     '0.68'
     """
     a, b = _si(a, "Pa m^6/mol^2"), _si(b, "m^3/mol")
-    R = physical.gas_constant() if R is None else Num(R)
+    R = physical.gas_constant.value if R is None else Num(R)
     c = 3 * R / 2 if C_V is None else _si(C_V, "J/(mol K)")
     if a < 0 or b < 0 or R <= 0 or c <= 0:
         raise ValueError("a and b can't be negative, and C_V and R must be positive")

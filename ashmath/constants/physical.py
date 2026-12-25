@@ -41,29 +41,36 @@ class PhysicalConstant:
     Notes
     -----
     You don't need to make these yourself: speed_of_light, electron_mass and many others are ready
-    to use. Call one to get its value as a Num. Print it to see the unit and the uncertainty as
-    well.
+    to use. Call one to get it as a Quantity, with its unit. One without a unit, such as
+    fine_structure_constant, gives a Num. Print it to see the uncertainty as well.
 
-    .name, .symbol, .unit and .about say what it is, and .is_exact says if the value is exact by
+    ``+ - * / **`` and comparing also work without calling it, and .to converts it. Functions such as
+    sqrt need the call: sqrt(speed_of_light()).
+
+    .value is the plain number in SI units, for plots, find_root and everything else that can't take
+    units. .name, .symbol, .unit and .about say what it is, and .is_exact says if the value is exact by
     definition.
 
     Examples
     --------
     >>> speed_of_light()
-    Num('299792458')
+    Quantity('299792458 m/s')
     >>> electron_mass
     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
-    >>> electron_mass()
+    >>> electron_mass.value
     Num('9.1093837139e-31')
     >>> electron_mass.unit
     'kg'
     >>> electron_mass.is_exact
     False
 
-    The energy of an electron at rest, in joules:
+    The energy of an electron at rest:
 
-    >>> electron_mass() * speed_of_light()**2
-    Num('8.187105787968450184130233196e-14')
+    >>> energy = electron_mass * speed_of_light**2
+    >>> energy.to("J")
+    Quantity('8.187105787968450184130233196e-14 J')
+    >>> f"{energy.to('keV'):.6}"
+    '510.999 keV'
     """
 
     def __init__(self, name, symbol, value, uncertainty, unit, about):
@@ -74,8 +81,24 @@ class PhysicalConstant:
         self._value, self._uncertainty = value, uncertainty
         _ALL.append(self)
 
-    def __call__(self):
+    @property
+    def value(self):
+        """The number without its unit, a Num. It is in SI units."""
         return self._work_out(self._value)
+
+    @property
+    def _gap(self):
+        """The uncertainty as a Num."""
+        return Num(0) if self.is_exact else self._work_out(self._uncertainty)
+
+    def _with_unit(self, number):
+        if not self.unit:
+            return number
+        from ..physics.quantities import Quantity         # physics is made from the constants
+        return Quantity(number, self.unit)
+
+    def __call__(self):
+        return self._with_unit(self.value)
 
     def uncertainty(self):
         """The standard uncertainty of the constant.
@@ -84,15 +107,97 @@ class PhysicalConstant:
 
         Returns
         -------
-        Num
+        Quantity or Num
             The uncertainty, in the same unit.
 
         Examples
         --------
         >>> electron_mass.uncertainty()
-        Num('2.8e-40')
+        Quantity('2.8e-40 kg')
         """
-        return Num(0) if self.is_exact else self._work_out(self._uncertainty)
+        return self._with_unit(self._gap)
+
+    def to(self, unit):
+        """The constant in another unit.
+
+        Parameters
+        ----------
+        unit : str
+            The new unit.
+
+        Returns
+        -------
+        Quantity
+            The constant in that unit.
+
+        Raises
+        ------
+        ValueError
+            If the unit measures something else, or the constant has no unit.
+
+        Examples
+        --------
+        >>> f"{proton_mass.to('MeV/c^2'):.6}"
+        '938.272 MeV/c^2'
+        """
+        if not self.unit:
+            raise ValueError(f"{self.name} is a plain number, without a unit")
+        return self().to(unit)
+
+    # ---- arithmetic: the same as calling it first ----
+
+    def __add__(self, other):
+        return self() + _called(other)
+
+    def __radd__(self, other):
+        return other + self()
+
+    def __sub__(self, other):
+        return self() - _called(other)
+
+    def __rsub__(self, other):
+        return other - self()
+
+    def __mul__(self, other):
+        return self() * _called(other)
+
+    def __rmul__(self, other):
+        return other * self()
+
+    def __truediv__(self, other):
+        return self() / _called(other)
+
+    def __rtruediv__(self, other):
+        return other / self()
+
+    def __pow__(self, power):
+        return self() ** _called(power)
+
+    def __rpow__(self, base):
+        return base ** self()
+
+    def __neg__(self):
+        return -self()
+
+    def __pos__(self):
+        return self()
+
+    def __abs__(self):
+        return abs(self())
+
+    def __lt__(self, other):
+        return self() < _called(other)
+
+    def __le__(self, other):
+        return self() <= _called(other)
+
+    def __gt__(self, other):
+        return self() > _called(other)
+
+    def __ge__(self, other):
+        return self() >= _called(other)
+
+    # No __eq__, so that a constant can be in a set. For numbers and Quantities, == is done by them.
 
     @staticmethod
     def _work_out(value):
@@ -109,14 +214,18 @@ class PhysicalConstant:
         return result + 0
 
     def __repr__(self):
-        value, unit = self(), f" {self.unit}" if self.unit else ""
+        value, unit = self.value, f" {self.unit}" if self.unit else ""
         if self.is_exact:
             return f"<{self.name}: {value}{unit}, exactly>" if isinstance(self._value, str) \
                 else f"<{self.name}: {value}{unit}>"
-        gap = self.uncertainty()
+        gap = self._gap
         if not isinstance(self._value, str):                 # no more digits than are known
             value = f"{value:.{_digits_known(value, gap)}}"
         return f"<{self.name}: {value} +- {gap:.2}{unit}>"
+
+
+def _called(x):
+    return x() if isinstance(x, PhysicalConstant) else x
 
 
 def _digits_known(value, gap):
@@ -146,7 +255,7 @@ def physical_constants(search=""):
     Examples
     --------
     >>> physical_constants("boltzmann")
-    [<boltzmann_constant: 1.380649e-23 J K^-1, exactly>, <stefan_boltzmann_constant: 5.6703744191844294539709967318892308758401229702913e-8 W m^-2 K^-4>]
+    [<boltzmann_constant: 1.380649e-23 J/K, exactly>, <stefan_boltzmann_constant: 5.6703744191844294539709967318892308758401229702913e-8 W/(m^2 K^4)>]
     >>> len(physical_constants("mass")) > 5
     True
     """
@@ -163,68 +272,68 @@ _measured = PhysicalConstant
 
 # ---- exact: those that define the SI units ----
 
-speed_of_light = _exact("speed_of_light", "c", "299792458", "m s^-1",
+speed_of_light = _exact("speed_of_light", "c", "299792458", "m/s",
                         "The speed of light in empty space.")
 planck_constant = _exact("planck_constant", "h", "6.62607015e-34", "J s",
                          "The energy of light divided by its frequency.")
 elementary_charge = _exact("elementary_charge", "e", "1.602176634e-19", "C",
                            "The charge of the proton. The electron has minus this.")
-boltzmann_constant = _exact("boltzmann_constant", "k", "1.380649e-23", "J K^-1",
+boltzmann_constant = _exact("boltzmann_constant", "k", "1.380649e-23", "J/K",
                             "Turns temperature into energy.")
-avogadro_constant = _exact("avogadro_constant", "N_A", "6.02214076e23", "mol^-1",
+avogadro_constant = _exact("avogadro_constant", "N_A", "6.02214076e23", "1/mol",
                            "How many particles a mole is.")
 cesium_frequency = _exact("cesium_frequency", "Delta nu_Cs", "9192631770", "Hz",
                           "The frequency of cesium-133 that defines the second.")
-luminous_efficacy = _exact("luminous_efficacy", "K_cd", "683", "lm W^-1",
+luminous_efficacy = _exact("luminous_efficacy", "K_cd", "683", "lm/W",
                            "How bright one watt of green light (540 THz) is.")
 
 # ---- exact: worked out from those ----
 
 reduced_planck_constant = _exact(
-    "reduced_planck_constant", "hbar", lambda: planck_constant() / (2 * pi()), "J s",
+    "reduced_planck_constant", "hbar", lambda: planck_constant.value / (2 * pi()), "J s",
     "The Planck constant divided by 2 pi.")
 gas_constant = _exact(
-    "gas_constant", "R", lambda: avogadro_constant() * boltzmann_constant(), "J mol^-1 K^-1",
+    "gas_constant", "R", lambda: avogadro_constant.value * boltzmann_constant.value, "J/(mol K)",
     "The R in P V = n R T.")
 faraday_constant = _exact(
-    "faraday_constant", "F", lambda: avogadro_constant() * elementary_charge(), "C mol^-1",
+    "faraday_constant", "F", lambda: avogadro_constant.value * elementary_charge.value, "C/mol",
     "The charge of a mole of protons.")
 stefan_boltzmann_constant = _exact(
     "stefan_boltzmann_constant", "sigma",
-    lambda: 2 * pi() ** 5 * boltzmann_constant() ** 4
-    / (15 * planck_constant() ** 3 * speed_of_light() ** 2), "W m^-2 K^-4",
+    lambda: 2 * pi() ** 5 * boltzmann_constant.value ** 4
+    / (15 * planck_constant.value ** 3 * speed_of_light.value ** 2), "W/(m^2 K^4)",
     "A black body gives off this times its temperature to the 4th power.")
 radiation_constant = _exact(
-    "radiation_constant", "a", lambda: 4 * stefan_boltzmann_constant() / speed_of_light(),
-    "J m^-3 K^-4", "Light at a temperature T has the energy density a T**4.")
+    "radiation_constant", "a", lambda: 4 * stefan_boltzmann_constant.value / speed_of_light.value,
+    "J/(m^3 K^4)", "Light at a temperature T has the energy density a T**4.")
 first_radiation_constant = _exact(
     "first_radiation_constant", "c_1",
-    lambda: 2 * pi() * planck_constant() * speed_of_light() ** 2, "W m^2",
+    lambda: 2 * pi() * planck_constant.value * speed_of_light.value ** 2, "W m^2",
     "2 pi h c**2, from Planck's law.")
 second_radiation_constant = _exact(
     "second_radiation_constant", "c_2",
-    lambda: planck_constant() * speed_of_light() / boltzmann_constant(), "m K",
+    lambda: planck_constant.value * speed_of_light.value / boltzmann_constant.value, "m K",
     "h c/k, from Planck's law.")
 wien_wavelength_constant = _exact(
     "wien_wavelength_constant", "b",
-    lambda: second_radiation_constant() / (5 + lambertw(-5 * Num(-5).exp())), "m K",
+    lambda: second_radiation_constant.value / (5 + lambertw(-5 * Num(-5).exp())), "m K",
     "Divided by the temperature of a black body, the wavelength where it is brightest.")
 wien_frequency_constant = _exact(
     "wien_frequency_constant", "b'",
-    lambda: (3 + lambertw(-3 * Num(-3).exp())) * boltzmann_constant() / planck_constant(),
-    "Hz K^-1",
+    lambda: (3 + lambertw(-3 * Num(-3).exp())) * boltzmann_constant.value / planck_constant.value,
+    "Hz/K",
     "Times the temperature of a black body, the frequency where it is brightest.")
 magnetic_flux_quantum = _exact(
-    "magnetic_flux_quantum", "Phi_0", lambda: planck_constant() / (2 * elementary_charge()), "Wb",
+    "magnetic_flux_quantum", "Phi_0", lambda: planck_constant.value / (2 * elementary_charge.value), "Wb",
     "The magnetic flux through a loop of superconductor is a whole number of these.")
 conductance_quantum = _exact(
-    "conductance_quantum", "G_0", lambda: 2 * elementary_charge() ** 2 / planck_constant(), "S",
+    "conductance_quantum", "G_0", lambda: 2 * elementary_charge.value ** 2 / planck_constant.value, "S",
     "The conductance of the narrowest wires is a whole number of these.")
 josephson_constant = _exact(
-    "josephson_constant", "K_J", lambda: 2 * elementary_charge() / planck_constant(), "Hz V^-1",
+    "josephson_constant", "K_J", lambda: 2 * elementary_charge.value / planck_constant.value, "Hz/V",
     "The frequency of a Josephson junction for each volt.")
 von_klitzing_constant = _exact(
-    "von_klitzing_constant", "R_K", lambda: planck_constant() / elementary_charge() ** 2, "ohm",
+    "von_klitzing_constant", "R_K", lambda: planck_constant.value / elementary_charge.value ** 2, "ohm",
     "The resistance in the quantum Hall effect, times a whole number.")
 
 # ---- exact: units and standard conditions ----
@@ -232,7 +341,7 @@ von_klitzing_constant = _exact(
 electronvolt = _exact("electronvolt", "eV", "1.602176634e-19", "J",
                       "The energy an electron gains from one volt.")
 calorie = _exact("calorie", "cal", "4.184", "J", "The thermochemical calorie. Food has kilocalories.")
-standard_gravity = _exact("standard_gravity", "g", "9.80665", "m s^-2",
+standard_gravity = _exact("standard_gravity", "g", "9.80665", "m/s^2",
                           "The standard acceleration of falling things on Earth.")
 standard_atmosphere = _exact("standard_atmosphere", "atm", "101325", "Pa",
                              "The standard pressure of the air at sea level.")
@@ -240,16 +349,16 @@ standard_pressure = _exact("standard_pressure", "bar", "100000", "Pa",
                            "One bar, the standard pressure of chemistry.")
 zero_celsius = _exact("zero_celsius", "T_0", "273.15", "K", "0 degrees Celsius.")
 molar_volume = _exact(
-    "molar_volume", "V_m", lambda: gas_constant() * zero_celsius() / standard_atmosphere(),
-    "m^3 mol^-1", "The volume of a mole of an ideal gas at 0 degrees Celsius and 1 atm.")
+    "molar_volume", "V_m", lambda: gas_constant.value * zero_celsius.value / standard_atmosphere.value,
+    "m^3/mol", "The volume of a mole of an ideal gas at 0 degrees Celsius and 1 atm.")
 loschmidt_constant = _exact(
-    "loschmidt_constant", "n_0", lambda: avogadro_constant() / molar_volume(), "m^-3",
+    "loschmidt_constant", "n_0", lambda: avogadro_constant.value / molar_volume.value, "1/m^3",
     "How many particles a cubic meter of ideal gas has at 0 degrees Celsius and 1 atm.")
 astronomical_unit = _exact("astronomical_unit", "au", "149597870700", "m",
                            "About the distance from Earth to the Sun.")
 light_year = _exact("light_year", "ly", "9460730472580800", "m",
                     "How far light goes in a year of 365.25 days.")
-parsec = _exact("parsec", "pc", lambda: 648000 * astronomical_unit() / pi(), "m",
+parsec = _exact("parsec", "pc", lambda: 648000 * astronomical_unit.value / pi(), "m",
                 "The distance where 1 au looks 1 arcsecond wide, 3.26 light years.")
 
 # ---- measured: particles ----
@@ -327,19 +436,19 @@ neutron_compton_wavelength = _measured(
     "neutron_compton_wavelength", "lambda_C,n", "1.31959090382e-15", "0.00000000067e-15", "m",
     "The Compton wavelength of the neutron.")
 electron_charge_to_mass = _measured(
-    "electron_charge_to_mass", "-e/m_e", "-1.75882000838e11", "0.00000000055e11", "C kg^-1",
+    "electron_charge_to_mass", "-e/m_e", "-1.75882000838e11", "0.00000000055e11", "C/kg",
     "The electron's charge divided by its mass.")
 proton_charge_to_mass = _measured(
-    "proton_charge_to_mass", "e/m_p", "9.5788331430e7", "0.0000000030e7", "C kg^-1",
+    "proton_charge_to_mass", "e/m_p", "9.5788331430e7", "0.0000000030e7", "C/kg",
     "The proton's charge divided by its mass.")
 
 # ---- measured: electromagnetism and atoms ----
 
 vacuum_permittivity = _measured(
-    "vacuum_permittivity", "epsilon_0", "8.8541878188e-12", "0.0000000014e-12", "F m^-1",
+    "vacuum_permittivity", "epsilon_0", "8.8541878188e-12", "0.0000000014e-12", "F/m",
     "The electric constant.")
 vacuum_permeability = _measured(
-    "vacuum_permeability", "mu_0", "1.25663706127e-6", "0.00000000020e-6", "N A^-2",
+    "vacuum_permeability", "mu_0", "1.25663706127e-6", "0.00000000020e-6", "N/A^2",
     "The magnetic constant.")
 vacuum_impedance = _measured(
     "vacuum_impedance", "Z_0", "376.730313412", "0.000000059", "ohm",
@@ -348,7 +457,7 @@ fine_structure_constant = _measured(
     "fine_structure_constant", "alpha", "7.2973525643e-3", "0.0000000011e-3", "",
     "The strength of the electromagnetic force, about 1/137.")
 rydberg_constant = _measured(
-    "rydberg_constant", "R_inf", "10973731.568157", "0.000012", "m^-1",
+    "rydberg_constant", "R_inf", "10973731.568157", "0.000012", "1/m",
     "1/wavelength of the light that just frees the electron of a hydrogen atom, if its "
     "nucleus were infinitely heavy.")
 bohr_radius = _measured(
@@ -358,37 +467,37 @@ hartree_energy = _measured(
     "hartree_energy", "E_h", "4.3597447222060e-18", "0.0000000000048e-18", "J",
     "The atomic unit of energy, twice what frees the electron of hydrogen.")
 circulation_quantum = _measured(
-    "circulation_quantum", "h/(2 m_e)", "3.6369475467e-4", "0.0000000011e-4", "m^2 s^-1",
+    "circulation_quantum", "h/(2 m_e)", "3.6369475467e-4", "0.0000000011e-4", "m^2/s",
     "The quantum of circulation.")
 
 # ---- measured: magnetic moments ----
 
 bohr_magneton = _measured(
-    "bohr_magneton", "mu_B", "9.2740100657e-24", "0.0000000029e-24", "J T^-1",
+    "bohr_magneton", "mu_B", "9.2740100657e-24", "0.0000000029e-24", "J/T",
     "The natural unit of the electron's magnetic moment.")
 nuclear_magneton = _measured(
-    "nuclear_magneton", "mu_N", "5.0507837393e-27", "0.0000000016e-27", "J T^-1",
+    "nuclear_magneton", "mu_N", "5.0507837393e-27", "0.0000000016e-27", "J/T",
     "The natural unit of the magnetic moments of nuclei.")
 electron_magnetic_moment = _measured(
-    "electron_magnetic_moment", "mu_e", "-9.2847646917e-24", "0.0000000029e-24", "J T^-1",
+    "electron_magnetic_moment", "mu_e", "-9.2847646917e-24", "0.0000000029e-24", "J/T",
     "The magnetic moment of the electron.")
 muon_magnetic_moment = _measured(
-    "muon_magnetic_moment", "mu_mu", "-4.49044830e-26", "0.00000010e-26", "J T^-1",
+    "muon_magnetic_moment", "mu_mu", "-4.49044830e-26", "0.00000010e-26", "J/T",
     "The magnetic moment of the muon.")
 proton_magnetic_moment = _measured(
-    "proton_magnetic_moment", "mu_p", "1.41060679545e-26", "0.00000000060e-26", "J T^-1",
+    "proton_magnetic_moment", "mu_p", "1.41060679545e-26", "0.00000000060e-26", "J/T",
     "The magnetic moment of the proton.")
 neutron_magnetic_moment = _measured(
-    "neutron_magnetic_moment", "mu_n", "-9.6623653e-27", "0.0000023e-27", "J T^-1",
+    "neutron_magnetic_moment", "mu_n", "-9.6623653e-27", "0.0000023e-27", "J/T",
     "The magnetic moment of the neutron.")
 deuteron_magnetic_moment = _measured(
-    "deuteron_magnetic_moment", "mu_d", "4.330735087e-27", "0.000000011e-27", "J T^-1",
+    "deuteron_magnetic_moment", "mu_d", "4.330735087e-27", "0.000000011e-27", "J/T",
     "The magnetic moment of the deuteron.")
 triton_magnetic_moment = _measured(
-    "triton_magnetic_moment", "mu_t", "1.5046095178e-26", "0.0000000030e-26", "J T^-1",
+    "triton_magnetic_moment", "mu_t", "1.5046095178e-26", "0.0000000030e-26", "J/T",
     "The magnetic moment of the triton.")
 helion_magnetic_moment = _measured(
-    "helion_magnetic_moment", "mu_h", "-1.07461755198e-26", "0.00000000093e-26", "J T^-1",
+    "helion_magnetic_moment", "mu_h", "-1.07461755198e-26", "0.00000000093e-26", "J/T",
     "The magnetic moment of the helion.")
 electron_g_factor = _measured(
     "electron_g_factor", "g_e", "-2.00231930436092", "0.00000000000036", "",
@@ -409,19 +518,19 @@ muon_moment_anomaly = _measured(
     "muon_moment_anomaly", "a_mu", "1.16592062e-3", "0.00000041e-3", "",
     "How far the muon's g factor is from 2: |g|/2 - 1.")
 electron_gyromagnetic_ratio = _measured(
-    "electron_gyromagnetic_ratio", "gamma_e", "1.76085962784e11", "0.00000000055e11", "s^-1 T^-1",
+    "electron_gyromagnetic_ratio", "gamma_e", "1.76085962784e11", "0.00000000055e11", "1/(s T)",
     "The gyromagnetic ratio of the electron.")
 proton_gyromagnetic_ratio = _measured(
-    "proton_gyromagnetic_ratio", "gamma_p", "2.6752218708e8", "0.0000000011e8", "s^-1 T^-1",
+    "proton_gyromagnetic_ratio", "gamma_p", "2.6752218708e8", "0.0000000011e8", "1/(s T)",
     "The gyromagnetic ratio of the proton, used in MRI.")
 neutron_gyromagnetic_ratio = _measured(
-    "neutron_gyromagnetic_ratio", "gamma_n", "1.83247174e8", "0.00000043e8", "s^-1 T^-1",
+    "neutron_gyromagnetic_ratio", "gamma_n", "1.83247174e8", "0.00000043e8", "1/(s T)",
     "The gyromagnetic ratio of the neutron.")
 
 # ---- measured: gravity and the Planck units ----
 
 gravitational_constant = _measured(
-    "gravitational_constant", "G", "6.67430e-11", "0.00015e-11", "m^3 kg^-1 s^-2",
+    "gravitational_constant", "G", "6.67430e-11", "0.00015e-11", "m^3/(kg s^2)",
     "Newton's constant of gravitation.")
 planck_length = _measured(
     "planck_length", "l_P", "1.616255e-35", "0.000018e-35", "m",
@@ -439,7 +548,7 @@ planck_temperature = _measured(
 # ---- measured: chemistry ----
 
 molar_mass_constant = _measured(
-    "molar_mass_constant", "M_u", "1.00000000105e-3", "0.00000000031e-3", "kg mol^-1",
+    "molar_mass_constant", "M_u", "1.00000000105e-3", "0.00000000031e-3", "kg/mol",
     "The mass of a mole of atomic mass units, almost exactly 1 g/mol.")
 
 # ---- measured: the weak force ----
@@ -448,14 +557,14 @@ weak_mixing_angle = _measured(
     "weak_mixing_angle", "sin(theta_W)**2", "0.22305", "0.00023", "",
     "The square of the sine of the weak mixing angle, 1 - (m_W/m_Z)**2.")
 fermi_constant = _measured(
-    "fermi_constant", "G_F/(hbar c)**3", lambda: Num("1.1663787e-5") / (10 ** 9 * electronvolt()) ** 2,
-    lambda: Num("0.0000006e-5") / (10 ** 9 * electronvolt()) ** 2, "J^-2",
+    "fermi_constant", "G_F/(hbar c)**3", lambda: Num("1.1663787e-5") / (10 ** 9 * electronvolt.value) ** 2,
+    lambda: Num("0.0000006e-5") / (10 ** 9 * electronvolt.value) ** 2, "1/J^2",
     "The strength of the weak force, 1.1663787e-5 GeV^-2.")
 
 
 def _from_gev(gev):
     """A mass given as an energy in GeV, in kg."""
-    return lambda: Num(gev) * 10 ** 9 * electronvolt() / speed_of_light() ** 2
+    return lambda: Num(gev) * 10 ** 9 * electronvolt.value / speed_of_light.value ** 2
 
 
 w_boson_mass = _measured(
@@ -474,8 +583,8 @@ higgs_boson_mass = _measured(
 
 
 def _mass(gm):
-    return (lambda: Num(gm) / gravitational_constant(),
-            lambda: Num(gm) / gravitational_constant() ** 2 * gravitational_constant.uncertainty())
+    return (lambda: Num(gm) / gravitational_constant.value,
+            lambda: Num(gm) / gravitational_constant.value ** 2 * gravitational_constant._gap)
 
 
 solar_mass = _measured("solar_mass", "M_sun", *_mass("1.3271244e20"), "kg", "The mass of the Sun.")
@@ -494,8 +603,8 @@ jupiter_radius = _exact("jupiter_radius", "R_jup", "7.1492e7", "m",
 sky_temperature = _measured("sky_temperature", "T_CMB", "2.7255", "0.0006", "K",
                             "The temperature of the cosmic microwave background.")
 hubble_constant = _measured(
-    "hubble_constant", "H_0", lambda: Num("67.4") / (1000 * parsec()),
-    lambda: Num("0.5") / (1000 * parsec()), "s^-1",
+    "hubble_constant", "H_0", lambda: Num("67.4") / (1000 * parsec.value),
+    lambda: Num("0.5") / (1000 * parsec.value), "1/s",
     "How fast the universe expands, 67.4 km/s per megaparsec. Measurements that use "
     "supernovas give about 73.")
 

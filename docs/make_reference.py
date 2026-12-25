@@ -205,7 +205,7 @@ def physical_table(names):
         c = getattr(ashmath, name)
         error = "exactly" if c.is_exact else f"± {c.uncertainty():.2}"
         rows.append([f".. py:data:: {name}\n   :no-contents-entry:", escaped(c.about),
-                     f"{c():.12} {escaped(c.unit or '')}\n\n{error}"])
+                     f"{escaped(f'{c():.12}')}\n\n{error}"])
     return table(rows, "36 34 30", ["Name", "What it is", "Value"])
 
 

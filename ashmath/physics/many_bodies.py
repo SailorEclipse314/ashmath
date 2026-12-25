@@ -339,7 +339,7 @@ class NBodySystem:
         Num.precision = max(old, precision + 15)
         try:
             if units:
-                self.G = gravitational_constant()
+                self.G = gravitational_constant.value
                 self._pulls = [_mass_pull(m) for m in masses]
             else:
                 self._pulls = [self.G * Num(m) for m in masses]
@@ -483,4 +483,4 @@ def _mass_pull(m):
     """G times a mass in SI units, where plain numbers are kilograms."""
     if _has_unit(m):
         return _pull(m)[0]
-    return Num(m) * gravitational_constant()
+    return Num(m) * gravitational_constant.value
