@@ -40,7 +40,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "geodesics": "Non-Euclidean geometry", "metric_spaces": "Metric geometry",
           "large_number": "LargeNumber", "ordinals": "Ordinals",
           "converting": "From one notation to another",
-          "logic": "Logic and sets", "sets": "Finite sets", "solver": "The SAT solver", "propositions": "Statements",
+          "logic": "Logic and sets", "sets": "Finite sets", "orders": "Partial orders", "solver": "The SAT solver", "propositions": "Statements",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
 # Objects that are neither functions nor classes: their file, and what they are.

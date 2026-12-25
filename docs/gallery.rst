@@ -426,6 +426,20 @@ The smallest projective plane has 7 points and 7 lines, one of which is drawn as
    p.draw(ProjectivePlane(2), width=3, size=14)
    p.show()
 
+Orders
+------
+
+.. image:: _static/gallery/hasse.png
+   :alt: The twelve divisors of 60, with lines from each number up to its multiples
+
+The divisors of 60 as a Hasse diagram. A number divides another if you can go up from it to the other along lines:
+
+.. code-block:: python
+
+   p = Plot(title="The divisors of 60", axes=False, grid=False, legend=False)
+   p.draw(Poset.divisors(60), size=10)
+   p.show()
+
 Statistics
 ----------
 

@@ -307,6 +307,7 @@ for _module in (
     logic.propositions,
     logic.sets,
     logic.relations,
+    logic.orders,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,

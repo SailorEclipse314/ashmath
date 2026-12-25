@@ -12,7 +12,7 @@ from checks import raises, run
 from test_plotting import drawn, FLAT, open_pages, SPACE
 
 from ashmath import (AffineMap, AffineSubspace, Circle, Conic, cosh, FiniteMetricSpace, HyperbolicPlane, inf, Line, ln,
-                     MetricBall, Num, Plane, Plot, Polygon, ProjectiveLine, ProjectiveMap, ProjectivePlane,
+                     MetricBall, Num, Plane, Plot, Polygon, Poset, ProjectiveLine, ProjectiveMap, ProjectivePlane,
                      ProjectivePoint, Quadric, Ray, Segment, sinh, Sphere, SphericalPlane, Triangle, Vector)
 from ashmath.plotting.layers import _Bytes
 
@@ -230,7 +230,8 @@ def test_saving():
     p.draw([(1, 2), (3, 4)], size=5)
     p.draw(disk, disk.line((0, 0), (Num(1) / 2, 0)), disk.triangle((0, 0), (Num(1) / 2, 0), (0, Num(1) / 2)))
     p.draw(MetricBall((0, 0), 1, inf), ProjectivePlane(3), AffineMap([[1, 2], [3, 4]], (1, 1)))
-    p.draw(FiniteMetricSpace.from_graph([("a", "b"), ("b", "c", 2)]), FiniteMetricSpace([(0, 0), (1, 1)], 1))
+    p.draw(FiniteMetricSpace.from_graph([("a", "b"), ("b", "c", 2)]), FiniteMetricSpace([(0, 0), (1, 1)], 1), Poset.divisors(12),
+           Poset.subsets("ab"))
     A.value = 1, 1
     space = Plot(3)
     ball = SphericalPlane(2)

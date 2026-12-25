@@ -86,6 +86,8 @@ class _Writer:
             text = ", ".join(map(self.value, v))
             return f"Vector({text})" if isinstance(v, Vector) and v and not isinstance(v[0], Vector) else \
                 f"({text}{',' if len(v) == 1 else ''})" if isinstance(v, tuple) else f"[{text}]"
+        if isinstance(v, (set, frozenset)):
+            return f"{type(v).__name__}([{', '.join(sorted(map(self.value, v)))}])"
         if isinstance(v, dict):
             return "{" + ", ".join(f"{self.value(k)}: {self.value(x)}" for k, x in v.items()) + "}"
         if isinstance(v, RealSet):
