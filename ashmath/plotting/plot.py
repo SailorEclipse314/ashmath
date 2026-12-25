@@ -1757,7 +1757,7 @@ class Plot:
             file.write(text)
 
     def _written(self):
-        if any(plot._simulation for plot in self._group.plots) or any(hasattr(l, "now") for l in self.layers):
+        if any(plot._simulation for plot in self._group.plots) or any(getattr(layer, "simulated", False) for layer in self.layers):
             raise ValueError("a simulation can't be saved as Python. Save a web page of what its record() gives")
         return _program(self._group, _SETTINGS) + '\nif __name__ == "__main__":\n    p.show()\n'
 

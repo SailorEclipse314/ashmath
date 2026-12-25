@@ -20,7 +20,7 @@ class _MovingLayer(Layer):
     """Something whose places change with time. now() gives them as it is at the moment: a dict where
     "places" are floats, one coordinate after the other."""
 
-    graph = False
+    graph, simulated = False, True
 
     def __init__(self, now, dimensions, changed, style, words="", grab=None):
         super().__init__(changed, style)

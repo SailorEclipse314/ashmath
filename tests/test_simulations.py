@@ -268,6 +268,7 @@ def test_in_the_page():
     raises(ValueError, s.plot.save, "never_written.py")
     r = PendulumSimulation([120, 90]).record(2, 10)
     assert [slider.name for slider in r.sliders.values()] == ["t"]
+    raises(ValueError, r.save, "never_written.py")
     raises(ValueError, s.chart, "beauty")
 
 
