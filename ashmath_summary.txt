@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 784 public names in about 93,700 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 214 Python files in
-18 folders (section 23).
+It has 786 public names in about 96,400 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 225 Python files in
+19 folders (section 23).
 
     from ashmath import *
 
@@ -824,8 +824,8 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     RootSystem("G2").representation_dimension(1, 0)       7
 
 
-16. TOPOLOGY, LOGIC, SETS AND ORDERS
-====================================
+16. TOPOLOGY, LOGIC, SETS, ORDERS AND GRAPHS
+============================================
 
 What stays the same when a shape bends. All of it is exact.
 help(SimplicialComplex), help(FiniteSpace) and help(RealSet) list all the methods.
@@ -968,6 +968,58 @@ Plot().draw(P) shows its Hasse diagram.
     Poset.divisors(12).join(4, 6)               12
     Poset.subsets("abc").width()                3
 
+Graph theory (folder graph_theory). help(Graph) and help(DirectedGraph) list all the methods.
+
+Graph(edges, on, places)  edges (a, b) or (a, b, weight). It never changes
+    made from             complete(n)  empty(n)  path(n)  cycle(n)  star(n)
+                          wheel(n)  complete_multipartite(a, b, ...)
+                          grid(a, b)  hypercube(n)  petersen()  kneser(n, k)
+                          circulant(n, steps)  solid("cube")  random(n, p)
+                          random_tree(n)  where(vertices, rule)  from_matrix
+                          from_degrees  from_prufer_code  all(n)
+    parts                 vertices  edges  weighted_edges  count_edges
+                          has_edge  weight  total_weight  neighbors  degree
+                          degrees  is_regular  is_complete  count_triangles
+    distances             distance  distances  shortest_path  path_length
+                          eccentricity  diameter  radius  center
+    walks                 count_walks  shortest_cycle  girth  euler_path
+                          is_eulerian  hamilton_cycle  hamilton_path
+                          shortest_tour
+    in one piece          is_connected  components  blocks  cut_vertices
+                          bridges  vertex_connectivity  edge_connectivity
+    trees                 is_tree  is_forest  minimum_spanning_tree
+                          count_spanning_trees  prufer_code
+    flows, matchings      max_flow (.value .flow .cut)  maximum_matching
+                          has_perfect_matching  is_bipartite  sides
+    cliques, covers       cliques  largest_clique  clique_number
+                          largest_independent_set  independence_number
+                          smallest_vertex_cover
+    colors                coloring  chromatic_number  chromatic_polynomial
+                          edge_coloring  chromatic_index
+    without crossings     is_planar  embedding  faces  dual
+                          kuratowski_subgraph
+    matrices              adjacency_matrix  laplacian_matrix  incidence_matrix
+                          characteristic_polynomial  spectrum
+                          laplacian_spectrum
+    the same graph        isomorphism  is_isomorphic  automorphism_group
+    others                subgraph  remove  add_edges  remove_edges  contract
+                          rename  complement  line_graph  product  join
+                          disjoint_union  directed  relation  metric_space
+                          simplicial_complex
+DirectedGraph(edges, on, places)
+                          what makes sense of the above, and
+                          successors  predecessors  out_degree  in_degree
+                          sources  sinks  strong_components
+                          is_strongly_connected  condensation  is_acyclic
+                          topological_order  longest_path  page_rank  reverse
+                          transitive_closure  undirected  poset
+Plot().draw(G) draws it, without crossings if that is possible.
+
+    Graph([(1, 2, 7), (2, 3, 1)]).distance(1, 3)        8
+    Graph.petersen().chromatic_number()                 3
+    Graph.complete(5).is_planar()                       False
+    Graph.solid("cube").automorphism_group().order()    48
+
 
 17. PLOTS
 =========
@@ -1036,8 +1088,8 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   sliders. point("A", 1, on=f) stays on the graph of f
     draw(Circle((0, 0), 1))       an object of geometry (section 14): lines, triangles, conics, planes,
                                   spheres, affine and projective maps, hyperbolic and spherical shapes
-                                  and tilings, metric balls and finite metric spaces. A list is one
-                                  layer. draw(lambda A, r: Circle(A, r)) follows the point A and the
+                                  and tilings, metric balls, finite metric spaces, Hasse diagrams and
+                                  graphs (section 16). A list is one layer. draw(lambda A, r: Circle(A, r)) follows the point A and the
                                   slider r
     tangent(f, 1)                 the tangent at x = 1, a number, a slider or a point, with its
                                   slope. In 3D the tangent plane
@@ -1335,6 +1387,9 @@ installs as Python only. To see which one you have:
 - Two Propositions are == if they are written the same way. is_equivalent asks
   if they mean the same.
 - In a FirstOrderFormula, forall x: P(x) -> q is forall x: (P(x) -> q), and ^ is a power.
+- In a Graph the vertices of the ready-made ones are numbered from 1, and star(n) and wheel(n) have
+  n vertices in all. Cycles and tours have their first vertex again at the end.
+- A graph without vertices doesn't count as connected.
 - R.then(S) does R first. Many books write that as S after R, with R on the right.
 
 21. TESTING
@@ -1350,7 +1405,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1375,6 +1430,9 @@ separate scripts that are not part of the package.
   system to prove theorems from them.
 - Poset.count_linear_extensions raises an error if the order is too wide, from about 18 things
   that can't be compared. isomorphism can be slow for large, very regular orders.
+- For cliques, colors, Hamilton cycles and tours of a Graph no quick method is known, so large graphs
+  can take very long. shortest_tour stops at 16 vertices, and Graph.all at 7.
+- Drawings of a Graph have no crossings if that is possible, up to 120 vertices in each part.
 - partition(n) is quick up to about 10**7, and with conditions up to some thousands.
 - NumberSystem checks its laws for up to 300 elements. For more, give some as samples.
 - Base writes fractions exactly only in a whole base whose digits have no gaps and include 0.
@@ -1776,6 +1834,19 @@ ashmath_project/
             models.py           find_model, all_models
             dense_orders.py     eliminate_quantifiers
             set_theory.py       zfc_axiom, PureSet, von_neumann_universe
+
+        graph_theory/
+            __init__.py
+            graphs.py           Graph
+            directed.py         DirectedGraph
+            networks.py         what the two have in common
+            walks.py            shortest paths, blocks, and tours
+            flows.py            flows, connectivity and matchings
+            colorings.py        cliques and colors
+            planarity.py        drawings without crossings
+            symmetries.py       isomorphisms and automorphisms
+            spectra.py          exact polynomials and eigenvalues of matrices
+            layouts.py          where the vertices go in a picture
 
         plotting/
             __init__.py

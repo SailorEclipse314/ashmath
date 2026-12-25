@@ -53,6 +53,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Proposition("p and (p -> q)").entails("q")   # True: logic, with truth tables and a SAT solver
     Relation([(1, 2), (2, 3)]).transitive_closure()    # adds (1, 3); also orders and equivalence classes
     Poset.divisors(60).width()                   # 4: partial orders, and p.draw shows their Hasse diagrams
+    Graph.petersen().chromatic_number()          # 3: graph theory, with paths, flows, matchings, colors and symmetries
+    DirectedGraph([(1, 2, 3), (2, 3, 5)]).distance(1, 3)     # 8: edges can have directions and weights
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas
@@ -178,7 +180,7 @@ and inequalities:
     p.show()
 
 `p.draw` draws lines, circles, triangles, conics, planes and spheres, and the objects of affine, projective,
-hyperbolic, spherical and metric geometry. Give it a function of points and sliders for shapes that follow them:
+hyperbolic, spherical and metric geometry. It also draws graphs and Hasse diagrams. Give it a function of points and sliders for shapes that follow them:
 
     p = Plot()
     p.point("A", (0, 0)), p.point("B", (4, 0)), p.point("C", (1, 3))
@@ -280,9 +282,10 @@ Other coordinates and complex functions work too:
 | `variations` | calculus of variations: Euler-Lagrange equations, constraints, conserved quantities by Noether's theorem, and the function that makes an integral smallest |
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces; Euclidean and analytic geometry (lines, circles, triangles, conics, planes, spheres, quadrics); affine and projective maps, cross ratios and finite projective planes; the hyperbolic plane, spheres and the elliptic plane, with tilings; finite metric spaces and the distances between them |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, split-complex, dual and other hypercomplex numbers, quaternion matrices, motions in space, number systems with your own rules |
-| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, points and sliders |
+| `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, graphs, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
+| `graph_theory` | graphs with and without directions and weights: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
 
 `ashmath_summary.txt` lists every function.
 
@@ -347,6 +350,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_first_order.py        # "for all" and "there exists"
     python tests/test_model_theory.py       # finding and comparing structures
     python tests/test_set_theory.py         # the axioms of ZFC
+    python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 

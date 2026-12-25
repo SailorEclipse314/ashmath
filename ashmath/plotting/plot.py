@@ -988,6 +988,10 @@ class Plot:
                              one on the way. Points that aren't coordinates are placed as well as
                              the distances allow
             order            a Poset, as its Hasse diagram: what is higher up is above, along the lines
+            graphs           a Graph, without crossings if that is possible, and a DirectedGraph, with arrows. Weights
+                             that aren't all 1 are at the edges. A part of a graph, such as
+                             G.minimum_spanning_tree() or G.subgraph(some), has the same places as G, so you
+                             can draw it on top in another color. In 3D there are no names and weights
 
         Each thing is a layer of its own, and you get the layer, or a list of them. A list of things is one
         layer. In 3D it can't mix surfaces with lines and points.
