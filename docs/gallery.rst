@@ -473,6 +473,40 @@ Towns and the lengths of the roads between them. The red roads join all towns wi
    p.draw(roads.minimum_spanning_tree(), color="red", width=5, size=12)
    p.show()
 
+Heat
+----
+
+.. image:: _static/gallery/liquid_and_gas.png
+   :alt: Six curves of the pressure over the volume, and a black dome under which liquid and gas are together
+
+The pressure of a van der Waals gas at six temperatures. Under the black line it splits into a liquid and a gas, which have the
+same pressure on both sides. At the top is the critical point:
+
+.. code-block:: python
+
+   gas = van_der_waals_gas(a=3, b=1/3, R=8/3)        # so that the critical point is at 1, 1, 1
+   p = Plot(title="Liquid and gas", x=(0.4, 4), y=(0, 2), x_label="V", y_label="p", equal=False)
+   def pressure(T):
+       return lambda V: gas.p(T, V)
+   for T in (0.85, 0.9, 0.95, 1, 1.1, 1.2):
+       p.function(pressure(T), label=f"T = {T}")
+   pairs = [gas.coexistence(1 - Num(k)**2/2000) for k in range(20, 0, -1)]
+   dome = [(s.V, s.p) for s, _ in pairs] + [(1, 1)] + [(s.V, s.p) for _, s in pairs[::-1]]
+   p.points(dome, line=True, size=1, width=3, color="black", label="liquid + gas")
+   p.show()
+
+.. image:: _static/gallery/otto_cycle.png
+   :alt: The four steps of a gasoline engine as a closed curve
+
+The four steps of a gasoline engine: squeeze, burn, push, and let the heat out. The area inside is its work:
+
+.. code-block:: python
+
+   air = ideal_gas("0.04 mol", C_V="20.8 J/(mol K)")
+   otto = ThermodynamicCycle(air, {"T": "300 K", "V": "1 L"},
+       ("S", {"V": "0.1 L"}), ("V", {"T": "2000 K"}), ("S", {"V": "1 L"}), "V")
+   otto.diagram(title=f"An engine with an efficiency of {otto.efficiency*100:.3} %").show()
+
 Statistics
 ----------
 

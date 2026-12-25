@@ -34,6 +34,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    set_theory
    graph_theory
    physics
+   thermodynamics
    proofs
    plotting
    fractals

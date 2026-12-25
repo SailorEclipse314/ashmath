@@ -65,7 +65,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
-    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 406 equations of physics, solved for any letter
+    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 545 equations of physics, solved for any letter
+    ideal_gas("1 mol").state(T="300 K", p="1 bar").S      # thermodynamics: any state from two of its values
+    EnergyLevels.oscillator("0.2 eV").energy("300 K")     # statistical mechanics, from energy levels
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -288,7 +290,7 @@ Other coordinates and complex functions work too:
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
-| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, solved for any letter; your own equations |
+| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model |
 
 `ashmath_summary.txt` lists every function.
 
@@ -355,6 +357,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_physics.py            # units, and every equation solved for every letter
+    python tests/test_thermodynamics.py     # potentials, engines, energy levels, quantum gases
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 
