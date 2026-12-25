@@ -23,6 +23,10 @@ Arbitrary-precision math in pure Python, with no dependencies.
     continued_fraction(tan)                      # x/(1 - x**2/(3 - x**2/(5 - ...)))
     pell(61)                                     # (1766319049, 226153980): x**2 - 61*y**2 = 1
     partition(100, distinct=True)                # 444793 ways to write 100 as a sum of different numbers
+    q = q_series()                               # q-series, exact and without a last term
+    QProduct(q_sum(lambda n: q**(n**2)/q_pochhammer(q, q, n)))   # finds the product that this sum is equal to
+    q_binomial(4, 2)                             # q**4 + q**3 + 2*q**2 + q + 1
+    find_congruences(partition_series())         # [(5, 4, 5), (7, 5, 7), (11, 6, 11)]: 5 divides p(5n + 4), ...
     t_test(xs, ys).p_value                       # hypothesis tests
     curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])    # the best a and b
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
@@ -260,7 +264,7 @@ Other coordinates and complex functions work too:
 | `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, sums as formulas, finite differences, umbral calculus (Sheffer and Appell sequences), fractional derivatives and integrals, limits |
 | `differential_equations` | ODEs, fractional differential equations, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
-| `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions |
+| `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions; q-series: q-Pochhammer symbols, q-binomials, basic hypergeometric series, theta functions and eta quotients, and finding their identities |
 | `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy and its ordinals; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants in SI units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
@@ -308,6 +312,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_calculus.py
     python tests/test_differences.py        # finite differences and sums as formulas
     python tests/test_umbral.py             # Sheffer sequences and operators made of derivatives
+    python tests/test_q_series.py           # q-series, products and identities
     python tests/test_fractional.py         # fractional calculus and differential equations
     python tests/test_large_numbers.py      # tetration, Hyper-E, BEAF, the fast-growing hierarchy
     python tests/test_infinite_integrals.py

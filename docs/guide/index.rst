@@ -17,6 +17,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    number_theory
    large_numbers
    special_functions
+   q_series
    differential_equations
    variations
    statistics

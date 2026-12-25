@@ -67,6 +67,12 @@ Num('-0.125')
 >>> print(round(chebyt(5, cos(1)) / cos(5), 40))
 1
 
+q-series
+--------
+
+q-Pochhammer symbols, basic hypergeometric series and the expansions of modular forms have
+:doc:`their own page <q_series>`.
+
 Formulas know these functions
 -----------------------------
 
