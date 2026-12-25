@@ -7,7 +7,7 @@ IDEAS TODO
 - Geometry
 - Functional analysis
 - Stochastic processes
-- logic and set theory
+- set theory, first-order logic and model theory
 - combinatorics
 - optimization
 - plotting

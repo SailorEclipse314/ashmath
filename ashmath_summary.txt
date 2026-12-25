@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 767 public names in about 89,500 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 183 Python files in
-17 folders (section 23).
+It has 770 public names in about 90,600 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 205 Python files in
+18 folders (section 23).
 
     from ashmath import *
 
@@ -824,8 +824,8 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     RootSystem("G2").representation_dimension(1, 0)       7
 
 
-16. TOPOLOGY
-============
+16. TOPOLOGY AND LOGIC
+======================
 
 What stays the same when a shape bends. All of it is exact.
 help(SimplicialComplex), help(FiniteSpace) and help(RealSet) list all the methods.
@@ -871,6 +871,25 @@ real numbers    RealSet("[0, 1)", "(2, inf)", 5)
 
     RealSet("[0, 1)", "(1, 2]").closure()         [0, 2]
     RealSet("[0, 1]", 5).is_compact()             True
+
+Logic (folder logic):
+
+Proposition(text)         a statement that is true or false. The text can use
+                          not  and  xor  or  ->  <->  (also ~ & ^ | and symbols),
+                          which go first in this order
+joining                   ~p  p & q  p | q  p ^ q  implies  iff  all_of  any_of
+values                    p(p=True, q=False)  replace  variables
+truth_table(steps=False)  a TruthTable: rows, columns, count
+questions                 is_tautology  is_contradiction  is_satisfiable
+                          is_equivalent  entails
+solve  solutions          values that make it true, one or all
+other forms               simplify  cnf  dnf  symbols
+solve_clauses(clauses)    the SAT solver alone, with numbers for variables
+
+    Proposition("p -> q").is_equivalent("not q -> not p")       True
+    Proposition("(p and q) or (p and not q)").simplify()        p
+    Proposition("p and q -> r").symbols()                       p ∧ q → r
+    solve_clauses([[1, 2], [-1, 2], [-2, 3]])                   [-1, 2, 3]
 
 
 17. PLOTS
@@ -1234,6 +1253,10 @@ installs as Python only. To see which one you have:
   uses Caputo's, because its starting values are ordinary ones.
 - ramanujan_theta(a, b) is Ramanujan's f(a, b), and eta_quotient uses q = e**(2 pi i tau), as
   dedekind_eta and eisenstein do. The q of jtheta is e**(pi i tau).
+- p -> q -> r is p -> (q -> r), and p <-> q <-> r is (p <-> q) <-> r, which
+  doesn't say that all three are the same.
+- Two Propositions are == if they are written the same way. is_equivalent asks
+  if they mean the same.
 
 21. TESTING
 ===========
@@ -1248,7 +1271,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1264,6 +1287,8 @@ separate scripts that are not part of the package.
 22. KNOWN LIMITS
 ================
 
+- Proposition.solve can take very long for hard statements, as every known method
+  does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
 - partition(n) is quick up to about 10**7, and with conditions up to some thousands.
 - NumberSystem checks its laws for up to 300 elements. For more, give some as samples.
 - Base writes fractions exactly only in a whole base whose digits have no gaps and include 0.
@@ -1649,6 +1674,13 @@ ashmath_project/
             fundamental_group.py    FundamentalGroup
             finite_spaces.py    FiniteSpace, is_topology
             real_sets.py        RealSet
+
+        logic/
+            __init__.py
+            reading.py          reads and writes statements
+            propositions.py     Proposition, TruthTable
+            forms.py            values, clauses and shorter forms
+            solver.py           solve_clauses, the SAT solver
 
         plotting/
             __init__.py
