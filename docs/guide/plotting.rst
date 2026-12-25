@@ -365,6 +365,9 @@ moves, or each new frame:
 
    p.show()
 
+The time in a "frame" doesn't count pauses. A function for "restart" gives the page the button "Start again" and runs when somebody clicks
+it. :doc:`Simulations <simulations>` have all of this ready: planets, pendulums, springs, balls, and your own rules.
+
 Saving
 ------
 

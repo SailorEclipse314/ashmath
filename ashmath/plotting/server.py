@@ -207,7 +207,7 @@ class _Asked:
                 round_ = bool(seen) and all(l.system in ("polar", "log-polar") for l in seen)
             settings["polar_grid"] = round_ and plot.dimensions == 2 and not any(plot._scales)
             data = {"beside": plot._group.plots.index(plot), "version": version, "shape": shape,
-                    "events": list(plot._events), "dimensions": plot.dimensions, "ranges": ranges,
+                    "events": list(plot._events), "paused": plot._paused, "dimensions": plot.dimensions, "ranges": ranges,
                     "base": plot._base,
                     "equal": equal, "angle": plot._angle, "settings": settings,
                     "layers": [l.about() for l in plot.layers], "maps": COLOR_MAPS,
@@ -255,6 +255,8 @@ class _Asked:
         """What the page needs to know about the axes: where they are cut, and the places of round
         numbers on those that show a function."""
         axes, more = view["axes"], {"layer": -1}
+        if self.plot._window is not None and base is None:      # a view that moves along
+            more["ranges"] = self.plot._window()
         if any(self.plot._cuts):
             more["cuts"] = self.plot._cuts_now()
         if base is None and any(axes.axes):
@@ -305,6 +307,11 @@ class _Asked:
             self._use(asked.get("sliders", {}))
             if event == "drag":                   # a point goes to a place in the page
                 axes, point = plot._axes_now(), plot.layers[asked["point"]]
+                if getattr(point, "grab", None):          # a body of a simulation, None when it is let go
+                    place = asked["place"]
+                    self._now(point.grab, int(asked["which"]), place and [
+                        float(axes.number(d, float(v))) for d, v in enumerate(place)])
+                    return self._state()
                 for d, slider in enumerate(point.numbers_of):
                     v = axes.number(d, float(asked["place"][d]))
                     if abs(v) < 1e300:
@@ -320,8 +327,11 @@ class _Asked:
                     given = [point.name, point.value]
                 elif event == "slider":
                     given = [asked["name"], plot.sliders[asked["name"]].value]
+                elif event == "restart":
+                    given = []
                 else:
                     given = [float(asked["seconds"])]
+                plot._filming = bool(asked.get("film"))
                 self._now(f, *given)
             return self._state()
 

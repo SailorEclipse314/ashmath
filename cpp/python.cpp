@@ -41,7 +41,7 @@ PyMODINIT_FUNC PyInit__native() {
                     ash::add_primes(module) && ash::add_special(module) &&
                     ash::add_zeros(module) && ash::add_analytic(module) &&
                     ash::add_polynomial(module) && ash::add_algebra(module) &&
-                    ash::add_plot(module))) {
+                    ash::add_plot(module) && ash::add_simulations(module))) {
         Py_DECREF(module);
         return nullptr;
     }

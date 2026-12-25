@@ -165,6 +165,8 @@ class Plot:
         self._base = None                    # what the ranges count from, in a very small view
         self._ranges, self._angle = [None] * dimensions, (-60.0, 25.0)
         self._settings, self._server, self._program = dict(_SETTINGS), None, {}
+        self._simulation = self._window = None     # what it shows, and a function for a view that moves with it
+        self._paused = self._filming = False       # for what runs in each frame
         self.view(x=x, y=y, z=z)
         self.settings(**settings)
 
@@ -1708,8 +1710,8 @@ class Plot:
 
         "click" gets the place, in the numbers of the plot. In 3D it only counts on something that is
         drawn. "slider" gets the slider's name and its new value,
-        or the name of a point from point() and its place. "frame" gets the time since the page
-        was opened, and the page has a button to pause it. What f does to the plot shows up right away.
+        or the name of a point from point() and its place. "frame" gets how long it has been running in
+        seconds, and the page has a button to pause it. What f does to the plot shows up right away.
         Changing sliders is quicker than adding things. Each event has one function, and None takes
         it away.
 
@@ -1755,6 +1757,8 @@ class Plot:
             file.write(text)
 
     def _written(self):
+        if any(plot._simulation for plot in self._group.plots) or any(hasattr(l, "now") for l in self.layers):
+            raise ValueError("a simulation can't be saved as Python. Save a web page of what its record() gives")
         return _program(self._group, _SETTINGS) + '\nif __name__ == "__main__":\n    p.show()\n'
 
     @staticmethod
@@ -1815,8 +1819,11 @@ class Plot:
         if self._running:
             raise RuntimeError("the plot is already shown, and code in its page can't show it again")
         plots = self._group.plots
+        caller = sys._getframe(1)
+        while caller.f_back and caller.f_globals.get("__name__", "").startswith("ashmath."):
+            caller = caller.f_back             # a simulation shows its plot too
         for plot in plots:
-            plot._program = sys._getframe(1).f_globals
+            plot._program = caller.f_globals
             if plot._server is None:
                 plot._server = _Server(plot)
         plots[0]._server.open(browser)

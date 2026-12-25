@@ -1,7 +1,6 @@
 // The Python type Drawer: works out the points and triangles of a plot.
 
 #include <algorithm>
-#include <cstring>
 #include <memory>
 
 #include "copies.hpp"
@@ -36,31 +35,6 @@ std::string text(PyObject* o) {
     if (!PyUnicode_Check(o)) wrong_type("needs a string");
     Ref bytes(PyUnicode_AsUTF8String(o));
     return PyBytes_AsString(bytes.get());
-}
-
-std::vector<double> doubles(PyObject* list) {
-    Ref tuple(PySequence_Tuple(list));
-    std::vector<double> r;
-    for (Py_ssize_t i = 0; i < PyTuple_Size(tuple.get()); i++)
-        r.push_back(PyFloat_AsDouble(PyTuple_GetItem(tuple.get(), i)));
-    if (PyErr_Occurred()) throw PythonError();
-    return r;
-}
-
-template <class T>
-PyObject* bytes_of(const std::vector<T>& items) {
-    return check(PyBytes_FromStringAndSize(reinterpret_cast<const char*>(items.data()),
-                                           (Py_ssize_t)(items.size() * sizeof(T))));
-}
-
-std::vector<double> from_bytes(PyObject* o) {
-    char* data;
-    Py_ssize_t size;
-    if (PyBytes_AsStringAndSize(o, &data, &size)) throw PythonError();
-    if ((std::size_t)size % sizeof(double)) throw std::invalid_argument("needs bytes of floats");
-    std::vector<double> r((std::size_t)size / sizeof(double));
-    if (size) std::memcpy(r.data(), data, (std::size_t)size);
-    return r;
 }
 
 // A step is (kind, a, b, extra). extra is the value of a constant, or a whole number.

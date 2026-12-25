@@ -3,7 +3,7 @@
 import { colorOf, themes } from "./colors.js";
 import { covers, drawBars, lengthsOf, levelColor, pictureCanvas, toneOf } from "./heat.js";
 import { marksOf, nameOf, write } from "./ticks.js";
-import { drawNotes } from "./values.js";
+import { drawNotes, sizeOfBody } from "./values.js";
 
 export const FONT = "system-ui, sans-serif";
 
@@ -111,6 +111,7 @@ export function drawFlat(c, width, height, view, plot, data) {
         });
       }
     } else if (layer.kind === "text") { c.restore(); return; }
+    else if (layer.kind === "bodies") drawBodies(c, layer, part, i => dx + i * kx, j => dy - j * ky, kx, width, height, settings, look);
     else if (layer.kind !== "points" || layer.style.line) trace(p);
     if (part.dots && layer.style.dots) {
       const r = Math.max(3.5, layer.style.width * 1.5);
@@ -297,6 +298,29 @@ function drawArrows(c, layer, part, X, Y, kx, width, height) {
   }
 }
 
+// Round bodies, each with its own size and color.
+function drawBodies(c, layer, part, X, Y, kx, width, height, settings, look) {
+  const p = part.points, { style } = layer, only = c.fillStyle, tone = style.colors && part.values && toneOf(layer, part);
+  let last = null;
+  const names = [];
+  for (let i = 0, k = 0; i < p.length; i += 2, k++) {
+    const x = X(p[i]), y = Y(p[i + 1]), r = sizeOfBody(layer, part, k, kx) / 2;
+    if (!(x > -r && x < width + r && y > -r && y < height + r)) continue;
+    let color = layer.paints && !style.color ? layer.paints[k] : only;
+    if (tone) { const at = Math.round((tone(part.values[k]) || 0) * 255) * 4; color = `rgb(${layer.ramp[at]}, ${layer.ramp[at + 1]}, ${layer.ramp[at + 2]})`; }
+    if (color !== last) c.fillStyle = last = color;
+    if (r < 1.3) { c.fillRect(x - r, y - r, 2 * r, 2 * r); continue; }
+    c.beginPath();
+    c.arc(x, y, r, 0, 2 * Math.PI);
+    c.fill();
+    if (r > 5) { c.lineWidth = 1; c.strokeStyle = look.soft; c.stroke(); }
+    if (layer.names && style.names) names.push([layer.names[k], x + r + 3, y - r]);
+  }
+  c.font = `${settings.text_size * 0.95}px ${FONT}`;
+  for (const [text, x, y] of names) outlined(c, text, x, y, "left", "bottom", look.ink, settings.background || look.paper);
+  c.fillStyle = only;
+}
+
 const near = (v, size) => Math.max(-5 * size, Math.min(6 * size, v));
 
 function mark(c, x, y, { shape, size }) {
@@ -347,7 +371,12 @@ function drawLegend(c, width, { settings, layers }, paper) {
     c.strokeStyle = c.fillStyle = colorOf(layer, k, settings.theme);
     c.globalAlpha = Math.max(style.opacity, 0.25);
     c.beginPath();
-    if (layer.kind === "points") {
+    if (layer.kind === "bodies") {
+      if (style.colors) c.fillStyle = `rgb(${layer.ramp.slice(600, 603).join()})`;
+      else if (layer.paints && !style.color) c.fillStyle = layer.paints[0];
+      mark(c, x + 18, y, { shape: "circle", size: Math.max(5, Math.min(style.size, size)) });
+      c.fill();
+    } else if (layer.kind === "points") {
       mark(c, x + 18, y, { ...style, size: Math.min(style.size, size) });
       if (style.shape === "cross") { c.lineWidth = 2; c.stroke(); } else c.fill();
     } else if (style.head !== undefined) {
