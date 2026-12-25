@@ -1,7 +1,7 @@
 """Formulas: tracing a function, simplifying it and printing it."""
 
 from .integers import _digits, _gcd, _int_to_str, _product
-from .state import _comparing, LIBRARY, _Live, _naming, _tracing
+from .state import _comparing, _keeps_units, LIBRARY, _Live, _naming, _only_numbers, _tracing, _units, _WithUnits
 from .num import Num
 from .functions import imag, real, root, _SLOPES
 from .dual import _Dual
@@ -82,7 +82,7 @@ class Expr:
         self.op, self.args = op, args
         self.key = (op,) + tuple(
             a.key if isinstance(a, Expr) else
-            ("num", str(a)) if isinstance(a, Num) else a for a in args)
+            ("num", str(a)) if isinstance(a, (Num, _WithUnits)) else a for a in args)
 
     def __repr__(self):
         return _text(self, _NAMES_IN_ORDER)[0]
@@ -163,6 +163,8 @@ def _as_expr(v):
         return v
     if isinstance(v, (int, float, complex)):
         v = Num(v)
+    if isinstance(v, _WithUnits) and not _units[0]:
+        return v._as_letter()
     if not isinstance(v, Num):
         return None
     if v.is_real() and not v.is_integer():
@@ -394,7 +396,7 @@ def _diff(t, memo, k=0):
     op, args = t.op, t.args
     if op == "x":
         d = _K(1 if args[0] == k else 0)
-    elif op in ("c", "pi", "e", "euler_gamma"):
+    elif op in ("c", "pi", "e", "euler_gamma", "q"):
         d = _K(0)
     elif op == "neg":
         d = _s_neg(_diff(args[0], memo, k))
@@ -573,7 +575,7 @@ def _terms(t, memo):
     if id(t) in memo:
         return memo[id(t)][1]
     op, args = t.op, t.args
-    if op in ("x", "pi", "e", "euler_gamma"):
+    if op in ("x", "pi", "e", "euler_gamma", "q"):
         s = _atom(t)
     elif op == "c":
         s = _single(_fraction(args[0]), {})
@@ -870,7 +872,7 @@ def _build_term(coef, factors):
         op = bp[0].op
         if op == "x":
             return 1, bp[0].args[0]      # x before y before z
-        return (0 if op in ("pi", "e", "euler_gamma") else 3 if op in "+-" else 2), 0
+        return (0 if op in ("pi", "e", "euler_gamma", "q") else 3 if op in "+-" else 2), 0
     order = sorted(factors.values(), key=place)
     top, bottom = [], []
     def show(b, p):                     # b**p, with y**0.5 written sqrt(y)
@@ -920,6 +922,8 @@ def _evaluate(t, x, memo):
         v = x[args[0]]
     elif op == "c":
         v = args[0]
+    elif op == "q":                       # a number with a unit
+        v = args[0].si().value if _only_numbers[0] else args[0]
     elif op == "pi":
         v = Num.pi()
     elif op == "e":
@@ -1050,6 +1054,8 @@ def _text(t, var):
         return _number_text(args[0])
     if op in ("pi", "e", "euler_gamma"):
         return op + "()", 5
+    if op == "q":
+        return repr(args[0]), 5
     if op == "f":
         return f"{args[0]}({_text(args[1], var)[0]})", 5
     if op == "of":
@@ -1137,20 +1143,41 @@ def _trace(f):
     return None, var
 
 
+def _has_units(t):
+    """Is there a number with a unit in this formula?"""
+    todo, seen = [t], set()              # parts can be shared, so look at each only once
+    while todo:
+        t = todo.pop()
+        if t.op == "q":
+            return True
+        if id(t) not in seen:
+            seen.add(id(t))
+            todo.extend(a for a in t.args if isinstance(a, Expr))
+    return False
+
+
 class _Formula:
     """A function that is also a formula: call it, or print it."""
 
-    def __init__(self, tree, var=("x",)):
+    _direct, _has_units = None, False    # for kinds of formulas that set themselves up
+
+    def __init__(self, tree, var=("x",), direct=None):
         self.tree, self.vars = tree, list(var)
+        self._direct = direct        # does the same without the formula, and looks after units
+        self._has_units = direct is not None and _has_units(tree)
 
     def __call__(self, *x):
         if len(x) != len(self.vars):
             raise TypeError(f"this function takes {len(self.vars)} "
                             f"number{'s' if len(self.vars) > 1 else ''}, "
                             f"not {len(x)}")
-        x = [v if isinstance(v, (_Dual, Expr)) else Num(v) for v in x]
+        # tidying a formula can lose the unit of a 0 or hide units that don't fit
+        if self._direct is not None and (self._has_units and not _tracing[0]
+                                         or any(_keeps_units(v) for v in x)):
+            return self._direct(*x)
+        x = [v if isinstance(v, (_Dual, Expr, _WithUnits)) else Num(v) for v in x]
         v = _evaluate(self.tree, x, {})
-        return v if isinstance(v, (Num, _Dual, Expr)) else Num(v)
+        return v if isinstance(v, (Num, _Dual, Expr, _WithUnits)) else Num(v)
 
     @property
     def text(self):

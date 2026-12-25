@@ -66,6 +66,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
+    integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
     physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 479 equations of physics, solved for any letter
     theta = UnknownFunction("theta", "t")        # Lagrangian and Hamiltonian mechanics, from the energies
     Lagrangian(lambda t, g: derivative(theta)(t)**2/2 + g*cos(theta(t))).accelerations()    # theta'' = -g*sin(theta(t))
@@ -361,6 +362,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_physics.py            # units, and every equation solved for every letter
+    python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 
