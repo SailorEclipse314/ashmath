@@ -305,6 +305,8 @@ for _module in (
     topology.real_sets,
     logic.solver,
     logic.propositions,
+    logic.sets,
+    logic.relations,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,
