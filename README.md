@@ -66,6 +66,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
+    integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
     physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 536 equations of physics, solved for any letter
     ElectromagneticField(E, B).obeys_maxwell()   # Maxwell's equations for your own fields; solve_maxwell solves them
     phase_matching("BBO", "1064 nm")["angle"]    # 22.8 deg: lenses, thin films, laser beams, nonlinear optics, sound
@@ -361,6 +362,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics
     python tests/test_waves.py              # water, drums, sound
+    python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 
