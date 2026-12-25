@@ -26,6 +26,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    geometry
    abstract_algebra
    topology
+   logic
    proofs
    plotting
    fractals

@@ -17,7 +17,7 @@ from ashmath.constants.physical import PhysicalConstant
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "plotting", "constants"]
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "plotting", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -40,6 +40,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "geodesics": "Non-Euclidean geometry", "metric_spaces": "Metric geometry",
           "large_number": "LargeNumber", "ordinals": "Ordinals",
           "converting": "From one notation to another",
+          "solver": "The SAT solver", "propositions": "Statements",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
 # Objects that are neither functions nor classes: their file, and what they are.
