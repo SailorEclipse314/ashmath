@@ -56,6 +56,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "wings": "Airfoils and wings", "plasmas": "Plasmas and fusion", "mhd": "Magnetohydrodynamics",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
           "engine": "What all simulations can do", "forces": "Your own forces", "spinning": "Spinning bodies", "gases": "Gases and entropy",
+          "flow": "Wind and smoke", "water": "Waves on water", "splashing": "Splashing water",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

@@ -22,6 +22,9 @@ These are the ones there are so far:
 `HeatSimulation`                 heat that spreads through plates and rods of any material
 `GasSimulation`                  gases: pressure, temperature, pistons, mixing and entropy
 `RandomWalkSimulation`           walkers that take random steps
+`FlowSimulation`                 air that flows around things, wind tunnels, smoke, and liquids that are heated
+`WaterSimulation`                water with waves: drops, breaking dams, beaches
+`SplashSimulation`               water as many drops that splash
 `SpinSimulation`                 solid bodies that spin, such as a racket or a top
 `ForceSimulation`                bodies under any force that you write down, such as things that are thrown
 `Simulation`                     your own rules
@@ -177,6 +180,82 @@ In a `RandomWalkSimulation` the average of the square of the distance grows even
 
    RandomWalkSimulation(2000).chart("square distance", "expected").show()
    RandomWalkSimulation(5, step=0.2).show()          # with trails, and steps along the axes
+
+Wind and smoke
+--------------
+
+A `FlowSimulation` solves the equations of flowing air in a plane. ``wind_tunnel`` puts something in the wind: a "cylinder", "square", "wing",
+"plate" or "car". Draw more walls with the mouse while the wind blows:
+
+.. code-block:: python
+
+   FlowSimulation.wind_tunnel().chart("drag", "lift").show()
+   FlowSimulation.wind_tunnel("wing", angle=15, show="speed").show()
+   FlowSimulation.wind_tunnel("car", show="smoke").show()
+
+Behind a cylinder, whirls leave above and below in turns. That starts when the Reynolds number is above about 47:
+
+>>> s = FlowSimulation.wind_tunnel(viscosity=0.002)
+>>> round(s.reynolds())
+95
+
+For your own things, write down where they are. ``at`` gives the velocity at a place, ``drag`` and ``lift`` the force on the things, and ``field`` the
+numbers of all cells:
+
+>>> s = FlowSimulation(lambda x, y: abs(x - 1) < 0.1 and y < 0.5, cells=60, viscosity=0.01)
+>>> s.run(1)
+<FlowSimulation: 60 x 20 cells, up to 2.7 m/s at t = 1 s>
+>>> s.at(1, 0.8)[0] > 1.5
+True
+
+Smoke goes with the air, and with ``buoyancy`` it rises. ``rising_smoke`` is a room with a hot spot, where the mouse pushes the air. In
+``convection`` a liquid is heated from below and starts to roll. ``shear`` has layers that slide over each other, and their edges roll up:
+
+.. code-block:: python
+
+   FlowSimulation.rising_smoke().show()
+   FlowSimulation.convection().show()
+   FlowSimulation.shear().show()
+
+Real air and water have a very small viscosity, so their smallest whirls are far smaller than the cells here. Take a larger viscosity, with the
+same Reynolds number as something small or slow.
+
+Water
+-----
+
+A `WaterSimulation` has waves on water that is wide compared with its depth. Press on the water with the mouse to make some. To turn the
+view, start beside the water or hold Shift:
+
+.. code-block:: python
+
+   WaterSimulation.drop().show()
+   WaterSimulation.dam_break().show()
+   WaterSimulation.island().show()
+
+``level`` and ``ground`` can be functions of the place. With one number as its size it's a channel, which is shown from the side. Here a dam breaks
+at x = 5. The water there is then 4/9 as deep as it was:
+
+>>> s = WaterSimulation(lambda x: 1 if x < 5 else 0, ground=0, size=10, cells=200)
+>>> round(s.run(0.5).at(5), 2)
+0.44
+
+``waves=(height, period)`` makes waves on the left side. On a ``beach`` they get slower and steeper, and run up the sand:
+
+.. code-block:: python
+
+   WaterSimulation.beach(height=0.25, period=3).show()
+
+These waves can't fall over. For that there is `SplashSimulation`, where the water is made of drops. Stir them with the mouse, or tilt the box with
+its slider:
+
+.. code-block:: python
+
+   SplashSimulation.dam_break().show()
+   SplashSimulation.dam_break(3).show()                  # in space
+   SplashSimulation.falling().show()
+   SplashSimulation([[(0, 1), (0, 1)]], box=[(0, 3), (0, 2)], stickiness=60).show()      # more like honey
+
+It looks right, but isn't exact: its waves lose energy faster than those of real water.
 
 Your own forces and rules
 -------------------------

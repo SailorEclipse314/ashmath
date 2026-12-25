@@ -191,19 +191,7 @@ class CollisionSimulation(Simulation):
 
     def _walls(self):
         """The edges of the box, where it has walls."""
-        far, d = 1e9, self._dimensions
-        ends = [(max(-far, self._box[2 * k]), min(far, self._box[2 * k + 1])) for k in range(d)]
-        paths = []
-        for k in range(d):                       # the edges along direction k
-            others = [i for i in range(d) if i != k]
-            for corner in range(2 ** len(others)):
-                place = [0.0] * d
-                for bit, i in enumerate(others):
-                    place[i] = ends[i][corner >> bit & 1]
-                if any(abs(place[i]) == far for i in others):
-                    continue
-                paths.append([place[:k] + [ends[k][s]] + place[k + 1:] for s in (0, 1)])
-        return _joined(paths, d)
+        return _box_lines(self._box)
 
     def _layers(self, plot):
         d, n, walls = self._dimensions, len(self._masses), self._walls()
@@ -309,3 +297,19 @@ class CollisionSimulation(Simulation):
         return cls(places, [(rng.uniform(-1, 1), 0) for _ in range(n)], radii, box=[(0, wide), (0, None)], bounce=0.3,
                    gravity=9.80665, colors=[rng.choice(_COLORS) for _ in range(n)])
 
+
+def _box_lines(box):
+    """The edges of a box, for a _LinesLayer. Sides that are infinitely far away have none."""
+    far, d = 1e9, len(box) // 2
+    ends = [(max(-far, box[2 * k]), min(far, box[2 * k + 1])) for k in range(d)]
+    paths = []
+    for k in range(d):                           # the edges along direction k
+        others = [i for i in range(d) if i != k]
+        for corner in range(2 ** len(others)):
+            place = [0.0] * d
+            for bit, i in enumerate(others):
+                place[i] = ends[i][corner >> bit & 1]
+            if any(abs(place[i]) == far for i in others):
+                continue
+            paths.append([place[:k] + [ends[k][s]] + place[k + 1:] for s in (0, 1)])
+    return _joined(paths, d)
