@@ -440,6 +440,39 @@ The divisors of 60 as a Hasse diagram. A number divides another if you can go up
    p.draw(Poset.divisors(60), size=10)
    p.show()
 
+Graphs
+------
+
+.. image:: _static/gallery/petersen.png
+   :alt: The Petersen graph as a star in a pentagon, with its ten vertices in three colors
+
+The Petersen graph, with as few colors as possible such that neighbors have different ones. `subgraph` keeps the
+places, so the colored vertices land on top of the graph:
+
+.. code-block:: python
+
+   G = Graph.petersen()
+   color = G.coloring()
+   p = Plot(title="The Petersen graph", axes=False, grid=False, legend=False)
+   p.draw(G, color="gray")
+   for number, name in enumerate(["red", "blue", "orange"], 1):
+       p.draw(G.subgraph([v for v in G if color[v] == number]), color=name, size=16)
+   p.show()
+
+.. image:: _static/gallery/spanning_tree.png
+   :alt: Seven towns joined by roads with their lengths, where the roads of the shortest network are thick and red
+
+Towns and the lengths of the roads between them. The red roads join all towns with the smallest total length:
+
+.. code-block:: python
+
+   roads = Graph([("A", "B", 7), ("A", "D", 5), ("B", "C", 8), ("B", "D", 9), ("B", "E", 7), ("C", "E", 5),
+                  ("D", "E", 15), ("D", "F", 6), ("E", "F", 8), ("E", "G", 9), ("F", "G", 11)])
+   p = Plot(title="The shortest network", axes=False, grid=False, legend=False)
+   p.draw(roads, color="gray", size=12)
+   p.draw(roads.minimum_spanning_tree(), color="red", width=5, size=12)
+   p.show()
+
 Statistics
 ----------
 

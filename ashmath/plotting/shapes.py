@@ -1,5 +1,5 @@
 """Drawing the objects of geometry: lines, circles, triangles, conics, planes, spheres, affine and projective
-maps, what is in the hyperbolic plane, on a sphere or in a finite metric space, and Hasse diagrams.
+maps, what is in the hyperbolic plane, on a sphere or in a finite metric space, Hasse diagrams, and graphs.
 
 Each one is taken apart into lines, filled shapes, dots, words and faces, in ordinary floats.
 """
@@ -18,6 +18,7 @@ from ..geometry.geodesics import (
 from ..geometry.metric_spaces import FiniteMetricSpace, MetricBall
 from ..geometry.projective import _is_element, ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint
 from ..geometry.shapes import _Shape
+from ..graph_theory.networks import _Network
 from ..logic.orders import Poset
 from .axes import ORDINARY
 from .drawing import _names_of, _tidy
@@ -31,7 +32,7 @@ __all__ = []
 _NONE = float("nan")
 _SHAPE = dict(_CURVE, fill=0, size=7)
 _FACES = {"color": None, "opacity": 0.7, "light": True, "mesh": 1, "label": None, "visible": True}
-_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace, Poset)
+_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace, Poset, _Network)
 
 
 def _floats(p):
@@ -405,6 +406,33 @@ class _Pieces:
         self.lines += lines
         self.words += [(place, name(x)) for place, x in zip(places, thing.items)]
 
+    def graph(self, thing):
+        if not len(thing):
+            return
+        places = thing._positions(self.dimensions)
+        self.dots += places
+        size = min((hypot(*[a - b for a, b in zip(places[i], places[j])]) for i, j in thing._pairs()), default=1.0)
+        for i, j in thing._pairs():
+            p, q = places[i], places[j]
+            self.lines.append([p, q])
+            if thing._directed:                           # an arrowhead a bit after the middle
+                self.arrow(p, q, 0.12 * size)
+            if thing._weights:
+                self.words.append((tuple(0.55 * a + 0.45 * b for a, b in zip(p, q)), _tidy(str(thing._weight(i, j)), {})))
+        self.dots_seen = getattr(self, "dots_seen", []) + [
+            (p[0] + a * size,) + (p[1] + b * size,) + p[2:] for p in places for a, b in ((-0.2, -0.2), (0.4, 0.4))]
+        self.words += [(place, _vertex(x)) for place, x in zip(places, thing.vertices)]
+
+    def arrow(self, p, q, size):
+        long = hypot(*[b - a for a, b in zip(p, q)])
+        if not long:
+            return
+        way = [(b - a) / long for a, b in zip(p, q)]
+        aside = [-way[1], way[0]] + [0.0] * (len(p) - 2) if len(p) == 2 or hypot(way[0], way[1]) > 0.01 else [1.0, 0.0, 0.0]
+        tip = [a + (b - a) * 0.62 + w * size / 2 for a, b, w in zip(p, q, way)]
+        ends = [tuple(t - w * size + s * a * size / 2 for t, w, a in zip(tip, way, aside)) for s in (1, -1)]
+        self.lines.append([ends[0], tuple(tip), ends[1]])
+
     def subspace(self, thing):
         if thing.dimension == 0:
             self.dots.append(_floats(thing.point))
@@ -453,8 +481,17 @@ class _Pieces:
             self.space(thing)
         elif isinstance(thing, Poset):
             self.hasse(thing)
+        elif isinstance(thing, _Network):
+            self.graph(thing)
         else:
             self.geodesic(thing)
+
+
+def _vertex(x):
+    """A name for a vertex of a graph, which can be a set or a pair."""
+    if isinstance(x, frozenset):
+        return "{" + ", ".join(sorted(map(_vertex, x))) + "}"
+    return f"({', '.join(map(_vertex, x))})" if isinstance(x, tuple) else str(x)
 
 
 def _dimensions_of(thing):
@@ -532,7 +569,8 @@ def _word(thing):
         return thing.describe()
     names = {"MetricBall": "metric ball", "AffineMap": "affine map", "AffineSubspace": "affine subspace",
              "ProjectivePoint": "projective point", "ProjectiveLine": "projective line", "ProjectiveMap": "projective map",
-             "ProjectivePlane": "projective plane", "FiniteMetricSpace": "metric space"}
+             "ProjectivePlane": "projective plane", "FiniteMetricSpace": "metric space",
+             "DirectedGraph": "directed graph"}
     name = type(thing).__name__
     return names.get(name, name.lower())
 
