@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 806 public names in about 103,300 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 243 Python files in
+It has 862 public names in about 113,100 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 263 Python files in
 20 folders (section 23).
 
     from ashmath import *
@@ -1281,6 +1281,58 @@ PhysicsEquation("d = v*t", {"d": "km: distance", "v": "km/h: speed", "t": "min: 
     physics_equation("ohms law")(V="12 V", R="4 ohm")        3 A
     physics_equation("thin lens")(f="10 cm", d_o="30 cm")    0.15 m
 
+Analytical mechanics. Coordinates are UnknownFunctions, the first variable is the time, and the others
+are constants. solve takes values with units, and gives plain numbers in SI units
+
+Lagrangian(L)             L is the kinetic minus the potential energy
+Lagrangian.from_positions([(m, place), ...], V)    works out the kinetic energy from where the masses are
+    zero=  rolling=       constraints on places and on velocities
+    friction=  forces=    Rayleigh's function, and other forces {"x": f}
+    vary=                 which functions are coordinates
+    .equations()  .accelerations()  .multipliers()  .momenta()  .energy()  .mass_matrix()
+    .cyclic()  .conserved()          what stays the same
+    .hamiltonian()  .reduced("phi")  Hamilton's and Routh's way
+    .small_oscillations()            normal modes: (frequency, shape) for each
+    .solve(start, velocity, constants=)    a Motion: motion(t), motion["x"], motion["x'"], .energy(t)
+Hamiltonian(H)            of the coordinates and momenta: q and p, or x and p_x or px
+    .equations()  .bracket(f, g)  .rate(f)  .is_conserved(f)  .lagrangian()  .hamilton_jacobi()
+    .changed(q=, p=)      in new variables, if they are canonical
+    .solve(...)  .action(E)  .period(E)
+poisson_bracket(f, g)  is_canonical(...)
+CentralForce(V)           motion around a center: effective potential, turning points, circular
+                          orbits, apsidal_angle, scattering_angle and cross section
+RigidBody([1, 2, 3])      mass and moments of inertia. Also .box  .ellipsoid  .ball  .shell
+                          .cylinder  .cone  .rod  .torus  .of_points
+    .moment(axis)  .inertia_about(point)  .principal_axes()  .is_stable(axis)
+    .spin(omega, torque)  a SpinMotion: .omega(t)  .rotation(t)  .energy(t)
+rotation_from_euler(a, b, c, "zxz")  euler_angles(matrix, "zxz")
+
+    theta = UnknownFunction("theta", "t")
+    pendulum = Lagrangian(lambda t, m, l, g: m*l**2*derivative(theta)(t)**2/2 + m*g*l*cos(theta(t)))
+    pendulum.accelerations()                 {'theta': -g*sin(theta(t))/l}
+    pendulum.solve("60 deg", constants={"m": 1, "l": 1, "g": 9.81})(1)
+
+Celestial mechanics. around= is a name, a mass, or a plain number for G*M. With a plain number there
+are no units, and angles are in radians
+
+Orbit(a, e, inclination=, around="earth")    an ellipse, parabola or hyperbola
+Orbit.from_state(position, velocity, around)  Orbit.through(start, end, time, around)
+    .position(t)  .velocity(t)  .distance(t)  .speed(t)  .true_anomaly(t)  .time_at(angle)
+    .period  .closest  .farthest  .energy  .kind  .curve("au")  .relativistic_precession
+solve_kepler(M, e)        Kepler's equation
+hohmann_transfer(r1, r2, around)  bi_elliptic_transfer(r1, r2, far, around)
+                          a Transfer: .burns  .total  .time  .orbits
+celestial_body("mars")    the sun, planets, Pluto and large moons: .mass  .radius  .gravity
+                          .escape_speed  .orbit ... and for 1800 to 2050 .position(date)
+                          .orbit_on(date)  .distance_to(other, date)
+celestial_bodies(around="jupiter")  julian_date("2026-12-25")
+RestrictedThreeBody("earth", "moon")         .lagrange_points()  .is_stable("L4")  .jacobi(...)
+                          .effective_potential(x, y)  .solve(...)
+NBodySystem(masses, positions, velocities)   .positions(t)  .velocities(t)  .energy(t)  .path(k)
+
+    Orbit("6790 km", around="earth").period.to("min")                  92.8 min
+    celestial_body("mars").distance_to("earth", "2003-08-27")          0.373 au
+
 Electromagnetism. Fields are functions of x, y, z or x, y, z, t that give a Vector, in SI units
 
 ElectromagneticField(E, B, medium)
@@ -1577,6 +1629,33 @@ The equations, by topic:
     nuclear_radius  mass_number  mass_defect  binding_energy  reaction_energy
     radioactive_decay  decay_with_half_life  half_life  mean_lifetime  activity
     activity_after_a_time  absorbed_dose  equivalent_dose
+  analytical mechanics
+    lagrangian  euler_lagrange_equation  stationary_action  generalized_momentum
+    dalemberts_principle  hamiltonian_from_lagrangian  hamiltonian_of_a_particle
+    hamiltons_equation_for_the_coordinate  hamiltons_equation_for_the_momentum
+    poisson_bracket_equation_of_motion  hamilton_jacobi_equation  noethers_theorem
+    liouvilles_theorem  action_variable  frequency_from_the_action
+    rayleigh_dissipation  effective_potential  radial_energy  reduced_mass
+    binet_equation  coulomb_scattering  rutherford_cross_section
+    normal_modes_of_two_masses
+  rigid bodies
+    eulers_equation  energy_of_rotation  size_of_the_angular_momentum
+    free_precession  perpendicular_axis_theorem  sleeping_top  steady_precession
+    centrifugal_force  coriolis_force  euler_force  acceleration_in_a_turning_frame
+    foucault_pendulum  coriolis_deflection
+  orbits
+    orbit_equation  conic_orbit  equal_areas  closest_distance  farthest_distance
+    eccentricity_from_distances  speed_at_the_closest_point
+    angular_momentum_of_an_orbit  mean_motion  keplers_equation  mean_anomaly
+    distance_from_eccentric_anomaly  true_and_eccentric_anomaly  synodic_period
+    binary_star_masses  radial_velocity_of_a_star
+  spaceflight
+    hohmann_first_burn  hohmann_second_burn  hohmann_time  plane_change
+    hyperbolic_excess_speed  flyby_angle  flyby_aim  specific_impulse  staged_rocket
+  tides and perturbations
+    tidal_acceleration  roche_limit  roche_limit_of_a_liquid  hill_radius
+    sphere_of_influence  routh_criterion  node_precession  periapsis_precession
+    relativistic_perihelion_shift  virial_theorem  jeans_length  free_fall_time
   electromagnetic waves
     electric_displacement  magnetic_field_strength  electric_polarization
     magnetization  clausius_mossotti  speed_of_light_in_a_medium
@@ -1799,7 +1878,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1990,6 +2069,11 @@ separate scripts that are not part of the package.
 - EnergyLevels without an end must grow past every limit, and at most 100,000 are added up.
 - IsingModel.levels stops at 22 spins. .simulate changes slowly near the critical temperature.
 - A Quantity doesn't work in plots, find_root, matrices or differential equations. Use plain numbers there.
+- Lagrangian: hamiltonian, reduced, conserved and small_oscillations don't take constraints, friction
+  or other forces. hamiltonian needs velocities that are at most squared. In chaotic systems, going far
+  into the future takes long.
+- An Orbit has one center, and no air or other bodies. The places of the planets are right to about
+  0.02 degrees seen from the sun, or 0.2 for Jupiter and Saturn. Moons have no positions.
 
 
 23. PACKAGE LAYOUT
@@ -2263,12 +2347,21 @@ ashmath_project/
             equations.py        PhysicsEquation, physics_equation, physics_equations
             formulas.py         reads formulas, turns them around and solves them
             mechanics.py        motion, forces, energy, momentum, rotation, gravity
+            analytical.py       analytical mechanics and rigid bodies
+            celestial.py        orbits, spaceflight, tides
             matter.py           materials, fluids, oscillations, waves, sound
             heat.py             heat, gases, thermodynamics
             thermodynamics.py   potentials, real gases, phase changes, engines, reactions
             statistical.py      statistical mechanics, quantum gases, solids
             electricity.py      electricity, circuits, magnetism
             modern.py           light, relativity, quantum physics, nuclei
+            lagrangian.py       Lagrangian, Motion
+            hamiltonian.py      Hamiltonian, poisson_bracket, is_canonical
+            central_force.py    CentralForce
+            rigid_body.py       RigidBody, SpinMotion, Euler angles
+            orbits.py           Orbit, solve_kepler, transfers
+            solar_system.py     celestial_body, julian_date
+            many_bodies.py      RestrictedThreeBody, NBodySystem
             light_and_sound.py  electromagnetic waves, optics, nonlinear optics, wave motion, acoustics
             given.py            reads numbers with units that people give
             electromagnetism.py ElectromagneticField, Medium, solve_maxwell, flux

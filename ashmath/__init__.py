@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -119,6 +119,11 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Quantity('25 m/s')
     >>> physics_equation("kinetic energy")(K="9 J", m="2 kg")
     Quantity('3 m/s')
+    >>> theta = UnknownFunction("theta", "t")              # mechanics, from the energies
+    >>> Lagrangian(lambda t, g: derivative(theta)(t)**2/2 + g*cos(theta(t))).accelerations()
+    {'theta': lambda t, g: -g*sin(theta(t))}
+    >>> f"{Orbit('1 au', around='sun').period.to('day'):.6}"      # orbits, planets, spaceflight
+    '365.257 day'
     >>> van_der_waals_gas(a=3, b=1, R=1).critical_point().V     # thermodynamics
     Num('3')
     >>> EnergyLevels([0, 1]).formula("energy")             # statistical mechanics
@@ -330,6 +335,13 @@ for _module in (
     graph_theory.directed,
     physics.quantities,
     physics.equations,
+    physics.lagrangian,
+    physics.hamiltonian,
+    physics.central_force,
+    physics.rigid_body,
+    physics.orbits,
+    physics.solar_system,
+    physics.many_bodies,
     physics.potentials,
     physics.engines,
     physics.energy_levels,
