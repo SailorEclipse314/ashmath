@@ -1,6 +1,6 @@
 """Derivatives and partial derivatives that print as formulas."""
 
-from ..core.state import _tracing
+from ..core.state import _tracing, _WithUnits
 from ..core.functions import _SLOPES
 from ..core.num import Num
 from ..core.dual import _Dual, _split
@@ -121,6 +121,9 @@ def derivative(f, n=1):
     If f has an if statement or a comparison on x, the derivative still works and is still exact, but
     it can't be printed as one formula. Complex numbers work too.
 
+    Numbers with units work: a length by a time gives a speed. A derivative by a temperature is per
+    kelvin, and one by an angle per radian.
+
     Examples
     --------
     >>> f = lambda x: x**2 * sin(x)
@@ -133,6 +136,14 @@ def derivative(f, n=1):
     lambda x: 4*x*cos(x) - x**2*sin(x) + 2*sin(x)
     >>> derivative(Vector(cos, sin))
     lambda x: Vector(-sin(x), cos(x))
+
+    The speed after falling for 3 s:
+
+    >>> speed = derivative(lambda t: Quantity("9.8 m/s^2")*t**2/2)
+    >>> speed
+    lambda t: Quantity('9.8 m/s^2')*t
+    >>> speed(Quantity("3 s"))
+    Quantity('29.4 m/s')
     """
     if not callable(f):
         raise TypeError("derivative() needs a function, like derivative(sin)")
@@ -152,13 +163,11 @@ def derivative(f, n=1):
         try:
             for _ in range(n):
                 tree = _simplify(_diff(tree, {}))
-            return _Formula(tree, var)
+            return _Formula(tree, var, _repeated(f, n))
         except _CantWrite as problem:
             why = str(problem)
-    g = f                                  # can't be written as a formula
-    for _ in range(n):
-        g = _derivative_once(g)
-    return _Unprintable(g, getattr(f, "__name__", "f"), f"derivative {n}", why)
+    return _Unprintable(_repeated(f, n),   # can't be written as a formula
+                        getattr(f, "__name__", "f"), f"derivative {n}", why)
 
 
 def formula(f):
@@ -197,20 +206,46 @@ def formula(f):
     return _Formula(_simplify(tree), var)
 
 
+def _repeated(f, n):
+    """The n-th derivative's values, without a formula."""
+    for _ in range(n):
+        f = _derivative_once(f)
+    return f
+
+
 def _derivative_once(f):
     """The derivative's values, by automatic differentiation (no formula)."""
     def df(x):
         _Dual.count += 1
         tag = _Dual.count
-        if not isinstance(x, _Dual):
+        if not isinstance(x, (_Dual, _WithUnits)):
             x = Num(x)
-        y = f(_Dual(tag, x, Num(1)))
+        y = f(_nudged(x, tag))
+        if isinstance(x, _WithUnits) or isinstance(y, _WithUnits):
+            return _slope_with_units(y, x, tag)
         if isinstance(y, Vector):          # a vector function
             return Vector([_slope_of(c, tag) for c in y])
         return _slope_of(y, tag)
     name = getattr(f, "__name__", "f")
     df.__name__ = df.__qualname__ = name + "'"
     return df
+
+
+def _nudged(x, tag):
+    """x + eps, for the derivative with this tag."""
+    if isinstance(x, _WithUnits):
+        return x._as_variable()._with(lambda value: _Dual(tag, value, Num(1)))
+    return _Dual(tag, x, Num(1))
+
+
+def _slope_with_units(y, x, tag):
+    """The derivative part of y, in the unit of y divided by that of x."""
+    def slope(value):
+        if isinstance(value, Vector):
+            return Vector([_slope_of(c, tag) for c in value])
+        return _slope_of(value, tag)
+    top = y._with(slope) if isinstance(y, _WithUnits) else slope(y)
+    return top / x._one_of_it() if isinstance(x, _WithUnits) else top
 
 
 def _value_and_slope(f, x):
@@ -253,7 +288,7 @@ def partial(f, *wrt):
     Notes
     -----
     As with derivative, a function with an if statement on its variables still works but can't be
-    printed.
+    printed. Numbers with units work too.
 
     Examples
     --------
@@ -296,6 +331,11 @@ def partial(f, *wrt):
             order.append(shown.index(w))
         else:
             raise ValueError(f"{w!r} isn't one of the variables {names}")
+    def by_values():
+        g = f
+        for k in order:
+            g = _partial_once(g, k)
+        return g
     label = "partial derivative by " + ", ".join(shown[k] for k in order)
     tree, var = _trace(f)
     why = _trace.why if tree is None else None
@@ -303,12 +343,10 @@ def partial(f, *wrt):
         try:
             for k in order:
                 tree = _simplify(_diff(tree, {}, k))
-            return _Formula(tree, var)
+            return _Formula(tree, var, by_values())
         except _CantWrite as problem:
             why = str(problem)
-    g = f                                  # can't be written as a formula
-    for k in order:
-        g = _partial_once(g, k)
+    g = by_values()                        # can't be written as a formula
     result = _Unprintable(g, getattr(f, "__name__", "f"), label, why)
     result._names = names
     return result
@@ -319,9 +357,10 @@ def _partial_once(f, k):
     def df(*x):
         _Dual.count += 1
         tag = _Dual.count
-        x = [v if isinstance(v, _Dual) else Num(v) for v in x]
-        x[k] = _Dual(tag, x[k], Num(1))
-        y = f(*x)
+        x = [v if isinstance(v, (_Dual, _WithUnits)) else Num(v) for v in x]
+        y = f(*[_nudged(v, tag) if i == k else v for i, v in enumerate(x)])
+        if isinstance(x[k], _WithUnits) or isinstance(y, _WithUnits):
+            return _slope_with_units(y, x[k], tag)
         if isinstance(y, _Dual) and y.tag == tag:
             slope = y.eps
         elif isinstance(y, (_Dual, Num, int, float, complex)):

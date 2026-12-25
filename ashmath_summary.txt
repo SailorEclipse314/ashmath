@@ -11,7 +11,7 @@ parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
 It has 791 public names in about 99,600 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 235 Python files in
+It began as one file, num.py, and is now a package of 236 Python files in
 20 folders (section 23).
 
     from ashmath import *
@@ -1259,6 +1259,11 @@ Quantity("5 m/s"), Quantity(5, "m/s")
     .to("km/h")  .si()    converts
     .value  .unit  .dimension   the number, "m/s", and "length/time"
     .dot  .cross  .sqrt  .root  sin(Quantity("30 deg")) works too
+    derivative, partial, gradient, integral and antiderivative take and give units. In an integral
+                          both limits need a unit, except 0, inf and -inf (0 to inf: write
+                          Quantity("0 s")). Quantity(inf, "s") works too. Temperatures count in
+                          kelvins and angles in radians
+    Vector(Quantity("1 m"), Quantity("50 cm"))   a Quantity with a Vector in it
 units("pressure")         the units there are, with their size. Metric ones take prefixes
 physics_equation("kinetic energy")
                           one equation by its name. print(it) explains its letters
@@ -1271,6 +1276,8 @@ PhysicsEquation("d = v*t", {"d": "km: distance", "v": "km/h: speed", "t": "min: 
                           one of your own. It checks that the units of both sides agree
 
     Quantity("90 km/h") * Quantity("20 min")                 30 km
+    integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)     44.1 m
+    derivative(lambda t: Quantity("5 m/s^2")*t**2)(Quantity("3 s"))     30 m/s
     physics_equation("ohms law")(V="12 V", R="4 ohm")        3 A
     physics_equation("thin lens")(f="10 cm", d_o="30 cm")    0.15 m
 
@@ -1734,7 +1741,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_physics.py (units, and every equation solved for every letter), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_physics.py (units, and every equation solved for every letter), test_units_in_calculus.py (derivatives and integrals with units), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1920,7 +1927,7 @@ separate scripts that are not part of the package.
   equations in 2D or 3D. BoundaryLayer needs m from 0 to 100.
 - Stress, ElasticMaterial and Beam are for small deformations and materials that are the same in all
   directions. A Beam has the same E and I all along.
-- A Quantity doesn't work inside derivative, integral or plots. Use plain numbers there.
+- A Quantity doesn't work in plots, find_root, matrices or differential equations. Use plain numbers there.
 
 
 23. PACKAGE LAYOUT
@@ -2007,6 +2014,7 @@ ashmath_project/
             piecewise.py        piecewise
             function_fractions.py   continued fractions of functions
             to_infinity.py      integrals to inf and I*inf
+            with_units.py       integrals of numbers with units
             quadrature.py       gauss_rule, gauss_quadrature
             proofs.py           proven_roots, proven_integral, proven_minimum
             complex_analysis.py proven_zeros, proven_residue, proven_contour_integral

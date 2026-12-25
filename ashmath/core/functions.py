@@ -3,7 +3,7 @@
 from inspect import cleandoc
 
 from .arithmetic import _to_int, _top
-from .state import _WithUnits, _drawing, _proving, _proving_complex, _tracing
+from .state import _WithUnits, _drawing, _keeps_units, _proving, _proving_complex, _tracing
 from .num import Num
 
 __all__ = ["sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc", "cot",
@@ -38,6 +38,8 @@ def _function(name, slope, doc):
     _SLOPES[name] = slope
 
     def f(z):
+        if _keeps_units(z):
+            return getattr(z, name)()
         if isinstance(z, Expr) or (_tracing[0] and not isinstance(z, _Dual)):
             return _call(name, _as_expr(z))     # writing out a formula
         if isinstance(z, _Dual):
@@ -1150,6 +1152,8 @@ def root(z, n):
     >>> root(-8, 3)
     Num('1 + 1.7320508075688772935274463415058723669428052538104i')
     """
+    if _keeps_units(z):
+        return z.root(n)
     if _tracing[0] and not isinstance(z, _Dual):
         z = _as_expr(z)
     if isinstance(z, Expr):
@@ -1196,6 +1200,8 @@ def log(z, base=10):
     >>> log(2)
     Num('0.30102999566398119521373889472449302676818988146211')
     """
+    if _keeps_units(z):
+        return z.log(base)
     if isinstance(z, Expr) or isinstance(base, Expr) or (
             _tracing[0] and not isinstance(z, _Dual) and not isinstance(base, _Dual)):
         return ln(_as_expr(z)) / _call("ln", _as_expr(base))

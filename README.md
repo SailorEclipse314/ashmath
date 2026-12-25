@@ -66,6 +66,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
+    integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
     physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: hundreds of equations of physics, solved for any letter
     PotentialFlow.cylinder(1, 1).velocity(0, 1)  # Vector(2, 0): flows around cylinders and wings, boundary layers
     Beam(4, {0: "pin", 4: "pin"}).load("8 kN", at=2).max_moment    # 8 kN m at 2 m: beams, stress, strain, materials
@@ -360,6 +361,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_fluids.py             # flows, boundary layers
     python tests/test_elasticity.py         # stress, materials, beams
+    python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 

@@ -75,6 +75,8 @@ class Vector:
         from ..calculus.vector_calculus import VectorField
         if len(parts) == 1 and isinstance(parts[0], (list, tuple)):
             parts = tuple(parts[0])
+        if any(isinstance(c, _WithUnits) for c in parts):
+            return next(c for c in parts if isinstance(c, _WithUnits))._vector_of(parts)
         if any(_is_function(c) and _arity(c) >= 2 for c in parts):
             return VectorField(*parts)       # functions of several variables
         if any(_is_function(c) for c in parts):
