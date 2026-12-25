@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, analytical and celestial mechanics, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -124,6 +124,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     {'theta': lambda t, g: -g*sin(theta(t))}
     >>> f"{Orbit('1 au', around='sun').period.to('day'):.6}"      # orbits, planets, spaceflight
     '365.257 day'
+    >>> van_der_waals_gas(a=3, b=1, R=1).critical_point().V     # thermodynamics
+    Num('3')
+    >>> EnergyLevels([0, 1]).formula("energy")             # statistical mechanics
+    lambda T: 1/(exp(1/T) + 1)
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works
@@ -338,6 +342,11 @@ for _module in (
     physics.orbits,
     physics.solar_system,
     physics.many_bodies,
+    physics.potentials,
+    physics.engines,
+    physics.energy_levels,
+    physics.quantum_gases,
+    physics.ising,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,
@@ -353,4 +362,6 @@ for _module in (
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):
             core.state.LIBRARY[_name] = _value
+for _name in physics.__all__:             # its files have helpers with ordinary names
+    core.state.LIBRARY[_name] = getattr(physics, _name)
 del _module, _name, _value

@@ -1,8 +1,18 @@
-"""Physics: numbers with units, and equations solved for any letter, and analytical and celestial mechanics."""
+"""Physics: numbers with units, equations solved for any letter, analytical and celestial mechanics,
+thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound."""
 
 from .quantities import Quantity, units
 from .equations import PhysicsEquation, physics_equation, physics_equations
-from . import mechanics, analytical, celestial, matter, heat, electricity, modern      # fills in the equations
+from .potentials import (
+    ThermodynamicPotential, ThermodynamicState, ideal_gas, van_der_waals_gas)
+from .engines import ThermodynamicCycle
+from .energy_levels import EnergyLevels, StatisticalSystem
+from .quantum_gases import (
+    bose_einstein_integral, debye_function, debye_heat_capacity, fermi_dirac_integral, QuantumGas)
+from .ising import IsingModel, IsingSample, onsager_energy
+from . import (     # fills in the equations
+    mechanics, analytical, celestial, matter, heat, thermodynamics, statistical, electricity, modern,
+    light_and_sound)
 from .lagrangian import Lagrangian, Motion
 from .hamiltonian import Hamiltonian, is_canonical, poisson_bracket
 from .central_force import CentralForce
@@ -10,10 +20,26 @@ from .rigid_body import RigidBody, SpinMotion, euler_angles, rotation_from_euler
 from .orbits import bi_elliptic_transfer, hohmann_transfer, Orbit, solve_kepler, Transfer
 from .solar_system import celestial_bodies, celestial_body, CelestialBody, julian_date
 from .many_bodies import NBodySystem, RestrictedThreeBody
+from .electromagnetism import *
+from .sources import *
+from .waveguides import *
+from .simulation import *
+from .glasses import *
+from .optics import *
+from .nonlinear_optics import *
+from .wave_motion import *
+from .acoustics import *
 
 __all__ = ["Quantity", "units", "PhysicsEquation", "physics_equation", "physics_equations",
+           "ThermodynamicPotential", "ThermodynamicState", "ideal_gas", "van_der_waals_gas",
+           "ThermodynamicCycle", "EnergyLevels", "StatisticalSystem", "QuantumGas",
+           "fermi_dirac_integral", "bose_einstein_integral", "debye_function",
+           "debye_heat_capacity", "IsingModel", "IsingSample", "onsager_energy",
            "Lagrangian", "Hamiltonian", "Motion", "poisson_bracket", "is_canonical",
            "CentralForce", "RigidBody", "SpinMotion", "rotation_from_euler", "euler_angles",
            "Orbit", "solve_kepler", "Transfer", "hohmann_transfer", "bi_elliptic_transfer",
            "CelestialBody", "celestial_body", "celestial_bodies", "julian_date",
            "RestrictedThreeBody", "NBodySystem"]
+__all__ += electromagnetism.__all__ + sources.__all__ + waveguides.__all__ + simulation.__all__
+__all__ += glasses.__all__ + optics.__all__ + nonlinear_optics.__all__
+__all__ += wave_motion.__all__ + acoustics.__all__

@@ -335,17 +335,31 @@ class PhysicsEquation:
     def _need_formula(self):
         if self._left is None:
             raise ValueError(f"{self.name} is a law about functions, so it can't be solved for a "
-                             "letter. Use derivative() or integral() with your own functions")
+                             "letter. Use derivative() or integral() with your own functions"
+                             + (", or ElectromagneticField" if self.name.startswith("maxwell") else ""))
 
 
 class _Law(PhysicsEquation):
-    """A law with derivatives or integrals, only to read."""
+    """A law with derivatives or integrals. Maxwell's equations can be used on fields, by a function
+    in _work_out, and the others are only to read."""
+
+    _work_out = None
 
     def __init__(self, formula, letters, name="", about="", topic=""):
         self._letters = {letter: _Letter(text) for letter, text in letters.items()}
         self._set(formula, name, about, topic)
         self._constants = [n for n in re.findall(r"[A-Za-z]\w*", formula)
                            if n in CONSTANTS and n not in letters]
+
+    def __call__(self, **fields):
+        if self._work_out is None:
+            return super().__call__(**fields)
+        found = self._work_out(self.name, fields)       # it is on the object, so without self
+        if found is None:
+            raise ValueError(f"{self.name} takes fields that are functions of x, y, z and t: E for "
+                             "the laws of Gauss and Faraday, B for that of magnetic poles, and B and "
+                             "perhaps E for that of Ampere")
+        return found
 
 
 def _with_units(value, units):

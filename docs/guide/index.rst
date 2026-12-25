@@ -36,6 +36,10 @@ Read :doc:`Getting started <../getting_started>` first. The
    physics
    analytical_mechanics
    celestial_mechanics
+   electromagnetism
+   optics
+   waves
+   thermodynamics
    proofs
    plotting
    fractals
