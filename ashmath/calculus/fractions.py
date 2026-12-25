@@ -290,7 +290,7 @@ def _neat(c):
         q = _exact(t)
         if q is not None:
             return _Ext(q, _Q(0), d[0] if d else 2)
-        if t.op in ("c", "f", "root", "pi", "e", "euler_gamma"):
+        if t.op in ("c", "f", "root", "pi", "e", "euler_gamma", "q"):
             raise _NoFormula
         return None
     try:

@@ -7,6 +7,7 @@ from ..core.expressions import (
     _simplify, _terms, _trace, _unknown_names)
 from ..core.polynomial import _Q
 from ..core.precision import _fraction_near
+from ..core.state import _only_numbers
 from .fractions import (
     _as_ratio, _calculated, _coefficients, _exact, _Ext, _is_free, _neat, _NoFormula, _partial_fractions,
     _poly_scale, _poly_slope, _poly_add, _poly_mul, _Ratio, _trim, _whole_power, _written,
@@ -69,6 +70,8 @@ def antiderivative(f):
     ln(x) is used without abs, because it also works for negative and complex numbers. There it adds a
     constant like ``pi()*I``, which goes away in F(b) - F(a).
 
+    f can have numbers with units in it, like ``Quantity("5 m/s")``.
+
     Examples
     --------
     >>> F = antiderivative(lambda x: x**2 * exp(x))
@@ -80,6 +83,8 @@ def antiderivative(f):
     lambda x: atan(x)
     >>> antiderivative(lambda x: exp(-x**2))
     lambda x: sqrt(pi())*erf(x)/2
+    >>> antiderivative(lambda t: Quantity("9.8 m/s^2")*t)
+    lambda t: Quantity('9.8 m/s^2')*t**2/2
     """
     if not callable(f) or isinstance(f, Num):
         raise TypeError("antiderivative() needs a function, like antiderivative(sin)")
@@ -106,6 +111,7 @@ def _find(tree):
     tree = _recognized(tree)
     old = Num.precision
     Num.precision = max(old, 50)
+    _only_numbers[0] += 1
     try:
         answer = _tidy(_Search().find(_simplify(tree), 0))
         if not _checks(answer, tree):
@@ -114,6 +120,7 @@ def _find(tree):
         raise _NoFormula from None
     finally:
         Num.precision = old
+        _only_numbers[0] -= 1
     return answer
 
 
