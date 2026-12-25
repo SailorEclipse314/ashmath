@@ -1,6 +1,7 @@
 """Derivatives of functions that have no simple derivative rule."""
 
 from functools import wraps
+from inspect import signature
 
 from .arithmetic import _top
 from .state import _naming, _proving, _tracing
@@ -9,7 +10,7 @@ from .interval import Interval
 from .complex_interval import ComplexInterval
 from .taylor import _Taylor
 from .dual import _Dual, _dual, _plus, _times
-from .expressions import Expr, _as_expr, _call, _SPECIAL_SLOPES
+from .expressions import Expr, _as_expr, _call, _of, _PARAMETER_SLOPES, _SPECIAL_SLOPES
 
 __all__ = []
 
@@ -153,6 +154,11 @@ def _in_formula(f, args, kwargs):
     if len(args) == 1 and not kwargs and f.__name__ in _SPECIAL_SLOPES:
         x = _as_expr(args[0])
         return None if x is None else _call(f.__name__, x)
+    if f.__name__ in _PARAMETER_SLOPES and any(isinstance(x, Expr) for x in list(args) + list(kwargs.values())):
+        given = signature(f).bind(*args, **kwargs)
+        given.apply_defaults()
+        parts = [_as_expr(x) for x in given.args]
+        return None if any(p is None for p in parts) else _of(f.__name__, *parts)
     if any(isinstance(x, Expr) for x in _leaves([list(args), list(kwargs.values())])):
         return None
     saved, _tracing[0] = _tracing[0], 0          # only numbers: work it out

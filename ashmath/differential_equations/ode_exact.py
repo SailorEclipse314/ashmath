@@ -228,6 +228,8 @@ def _substitute(t, mapping):
     if not any(isinstance(a, Expr) for a in t.args):
         return t
     args = [_substitute(a, mapping) if isinstance(a, Expr) else a for a in t.args]
+    if t.op == "of":
+        return Expr("of", *args)
     if t.op == "f":
         return _call(args[0], args[1])
     if t.op == "root":

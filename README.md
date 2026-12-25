@@ -12,6 +12,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     exact_sum(lambda k: k**2)                    # lambda n: n*(n + 1)*(2*n + 1)/6, for 1 + 4 + 9 + ... + n**2
     difference(lambda x: x**3)                   # lambda x: 3*x**2 + 3*x + 1, which is f(x + 1) - f(x)
     umbral(lambda B: (B + 1)**5 - B**5, bernfrac)    # 0: Bernoulli numbers in place of powers of B
+    fractional_derivative(lambda x: x**2, 0.5)       # lambda x: 8*x*sqrt(x)/(3*sqrt(pi())), half a derivative
+    solve_fde(lambda t, y: -y, 0.5, 0, 1).formula    # lambda t: mittag_leffler(-sqrt(t), 0.5): D^0.5 y = -y
     power_series(lambda x: x/(exp(x) - 1))       # 1 - x/2 + x**2/12 - ..., exact, and as long as you like
     a = UnknownFunction("a")                     # a function you haven't chosen yet
     derivative(lambda t: a(t)**2)                # lambda t: 2*a(t)*derivative(a)(t)
@@ -255,10 +257,10 @@ Other coordinates and complex functions work too:
 |---|---|
 | `core` | Num, Interval, ComplexInterval, elementary functions, formulas, Vector, Matrix, Polynomial |
 | `linear_algebra` | rank, spans, eigenvalues, decompositions |
-| `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, sums as formulas, finite differences, umbral calculus (Sheffer and Appell sequences), limits |
-| `differential_equations` | ODEs, boundary value problems, PDEs |
+| `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, sums as formulas, finite differences, umbral calculus (Sheffer and Appell sequences), fractional derivatives and integrals, limits |
+| `differential_equations` | ODEs, fractional differential equations, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
-| `special` | gamma, zeta, Bessel, elliptic and other special functions |
+| `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions |
 | `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy and its ordinals; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants in SI units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
@@ -306,6 +308,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_calculus.py
     python tests/test_differences.py        # finite differences and sums as formulas
     python tests/test_umbral.py             # Sheffer sequences and operators made of derivatives
+    python tests/test_fractional.py         # fractional calculus and differential equations
     python tests/test_large_numbers.py      # tetration, Hyper-E, BEAF, the fast-growing hierarchy
     python tests/test_infinite_integrals.py
     python tests/test_unknown_functions.py

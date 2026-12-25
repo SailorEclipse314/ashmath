@@ -6,6 +6,7 @@ from .gamma_family import (
 from .hypergeometric import foxh, hyp0f1, hyp1f1, hyp2f1, hyper, meijerg
 from .bessel import airyai, airybi, besseli, besselj, besselk, bessely, hankel1, hankel2
 from .lambert_agm import agm, lambertw
+from .mittag import mittag_leffler
 from .zeta_family import (
     dirichlet_beta, dirichlet_eta, dirichlet_l, hurwitz_zeta, lerchphi, polylog, siegeltheta,
     siegelz, stieltjes, xi, zeta)
@@ -32,4 +33,4 @@ __all__ = ["gamma", "loggamma", "beta", "polygamma", "digamma", "euler_gamma", "
            "modular_lambda", "modular_discriminant", "elliprf", "elliprc", "elliprj",
            "elliprd", "elliprg", "ellipk", "ellipe", "ellipf", "ellippi", "nome", "ellipfun",
            "jacobi_am", "legendre", "chebyt", "chebyu", "hermite", "laguerre", "jacobi",
-           "gegenbauer", "legenp", "legenq", "spherharm"]
+           "gegenbauer", "legenp", "legenq", "spherharm", "mittag_leffler"]
