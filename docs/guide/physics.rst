@@ -5,7 +5,10 @@ Physics
 
 ashmath has numbers with units, and the equations of a first college course: motion, forces, energy, momentum, rotation,
 gravity, materials, fluids, oscillations, waves, sound, heat, gases, thermodynamics, electricity, circuits, magnetism,
-light, relativity, quantum physics and nuclei. :doc:`All equations <../reference/physics_equations>` lists them.
+light, relativity, quantum physics and nuclei, and many of electromagnetism, optics, waves and acoustics beyond it. :doc:`All equations <../reference/physics_equations>` lists them.
+
+Their own pages show what ashmath can do with whole fields, lenses and waves: :doc:`electromagnetism`, :doc:`optics` and
+:doc:`waves`.
 
 Numbers with units
 ------------------
@@ -144,8 +147,8 @@ can be negative, and ``"deg 0 to 90: angle"`` for other limits.
 With calculus
 -------------
 
-Some laws are about functions, such as Maxwell's equations. They are in the list to look up, but have no letters to solve
-for:
+Some laws are about functions. They are in the list to look up, but have no letters to solve for. Only Maxwell's equations take
+fields as functions, see :doc:`electromagnetism`:
 
 >>> physics_equation("velocity definition")
 <velocity_definition: v = derivative(x)(t)>

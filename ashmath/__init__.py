@@ -341,4 +341,6 @@ for _module in (
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):
             core.state.LIBRARY[_name] = _value
+for _name in physics.__all__:             # its files have helpers with ordinary names
+    core.state.LIBRARY[_name] = getattr(physics, _name)
 del _module, _name, _value

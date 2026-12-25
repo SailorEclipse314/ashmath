@@ -65,7 +65,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
-    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 406 equations of physics, solved for any letter
+    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 536 equations of physics, solved for any letter
+    ElectromagneticField(E, B).obeys_maxwell()   # Maxwell's equations for your own fields; solve_maxwell solves them
+    phase_matching("BBO", "1064 nm")["angle"]    # 22.8 deg: lenses, thin films, laser beams, nonlinear optics, sound
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -288,7 +290,7 @@ Other coordinates and complex functions work too:
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
-| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, solved for any letter; your own equations |
+| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, solved for any letter; your own equations; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound |
 
 `ashmath_summary.txt` lists every function.
 
@@ -355,6 +357,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_physics.py            # units, and every equation solved for every letter
+    python tests/test_electromagnetism.py   # fields put into Maxwell's equations
+    python tests/test_optics.py             # lenses, films, lasers, nonlinear optics
+    python tests/test_waves.py              # water, drums, sound
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 

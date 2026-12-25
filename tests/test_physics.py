@@ -216,7 +216,7 @@ def test_turned_around():
     """The formulas from rearrange give what solve gives."""
     pick = random.Random(7)
     names = {"pi": pi, "sqrt": sqrt, "root": root, "exp": exp, "ln": ln, "asin": asin, "acos": acos,
-             "atan": atan, "sin": sin, "cos": cos, "tan": tan, "log": log, "abs": abs}
+             "atan": atan, "sin": sin, "cos": cos, "tan": tan, "tanh": tanh, "atanh": atanh, "log": log, "abs": abs}
     for e in EQUATIONS:
         if not e._letters:
             continue

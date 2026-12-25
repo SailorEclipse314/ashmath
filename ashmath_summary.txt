@@ -1269,6 +1269,55 @@ PhysicsEquation("d = v*t", {"d": "km: distance", "v": "km/h: speed", "t": "min: 
     physics_equation("ohms law")(V="12 V", R="4 ohm")        3 A
     physics_equation("thin lens")(f="10 cm", d_o="30 cm")    0.15 m
 
+Electromagnetism. Fields are functions of x, y, z or x, y, z, t that give a Vector, in SI units
+
+ElectromagneticField(E, B, medium)
+    .from_potentials(V, A)           E = -gradient(V) - dA/dt, B = curl(A)
+    .maxwell(charge, current)        what is left of each of the 4 equations, as functions
+    .obeys_maxwell(charge, current, where)   True or False
+    .charge_density()  .current_density()    what the fields need, by Gauss and Ampere
+    .charge_inside(center, radius)  .current_through(loop, start, end)   the laws with integrals
+    .energy_density()  .poynting()  .stress_tensor(place)  .invariants()
+    .force(charge, velocity, place)  .motion(charge, mass, place, velocity, relativistic)
+    .seen_from(velocity)             for someone who moves
+    .at(place, time)                 E and B with units. Fields also add up
+physics_equation("maxwell_gauss_law")(E=...)   the 4 laws take fields too
+solve_maxwell(E, B, medium)          the fields at every time from those at time 0
+simulate_light(pulse, length, time, epsilon_r, conductivity)   a pulse that meets glass or metal
+Medium(epsilon_r, mu_r, conductivity)   .index  .speed  .impedance  .wave_number(f)  .skin_depth(f)
+Medium.natural()                     c = epsilon_0 = mu_0 = 1
+flux(F, surface, u, v)               a field through a surface
+field_of_charges  field_of_wire  field_of_dipole  field_of_moving_charge  plane_wave
+Waveguide(width, height)             .cutoff  .modes  .wavelength  .speeds  .impedance  .field
+                                     .resonances(length)
+
+Optics. Plain lengths are in m and plain angles in degrees
+
+OpticalSystem().lens(f).space(d).surface(R, index).mirror(R)
+    .focal_length  .image(distance)  .trace(height, angle)  .matrix  .is_stable
+refract(direction, normal, n1, n2)   one ray, exactly
+OpticalMaterial("BK7")               .index(wavelength)  .group_index  .pulse_spreading  .abbe_number
+optical_materials()                  the 14 materials
+thin_films(before, behind, layers, wavelength, angle)   .R  .T  .A, also _s and _p
+PolarizedLight(x, y)                 .linear  .circular  .polarizer  .wave_plate  .rotate  .stokes
+                                     .ellipse  .brightness
+slit_pattern  airy_pattern  fresnel_pattern   brightness on a screen
+GaussianBeam(wavelength, waist)      .radius(z)  .curvature(z)  .intensity(power)  .through(system)
+phase_matching(crystal, wavelength, second, kind)   the angle for new colors
+second_harmonic(intensity, length, wavelength, d_eff, index)   the part that is doubled
+wave_mixing(intensities, wavelengths, indices, d_eff, length)  three beams along a crystal
+fiber_pulse(pulse, length, width, spreading, gamma)   a pulse in a fiber, solitons
+
+Waves and sound
+
+traveling_waves(shape, velocity, speed)   a long string
+DispersionRelation(omega)            .phase_velocity(k)  .group_velocity(k)  .spreading(k)
+                                     .wave_number(f)  .packet(k, width). Also .water  .plasma
+                                     .atoms  .matter
+Drum(radius, speed)  Room(a, b, c)   .modes(count)  .frequency  .shape; Room.reverberation_time
+add_sound_levels(60, 60)  a_weighting(f)  note_frequency("A4")  nearest_note(f)
+sound_through_layers(layers, f)  air_absorption(f, temperature, humidity)
+
 The equations, by topic:
 
   motion
@@ -1415,6 +1464,54 @@ The equations, by topic:
     nuclear_radius  mass_number  mass_defect  binding_energy  reaction_energy
     radioactive_decay  decay_with_half_life  half_life  mean_lifetime  activity
     activity_after_a_time  absorbed_dose  equivalent_dose
+  electromagnetic waves
+    electric_displacement  magnetic_field_strength  electric_polarization
+    magnetization  clausius_mossotti  speed_of_light_in_a_medium
+    impedance_of_a_medium  conduction_in_a_material  charge_relaxation_time
+    skin_depth  larmor_formula  relativistic_larmor_formula
+    electric_dipole_radiation  magnetic_dipole_radiation
+    radiation_resistance_of_a_short_antenna  friis_equation  antenna_gain
+    radar_equation  field_of_an_electric_dipole_on_its_axis
+    energy_of_an_electric_dipole  energy_of_a_magnetic_dipole  mirror_charge_force
+    plasma_frequency  debye_length  alfven_speed  magnetic_pressure
+    waveguide_cutoff  transmission_line_impedance  transmission_line_speed
+    coaxial_cable_impedance  reflection_at_the_end_of_a_line  standing_wave_ratio
+    quarter_wave_transformer  vector_potential_momentum
+  optics
+    normal_reflectance  optical_path_length  cauchys_equation
+    prism_minimum_deviation  numerical_aperture  fiber_numerical_aperture
+    fiber_v_number  f_number  abbe_resolution  hyperfocal_distance
+    grating_resolving_power  grating_at_an_angle  fresnel_number
+    fabry_perot_transmission  finesse  free_spectral_range  michelson_fringes
+    coherence_length  quarter_wave_coating  quarter_wave_coating_index
+    wave_plate_delay  optical_rotation  faraday_effect  degree_of_polarization
+    beer_lambert_law  absorption_and_extinction  rayleigh_range  beam_radius
+    beam_divergence  focused_spot  laser_threshold_gain  group_velocity_from_index
+    rayleigh_scattering
+  nonlinear optics
+    second_order_polarization  third_order_polarization  sum_frequency
+    difference_frequency  second_harmonic_efficiency
+    second_harmonic_coherence_length  quasi_phase_matching  kerr_effect
+    nonlinear_index_from_susceptibility  kerr_electro_optic_effect  pockels_effect
+    half_wave_voltage  nonlinear_phase  critical_power_of_self_focusing
+    fiber_nonlinear_coefficient  dispersion_length  nonlinear_length
+    gaussian_pulse_spreading  soliton_peak_power  soliton_period
+    two_photon_absorption  saturable_absorption  raman_gain  raman_shift
+    brillouin_shift
+  wave motion
+    phase_velocity  group_velocity  deep_water_wave_speed  shallow_water_wave_speed
+    water_wave_dispersion  capillary_wave_speed  water_wave_energy
+    bar_bending_wave_speed  elastic_p_wave_speed  elastic_s_wave_speed  lattice_wave
+    circular_drum_frequency  rectangular_membrane_frequency  stiff_string_frequency
+    reflection_of_a_string_wave  two_wave_interference  bandwidth_theorem
+  acoustics
+    acoustic_impedance  sound_pressure_and_velocity  sound_pressure_and_displacement
+    sound_intensity_from_pressure  sound_pressure_level  sound_level_at_a_distance
+    sound_power_level  sound_reflection  sound_transmission  sabines_formula
+    eyrings_formula  schroeder_frequency  room_mode  helmholtz_resonator
+    open_pipe_end_correction  doppler_effect_of_an_echo  mass_law_of_walls
+    equal_tempered_note  cents  piston_near_field
+    acoustic_radiation_of_a_small_ball
 
 
 19. THE C++ CORE
@@ -1582,7 +1679,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1763,7 +1860,10 @@ separate scripts that are not part of the package.
 
 - A physics equation that has the unknown more than once, and isn't of degree 1 or 2 in it, is
   solved by searching from 1e-45 to 1e55 (in SI units). Two answers very close together can be
-  missed. The laws with derivatives and integrals, like Maxwell's equations, are only to read.
+  missed. The laws with derivatives and integrals are only to read, except Maxwell's equations.
+- obeys_maxwell tries some places with numbers and is no proof. solve_maxwell needs one material
+  everywhere, that doesn't conduct, and no charges. simulate_light and fiber_pulse work with
+  16-digit numbers in small steps.
 - A Quantity doesn't work inside derivative, integral or plots. Use plain numbers there.
 
 
@@ -2041,6 +2141,17 @@ ashmath_project/
             heat.py             heat, gases, thermodynamics
             electricity.py      electricity, circuits, magnetism
             modern.py           light, relativity, quantum physics, nuclei
+            light_and_sound.py  electromagnetic waves, optics, nonlinear optics, wave motion, acoustics
+            given.py            reads numbers with units that people give
+            electromagnetism.py ElectromagneticField, Medium, solve_maxwell, flux
+            sources.py          fields of charges, wires, dipoles and plane waves
+            waveguides.py       Waveguide
+            simulation.py       simulate_light
+            glasses.py          OpticalMaterial
+            optics.py           lenses, films, polarization, diffraction, laser beams
+            nonlinear_optics.py phase_matching, second_harmonic, wave_mixing, fiber_pulse
+            wave_motion.py      traveling_waves, DispersionRelation, Drum
+            acoustics.py        levels, notes, Room, walls and air
 
         plotting/
             __init__.py
