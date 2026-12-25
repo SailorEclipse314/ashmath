@@ -1,5 +1,6 @@
 """Physics: numbers with units, equations solved for any letter, analytical and celestial mechanics,
-thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound."""
+thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluids, stress and strain,
+and beams."""
 
 from .quantities import Quantity, units
 from .equations import PhysicsEquation, physics_equation, physics_equations
@@ -12,7 +13,7 @@ from .quantum_gases import (
 from .ising import IsingModel, IsingSample, onsager_energy
 from . import (     # fills in the equations
     mechanics, analytical, celestial, matter, heat, thermodynamics, statistical, electricity, modern,
-    light_and_sound)
+    light_and_sound, fluid_mechanics, elasticity)
 from .lagrangian import Lagrangian, Motion
 from .hamiltonian import Hamiltonian, is_canonical, poisson_bracket
 from .central_force import CentralForce
@@ -29,6 +30,10 @@ from .optics import *
 from .nonlinear_optics import *
 from .wave_motion import *
 from .acoustics import *
+from .potential_flow import PotentialFlow, JoukowskiAirfoil
+from .viscous_flow import material_derivative, navier_stokes_residual, BoundaryLayer
+from .stresses import Stress, Strain, strain_field, ElasticMaterial, elastic_material, elastic_materials
+from .beams import Beam
 
 __all__ = ["Quantity", "units", "PhysicsEquation", "physics_equation", "physics_equations",
            "ThermodynamicPotential", "ThermodynamicState", "ideal_gas", "van_der_waals_gas",
@@ -43,3 +48,6 @@ __all__ = ["Quantity", "units", "PhysicsEquation", "physics_equation", "physics_
 __all__ += electromagnetism.__all__ + sources.__all__ + waveguides.__all__ + simulation.__all__
 __all__ += glasses.__all__ + optics.__all__ + nonlinear_optics.__all__
 __all__ += wave_motion.__all__ + acoustics.__all__
+__all__ += ["PotentialFlow", "JoukowskiAirfoil", "material_derivative", "navier_stokes_residual",
+            "BoundaryLayer", "Stress", "Strain", "strain_field", "ElasticMaterial", "elastic_material",
+            "elastic_materials", "Beam"]

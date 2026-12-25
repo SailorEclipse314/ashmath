@@ -40,6 +40,8 @@ Read :doc:`Getting started <../getting_started>` first. The
    optics
    waves
    thermodynamics
+   fluids
+   elasticity
    proofs
    plotting
    fractals

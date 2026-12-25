@@ -45,6 +45,27 @@ def raises(error, f, *args, **options):
     raise AssertionError(f"no {error.__name__}, but {result}")
 
 
+def about(ours, right, digits=4):
+    """ours, with or without a unit, must be right to a few digits, like those that a book gives."""
+    from ashmath import Quantity
+    right = Quantity(right) if isinstance(right, str) else right
+    ratio = ours / right
+    assert abs(ratio - 1) < Num(10) ** (1 - digits), f"{ours} is not {right}"
+
+
+def method_examples(*classes):
+    """Run the examples in the docstrings of all methods. test_docs.py runs those of the classes."""
+    import doctest
+    import inspect
+    import ashmath
+    names = {name: getattr(ashmath, name) for name in ashmath.__all__}
+    for cls in classes:
+        for method in dir(cls):
+            text = "" if method.startswith("_") else inspect.getdoc(getattr(cls, method)) or ""
+            test = doctest.DocTestParser().get_doctest(text, dict(names), method, None, 0)
+            assert not doctest.DocTestRunner().run(test).failed, f"{cls.__name__}.{method}"
+
+
 def run(tests):
     """Run every test_ function, or only those named on the command line."""
     wanted = [arg for arg in sys.argv[1:] if not arg.startswith("-")]

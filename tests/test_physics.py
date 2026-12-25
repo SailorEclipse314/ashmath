@@ -180,14 +180,14 @@ def some_values(e, pick):
     values = {}
     for letter in [*e._letters, *e._constants]:
         x = e._letters.get(letter)
-        end = x.high if x and x.high is not None else Num(3)
-        values[letter] = end * pick.randint(5, 95) / 100
+        start, end = (x.low, x.high) if x and x.high is not None else (Num(0), Num(3))
+        values[letter] = start + (end - start) * pick.randint(500, 9500) / 10000
         if x and x.low is None and pick.random() < 0.4:
             values[letter] = -values[letter]
     unknown = pick.choice(list(e._letters))
     del values[unknown]
     found = e.solve(unknown, **values)
-    if not found:
+    if not found or not found[0]:
         return None
     return {**values, unknown: found[0]}
 
@@ -211,7 +211,7 @@ def test_solving_for_every_letter():
             assert e.name in repeating or \
                 min(gaps) < Num("1e-3" if e.name in flat else "1e-25"), f"{e.name}: {letter}"
             count += 1
-    assert count > 1400
+    assert count > 3500, count
 
 
 def test_turned_around():

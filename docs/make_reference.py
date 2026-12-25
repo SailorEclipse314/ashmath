@@ -50,6 +50,8 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "simulation": "Light in different materials", "glasses": "Glasses and crystals",
           "potentials": "Thermodynamic potentials", "engines": "Engines", "quantum_gases": "Quantum gases",
           "ising": "The Ising model", "solids": "Heat capacity of solids",
+          "potential_flow": "Flows without friction", "viscous_flow": "Flows with friction",
+          "stresses": "Stress, strain and materials",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}

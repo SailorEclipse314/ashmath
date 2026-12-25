@@ -3,14 +3,14 @@ Physics
 
 .. currentmodule:: ashmath
 
-ashmath has numbers with units, and the equations of a first college course: motion, forces, energy, momentum, rotation,
+ashmath has numbers with units, and hundreds of equations. Those of a first college course are here: motion, forces, energy, momentum, rotation,
 gravity, materials, fluids, oscillations, waves, sound, heat, gases, thermodynamics, electricity, circuits, magnetism,
 light, relativity, quantum physics and nuclei. It also has many from beyond it, about analytical mechanics, orbits,
-thermodynamics, statistical mechanics, electromagnetism, optics, waves and acoustics. :doc:`All equations <../reference/physics_equations>` lists them.
+thermodynamics, statistical mechanics, electromagnetism, optics, waves and acoustics, fluids, elasticity and materials. :doc:`All equations <../reference/physics_equations>` lists them.
 
 Some topics have their own pages, which show what ashmath can do with more than single equations:
 :doc:`analytical_mechanics`, :doc:`celestial_mechanics`, :doc:`electromagnetism`,
-:doc:`optics`, :doc:`waves` and :doc:`thermodynamics`.
+:doc:`optics`, :doc:`waves`, :doc:`thermodynamics`, :doc:`fluids` and :doc:`elasticity`.
 
 Numbers with units
 ------------------
@@ -200,7 +200,7 @@ What to watch out for
 
 - Plots, `find_root`, matrices and differential equations need plain numbers. Use ``.value`` there.
 - Measured constants are only known to some digits. The answers show all digits of the calculation, so round them.
-- The equations have the usual limits of a first course: no air for throws, small swings for pendulums, ideal gases.
+- These equations have the usual limits of a first course: no air for throws, small swings for pendulums, ideal gases.
 - ``W`` is the work that a gas does, so the first law is ``Delta_U = Q - W``. Some books, mostly in chemistry, use the
   other sign.
 - An equation that has the unknown more than once is solved with numbers. For one that isn't of degree 1 or 2, ashmath
