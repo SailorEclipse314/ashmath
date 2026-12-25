@@ -820,6 +820,69 @@ The same set, 1 followed by 29 zeros times larger. This takes a few seconds:
    p.mandelbrot(colors="ice", detail=1.5)
    p.show()
 
+Light and sound
+---------------
+
+.. image:: _static/gallery/antenna.png
+   :alt: Red and blue rings that spread out from the middle to both sides, and get weak straight up
+
+The electric field around a small upright antenna, in units where c is 1. The waves go to the sides, and none straight up. Move
+the time to see them run:
+
+.. code-block:: python
+
+   antenna = field_of_dipole(electric=[0, 0, 1], frequency="0.5", medium=Medium.natural())
+   p = Plot(title="The waves of an antenna", x=(-8, 8), y=(-5, 5))
+   t = p.slider("t", 0, low=0, high=2, loop=True)
+   p.heatmap(lambda x, z: atan(4*pi()*sqrt(x*x + z*z)*antenna.E(x, 0, z, t)[2]/5),
+             colors="coolwarm", label="the upright part of E")
+   p.show()
+
+.. image:: _static/gallery/light_meets_glass.png
+   :alt: A pulse in front of a wall of glass, and later a small upside-down pulse in front and a narrow one inside
+
+A pulse of light runs into glass at x = 2. A small part comes back upside down, and the rest is slower and narrower inside:
+
+.. code-block:: python
+
+   glass = lambda x: 4 if x > 2 else 1
+   light = simulate_light(lambda x: exp(-(x - 1)**2/0.02), 4, "7 ns", glass)
+   p = Plot(title="Light meets glass", x=(0, 4), y=(-0.6, 1.2))
+   p.region(lambda x, y: x > 2, label="glass with an index of 2")
+   p.function(lambda x: light(x, 0), x=(0, 4), width=3, label="at the start")
+   p.function(lambda x: light(x, "6 ns"), x=(0, 4), width=3, label="after 6 ns")
+   p.show()
+
+.. image:: _static/gallery/coatings.png
+   :alt: The reflection of plain glass at 4 percent, and of two coatings that are lower in the middle
+
+How much light glass reflects, without a coating, with one layer, and with three:
+
+.. code-block:: python
+
+   def reflected(layers):
+       return lambda w: 100*thin_films(1, "1.52", layers, w/10**9).R
+
+   coatings = {"plain glass": [], "one layer": [("1.38", "99.6 nm")],
+               "three layers": [("1.38", "99.6 nm"), ("2.1", "131 nm"), ("1.63", "84.4 nm")]}
+   p = Plot(title="Reflection in percent", x=(400, 750), y=(0, 5))
+   for name, stack in coatings.items():
+       p.function(reflected(stack), label=name)
+   p.show()
+
+.. image:: _static/gallery/drum_mode.png
+   :alt: A round surface with hills and valleys that take turns around the middle
+
+A drum in one of its modes, with two lines and one circle inside that stay still:
+
+.. code-block:: python
+
+   move = Drum(1, 1).shape(2, 2)
+   p = Plot(dimensions=3, title="A mode of a drum", x=(-1, 1), y=(-1, 1), z=(-1, 1))
+   t = p.slider("t", 0, low=0, high=2, loop=True)
+   p.cylindrical(lambda r, theta: move(r, theta, t), r=(0, 1), gives="z", colors="plasma")
+   p.show()
+
 Surfaces
 --------
 

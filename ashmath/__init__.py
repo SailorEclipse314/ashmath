@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, thermodynamics, statistical mechanics, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -350,4 +350,6 @@ for _module in (
     for _name, _value in vars(_module).items():
         if not _name.startswith("__"):
             core.state.LIBRARY[_name] = _value
+for _name in physics.__all__:             # its files have helpers with ordinary names
+    core.state.LIBRARY[_name] = getattr(physics, _name)
 del _module, _name, _value

@@ -177,16 +177,20 @@ add("biot_savart_law", "dB = mu_0/(4*pi)*I*cross(dL, r)/abs(r)**3",
     r="m: vector from the piece to the point", dB="T: its part of the field",
     dL="m: the piece, as a vector")
 add("maxwell_gauss_law", "divergence(E) = rho/epsilon_0",
-    "The first of Maxwell's equations: electric fields start at charges.", law=True,
+    "The first of Maxwell's equations: electric fields start at charges. "
+    "Give E as a function to get rho.", law=True,
     E="N/C: electric field, as a VectorField", rho="C/m^3 signed: charge per volume")
 add("maxwell_gauss_law_for_magnetism", "divergence(B) = 0",
-    "The second of Maxwell's equations: there are no single magnetic poles.", law=True,
+    "The second of Maxwell's equations: there are no single magnetic poles. "
+    "Give B as a function to get its divergence.", law=True,
     B="T: magnetic field, as a VectorField")
 add("maxwell_faraday_law", "curl(E) = -partial(B, t)",
-    "The third of Maxwell's equations: a magnetic field that changes makes an electric one.",
+    "The third of Maxwell's equations: a magnetic field that changes makes an electric one. "
+    "Give E as a function to get partial(B, t).",
     law=True, E="N/C: electric field, as a VectorField", B="T: magnetic field, as a VectorField",
     t="s: time")
 add("maxwell_ampere_law", "curl(B) = mu_0*(J + epsilon_0*partial(E, t))",
-    "The fourth of Maxwell's equations: currents and changing electric fields make magnetic ones.",
+    "The fourth of Maxwell's equations: currents and changing electric fields make magnetic ones. "
+    "Give B and E as functions to get J.",
     law=True, B="T: magnetic field, as a VectorField", E="N/C: electric field, as a VectorField",
     J="A/m^2: current per area, as a VectorField", t="s: time")
