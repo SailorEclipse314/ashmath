@@ -55,6 +55,15 @@ Num('1.13949392732455')
 >>> 2 * sin(Num("0.5")) / sin(1)
 Num('1.139493927324549122313327768204949928423725246049')
 
+Derivatives of a fractional order
+---------------------------------
+
+`solve_fde` solves equations with derivatives of an order such as 1/2, which remember everything since the
+start. :doc:`fractional` is about them:
+
+>>> solve_fde(lambda t, y: -2*y, 0.5, 0, 3)(1)
+Num('0.766187028931517')
+
 Partial differential equations
 ------------------------------
 

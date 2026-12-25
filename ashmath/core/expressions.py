@@ -221,6 +221,22 @@ _SPECIAL_SLOPES = {
 }
 
 
+def _of(name, *args):
+    """name(x, a, b, ...) as a formula, for a function with parameters."""
+    while len(args) > 2 and _is_c(args[-1], 1):     # those that are 1 can be left out
+        args = args[:-1]
+    return Expr("of", name, *args)
+
+
+# The special functions with parameters that a formula can hold, with their derivative by the first
+# input. The parameters after that may not depend on the variable.
+_PARAMETER_SLOPES = {
+    "mittag_leffler": lambda x, a, b=None, c=None:
+        (_K(1) if c is None else c) * _of("mittag_leffler", x, a, a + (_K(1) if b is None else b),
+                                          (_K(1) if c is None else c) + 1),
+}
+
+
 def _named(name):
     """The function of that name: sin, or a special function like erf."""
     return LIBRARY[name] if name in _SPECIAL_SLOPES else getattr(_functions, name)
@@ -407,6 +423,12 @@ def _diff(t, memo, k=0):
             raise _CantWrite(f"there is no formula for the derivative of {name}")
         else:
             d = _s_mul(_as_expr(rule(a, t)), da)
+    elif op == "of":
+        name, a, *parameters = args
+        da = _diff(a, memo, k)
+        if name not in _PARAMETER_SLOPES or not all(_is_c(_diff(p, memo, k), 0) for p in parameters):
+            raise _CantWrite(f"there is no formula for the derivative of {name}")
+        d = da if _is_c(da, 0) else _s_mul(_PARAMETER_SLOPES[name](a, *parameters), da)
     elif op == "u":
         d = _unknown_slope(t, memo, k)
     elif op == "root":
@@ -569,6 +591,8 @@ def _terms(t, memo):
         s = _single(_fraction(r.args[0]), {}) if r.op == "c" else _atom(r)
     elif op == "u":
         s = _atom(Expr("u", *args[:3], *[_simplify(a) for a in args[3:]]))
+    elif op == "of":
+        s = _atom(Expr("of", args[0], *[a if a.op == "c" else _simplify(a) for a in args[1:]]))
     elif op == "root":
         s = _atom(Expr("root", _simplify(args[0]), args[1]))
     elif op == "neg":
@@ -1067,7 +1091,7 @@ _NAMES = {"pi", "e", "I", "Num", "derivative", "formula", "root", "log", "abs",
           "arc", "line", "curve", "Vector", "dot", "cross", "gradient",
           "divergence", "curl", "line_integral", "laplacian",
           "directional_derivative", "Matrix", "det", "solve", "inverse",
-          "antiderivative", "euler_gamma", "jacobian", "polyroots", "solve_ode", "solve_bvp", "solve_pde"}
+          "antiderivative", "euler_gamma", "jacobian", "polyroots", "solve_ode", "solve_fde", "solve_bvp", "solve_pde"}
 
 
 _NAMES_IN_ORDER = ["x", "y", "z", "w", "u", "v", "s", "t"] + \
@@ -1087,7 +1111,7 @@ def _var_names(f):
     if not names:
         raise TypeError("the function needs at least one variable")
     spare = (n for n in _NAMES_IN_ORDER if n not in names)
-    taken = _NAMES | _SLOPES.keys() | _SPECIAL_SLOPES.keys()
+    taken = _NAMES | _SLOPES.keys() | _SPECIAL_SLOPES.keys() | _PARAMETER_SLOPES.keys()
     return [next(spare) if n in taken else n for n in names]
 
 

@@ -36,6 +36,18 @@ A square wave made of the waves up to n = 1, 5 and 25. The bumps next to the jum
        p.function(wave.formula(), label=f"up to n = {n}")
    p.show()
 
+.. image:: _static/gallery/fractional_derivative.png
+   :alt: A parabola, a line, and three curves that go from the one to the other
+
+The derivatives of ``x**2`` of the orders 0 to 1. They turn the parabola into the line 2x bit by bit:
+
+.. code-block:: python
+
+   p = Plot(title="From x^2 to 2x", x=(0, 3), y=(0, 6))
+   for order in ("0", "0.25", "0.5", "0.75", "1"):
+       p.function(fractional_derivative(lambda x: x**2, order), label=f"order {order}")
+   p.show()
+
 .. image:: _static/gallery/key_points.png
    :alt: A curve and a line with black marks where they cross 0, turn around and cross each other
 
@@ -527,6 +539,20 @@ Rabbits and foxes. The slider c says how fast foxes come and go:
    rabbits, foxes = p.solution(hunt, (0, 5, 1), t=(0, 30))
    rabbits.style(label="rabbits")
    foxes.style(label="foxes")
+   p.show()
+
+.. image:: _static/gallery/fractional_equation.png
+   :alt: Five curves that start at 1. The first ones fall to 0, and the later ones swing more and more
+
+The equation "the derivative of y is -y", for orders from 1/2 to 2. It goes from something that dies out to
+something that swings:
+
+.. code-block:: python
+
+   p = Plot(title="D^q y = -y", x=(0, 15), y=(-1.1, 1.1))
+   for q in ("0.5", "1", "1.5", "1.8", "2"):
+       start = [1] if Num(q) <= 1 else [1, 0]
+       p.function(solve_fde(lambda t, y: -y, q, 0, start), x=(0, 15), label=f"q = {q}")
    p.show()
 
 .. image:: _static/gallery/lorenz.png

@@ -139,7 +139,7 @@ def _rebuilt(t, change):
         return -a[0]
     if op == "f":
         return t if a[0] == "Num" else _call(a[0], a[1])
-    if op in ("root", "u"):
+    if op in ("root", "u", "of"):
         return Expr(op, *a)
     x, y = a
     return x + y if op == "+" else x - y if op == "-" else x * y if op == "*" else \

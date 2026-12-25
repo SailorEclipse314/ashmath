@@ -12,6 +12,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    numbers
    calculus
    umbral
+   fractional
    linear_algebra
    number_theory
    large_numbers
