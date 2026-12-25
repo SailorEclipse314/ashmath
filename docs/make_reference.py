@@ -44,6 +44,8 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "logic": "Logic and sets", "sets": "Finite sets", "first_order": "For all and there exists", "structures": "Structures", "models": "Finding structures",
           "dense_orders": "An endless order", "set_theory": "The axioms of set theory", "orders": "Partial orders", "solver": "The SAT solver", "propositions": "Statements",
           "quantities": "Numbers with units", "equations": "Equations",
+          "potentials": "Thermodynamic potentials", "engines": "Engines", "quantum_gases": "Quantum gases",
+          "ising": "The Ising model", "solids": "Heat capacity of solids",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
