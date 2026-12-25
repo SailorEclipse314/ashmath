@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 770 public names in about 90,600 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 205 Python files in
+It has 774 public names in about 91,100 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 207 Python files in
 18 folders (section 23).
 
     from ashmath import *
@@ -824,8 +824,8 @@ root systems    RootSystem("E8"): roots, weyl_group, dynkin_diagram,
     RootSystem("G2").representation_dimension(1, 0)       7
 
 
-16. TOPOLOGY AND LOGIC
-======================
+16. TOPOLOGY, LOGIC AND SETS
+============================
 
 What stays the same when a shape bends. All of it is exact.
 help(SimplicialComplex), help(FiniteSpace) and help(RealSet) list all the methods.
@@ -890,6 +890,27 @@ solve_clauses(clauses)    the SAT solver alone, with numbers for variables
     Proposition("(p and q) or (p and not q)").simplify()        p
     Proposition("p and q -> r").symbols()                       p ∧ q → r
     solve_clauses([[1, 2], [-1, 2], [-2, 3]])                   [-1, 2, 3]
+
+Sets and relations (also in logic). Finite sets are Python's own sets.
+
+subsets(items, size)      all subsets, one at a time
+set_partitions(items, groups)
+                          all ways to split a set into groups
+cartesian_product(*sets)  all tuples
+Relation(pairs, on, to)   a set of pairs. (a, b) in R, R[a], | & - ^ ~ <=
+    made from             where(on, rule)  identity(on)  from_classes(groups)
+    checks                is_reflexive  is_irreflexive  is_symmetric
+                          is_antisymmetric  is_transitive  is_connected
+                          is_equivalence  is_partial_order  is_total_order
+                          is_function  is_injective  is_surjective  is_bijective
+    new ones              inverse  then  R**n  reflexive_closure
+                          symmetric_closure  transitive_closure
+                          equivalence_closure
+    parts                 domain  range  image  classes  matrix
+
+    Relation([(1, 2), (2, 3)]).transitive_closure()     also has (1, 3)
+    Relation.where(range(6), lambda a, b: a % 3 == b % 3).classes()
+                                                {0, 3}, {1, 4}, {2, 5}
 
 
 17. PLOTS
@@ -1257,6 +1278,7 @@ installs as Python only. To see which one you have:
   doesn't say that all three are the same.
 - Two Propositions are == if they are written the same way. is_equivalent asks
   if they mean the same.
+- R.then(S) does R first. Many books write that as S after R, with R on the right.
 
 21. TESTING
 ===========
@@ -1271,7 +1293,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1681,6 +1703,8 @@ ashmath_project/
             propositions.py     Proposition, TruthTable
             forms.py            values, clauses and shorter forms
             solver.py           solve_clauses, the SAT solver
+            sets.py             subsets, set_partitions, cartesian_product
+            relations.py        Relation
 
         plotting/
             __init__.py
