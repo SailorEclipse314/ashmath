@@ -6,10 +6,10 @@ __all__ = []
 
 
 def _marked(graph):
-    """For each vertex its neighbors, each with the weights of the edges there and back."""
-    n, weight = len(graph._rows), graph._weight
-    return [[(j, (weight(i, j) if graph._rows[i] >> j & 1 else None, weight(j, i) if graph._into[i] >> j & 1 else None))
-             for j in _bits(graph._rows[i] | graph._into[i])] for i in range(n)]
+    """For each vertex its neighbors, each with the weights of all edges there and back."""
+    weights, loops = graph._all_weights, graph._loops()
+    return [[(j, (weights(i, j), weights(j, i))) for j in _bits(graph._rows[i] | graph._into[i] | loops & 1 << i)]
+            for i in range(len(graph._rows))]
 
 
 def _refine(sides, colors):

@@ -28,6 +28,15 @@ def _size(n, what="n", least=0):
     return n
 
 
+def _touching(edges):
+    """The rows of the graph of these edges, where two are joined if they have a vertex in common."""
+    at = {}
+    for k, edge in enumerate(edges):
+        for i in edge:
+            at[i] = at.get(i, 0) | 1 << k
+    return [(at[i] | at[j]) & ~(1 << k) for k, (i, j) in enumerate(edges)]
+
+
 class Graph(_Network):
     """A graph: vertices, and edges that join two of them.
 
@@ -35,7 +44,8 @@ class Graph(_Network):
     ----------
     edges : iterable of tuples, or a Relation
         The edges (a, b), or (a, b, weight). A vertex can be anything that can be in a set. The weight can
-        be a length, a cost, or how much fits through. It is 1 if you leave it out.
+        be a length, a cost, or how much fits through. It is 1 if you leave it out. An edge (a, a) is a
+        loop, and an edge that you give twice is there twice.
     on : iterable, optional
         All vertices. It is only needed for those without edges, or to choose their order.
     places : dict, optional
@@ -45,7 +55,7 @@ class Graph(_Network):
     Raises
     ------
     ValueError
-        If an edge joins a vertex to itself, or has a vertex that isn't in on.
+        If an edge has a vertex that isn't in on, or a weight isn't a real number.
 
     See Also
     --------
@@ -57,8 +67,11 @@ class Graph(_Network):
 
     Notes
     -----
-    There is at most one edge between two vertices. A graph never changes: add_edges, remove and so on give
-    a new one.
+    A graph never changes: add_edges, remove and so on give a new one. simple() gives the graph without loops
+    and double edges.
+
+    A loop counts twice for the degree, because both of its ends are there. Its vertex is next to itself, so
+    it can't get a color, and it is in no independent set.
 
     Ready-made ones, with the vertices 1 to n unless help says something else: Graph.complete(n), cycle(n),
     path(n), star(n), wheel(n), empty(n), complete_multipartite(a, b, ...), grid(a, b), hypercube(n), petersen(),
@@ -86,6 +99,9 @@ class Graph(_Network):
     >>> roads = Graph([("A", "B", 4), ("A", "C", 1), ("C", "B", 2), ("B", "D", 5)])
     >>> roads.distance("A", "D"), roads.minimum_spanning_tree().edges()
     (8, [('A', 'C'), ('B', 'C'), ('B', 'D')])
+    >>> H = Graph([(1, 1), (1, 2), (1, 2)])                 # a loop and a double edge
+    >>> H.degree(1), H.count_edges(1, 2), H.euler_path()
+    (4, 2, [1, 1, 2, 1])
     """
 
     __slots__ = ()
@@ -288,20 +304,27 @@ class Graph(_Network):
     # ----- vertices -----
 
     def neighbors(self, a):
-        """All vertices that are joined to a, as a set."""
-        return self._named(self._rows[self._at(a)])
+        """All vertices that are joined to a, as a set. With a loop, a is one of them."""
+        i = self._at(a)
+        return self._named(self._rows[i] | self._loops() & 1 << i)
 
     def degree(self, a):
-        """How many edges a has."""
-        return _count(self._rows[self._at(a)])
+        """How many edges a has. A loop counts twice."""
+        return self._degrees()[self._at(a)]
+
+    def _degrees(self):
+        found = [_count(row) for row in self._rows]
+        for (i, j), some in self._many.items():
+            found[i] += len(some) - 1 if i != j else 2 * len(some)
+        return found
 
     def degrees(self):
         """The degree of every vertex, as a dict."""
-        return {x: _count(row) for x, row in zip(self.vertices, self._rows)}
+        return dict(zip(self.vertices, self._degrees()))
 
     def is_regular(self):
         """Do all vertices have the same degree?"""
-        return len(set(map(_count, self._rows))) < 2
+        return len(set(self._degrees())) < 2
 
     def is_complete(self):
         """Is every vertex joined to all others?"""
@@ -346,7 +369,7 @@ class Graph(_Network):
     def bridges(self):
         """The edges without which the graph falls into more parts, as a list."""
         return [(self.vertices[i], self.vertices[j]) for i, j in sorted(
-            tuple(sorted(block[0])) for block in _blocks(self._rows) if len(block) == 1)]
+            tuple(sorted(block[0])) for block in _blocks(self._rows) if len(block) == 1 and block[0] not in self._many)]
 
     def vertex_connectivity(self):
         """The fewest vertices that must go before the graph falls apart or only one vertex is left."""
@@ -354,7 +377,7 @@ class Graph(_Network):
 
     def edge_connectivity(self):
         """The fewest edges that must go before the graph falls apart."""
-        return _edge_connectivity(self._rows)
+        return _edge_connectivity(self._rows, lambda i, j: len(self._all_weights(i, j)))
 
     # ----- distances -----
 
@@ -401,7 +424,8 @@ class Graph(_Network):
         if not len(self):
             return 0
         n = len(self) - 1                                  # Kirchhoff's theorem
-        return _determinant([[_count(self._rows[i]) if i == j else -(self._rows[i] >> j & 1) for j in range(n)] for i in range(n)])
+        one = Graph([(a, b) for a, b in self.edges() if a != b], on=self.vertices)      # without weights and loops
+        return _determinant([[row.get(j, 0) for j in range(n)] for row in one._laplacian()[:n]])
 
     def prufer_code(self):
         """The Prüfer code of a tree: take away the first vertex with one edge and write down its neighbor,
@@ -421,11 +445,11 @@ class Graph(_Network):
 
     def is_bipartite(self):
         """Can the vertices be split into two sides so that every edge goes from one to the other?"""
-        return _sides(self._rows) is not None
+        return self.sides() is not None
 
     def sides(self):
         """The two sides of a bipartite graph, as a pair of sets, or None if it isn't bipartite."""
-        side = _sides(self._rows)
+        side = None if self._loops() else _sides(self._rows)
         return None if side is None else (self._named(side), self._named((1 << len(self)) - 1 & ~side))
 
     def maximum_matching(self):
@@ -450,8 +474,9 @@ class Graph(_Network):
         return _count(_largest_clique(self._rows))
 
     def _independent(self):
-        full = (1 << len(self)) - 1
-        return _largest_clique([full & ~row & ~(1 << i) for i, row in enumerate(self._rows)])
+        spots = [i for i in range(len(self)) if (i, i) not in self._many]
+        found = _largest_clique([sum(1 << k for k, j in enumerate(spots) if j != i and not self._rows[i] >> j & 1) for i in spots])
+        return sum(1 << spots[k] for k in _bits(found))
 
     def largest_independent_set(self):
         """As many vertices as possible without any edge between them, as a set."""
@@ -470,31 +495,50 @@ class Graph(_Network):
     def coloring(self, colors=None):
         """A color for each vertex such that neighbors have different ones, as a dict. The colors are 1, 2, 3 and
         so on. There are as few as possible, or at most the number you give, and then it is None if that
-        isn't enough."""
-        if colors is None:
+        isn't enough. It is also None if there is a loop."""
+        if self._loops():
+            found = None
+        elif colors is None:
             found = _best_colors(self._rows)
         else:
             found = _with_colors(self._rows, _size(colors, "colors"))
         return None if found is None else {x: c + 1 for x, c in zip(self.vertices, found)}
 
     def chromatic_number(self):
-        """The fewest colors for the vertices such that neighbors have different ones."""
-        return max(_best_colors(self._rows), default=-1) + 1
+        """The fewest colors for the vertices such that neighbors have different ones, or None if there is a
+        loop."""
+        return None if self._loops() else max(_best_colors(self._rows), default=-1) + 1
 
     def chromatic_polynomial(self):
         """The Polynomial that says for each number of colors how many colorings there are."""
         from ..core.polynomial import Polynomial
-        return Polynomial(_chromatic(self._rows, {}))
+        return Polynomial([0] if self._loops() else _chromatic(self._rows, {}))
 
     def edge_coloring(self):
         """A color for each edge such that edges with a common vertex have different ones, as a dict, with as
-        few colors as possible. The colors are 1, 2, 3 and so on."""
-        found = _edge_colors(self._rows)
-        return {(self.vertices[i], self.vertices[j]): found[i, j] + 1 for i, j in self._pairs()}
+        few colors as possible. The colors are 1, 2, 3 and so on. Where there are several edges between two
+        vertices, it is a tuple with a color for each. It is None if there is a loop."""
+        if self._loops():
+            return None
+        found = self._edge_colors()
+        return {(self.vertices[i], self.vertices[j]):
+                tuple(c + 1 for c in found[i, j]) if (i, j) in self._many else found[i, j][0] + 1 for i, j in self._pairs()}
+
+    def _edge_colors(self):
+        """For each pair of vertices the colors from 0 of its edges."""
+        if not self._many:
+            return {pair: (c,) for pair, c in _edge_colors(self._rows).items()}
+        edges, found = [(i, j) for i, j, _ in self._all()], {}
+        for edge, c in zip(edges, _best_colors(_touching(edges))):
+            found.setdefault(edge, []).append(c)
+        return found
 
     def chromatic_index(self):
-        """The fewest colors for the edges. By Vizing's theorem it is the largest degree or one more."""
-        return max(_edge_colors(self._rows).values(), default=-1) + 1
+        """The fewest colors for the edges, or None if there is a loop. By Vizing's theorem it is the largest
+        degree or one more, unless there are several edges between two vertices."""
+        if self._loops():
+            return None
+        return max((c for some in self._edge_colors().values() for c in some), default=-1) + 1
 
     # ----- without crossings -----
 
@@ -504,29 +548,61 @@ class Graph(_Network):
 
     def embedding(self):
         """The neighbors of each vertex in the order they go around it in a drawing without crossings, as a dict
-        of lists. It is None if the graph isn't planar."""
-        around = _turns(self._rows)
-        return None if around is None else {x: self._names(some) for x, some in zip(self.vertices, around)}
+        of lists. A neighbor is there once for each edge, and for a loop the vertex itself is there twice. It is
+        None if the graph isn't planar."""
+        rows, ways = self._stretched()
+        around = _turns(rows)
+        if around is None:
+            return None
+        end = {}                                           # where the edge goes that starts with (i, j)
+        for way in ways:
+            end[way[0], way[1]], end[way[-1], way[-2]] = way[-1], way[0]
+        return {x: [self.vertices[end[i, j]] for j in around[i]] for i, x in enumerate(self.vertices)}
+
+    def _stretched(self):
+        """The rows of the graph with more vertices along the edges, so that it has no loops or double edges, and
+        the way along each edge."""
+        rows, ways, seen = list(self._rows), [], set()
+        for i, j, _ in self._all():
+            way = [i, j]
+            if i == j or (i, j) in seen:
+                n = len(rows)
+                way[1:1] = [n, n + 1] if i == j else [n]
+                rows += [0] * (len(way) - 2)
+                for a, b in zip(way, way[1:]):
+                    rows[a] |= 1 << b
+                    rows[b] |= 1 << a
+            seen.add((i, j))
+            ways.append(way)
+        return rows, ways
 
     def faces(self):
         """The faces of a drawing without crossings, as lists of the vertices around them. The outside is one
         of them too. The graph must be connected and planar."""
         if not self.is_connected():
             raise ValueError("the graph must be in one piece")
-        around = _turns(self._rows)
+        faces, _ = self._all_faces()
+        return [self._names([i for i in face if i < len(self)]) for face in faces]
+
+    def _all_faces(self):
+        """The faces of the stretched graph, and the way along each edge."""
+        rows, ways = self._stretched()
+        around = _turns(rows)
         if around is None:
             raise ValueError("this graph isn't planar, so it has no faces. kuratowski_subgraph() shows why")
-        return [self._names(face) for face in _faces(around)] or [list(self.vertices)]
+        return _faces(around) or [[0]], ways
 
     def dual(self):
-        """A vertex for each of the faces(), numbered from 1, where two are joined if the faces share an edge."""
-        faces = self.faces()
+        """The dual graph: a vertex for each of the faces(), numbered from 1, and an edge across each edge, which
+        joins the faces on its two sides. If they are the same face, that is a loop."""
+        if not self.is_connected():
+            raise ValueError("the graph must be in one piece")
+        faces, ways = self._all_faces()
         left = {}                                          # the face on the left of each edge, for both ways
         for k, face in enumerate(faces):
             for a, b in zip(face, face[1:] + face[:1]):
                 left[a, b] = k + 1
-        return Graph([(left[a, b], left[b, a]) for a, b in self.edges() if left[a, b] != left[b, a]],
-                     on=range(1, len(faces) + 1))
+        return Graph([(left[way[0], way[1]], left[way[1], way[0]]) for way in ways], on=range(1, len(faces) + 1))
 
     def kuratowski_subgraph(self):
         """Why a graph isn't planar: a part of it that is complete(5) or complete_multipartite(3, 3), maybe with
@@ -540,7 +616,7 @@ class Graph(_Network):
 
     def laplacian_matrix(self):
         """The degrees on the diagonal, minus the adjacency matrix. With weights, a degree is the weights of the
-        edges at a vertex together."""
+        edges at a vertex together. Loops make no difference."""
         from ..core.matrix import Matrix
         n = len(self)
         if not n:
@@ -550,8 +626,8 @@ class Graph(_Network):
     def _laplacian(self):
         rows = []
         for i, near in enumerate(self._sparse()):
-            row = {j: -w for j, w in near.items()}
-            row[i] = sum(near.values())
+            row = {j: -w for j, w in near.items() if j != i}
+            row[i] = -sum(row.values())
             rows.append(row)
         return rows
 
@@ -561,23 +637,28 @@ class Graph(_Network):
 
     def incidence_matrix(self):
         """A Matrix with a row for each vertex and a column for each of the edges(), with a 1 where they belong
-        together and 0 elsewhere."""
+        together, or a 2 for a loop, and 0 elsewhere."""
         from ..core.matrix import Matrix
-        pairs = list(self._pairs())
+        pairs = [(i, j) for i, j, _ in self._all()]
         if not pairs:
             raise ValueError("a graph without edges has no incidence matrix")
-        return Matrix([[int(i in pair) for pair in pairs] for i in range(len(self))])
+        return Matrix([[pair.count(i) for pair in pairs] for i in range(len(self))])
 
     # ----- new ones and others -----
 
     def complement(self):
-        """The same vertices, joined where they aren't joined here."""
+        """The same vertices, joined where they aren't joined here. It has no loops."""
         full = (1 << len(self)) - 1
         return Graph._of(self.vertices, [full & ~row & ~(1 << i) for i, row in enumerate(self._rows)], None, self)
 
     def line_graph(self):
-        """A vertex for each edge, joined if the edges have a vertex in common."""
-        return Graph.where(self.edges(), lambda a, b: a[0] in b or a[1] in b)
+        """A vertex for each edge, joined if the edges have a vertex in common. If there are several edges from a
+        to b, they are (a, b, 1), (a, b, 2) and so on."""
+        names, edges = [], [(i, j) for i, j, _ in self._all()]
+        for k, (i, j) in enumerate(edges):
+            name = self.vertices[i], self.vertices[j]
+            names.append(name if edges.count((i, j)) == 1 else name + (edges[:k].count((i, j)) + 1,))
+        return Graph._of(names, _touching(edges))
 
     def join(self, other):
         """Both graphs next to each other, with every vertex of one joined to every vertex of the other. Their
@@ -589,27 +670,33 @@ class Graph(_Network):
         return new
 
     def contract(self, a, b):
-        """The graph where b is moved into a, with all its edges. If a vertex was joined to both, the edge of a
-        stays."""
+        """The graph where a and b become one vertex, a, with the edges of both. If they were joined, that edge is
+        gone. If there were several edges between them, one of the smallest weight is gone and the others are
+        loops."""
         i, j = self._at(a), self._at(b)
         if i == j:
             raise ValueError("this needs two different vertices")
-        edges = self.weighted_edges()
-        near = self.neighbors(a) | {a}
-        kept = [e for e in edges if b not in e[:2]]
-        for x, y, w in edges:
-            if b in (x, y):
-                other = y if x == b else x
-                if other not in near:
-                    kept.append((a, other, w))
-        return Graph(kept, on=[x for x in self.vertices if x != b])
+        rest = self.remove_edges((a, b)) if self.has_edge(a, b) else self
+        return Graph([(a if x == b else x, a if y == b else y, w) for x, y, w in rest.weighted_edges()],
+                     on=[x for x in self.vertices if x != b])
 
     def directed(self):
-        """The DirectedGraph with every edge both ways."""
+        """The DirectedGraph with every edge both ways. A loop stays one loop."""
         from .directed import DirectedGraph
-        return DirectedGraph._of(self.vertices, list(self._rows), dict(self._weights), self)
+        return DirectedGraph._of(self.vertices, list(self._rows), dict(self._weights), self, many=dict(self._many))
 
     def simplicial_complex(self):
-        """The SimplicialComplex of its vertices and edges."""
+        """The SimplicialComplex of its vertices and edges. That can't have loops and double edges, so those get
+        new vertices along them, (a, b, 1), (a, b, 2) and so on, which doesn't change the shape."""
         from ..topology.complexes import SimplicialComplex
-        return SimplicialComplex([(x,) for x in self.vertices] + self.edges())
+        rows, ways = self._stretched()
+        names = list(self.vertices) + [None] * (len(rows) - len(self))
+        for way in ways:
+            a, b = self.vertices[way[0]], self.vertices[way[-1]]
+            for i in way[1:-1]:
+                k = 1
+                while (a, b, k) in names:
+                    k += 1
+                names[i] = a, b, k
+        return SimplicialComplex([(x,) for x in names] + [
+            (names[i], names[j]) for way in ways for i, j in zip(way, way[1:])])

@@ -10,7 +10,7 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 791 public names in about 99,300 lines of Python and 17,500 of C++.
+It has 791 public names in about 99,600 lines of Python and 17,500 of C++.
 It began as one file, num.py, and is now a package of 235 Python files in
 20 folders (section 23).
 
@@ -970,7 +970,9 @@ Plot().draw(P) shows its Hasse diagram.
 
 Graph theory (folder graph_theory). help(Graph) and help(DirectedGraph) list all the methods.
 
-Graph(edges, on, places)  edges (a, b) or (a, b, weight). It never changes
+Graph(edges, on, places)  edges (a, b) or (a, b, weight). It never changes.
+                          (a, a) is a loop, and an edge given twice is there
+                          twice
     made from             complete(n)  empty(n)  path(n)  cycle(n)  star(n)
                           wheel(n)  complete_multipartite(a, b, ...)
                           grid(a, b)  hypercube(n)  petersen()  kneser(n, k)
@@ -1006,6 +1008,8 @@ Graph(edges, on, places)  edges (a, b) or (a, b, weight). It never changes
                           rename  complement  line_graph  product  join
                           disjoint_union  directed  relation  metric_space
                           simplicial_complex
+    loops, double edges   count_edges(a, b)  weights(a, b)  loops  is_simple
+                          simple
 DirectedGraph(edges, on, places)
                           what makes sense of the above, and
                           successors  predecessors  out_degree  in_degree
@@ -1016,6 +1020,7 @@ DirectedGraph(edges, on, places)
 Plot().draw(G) draws it, without crossings if that is possible.
 
     Graph([(1, 2, 7), (2, 3, 1)]).distance(1, 3)        8
+    Graph([(1, 1), (1, 2), (1, 2)]).degree(1)           4
     Graph.petersen().chromatic_number()                 3
     Graph.complete(5).is_planar()                       False
     Graph.solid("cube").automorphism_group().order()    48
@@ -1562,6 +1567,9 @@ installs as Python only. To see which one you have:
 - In a Graph the vertices of the ready-made ones are numbered from 1, and star(n) and wheel(n) have
   n vertices in all. Cycles and tours have their first vertex again at the end.
 - A graph without vertices doesn't count as connected.
+- A loop counts twice in degree, in adjacency_matrix and in count_walks, but once in a DirectedGraph.
+  With a loop there is no coloring, so chromatic_number is None. Of several edges, weight and the
+  distances take the smallest weight, and max_flow and adjacency_matrix add them.
 - In physics_equation(...)(...) a plain number is in the unit that print(equation) shows, and
   degrees for most angles. Unknowns are 0 or more unless they are "signed".
 - 20 degC is a temperature, 293.15 K. A letter like Delta_T is a difference, so there 20 degC
