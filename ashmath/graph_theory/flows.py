@@ -46,13 +46,14 @@ def _max_flow(edges, n, start, end, enough=None):
     return total, flow, set(came)
 
 
-def _edge_connectivity(rows):
-    """The fewest edges that must go before an undirected graph falls apart."""
+def _edge_connectivity(rows, count):
+    """The fewest edges that must go before an undirected graph falls apart. count(i, j) is how many
+    join i and j."""
     n = len(rows)
     if n < 2:
         return 0
-    edges = {(i, j): 1 for i, row in enumerate(rows) for j in _bits(row)}
-    best = min(_count(row) for row in rows)
+    edges = {(i, j): count(i, j) for i, row in enumerate(rows) for j in _bits(row)}
+    best = min(sum(count(i, j) for j in _bits(row)) for i, row in enumerate(rows))
     for j in range(1, n):
         best = min(best, _max_flow(edges, n, 0, j, best)[0])
     return best
