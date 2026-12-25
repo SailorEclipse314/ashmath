@@ -247,15 +247,15 @@ def test_heat():
 
 def test_gases():
     n = 200 if Drawer else 80
-    s = GasSimulation(n, 2, radius=0.03, pace=2)
+    s = GasSimulation(n, 2, radius=0.03, piston=0.03, pace=2)
     energy = s.energy()
     s.run(20)
     near(s.energy(), energy, 1e-9)
     near(s.pressure() * s.volume() / (n * 2), 1, 0.1)
     # A slow piston heats a gas in a plane so that temperature*volume stays the same.
-    s.width = 6
-    s.run(20)
-    near([s.volume(), s.temperature()], [60, 2 * 10 / 6], 0.2 if Drawer else 0.6)
+    s.width = 8
+    s.run(60)
+    near([s.volume(), s.temperature()], [80, 2 * 10 / 8], 0.2 if Drawer else 0.3)
     s.heating = -1
     before = s.temperature()
     s.run(1)

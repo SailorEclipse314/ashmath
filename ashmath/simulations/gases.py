@@ -29,6 +29,8 @@ class GasSimulation(CollisionSimulation):
         For each kind, the smaller box in which it starts.
     gravity : number, optional
         Downward. It has a slider.
+    piston : number, optional
+        How fast the right wall moves at most when you change the width, compared to how fast the balls are.
     colors : list, optional
         For each kind. Otherwise one kind alone has colors for how fast each ball is.
     seed : int, optional
@@ -52,7 +54,8 @@ class GasSimulation(CollisionSimulation):
     direction, times 2, and an ideal gas has pressure*volume = n*temperature. In a plane the "volume" is an area. Balls
     that take up space have a higher pressure than that.
 
-    The page has a slider for the width of the box. Its right wall then moves like a piston, and heats or cools the gas. With
+    The page has a slider for the width of the box. Its right wall then moves like a piston, and heats or cools the gas. A fast
+    one heats it more than it has to. With
     ``heating`` above or below 0, all balls get faster or slower.
 
     ``chart`` knows "temperature", "pressure", "volume", "entropy", "energy", "kinetic energy" and "hits". ``show_speeds``
@@ -74,7 +77,7 @@ class GasSimulation(CollisionSimulation):
     _kept = ("_state", "hits", "_push", "_box", "_pushes")
     _tracked = None
 
-    def __init__(self, n=400, temperature=1, mass=1, radius=0.08, box=((0, 10), (0, 10)), within=None, gravity=0, colors=None,
+    def __init__(self, n=400, temperature=1, mass=1, radius=0.08, box=((0, 10), (0, 10)), within=None, gravity=0, piston=0.1, colors=None,
                  seed=1, pace=1):
         counts = [n] if isinstance(n, int) else list(n)
         if not counts or any(isinstance(c, bool) or not isinstance(c, int) or c < 1 for c in counts) or sum(counts) > 100000:
@@ -117,6 +120,7 @@ class GasSimulation(CollisionSimulation):
         self._slider("width", width, min(least, width), 2 * width)
         self._slider("heating", 0, -1, 1)
         self._slider("gravity", g, min(0, 2 * g), max(1, 2 * g))
+        self._piston = _number(piston, "", "piston", above=0)
         self._cells = _cells(counts, sides)
         self._start = start
 
@@ -125,8 +129,7 @@ class GasSimulation(CollisionSimulation):
     def _moving(self, duration):
         speeds = array("d", [0.0]) * len(self._box)
         if "width" in self._sliders:
-            # The piston is slower than the balls.
-            most = 0.3 * math.sqrt(max(self.temperature(), 1e-9) / min(self._masses))
+            most = self._piston * math.sqrt(max(self.temperature(), 1e-9) / min(self._masses))
             goal = self._start + self.width
             speeds[1] = max(-most, min(most, (goal - self._box[1]) / duration))
         return speeds
