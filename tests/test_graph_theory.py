@@ -12,7 +12,7 @@ from checks import close, raises, run
 
 from ashmath import (DirectedGraph, eigenvalues, FiniteMetricSpace, Graph, golden_ratio, Matrix, Num, Poset, Relation,
                      sqrt)
-from ashmath.graph_theory.layouts import _cross, _layout
+from ashmath.graph_theory.layouts import _cross, _drawn_edges, _layout
 
 
 def small(rng, kind, most=6, weights=None):
@@ -68,8 +68,6 @@ def test_basics():
 
 
 def test_errors():
-    raises(ValueError, Graph, [(1, 1)])
-    raises(ValueError, Graph, [(1, 2, 3), (2, 1, 4)])
     raises(ValueError, Graph, [(1, 2)], on=[1])
     raises(ValueError, Graph, [(1, 2, 3, 4)])
     raises(ValueError, Graph, [(1, 2, "x")])
@@ -235,7 +233,7 @@ def is_minor_free(G):
                 all(H.has_edge(a, b) for a in s for b in set(t) - set(s))
                 for t in itertools.combinations(H, 6) for s in itertools.combinations(t, 3)):
             return False
-        todo += [H.contract(a, b) for a, b in H.edges()]
+        todo += [H.contract(a, b).simple() for a, b in H.edges()]
     return True
 
 
@@ -382,6 +380,163 @@ def test_spectra():
     assert three[0] == 1 and all(abs(v**3 - 1) < Num(10)**-45 for v in three)
     G = Graph.path(3)
     assert G.incidence_matrix() == Matrix([[1, 0], [1, 1], [0, 1]])
+
+
+def several(rng, kind, most=4, weights=None):
+    """A random graph that can have loops and several edges between two vertices."""
+    names = "abcd"[:rng.randint(1, most)]
+    edges = [(rng.choice(names), rng.choice(names)) for _ in range(rng.randint(0, 6))]
+    return kind([e + ((rng.choice(weights),) if weights else ()) for e in edges], on=names)
+
+
+def test_several_edges():
+    """Loops and double edges, where every edge is told apart by its number."""
+    rng = random.Random(10)
+    for turn in range(500):
+        directed, weights = turn % 2 == 1, rng.choice((None, [1, 2, Num("0.5")]))
+        G = several(rng, DirectedGraph if directed else Graph, weights=weights)
+        X, E, W = G.vertices, G.edges(), G.weighted_edges()
+        steps = [(k, a, b, w) for k, (a, b, w) in enumerate(W)]
+        if not directed:
+            steps += [(k, b, a, w) for k, a, b, w in steps]             # also a loop, the other way around
+        assert len(E) == G.count_edges() == sum(G.count_edges(a, b) for a in X for b in X if directed or a <= b)
+        assert G.loops() == {a for a, b in E if a == b} and G.is_simple() == (
+            len({frozenset(e) if not directed else e for e in E}) == len(E) and not G.loops())
+        assert eval(repr(G)) == G == pickle.loads(pickle.dumps(G)) and hash(eval(repr(G))) == hash(G)
+        assert G.simple().is_simple() and set(G.simple().edges()) == {e for e in E if e[0] != e[1]}
+        M = G.adjacency_matrix()
+        assert all(M[i, j] == sum(w for _, x, y, w in steps if (x, y) == (a, b)) for i, a in enumerate(X) for j, b in enumerate(X))
+        if weights is None:
+            assert type(G).from_matrix(M, X, several=True) == G
+            power = M * M * M
+            assert all(power[i, j] == G.count_walks(a, b, 3) for i, a in enumerate(X) for j, b in enumerate(X))
+        # Euler paths, trying all orders of the edges
+        whole = []
+        todo = [((), a, a) for a in X]
+        while todo:
+            used, start, now = todo.pop()
+            if len(used) == len(E):
+                whole.append((start, now))
+            todo += [(used + (k,), start, b) for k, a, b, _ in steps if a == now and k not in used]
+        walk = G.euler_path()
+        assert (walk is None) == (not whole) and G.is_eulerian() == any(a == b for a, b in whole)
+        if walk:
+            left = sorted(E)
+            for a, b in zip(walk, walk[1:]):
+                left.remove((a, b) if directed or (a, b) in left else (b, a))
+            assert not left
+        # cycles, as lists of edges that start and end at one vertex and visit nothing twice
+        cycles, todo = [], [((), a, (a,)) for a in X]
+        while todo:
+            used, now, seen = todo.pop()
+            for k, a, b, w in steps:
+                if a == now and k not in used:
+                    if b == seen[0]:
+                        cycles.append((len(used) + 1, sum(W[m][2] for m in used) + w))
+                    elif b not in seen:
+                        todo.append((used + (k,), b, seen + (b,)))
+        assert G.girth() == min((n for n, _ in cycles), default=None)
+        tours = [w for n, w in cycles if n == len(X)]
+        assert (G.hamilton_cycle() is None) == (G.shortest_tour() is None) == (not tours)
+        if tours and len(X) > 2:
+            assert G.path_length(G.shortest_tour()) == min(tours)
+        if len(X) > 1:
+            a, b = rng.sample(X, 2)
+            value, _, cut = G.max_flow(a, b)
+            assert value == min(sum(w for _, x, y, w in steps if x in s | {a} and y not in s | {a}) for s in sets(set(X) - {a, b}))
+            rest = list(E)
+            for x, y in cut:
+                rest.remove((x, y) if directed or (x, y) in rest else (y, x))
+            assert type(G)(rest, on=X).distance(a, b) is None
+        if E:
+            some = rng.choice(W)
+            H = G.remove_edges(some)
+            assert H.count_edges() == len(E) - 1 and H.add_edges(some) == G
+        names = dict(zip(X, rng.sample(range(9), len(X))))
+        assert G.rename(G.isomorphism(G.rename(names))) == G.rename(names)
+        same = sum(G.rename(dict(zip(X, order))) == G for order in itertools.permutations(X))
+        assert G.automorphism_group().order() == same
+        if directed:
+            assert G.reverse().reverse() == G and G.is_acyclic() == (not cycles)
+            assert all(G.out_degree(x) == sum(a == x for a, _ in E) and G.in_degree(x) == sum(b == x for _, b in E) for x in X)
+            assert G.sinks() == [x for x in X if not G.out_degree(x)] and G.sources() == [x for x in X if not G.in_degree(x)]
+            close(sum(G.page_rank().values()), 1)
+        else:
+            check_undirected(rng, G)
+
+
+def check_undirected(rng, G):
+    X, E = G.vertices, G.edges()
+    n, m = len(X), len(E)
+    assert G.degrees() == {x: sum(e.count(x) for e in E) for x in X} and sum(G.degrees().values()) == 2 * m
+    assert G.directed().undirected() == G and G.product(Graph.path(1)).count_edges() == m
+    trees = [s for s in itertools.combinations(range(m), n - 1) if parts(G, [E[k] for k in s]) == 1]
+    assert G.count_spanning_trees() == len(trees)
+    if trees:
+        assert G.minimum_spanning_tree().total_weight() == min(sum(G.weighted_edges()[k][2] for k in s) for s in trees)
+    assert set(G.bridges()) == {e for k, e in enumerate(E) if parts(G, E[:k] + E[k + 1:]) > parts(G, E)}
+    if n > 1:
+        assert G.edge_connectivity() == min(sum((a in s) != (b in s) for a, b in E) for s in sets(X) if 0 < len(s) < n)
+    links = [e for e in E if e[0] != e[1]]
+    if links:                                                    # a tree has the edge or it doesn't
+        a, b = rng.choice(links)
+        assert G.count_spanning_trees() == G.remove_edges((a, b)).count_spanning_trees() + G.contract(a, b).count_spanning_trees()
+    free = [s for s in sets(X) if not any(set(e) <= s for e in E)]
+    assert G.largest_independent_set() in free and G.independence_number() == max(map(len, free))
+    assert all(G.smallest_vertex_cover() & set(e) for e in E)
+    if G.loops():
+        assert G.coloring() is G.coloring(3) is G.chromatic_number() is G.edge_coloring() is G.chromatic_index() is None
+        assert G.chromatic_polynomial()(5) == 0 and not G.is_bipartite() and G.sides() is None
+    else:
+        paint = [(set(e), c) for e, cs in G.edge_coloring().items() for c in (cs if isinstance(cs, tuple) else (cs,))]
+        assert len(paint) == m and all(c != d for (e, c), (f, d) in itertools.combinations(paint, 2) if e & f)
+        k = G.chromatic_index() - 1
+        assert k < 0 or not any(all(f[i] != f[j] for i, j in itertools.combinations(range(m), 2) if set(E[i]) & set(E[j]))
+                                for f in itertools.product(range(k), repeat=m))
+    assert len(G.line_graph()) == m
+    plain = Graph([(a, b) for a, b in E], on=X)                 # the Laplacian is the edges times themselves
+    if m:
+        B = plain.incidence_matrix()
+        both = B * B.T
+        assert all(both[i, i] == sum(e.count(x) ** 2 for e in E) for i, x in enumerate(X))
+    around = G.embedding()
+    assert all(len(around[x]) == G.degree(x) for x in X)
+    if G.is_connected():
+        faces, dual = G.faces(), G.dual()
+        assert n - m + len(faces) == 2 and sum(map(len, faces)) == max(2 * m, 1)
+        assert dual.count_edges() == m and dual.count_spanning_trees() == G.count_spanning_trees()
+        assert sorted(dual.degrees().values()) == sorted(len(f) if m else 0 for f in faces)
+        assert dual.dual().count_edges() == m and len(dual.dual()) == n
+    shape = G.simplicial_complex()
+    assert shape.betti_numbers()[0] == parts(G, E) and sum(shape.betti_numbers()[1:]) == m - n + parts(G, E)
+    places = [tuple(p) for p in G._positions(2)]
+    lines = [line for line, _ in _drawn_edges(G, places)]
+    assert len(lines) == m and all({line[0], line[-1]} <= set(places) for line in lines)
+    for one, two in itertools.combinations(lines, 2):
+        for p, q in zip(one, one[1:]):
+            for r, s in zip(two, two[1:]):
+                assert {p, q} & {r, s} or not _cross(p, q, r, s), G
+
+
+def test_several_known():
+    bridges = Graph([("N", "K"), ("N", "K"), ("S", "K"), ("S", "K"), ("N", "E"), ("S", "E"), ("K", "E")])
+    assert bridges.euler_path() is None and sorted(bridges.degrees().values()) == [3, 3, 3, 5]
+    assert bridges.add_edges(("N", "S")).euler_path() is not None
+    fat = Graph([(1, 2), (1, 2), (2, 3), (2, 3), (3, 1), (3, 1)])                     # Shannon's: 3/2 of the degree
+    assert fat.chromatic_index() == 6 and fat.edge_connectivity() == 4 and fat.count_spanning_trees() == 12
+    D = DirectedGraph([(1, 2, 3), (1, 2, 5), (2, 2, 1), (2, 3, 1)])
+    assert D.weights(1, 2) == [3, 5] and D.weight(1, 2) == 3 and D.distance(1, 3) == 4 and D.count_walks(1, 3, 3) == 2
+    assert D.remove_edges((1, 2, 5)).weights(1, 2) == [3] and D.relation() == Relation([(1, 2), (2, 2), (2, 3)])
+    assert DirectedGraph([(1, 2, 3), (1, 2, 5), (2, 3)]).longest_path() == [1, 2, 3]
+    assert Graph(Relation([(1, 2), (2, 1), (1, 1)])).edges() == [(1, 1), (1, 2)]
+    assert Graph.where(range(3), lambda a, b: a == b, loops=True).loops() == {0, 1, 2}
+    assert len(Graph.path(3).dual()) == 1 and Graph.path(3).dual().loops() == {1}
+    assert Graph([(1, 1)]).laplacian_matrix() == Matrix([[0]]) and Graph([(1, 1)]).spectrum() == [2]
+    raises(ValueError, DirectedGraph([(1, 1), (1, 2)]).topological_order)
+    raises(ValueError, DirectedGraph([(1, 2), (2, 2, -1)]).distance, 1, 2)
+    raises(ValueError, Graph([(1, 2)]).remove_edges, (1, 2), (1, 2))
+    raises(ValueError, Graph([(1, 2, 3)]).remove_edges, (1, 2, 4))
+    raises(ValueError, Graph.from_matrix, [[1]], several=True)
 
 
 def test_places():

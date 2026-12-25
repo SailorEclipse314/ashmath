@@ -473,6 +473,31 @@ Towns and the lengths of the roads between them. The red roads join all towns wi
    p.draw(roads.minimum_spanning_tree(), color="red", width=5, size=12)
    p.show()
 
+.. image:: _static/gallery/bridges.png
+   :alt: Four places joined by seven lines, two pairs of which are curved because they join the same places
+
+The seven bridges of Königsberg. Euler showed that no walk uses each of them once, because more than two places have an
+odd number of bridges. Two edges between the same vertices are bent:
+
+.. code-block:: python
+
+   p = Plot(title="The bridges of Königsberg", axes=False, grid=False, legend=False)
+   p.draw(Graph([("North", "Island"), ("North", "Island"), ("South", "Island"), ("South", "Island"),
+                 ("North", "East"), ("South", "East"), ("Island", "East")]), size=12)
+   p.show()
+
+.. image:: _static/gallery/weather.png
+   :alt: Two vertices, sun and rain, with an arrow each way between them and a loop at each
+
+The weather of tomorrow, with the probability on each arrow. A loop means that it stays the same:
+
+.. code-block:: python
+
+   p = Plot(title="The weather", axes=False, grid=False, legend=False)
+   p.draw(DirectedGraph([("rain", "rain", 0.6), ("rain", "sun", 0.4), ("sun", "sun", 0.8), ("sun", "rain", 0.2)],
+                        places={"rain": (0, 0), "sun": (2, 0)}), size=12)
+   p.show()
+
 Statistics
 ----------
 

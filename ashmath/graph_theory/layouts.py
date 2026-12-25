@@ -1,6 +1,6 @@
 """Where to put the vertices of a graph in a picture, in ordinary floats."""
 
-from math import cos, hypot, pi, sin, sqrt
+from math import atan2, cos, hypot, pi, sin, sqrt
 from random import Random
 
 from ..logic.relations import _bits
@@ -110,6 +110,84 @@ def _tree(rows, far):
     for i in order[1:]:
         x[i] += x[parent[i]]
     return [(x[i], -1.2 * far[root][i]) for i in range(n)]
+
+
+# ---------------------------------------------------------------------------
+# Loops, and several edges between the same vertices
+# ---------------------------------------------------------------------------
+
+def _drawn_edges(graph, places):
+    """Each edge as (its points, its weight). An edge that is alone is a straight line, others are bent."""
+    groups, crowded = {}, set()
+    for i, j, w in graph._all():
+        groups.setdefault((min(i, j), max(i, j)), []).append((i, j, w))
+    found = []
+    for (i, j), some in groups.items():
+        if len(some) > 1 and i != j:
+            crowded.update((i, j))
+    size = min((hypot(*[a - b for a, b in zip(places[i], places[j])]) for i, j in groups if i != j), default=1.0)
+    for (i, j), some in groups.items():
+        p, q = places[i], places[j]
+        if i == j:
+            way, wide, room = _free_way(i, groups, places, i in crowded)
+            for k, (_, _, w) in enumerate(some):
+                long = min(0.45 * size, 0.7 * room) * (k + 1) / len(some)
+                found.append((_loop(p, way, wide * (0.4 + 0.6 * (k + 1) / len(some)), long), w))
+        elif len(some) < 2:
+            found += [([places[a], places[b]], w) for a, b, w in some]
+        else:
+            high = min(0.12 * hypot(*[a - b for a, b in zip(p, q)]), 0.12 * _room(i, j, groups, places))
+            aside = _aside(p, q)
+            for k, (a, b, w) in enumerate(some):
+                bend = high * (2 * k / (len(some) - 1) - 1)
+                line = [tuple(x + (y - x) * t / 16 + 4 * bend * t / 16 * (1 - t / 16) * s for x, y, s in zip(p, q, aside))
+                        for t in range(17)]
+                found.append((line if a == i else line[::-1], w))
+    return found
+
+
+def _aside(p, q):
+    """A direction of length 1 that is square to the way from p to q."""
+    way = [b - a for a, b in zip(p, q)]
+    long = hypot(way[0], way[1])
+    return [-way[1] / long, way[0] / long] + [0.0] * (len(p) - 2) if long > 1e-9 else [1.0] + [0.0] * (len(p) - 1)
+
+
+def _room(i, j, groups, places):
+    """How far the edge from i to j is from everything else in the plane."""
+    p, q, best = places[i], places[j], float("inf")
+    for k, r in enumerate(places):
+        if k not in (i, j) and p[:2] != q[:2]:
+            best = min(best, _gap(r, p, q))
+    for a, b in groups:
+        if places[a][:2] != places[b][:2]:
+            best = min([best] + [_gap(places[k], places[a], places[b]) for k in (i, j) if k not in (a, b)])
+    return best
+
+
+def _free_way(i, groups, places, crowded):
+    """The middle of the widest gap between the edges at a vertex, as an angle, how wide a loop there can be,
+    and how far it is to the other vertices and edges."""
+    p, near = places[i], [b if a == i else a for a, b in groups if i in (a, b) and a != b]
+    angles = sorted(atan2(places[j][1] - p[1], places[j][0] - p[0]) for j in near)
+    way, gap = pi / 2, 2 * pi
+    if angles:
+        gap, start = max((b - a, a) for a, b in zip(angles, angles[1:] + [angles[0] + 2 * pi]))
+        way = start + gap / 2
+    others = [hypot(r[0] - p[0], r[1] - p[1]) for k, r in enumerate(places) if k != i and k not in near]
+    others += [_gap(p, places[a], places[b]) for a, b in groups if i not in (a, b) and places[a][:2] != places[b][:2]]
+    return way, min(1.2, max(0.2, 0.6 * (gap - 0.8 * crowded))), min(others, default=1.0)
+
+
+def _loop(p, way, wide, long):
+    """A curve from p back to p, with two straight sides and a round end, wide as an angle."""
+    points = []
+    for k in range(25):
+        t = pi * k / 24                                    # r = sin(t) goes out and back in
+        turn, r = way + wide / 2 * cos(t), long * sin(t) ** 0.5
+        points.append((p[0] + r * cos(turn), p[1] + r * sin(turn)) + tuple(p[2:]))
+    points[0] = points[-1] = tuple(p)
+    return points
 
 
 # ---------------------------------------------------------------------------
