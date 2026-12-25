@@ -28,6 +28,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    topology
    logic
    sets
+   orders
    proofs
    plotting
    fractals

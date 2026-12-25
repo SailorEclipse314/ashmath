@@ -1,5 +1,5 @@
 """Drawing the objects of geometry: lines, circles, triangles, conics, planes, spheres, affine and projective
-maps, and what is in the hyperbolic plane, on a sphere or in a finite metric space.
+maps, what is in the hyperbolic plane, on a sphere or in a finite metric space, and Hasse diagrams.
 
 Each one is taken apart into lines, filled shapes, dots, words and faces, in ordinary floats.
 """
@@ -18,6 +18,7 @@ from ..geometry.geodesics import (
 from ..geometry.metric_spaces import FiniteMetricSpace, MetricBall
 from ..geometry.projective import _is_element, ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint
 from ..geometry.shapes import _Shape
+from ..logic.orders import Poset
 from .axes import ORDINARY
 from .drawing import _names_of, _tidy
 from .layers import _CURVE, _POINTS, Layer
@@ -30,7 +31,7 @@ __all__ = []
 _NONE = float("nan")
 _SHAPE = dict(_CURVE, fill=0, size=7)
 _FACES = {"color": None, "opacity": 0.7, "light": True, "mesh": 1, "label": None, "visible": True}
-_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace)
+_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace, Poset)
 
 
 def _floats(p):
@@ -391,6 +392,19 @@ class _Pieces:
         if named:
             self.words += [(place, str(p)) for place, p in zip(places, points)]
 
+    def hasse(self, thing):
+        if self.dimensions != 2:
+            raise ValueError("draw a Poset in a 2D plot")
+        places, lines = thing._drawing()
+
+        def name(x):
+            return "{" + ", ".join(sorted(map(str, x))) + "}" if isinstance(x, frozenset) else str(x)
+        self.dots += places
+        room = [(x + a, y + 0.4) for x, y in places for a in (-0.2, 0.4)]      # for the names
+        self.dots_seen = getattr(self, "dots_seen", []) + room
+        self.lines += lines
+        self.words += [(place, name(x)) for place, x in zip(places, thing.items)]
+
     def subspace(self, thing):
         if thing.dimension == 0:
             self.dots.append(_floats(thing.point))
@@ -437,6 +451,8 @@ class _Pieces:
             self.finite_plane(thing)
         elif isinstance(thing, FiniteMetricSpace):
             self.space(thing)
+        elif isinstance(thing, Poset):
+            self.hasse(thing)
         else:
             self.geodesic(thing)
 

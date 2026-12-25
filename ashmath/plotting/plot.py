@@ -987,6 +987,7 @@ class Plot:
             metric           MetricBall, and a FiniteMetricSpace, with lines between points that have no other
                              one on the way. Points that aren't coordinates are placed as well as
                              the distances allow
+            order            a Poset, as its Hasse diagram: what is higher up is above, along the lines
 
         Each thing is a layer of its own, and you get the layer, or a list of them. A list of things is one
         layer. In 3D it can't mix surfaces with lines and points.
