@@ -237,6 +237,21 @@ The size of the gamma function as the height, with a tower at each pole:
    p.domain_coloring(gamma)
    p.show()
 
+.. image:: _static/gallery/euler_product.png
+   :alt: A calm colored disk with petals at its edge, and stripes everywhere outside it
+
+Euler's product (1 - q)(1 - q\ :sup:`2`)(1 - q\ :sup:`3`)... for complex q, from its terms up to
+q\ :sup:`100`. Inside the circle they come close to the product. Outside it there is no product, and only the last
+term matters:
+
+.. code-block:: python
+
+   q = q_series()
+   euler = q_pochhammer(q, q).polynomial(100)
+   p = Plot(title="Euler's product", x=(-1.6, 1.6), y=(-1, 1), equal=True)
+   p.domain_coloring(lambda z: euler(z), coloring="tiles", label="up to q^100")
+   p.show()
+
 .. image:: _static/gallery/sphere.png
    :alt: A colored ball
 

@@ -15,6 +15,10 @@ from .error_functions import dawson, erf, erfc, erfi, erfinv, fresnelc, fresnels
 from .exponential_integrals import chi, ci, e1, ei, expint, li, shi, si
 from .theta_modular import (
     dedekind_eta, eisenstein, jinvariant, jtheta, kleinj, modular_discriminant, modular_lambda)
+from .q_functions import (
+    eisenstein_series, eta_quotient, lambert_series, q_binomial, q_factorial, q_gamma, q_hyper,
+    q_multinomial, q_number, q_pochhammer, q_series, q_sum, ramanujan_theta)
+from .q_identities import QProduct, find_congruences, find_series_relations
 from .elliptic import (
     ellipe, ellipf, ellipfun, ellipk, ellippi, elliprc, elliprd, elliprf, elliprg, elliprj,
     jacobi_am, nome)
@@ -33,4 +37,8 @@ __all__ = ["gamma", "loggamma", "beta", "polygamma", "digamma", "euler_gamma", "
            "modular_lambda", "modular_discriminant", "elliprf", "elliprc", "elliprj",
            "elliprd", "elliprg", "ellipk", "ellipe", "ellipf", "ellippi", "nome", "ellipfun",
            "jacobi_am", "legendre", "chebyt", "chebyu", "hermite", "laguerre", "jacobi",
-           "gegenbauer", "legenp", "legenq", "spherharm", "mittag_leffler"]
+           "gegenbauer", "legenp", "legenq", "spherharm", "mittag_leffler",
+           "q_series", "q_sum", "q_pochhammer", "q_number", "q_factorial", "q_binomial",
+           "q_multinomial", "q_gamma", "q_hyper", "ramanujan_theta", "eta_quotient",
+           "lambert_series", "eisenstein_series", "QProduct", "find_series_relations",
+           "find_congruences"]

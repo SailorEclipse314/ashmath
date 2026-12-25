@@ -220,6 +220,7 @@ class PowerSeries:
     * ``s + t``, ``s - t``, ``s*t`` and ``s/t`` work, also with numbers.
     * ``s**5`` and ``s**-1`` are powers, and ``s**"1/2"`` or ``s**(1, 2)`` is the square root.
     * s(t) puts t in place of x, if t starts at x or higher.
+    * s.sift(5, 4) has only the coefficients of ``x**4``, ``x**9``, ``x**14`` and so on.
     * s(Num("0.1")) is its value, if the terms get small there.
 
     Two series can't be compared with ==, because they never end. See agrees.
@@ -261,6 +262,8 @@ class PowerSeries:
             c = [_as_fraction(v) for v in coefficients]
             while c and not c[-1]:
                 c.pop()
+            zeros = next((k for k, v in enumerate(c) if v), 0)
+            c, start = c[zeros:], start + zeros            # so that x**1000 isn't 1000 zeros and a 1
             whole = _from_fractions(c)
             self._set(start, lambda n: (whole[0][:n] + [0] * (n - len(c)), whole[1]), len(c), var)
         else:
@@ -294,8 +297,12 @@ class PowerSeries:
             for k, v in enumerate(self._first(n)[0]):
                 if v:
                     return k
-            if n == at_most or self._size is not None and n >= self._size:
+            if self._size is not None and n >= self._size:
                 return None
+            if n == at_most:
+                if self._size is None:
+                    return None
+                at_most = self._size
             n *= 4
 
     def _shifted(self):
@@ -303,8 +310,8 @@ class PowerSeries:
         k = self._skip()
         if k is None:
             raise ZeroDivisionError("this series seems to be 0")
-        if not k:
-            return self._low, self
+        if not k and not self._low:
+            return 0, self
         size = None if self._size is None else self._size - k
 
         def make(n):
@@ -360,6 +367,21 @@ class PowerSeries:
         """The terms up to ``x**last``, as a Polynomial."""
         s = self._from_zero("polynomial()")
         return Polynomial([s._at(k) for k in range(_whole_number(last, "last") + 1)], self.var)
+
+    def sift(self, step, first=0):
+        """The series with only every step-th coefficient: s[first] + s[first + step]*x + s[first + 2*step]*x**2 + ...
+        """
+        step, first = _whole_number(step, "step"), _whole_number(first, "first")
+        if step < 1:
+            raise ValueError("step must be 1 or more")
+        low = -((first - self._low) // step)               # the lowest power that is left
+
+        def make(n):
+            at = first + step * low - self._low
+            c, d = self._first(at + step * (n - 1) + 1 if n else 0)
+            return c[at::step], d
+        size = None if self._size is None else max((self._low + self._size - 1 - first) // step - low + 1, 0)
+        return PowerSeries._of(low, make, self.var, size)
 
     def agrees(self, other, terms=100):
         """Are the first ``terms`` coefficients the same as those of the other series?"""
@@ -486,6 +508,11 @@ class PowerSeries:
             return out
         if not r.p:
             return PowerSeries([1], var=self.var)
+        if r.q == 1 and self._size is not None:            # c*x**k: nothing endless about it
+            found = [k for k, v in enumerate(self._first(self._size)[0]) if v]
+            if len(found) == 1:
+                k = self._low + found[0]
+                return PowerSeries([_q_power(self._at(k), r.p)], k * r.p, self.var)
         low, s = self._shifted()
         if low * r.p % r.q:
             raise ValueError(f"the power {r.p}/{r.q} of a series that starts at {self.var}**{low} "

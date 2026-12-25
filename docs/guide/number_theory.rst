@@ -76,6 +76,8 @@ Counting
 >>> partitions(4)
 [(4,), (3, 1), (2, 2), (2, 1, 1), (1, 1, 1, 1)]
 
+:doc:`q_series` is about their generating functions, and finds identities for them.
+
 .. _bases:
 
 Bases and digits

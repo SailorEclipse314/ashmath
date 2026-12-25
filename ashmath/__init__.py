@@ -75,6 +75,9 @@ Written from scratch on top of Python's built-in int. No outside packages.
     (7625597484987, True)
     >>> convert_notation(graham_number(), "beaf")
     <between {3, 65, 1, 2} and {3, 66, 1, 2}>
+    >>> q = q_series()                                    # q-series: this sum is a product
+    >>> QProduct(q_sum(lambda n: q**(n**2)/q_pochhammer(q, q, n)))
+    1/(q_pochhammer(q, q**5)*q_pochhammer(q**4, q**5))
     >>> golden_ratio()                                     # constants
     Num('1.6180339887498948482045868343656381177203091798058')
     >>> electron_mass                                      # physical ones in SI units
@@ -214,6 +217,8 @@ for _module in (
     special.error_functions,
     special.exponential_integrals,
     special.theta_modular,
+    special.q_functions,
+    special.q_identities,
     special.elliptic,
     special.orthogonal,
     large_numbers.ordinals,

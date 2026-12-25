@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 751 public names in about 87,500 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 181 Python files in
+It has 767 public names in about 89,500 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 183 Python files in
 17 folders (section 23).
 
     from ashmath import *
@@ -152,7 +152,8 @@ taylor(f, at, last)    the Taylor polynomial around a point. t[k] is the
 power_series(f)        the exact power series around 0, with no last term.
                        s[k] is a coefficient, as a fraction. + - * / ** and
                        s(t), s.reverse(), s.exp(), s.derivative(), ... give
-                       new series. PowerSeries(...) makes one from its
+                       new series. s.sift(5, 4) has only the coefficients of
+                       x**4, x**9, ... PowerSeries(...) makes one from its
                        coefficients: a list, or a function of k
 UnknownFunction("a")   a function that isn't chosen yet, for derivative,
                        partial, formula, Metric, Curve, forms and so on.
@@ -388,6 +389,29 @@ Jacobi elliptic    ellipfun  jacobi_am  nome
 theta              jtheta
 modular forms      dedekind_eta  kleinj  jinvariant  eisenstein
                    modular_lambda  modular_discriminant
+
+q-series: q can be a number, or the series q = q_series(), and then the answer is
+an exact PowerSeries.
+
+q_pochhammer(a, q, n=inf) (1 - a)(1 - a q)(1 - a q**2)..., with n factors
+q_series(f)               a formula in q as a series, or q itself without f
+q_sum(term, start, stop)  the sum of term(n), where start can be -inf
+q_hyper(a, b, q, z)       basic hypergeometric series
+q_number  q_factorial  q_binomial  q_multinomial  q_gamma
+                          polynomials in q if you leave q out (not q_gamma)
+ramanujan_theta(a, b)     the sum of a**(n(n+1)/2) b**(n(n-1)/2)
+eta_quotient({d: r})      the product of eta(d tau)**r
+lambert_series(a)  eisenstein_series(k)
+QProduct(s)               a series as a product: P[n] is the power of 1 - q**n.
+                          .period  .eta  .front  .start  .series()
+find_series_relations(series, degree)      polynomials in them that are 0
+find_congruences(s)       (m, r, d): d divides s[m*n + r] for all n
+
+    QProduct(q_sum(lambda n: q**(n**2)/q_pochhammer(q, q, n)))
+                                 1/(q_pochhammer(q, q**5)*q_pochhammer(q**4, q**5))
+    q_binomial(4, 2)             q**4 + q**3 + 2*q**2 + q + 1
+    eta_quotient({1: 24})        q - 24*q**2 + 252*q**3 - 1472*q**4 + ...
+    find_congruences(partition_series())         [(5, 4, 5), (7, 5, 7), (11, 6, 11)]
 
 Large numbers (folder large_numbers):
 
@@ -1208,6 +1232,8 @@ installs as Python only. To see which one you have:
   addition, so that exponentiation is number 3.
 - fractional_derivative is Riemann and Liouville's unless you say kind="caputo", but solve_fde
   uses Caputo's, because its starting values are ordinary ones.
+- ramanujan_theta(a, b) is Ramanujan's f(a, b), and eta_quotient uses q = e**(2 pi i tau), as
+  dedekind_eta and eisenstein do. The q of jtheta is e**(pi i tau).
 
 21. TESTING
 ===========
@@ -1222,7 +1248,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1319,6 +1345,10 @@ separate scripts that are not part of the package.
   orders below 0.1, and stops where the solution blows up. sol.formula is only for one unknown
   and one order. t can't be before t0.
 - mittag_leffler needs a real a above 0, and is slow for a below about 0.05.
+- In a q-series the inputs must be a number times a whole power of q, with exact fractions, and
+  there is no second variable. q_pochhammer(a, q) for numbers needs |q| < 1 and gets slow when
+  |q| is very close to 1.
+- QProduct, find_series_relations and find_congruences compare coefficients. They prove nothing.
 - nsum raises an error when it can't confirm an answer. That includes some
   sums that do converge: ones that oscillate very slowly, and ones whose
   terms grow for hundreds of steps before they shrink.
@@ -1508,6 +1538,8 @@ ashmath_project/
             exponential_integrals.py   ei, e1, li, si, ci
             elliptic.py         elliptic integrals, Jacobi functions
             theta_modular.py    jtheta, dedekind_eta, eisenstein
+            q_functions.py      q_pochhammer, q_binomial, q_hyper, q_sum, eta_quotient
+            q_identities.py     QProduct, find_series_relations, find_congruences
             orthogonal.py       legendre, hermite, spherharm
             proven.py           special functions in proofs and with intervals
 
