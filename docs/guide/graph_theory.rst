@@ -11,8 +11,8 @@ A graph has vertices, and edges that join two of them. Give a `Graph` its edges:
 >>> G.neighbors("a") == {"b", "c"}
 True
 
-A vertex can be anything that can be in a set. An edge can't join a vertex to itself, and there is at most one
-between two vertices. A graph never changes: add_edges, remove, remove_edges, subgraph and contract give a new one.
+A vertex can be anything that can be in a set. A graph never changes: add_edges, remove, remove_edges,
+subgraph and contract give a new one.
 
 Many graphs are ready-made, and you can make others from a rule:
 
@@ -22,6 +22,28 @@ Many graphs are ready-made, and you can make others from a rule:
 >>> knight = Graph.where(Graph.grid(5, 5), lambda a, b: {abs(a[0] - b[0]), abs(a[1] - b[1])} == {1, 2})
 >>> [len(Graph.all(n)) for n in range(1, 7)]              # all graphs, up to their names
 [1, 2, 4, 11, 34, 156]
+
+Loops and double edges
+----------------------
+
+An edge from a vertex to itself is a loop, and an edge that you give twice is there twice. A loop counts twice for the
+degree, because both of its ends are there:
+
+>>> H = Graph([(1, 1), (1, 2), (1, 2), (2, 3)])
+>>> H.count_edges(), H.count_edges(1, 2), H.degree(1), H.loops()
+(4, 2, 4, {1})
+>>> H.girth(), H.count_spanning_trees(), H.faces()
+(1, 2, [[1, 2, 1], [1, 2, 3, 2], [1]])
+
+With weights, distances and trees use the smallest one, and flows use all of them together:
+
+>>> T = Graph([("A", "B", 3), ("A", "B", 5)])
+>>> T.weights("A", "B"), T.distance("A", "B"), T.max_flow("A", "B").value
+([3, 5], 3, 8)
+
+The adjacency matrix adds them up, and ``Graph.from_matrix(M, several=True)`` reads its entries as numbers of edges.
+A vertex with a loop is its own neighbor, so then there is no coloring, and the answer is None. simple() gives the graph
+without loops and double edges, and is_simple() says if it has none.
 
 Pictures
 --------
@@ -60,8 +82,7 @@ An Euler path uses every edge once, and a Hamilton path visits every vertex once
 bridges of Königsberg you can't do the first. A knight can do the second on a 5 by 5 board, but can't return to
 its start:
 
->>> bridges = Graph([("N", 1), (1, "K"), ("N", 2), (2, "K"), ("S", 3), (3, "K"), ("S", 4), (4, "K"),
-...                  ("N", "E"), ("S", "E"), ("K", "E")])
+>>> bridges = Graph([("N", "K"), ("N", "K"), ("S", "K"), ("S", "K"), ("N", "E"), ("S", "E"), ("K", "E")])
 >>> print(bridges.euler_path())
 None
 >>> len(knight.hamilton_path()), knight.hamilton_cycle()
