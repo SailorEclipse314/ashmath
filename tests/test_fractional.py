@@ -2,7 +2,10 @@
 fractional differential equations.
 
 Run it with: python tests/test_fractional.py
+With --python, two tests that would take minutes are left out.
 """
+
+import sys
 
 from checks import close, raises, run
 
@@ -187,6 +190,8 @@ def test_whole_orders():
 
 def test_fits_the_equation():
     """Integrating the equation gives the solution back."""
+    if "--python" in sys.argv:
+        return
     sol = solve_fde(lambda t, x, y: Vector(-y, x*(1 - y)), ["0.9", "0.8"], 0, [1, 0])
     x, y = sol(2)
     close(x, 1 - J(lambda t: sol(t)[1], "0.9", precision=8)(2), 7)
@@ -206,6 +211,8 @@ def test_using_a_solution():
     def f(t):
         return mittag_leffler(-t**Num("1.6"), "1.6")
     close(derivative(sol)(2), derivative(f)(2), 15)
+    if "--python" in sys.argv:
+        return
     close(find_root(sol, (1, 3), precision=10), find_root(f, (1, 3)), 9)
 
 
