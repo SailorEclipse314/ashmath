@@ -3,7 +3,7 @@
 from array import array
 
 from ..plotting.axes import ORDINARY
-from ..plotting.layers import _CURVE, _SURFACE, Layer
+from ..plotting.layers import _CURVE, _HEAT, _SURFACE, Layer
 
 try:
     from .._native import shown_places
@@ -94,6 +94,38 @@ class _LinesLayer(_MovingLayer):
     """Lines, with NaNs between those that aren't joined."""
 
     kind, _defaults, follows = "curve", _CURVE, True
+
+
+class _ColorsLayer(_MovingLayer):
+    """Colors for numbers in a grid. now() gives "values", row by row from below, "counts": how many each way, and
+    "box": from where to where. With a grab, the mouse can touch it anywhere in the box."""
+
+    kind, _defaults = "heatmap", dict({k: v for k, v in _HEAT.items() if k not in ("show", "detail")}, smooth=True)
+    true_shape = True
+
+    def about(self):
+        return dict(super().about(), grab=self.grab is not None, brush=self.grab and [list(b) for b in self.now()["box"]])
+
+    def points(self, view, out):
+        now, axes = self.now(), view.get("axes", ORDINARY)
+        box = [[axes.shown(d, v) for v in ends] for d, ends in enumerate(now["box"])]
+        return {"center": [(a + b) / 2 for a, b in view["ranges"]], "scale": [1, 1], "label": self.text(),
+                "pictures": [{"box": box, "counts": list(now["counts"]),
+                              "values": out.add(array("f", now["values"]).tobytes())}]}
+
+    def some_points(self, ranges, axes):
+        return [list(ends) for ends in self.now()["box"]]
+
+
+class _TouchedLine(_LinesLayer):
+    """A line where the mouse can touch anything inside of brush(), a box."""
+
+    def __init__(self, *given, brush=None, **more):
+        super().__init__(*given, **more)
+        self.brush = brush
+
+    def about(self):
+        return dict(super().about(), grab=self.grab is not None, brush=self.grab and self.brush())
 
 
 class _ChartLayer(_LinesLayer):

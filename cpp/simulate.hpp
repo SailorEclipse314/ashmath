@@ -48,6 +48,7 @@ struct Balls {
     std::vector<double> masses, radii, fixed;
     std::vector<double> gravity;
     std::vector<double> box;        // from and to, for each dimension. They may be infinite
+    std::vector<double> moving;     // how fast each of those moves
     double bounce = 1;              // the part of the speed that is left after a hit
     double hits = 0;                // between balls: it counts them
     double push = 0;                // the momentum that the walls took
@@ -62,5 +63,18 @@ struct Pendulums {
 
 // The state has, for each pendulum, all angles and then how fast they change.
 double run_pendulums(const Pendulums& p, std::vector<double>& state, const Run& run);
+
+// Heat in cells of a plate, or of a rod with one row. Each cell exchanges heat with its neighbors.
+struct Heat {
+    std::size_t columns = 0, rows = 0;
+    std::vector<double> across;     // for each cell the conductance to the next one in its row,
+    std::vector<double> up;         // and to the one in the next row, in W/K
+    std::vector<double> capacity;   // J/K, or 0 for a cell that keeps its temperature
+    std::vector<double> source;     // W: what heats it
+    std::vector<double> loss;       // W/K: to the surroundings
+    double outside = 0;             // the temperature of those
+};
+
+double run_heat(const Heat& h, std::vector<double>& temperatures, const Run& run);
 
 }  // namespace ash

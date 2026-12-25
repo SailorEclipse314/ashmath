@@ -437,14 +437,19 @@ double run_balls(Balls& b, std::vector<double>& state, const Run& run) {
                 if (light[i] == 0) continue;
                 for (std::size_t d = 0; d < D; d++) {
                     double &place = x[i * D + d], &speed = v[i * D + d];
-                    double back = -place, away = -speed;
+                    // Seen from the wall, which may move.
+                    const double low = b.moving[2 * d], high = b.moving[2 * d + 1];
+                    double back = -place, away = low - speed;
                     double took = at_wall(back, away, -(b.box[2 * d] + b.radii[i]), -b.gravity[d], b.bounce);
-                    if (took > 0) place = -back, speed = -away;
-                    took += at_wall(place, speed, b.box[2 * d + 1] - b.radii[i], b.gravity[d], b.bounce);
+                    if (took > 0) place = -back, speed = low - away;
+                    double ahead = speed - high;
+                    const double other = at_wall(place, ahead, b.box[2 * d + 1] - b.radii[i], b.gravity[d], b.bounce);
+                    if (other > 0) speed = ahead + high, took += other;
                     b.push += took * b.masses[i];
                 }
             }
         };
+        for (std::size_t k = 0; k < 2 * D; k++) b.box[k] += b.moving[k] * h;
         walls();
         near_pairs(b, x, 2 * small * run.accuracy, pairs);
         // One hit may cause the next, as in a row of balls that touch.
@@ -648,6 +653,65 @@ double run_pendulums(const Pendulums& p, std::vector<double>& state, const Run& 
             }
         });
         clock.took(h);
+    }
+    return clock.done();
+}
+
+// ---------------------------------------------------------------------------
+// Heat
+// ---------------------------------------------------------------------------
+
+// Long steps made of many small ones, by the method RKL2 of Meyer, Balsara and Aslam (2014): s small ones
+// go about s*s/4 times as far as one that is just stable. Here the accuracy is the longest step, as a time.
+double run_heat(const Heat& h, std::vector<double>& u, const Run& run) {
+    const std::size_t nx = h.columns, ny = h.rows, n = nx * ny;
+    double quick = 0;                         // no eigenvalue is above this
+    for (std::size_t j = 0, i = 0; j < ny; j++)
+        for (std::size_t c = 0; c < nx; c++, i++) {
+            if (h.capacity[i] == 0) continue;
+            double all = h.loss[i] / 2;
+            if (c > 0) all += h.across[i - 1];
+            if (c + 1 < nx) all += h.across[i];
+            if (j > 0) all += h.up[i - nx];
+            if (j + 1 < ny) all += h.up[i];
+            quick = std::max(quick, 2 * all / h.capacity[i]);
+        }
+    std::vector<double> back(n);
+    for (std::size_t i = 0; i < n; i++) back[i] = h.capacity[i] > 0 ? 1 / h.capacity[i] : 0;
+    auto rate = [&](const std::vector<double>& u, std::vector<double>& out) {
+        in_parallel(ny, 4.0 * (double)n, [&](std::size_t j) {
+            for (std::size_t c = 0, i = j * nx; c < nx; c++, i++) {
+                double flow = h.source[i] + h.loss[i] * (h.outside - u[i]);
+                if (c > 0) flow += h.across[i - 1] * (u[i - 1] - u[i]);
+                if (c + 1 < nx) flow += h.across[i] * (u[i + 1] - u[i]);
+                if (j > 0) flow += h.up[i - nx] * (u[i - nx] - u[i]);
+                if (j + 1 < ny) flow += h.up[i] * (u[i + nx] - u[i]);
+                out[i] = flow * back[i];
+            }
+        });
+    };
+    std::vector<double> first(n), now(n), before(n), last(n), next(n);
+    Clock clock(run);
+    const double stable = quick > 0 ? 2 / quick : INFINITE;
+    // The steps that it takes for the time that is left, but at most 31 in one long one.
+    while (double t = clock.step(std::min(run.accuracy, stable * (31 * 31 + 31 - 2) / 4.0))) {
+        int s = 3;
+        while (stable * (s * s + s - 2) / 4.0 < t * (1 - 1e-12)) s += 2;
+        const double w = 4.0 / (s * s + s - 2);
+        auto b = [](int j) { return j < 2 ? 1 / 3.0 : (j * j + j - 2.0) / (2.0 * j * (j + 1)); };
+        rate(u, first);
+        before = u;
+        for (std::size_t i = 0; i < n; i++) last[i] = u[i] + w / 3 * t * first[i];
+        for (int j = 2; j <= s; j++) {
+            const double mu = (2.0 * j - 1) / j * b(j) / b(j - 1), nu = -(j - 1.0) / j * b(j) / b(j - 2);
+            const double part = mu * w * t, old = -(1 - b(j - 1)) * part, rest = 1 - mu - nu;
+            rate(last, now);
+            for (std::size_t i = 0; i < n; i++)
+                next[i] = mu * last[i] + nu * before[i] + rest * u[i] + part * now[i] + old * first[i];
+            before.swap(last), last.swap(next);
+        }
+        u.swap(last);
+        clock.took(t);
     }
     return clock.done();
 }

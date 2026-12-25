@@ -472,9 +472,10 @@ stage.addEventListener("pointerdown", e => {
   stage.setPointerCapture(e.pointerId);
   fingers.set(e.pointerId, spot(e));
   pressed = fingers.size === 1 ? spot(e) : null;
-  dragged = fingers.size === 1 && e.button === 0 ? grabbed(spot(e), e.pointerType === "touch" ? 24 : 6) : null;
+  dragged = fingers.size === 1 && e.button === 0 && !e.shiftKey ? grabbed(spot(e), e.pointerType === "touch" ? 24 : 6) : null;
   hover(null);
   stage.classList.add("dragging");
+  if (dragged?.brush) dragNow(dragged.k).catch(problem => say(problem.message, "drag"));
 });
 
 stage.addEventListener("pointermove", e => {
@@ -525,6 +526,11 @@ function grabbed([x, y, width, height], room) {
   for (let k = plot.layers.length - 1; k >= 0; k--) {
     const layer = plot.layers[k];
     if (layer.grab && paused) continue;
+    if (layer.brush && !space && layer.style.visible) {       // it can be touched anywhere
+      const place = [x / width, 1 - y / height].map((part, d) => view.ranges[d][0] + (view.ranges[d][1] - view.ranges[d][0]) * part);
+      if (place.every((v, d) => v >= layer.brush[d][0] && v <= layer.brush[d][1])) return { k, n: 0, place, brush: true };
+      continue;
+    }
     if (layer.grab && layer.style.visible && data[k]) {       // one of the bodies of a simulation
       const n = bodyAt(x, y, width, height, view, layer, data[k], space && scene, room);
       if (n >= 0) return { k, n, place: placeOf(k, n) };
@@ -587,7 +593,7 @@ async function letGo({ k, n }) {
 let looking = 0, found = null;
 function look(at) {
   cancelAnimationFrame(looking);
-  looking = requestAnimationFrame(() => { if (!plot || fingers.size) return; hover(pick(at)); stage.classList.toggle("near", !!grabbed(at, 6)); });
+  looking = requestAnimationFrame(() => { if (!plot || fingers.size) return; hover(pick(at)); const near = grabbed(at, 6); stage.classList.toggle("near", !!near && !near.brush); stage.classList.toggle("brush", !!near?.brush); });
 }
 const pick = ([x, y, width, height]) => view.base ? null : nearest(x, y, width, height, view, plot, data, space && scene);
 function hover(now) {

@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 904 public names in about 124,100 lines of Python and 18,400 of C++.
-It began as one file, num.py, and is now a package of 289 Python files in
+It has 907 public names in about 125,100 lines of Python and 18,500 of C++.
+It began as one file, num.py, and is now a package of 292 Python files in
 21 folders (section 23).
 
     from ashmath import *
@@ -1180,6 +1180,16 @@ CollisionSimulation(positions, velocities, radii, masses, box, bounce, gravity, 
 SpinSimulation(body, spin, support, tilt, gravity)     a RigidBody. .racket(), .top(). .tilt()
 ForceSimulation(force, positions, velocities, masses, floor, bounce, **sliders)
                                   force(t, x, y, vx, vy). .projectile(speed, angle, drag, wind)
+HeatSimulation(start, size, cells, material, edges, loss, surroundings, mouse)
+                                  a plate, or a rod if size is one number. .put(where, temperature,
+                                  material, keep, heating) changes a part. .at(x, y), .heat().
+                                  .heat_sink(), .spots(). The mouse heats it
+GasSimulation(n, temperature, mass, radius, box, within, gravity)     lists for a mixture. k_B = 1.
+                                  .temperature(), .pressure(), .volume(), .entropy(),
+                                  .show_speeds(). .mixing(), .expansion(), .brownian(),
+                                  .atmosphere(). Sliders width (a piston) and heating
+RandomWalkSimulation(n, diffusion, drift, start, step, box, dimensions)
+                                  .square_distance(), .expected(), .distance()
 Simulation(rates, start, draw, names, pace, **sliders)     your own rules
 .run(duration) .start_again() .show() .close() .chart("energy", ...) .record(duration, steps)
 .time .plot .positions .velocities
@@ -2023,7 +2033,7 @@ same answers as the Python version and is used for:
     algebra        factoring polynomials modulo a prime, Groebner bases, finding
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
-    simulations    the steps of gravity, springs, balls and pendulums, with ordinary floats
+    simulations    the steps of gravity, springs, balls, pendulums and heat, with ordinary floats
     plots          the points and triangles, and solving differential equations
                    for them, with ordinary floats
 
@@ -2198,7 +2208,8 @@ separate scripts that are not part of the package.
 
 - Simulations use floats, so small errors grow with time, and faster in chaotic ones. Those with friction
   between things, or with bodies other than balls that bounce, aren't there yet. A simulation can't be
-  saved as a Python program.
+  saved as a Python program. In a HeatSimulation nothing melts, and air and water don't flow. The
+  entropy of a GasSimulation counts cells of the box, so with few balls it's only about right.
 - Proposition.solve can take very long for hard statements, as every known method
   does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
@@ -2740,6 +2751,9 @@ ashmath_project/
             springs.py          SpringSimulation
             collisions.py       CollisionSimulation
             spinning.py         SpinSimulation
+            heat.py             HeatSimulation
+            gases.py            GasSimulation
+            random_walks.py     RandomWalkSimulation
 
 
 24. IDEAS NOT DONE YET

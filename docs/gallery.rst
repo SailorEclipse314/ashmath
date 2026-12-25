@@ -49,6 +49,42 @@ Balls that fall into a box. Take one with the mouse and throw it:
 
    CollisionSimulation.pile().run(1).show()
 
+.. image:: _static/gallery/hot_plate.png
+   :alt: A plate where hot spots have spread out into soft clouds of color
+
+Heat that spreads through a copper plate with hot spots. Touch it with the mouse to heat it:
+
+.. code-block:: python
+
+   HeatSimulation.spots().run("20 s").show()
+
+.. image:: _static/gallery/heat_sink.png
+   :alt: Outlines of a block with seven fins, warm at the bottom and cooler further up
+
+A hot chip under a block of aluminum with fins:
+
+.. code-block:: python
+
+   HeatSimulation.heat_sink().run("60 s").show()
+
+.. image:: _static/gallery/mixing.png
+   :alt: Orange and blue balls that begin to mix in the middle of a box
+
+Two gases that mix. Nothing pushes them to do that:
+
+.. code-block:: python
+
+   GasSimulation.mixing().run(1).show()
+
+.. image:: _static/gallery/brownian.png
+   :alt: A big ball among many small ones, with the path that it took
+
+Small balls push a big one around:
+
+.. code-block:: python
+
+   GasSimulation.brownian().run(30).show()
+
 .. image:: _static/gallery/jelly.png
    :alt: A block of small balls and springs that leans while it bounces
 

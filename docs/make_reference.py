@@ -55,7 +55,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "deformations": "Large deformations and rubber", "gas_flows": "The atmosphere and fast gases",
           "wings": "Airfoils and wings", "plasmas": "Plasmas and fusion", "mhd": "Magnetohydrodynamics",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
-          "engine": "What all simulations can do", "forces": "Your own forces", "spinning": "Spinning bodies",
+          "engine": "What all simulations can do", "forces": "Your own forces", "spinning": "Spinning bodies", "gases": "Gases and entropy",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
