@@ -124,11 +124,16 @@ class CollisionSimulation(Simulation):
                 self._state[(n + k) * d + i] = max(-most, min(most, (goal - self._state[k * d + i]) / duration))
         done, state, hits, push = kernels.run_balls(
             self._state.tobytes(), d, self._masses.tobytes(), self._radii.tobytes(), fixed.tobytes(),
-            array("d", [0.0] * (d - 1) + [-self.gravity]).tobytes(), self._box.tobytes(), self.bounce, duration,
-            0.03 if self.bounce < 1 and self.gravity else 0.1, budget)
+            array("d", [0.0] * (d - 1) + [-self.gravity]).tobytes(), self._box.tobytes(), self._moving(duration).tobytes(),
+            self.bounce, duration, 0.03 if self.bounce < 1 and self.gravity else 0.1, budget)
+        self._box = array("d", [b + v * done for b, v in zip(self._box, self._moving(duration))])
         self._state = kernels._numbers(state)
         self.hits, self._push = self.hits + int(hits), self._push + push
         return done
+
+    def _moving(self, duration):
+        """How fast each side of the box moves."""
+        return array("d", [0.0]) * len(self._box)
 
     def _throw(self, which, speed):
         n, d = len(self._masses), self._dimensions
@@ -203,7 +208,7 @@ class CollisionSimulation(Simulation):
     def _layers(self, plot):
         d, n, walls = self._dimensions, len(self._masses), self._walls()
         if walls:
-            plot._add(_LinesLayer(lambda: {"places": walls}, d, plot._changed, {"color": "gray", "width": 2}, "walls"))
+            plot._add(_LinesLayer(lambda: {"places": self._walls()}, d, plot._changed, {"color": "gray", "width": 2}, "walls"))
 
         # The colors go up to about the fastest that there will be.
         high = max((p[-1] - self._box[-2] for p in self.positions), default=0) if self._box[-2] > -math.inf else 1

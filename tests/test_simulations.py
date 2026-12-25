@@ -8,12 +8,13 @@ from array import array
 
 from checks import method_examples, raises, run
 
-from ashmath import (CollisionSimulation, cos, ForceSimulation, GravitySimulation, PendulumSimulation, pi, Quantity,
-                     RigidBody, Simulation, sin, SpinSimulation, SpringSimulation)
+from ashmath import (CollisionSimulation, cos, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, PendulumSimulation,
+                     Quantity, RandomWalkSimulation, RigidBody, Simulation, SpinSimulation, SpringSimulation)
 from ashmath.plotting.drawing import Drawer
 from ashmath.simulations import kernels
 
-CLASSES = Simulation, ForceSimulation, GravitySimulation, PendulumSimulation, SpringSimulation, CollisionSimulation, SpinSimulation
+CLASSES = (Simulation, ForceSimulation, GravitySimulation, PendulumSimulation, SpringSimulation, CollisionSimulation, SpinSimulation,
+           HeatSimulation, GasSimulation, RandomWalkSimulation)
 
 
 def near(ours, right, by):
@@ -213,6 +214,87 @@ def test_spinning():
     raises(TypeError, SpinSimulation, 5, (0, 0, 1))
 
 
+def test_heat():
+    # A wave of heat in a plate with cold edges gets smaller by exp(-2*pi^2*t).
+    s = HeatSimulation(lambda x, y: math.sin(math.pi * x) * math.sin(math.pi * y), cells=20, material=(1, 1), edges=0, surroundings=0)
+    s.run(0.1)
+    near(s.at(0.5, 0.5), math.exp(-0.2 * math.pi ** 2), 2e-3)
+    # In the end the temperature goes up evenly, also through two materials: the first takes 3/4 of the difference.
+    wall = HeatSimulation(0, 1, 40, (1, 1), edges={"left": 100, "right": 0}).put(lambda x: x > 0.5, material=(3, 1))
+    wall.run(5)
+    near([wall.at(0.25), wall.at(0.5), wall.at(0.75)], [62.5, 25, 12.5], 0.7)
+    # A block that nothing leaves keeps its heat, whatever it's made of.
+    s = HeatSimulation(lambda x, y: 100 * x, (0.2, 0.1), 16).put(lambda x, y: y > 0.05, material="wood")
+    before = s.heat()
+    s.run("1 h")
+    near(s.heat() / before, 1, 1e-12)
+    # The heater gives its power, and the air takes what is lost.
+    s = HeatSimulation(20, 1, 10, (1, 5)).put(lambda x: True, heating=10)
+    s.run(3)
+    near(s.at(0.3), 26, 1e-9)
+    s = HeatSimulation(100, 1, 10, loss=0.5, surroundings=20)
+    s.run(4)
+    near(s.at(0.3), 20 + 80 * math.exp(-2), 0.01)
+    held = HeatSimulation(0, cells=10).put(lambda x, y: x < 0.2, 50, keep=True)
+    held.run("1 d")
+    near(held.at(0.9, 0.9), 50, 0.1)
+    assert "plate of 10 x 10" in repr(held) and len(held.temperatures) == 10
+    raises(ValueError, HeatSimulation, material="cheese")
+    raises(ValueError, HeatSimulation, 0, 1, edges={"top": 5})
+    raises(ValueError, held.put, lambda x, y: x > 2, 5)
+    raises(ValueError, held.at, 2, 0)
+
+
+def test_gases():
+    n = 200 if Drawer else 80
+    s = GasSimulation(n, 2, radius=0.03, piston=0.03, pace=2)
+    energy = s.energy()
+    s.run(20)
+    near(s.energy(), energy, 1e-9)
+    near(s.pressure() * s.volume() / (n * 2), 1, 0.1)
+    # A slow piston heats a gas in a plane so that temperature*volume stays the same.
+    s.width = 8
+    s.run(60)
+    near([s.volume(), s.temperature()], [80, 2 * 10 / 8], 0.2 if Drawer else 0.3)
+    s.heating = -1
+    before = s.temperature()
+    s.run(1)
+    near(s.temperature() / before, math.exp(-1), 0.02)
+    s.start_again()
+    near([s.volume(), s.temperature()], [100, 2], 1e-9)
+    if not Drawer:
+        return
+    # Both kinds get the same temperature, and the entropy of mixing is ln(2).
+    hot = GasSimulation([150, 150], [1, 3], [1, 5], 0.1)
+    hot.run(60)
+    near([hot.temperature(0), hot.temperature(1)], [2, 2], 0.35)
+    mix = GasSimulation.mixing()
+    before = mix.entropy()
+    mix.run(40)
+    near(mix.entropy() - before, math.log(2), 0.1)
+    air = GasSimulation.atmosphere()
+    air.run(10)
+    near(sum(p[1] for p in air.positions) / 500, 1 / 0.4, 0.6)
+    raises(ValueError, GasSimulation, 5000, radius=0.5)
+    raises(ValueError, GasSimulation, [5, 5], mass=[1, 2, 3])
+
+
+def test_random_walks():
+    for step in (None, 0.1):
+        s = RandomWalkSimulation(1500, diffusion=0.5, step=step)
+        s.run(2)
+        near(s.square_distance() / s.expected(), 1, 0.12)
+    s = RandomWalkSimulation(50, diffusion=0, drift=(1, 2, 0), dimensions=3)
+    s.run(2)
+    near(s.positions[7], (2, 4, 0), 1e-9)
+    near(s.square_distance(), s.expected(), 1e-9)
+    box = RandomWalkSimulation(1500, box=[(-1, 1), (-1, 2)])
+    box.run(5)
+    assert all(-1 <= x <= 1 and -1 <= y <= 2 for x, y in box.positions)
+    near(sum(y for _, y in box.positions) / 1500, 0.5, 0.1)          # evenly everywhere
+    raises(ValueError, RandomWalkSimulation, start=(5, 5), box=[(0, 1), (0, 1)])
+
+
 def test_fast_and_slow_agree():
     """The C++ core and Python take the same steps."""
     if not Drawer:
@@ -230,7 +312,9 @@ def test_fast_and_slow_agree():
             ("run_pendulums", (some(12), all_(1, 3), all_(1, 3), 9.8, 0.1, 2.0, 0.03, 0)),
             ("run_springs", (some(24), 2, all_(1, 6), all_(0, 6), array("d", [0, 1, 1, 2, 2, 3, 3, 4, 4, 5]).tobytes(), all_(1, 5),
                              all_(30, 5), 0.01, 0.1, array("d", [0, -9.8]).tobytes(), -2.0, 0.5, 0.3, 2.0, 0.05, 0))]
-    jobs += [("run_balls", (balls.tobytes(), 2, all_(1, 10), all_(0.6, 10), all_(0, 10), array("d", [0, g]).tobytes(), box, bounce,
+    jobs.append(("run_heat", (some(60, 5.0), 10, *[array("d", [rng.uniform(0.5, 2) for _ in range(60)]).tobytes() for _ in range(2)],
+                              array("d", [k % 7 for k in range(60)]).tobytes(), some(60), all_(0.1, 60), 3.0, 40.0, 1.0, 0)))
+    jobs += [("run_balls", (balls.tobytes(), 2, all_(1, 10), all_(0.6, 10), all_(0, 10), array("d", [0, g]).tobytes(), box, all_(0.1, 4), bounce,
                             2.0, 0.2, 0)) for g, bounce in ((0.0, 1.0), (-9.8, 1.0), (-9.8, 0.4))]
     for name, given in jobs:
         fast, slow = getattr(kernels, name)(*given), getattr(kernels, "_" + name)(*given)
@@ -265,6 +349,10 @@ def test_in_the_page():
         near([s.time, *s.positions[0]], [0, 1, 1], 0)
     finally:
         s.close()
+    plate = HeatSimulation(0, cells=20)
+    plate._hold(0, [0.5, 0.5])                   # the mouse heats
+    plate.run(1)
+    assert plate.at(0.5, 0.5) > 90 and plate.at(0.1, 0.1) < 1
     raises(ValueError, s.plot.save, "never_written.py")
     r = PendulumSimulation([120, 90]).record(2, 10)
     assert [slider.name for slider in r.sliders.values()] == ["t"]
@@ -277,7 +365,8 @@ def test_in_a_browser():
         return
     from test_plotting import open_pages
     open_pages(CollisionSimulation.scattered(5, 0.5, box=[(0, 5)] * 3).plot, PendulumSimulation([120, 90]).plot,
-               GravitySimulation.galaxy(50).plot, SpinSimulation.top().plot, SpringSimulation.jelly(3, 3).plot)
+               GravitySimulation.galaxy(50).plot, SpinSimulation.top().plot, SpringSimulation.jelly(3, 3).plot,
+               HeatSimulation.heat_sink().plot, GasSimulation.mixing(20).plot, RandomWalkSimulation(5).plot)
 
 
 if __name__ == "__main__":

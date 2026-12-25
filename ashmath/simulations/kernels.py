@@ -11,7 +11,7 @@ from array import array
 
 try:
     from .. import _native
-    _native.run_gravity
+    _native.run_heat
 except (ImportError, AttributeError):          # not built, or built from older code
     _native = None
 
@@ -240,8 +240,8 @@ def _settle(x, v, dims, light, radii, down, box, near, pairs):
             held[j] = True
 
 
-def _run_balls(state, dims, masses, radii, fixed, gravity, box, bounce, duration, accuracy, budget):
-    state, masses, radii, fixed, gravity, box = map(_numbers, (state, masses, radii, fixed, gravity, box))
+def _run_balls(state, dims, masses, radii, fixed, gravity, box, moving, bounce, duration, accuracy, budget):
+    state, masses, radii, fixed, gravity, box, moving = map(_numbers, (state, masses, radii, fixed, gravity, box, moving))
     n, axes = len(masses), range(dims)
     x, v = list(state[:n * dims]), list(state[n * dims:])
     light = [0 if f else 1 / m for m, f in zip(masses, fixed)]      # 1/mass, 0 for what nothing can move
@@ -257,15 +257,18 @@ def _run_balls(state, dims, masses, radii, fixed, gravity, box, bounce, duration
             g = gravity[i % dims] if light[i // dims] else 0
             x[i] += h * (v[i] + g * h / 2)
             v[i] += h * g
+        box = [b + m * h for b, m in zip(box, moving)]
         for i in range(n):
             for d in axes:
-                k = i * dims + d
+                k, low, high = i * dims + d, moving[2 * d], moving[2 * d + 1]      # seen from the wall, which may move
                 if not light[i]:
                     continue
-                back, away, took = _at_wall(-x[k], -v[k], -(box[2 * d] + radii[i]), -gravity[d], bounce)
+                back, away, took = _at_wall(-x[k], low - v[k], -(box[2 * d] + radii[i]), -gravity[d], bounce)
                 if took:
-                    x[k], v[k] = -back, -away
-                x[k], v[k], other = _at_wall(x[k], v[k], box[2 * d + 1] - radii[i], gravity[d], bounce)
+                    x[k], v[k] = -back, low - away
+                place, ahead, other = _at_wall(x[k], v[k] - high, box[2 * d + 1] - radii[i], gravity[d], bounce)
+                if other:
+                    x[k], v[k] = place, ahead + high
                 wall_push += (took + other) * masses[i]
         pairs = _near_pairs(x, dims, radii, 2 * small * accuracy)
         for _ in range(20):                    # one hit may cause the next, as in a row of balls that touch
@@ -381,8 +384,59 @@ def _run_pendulums(state, lengths, masses, gravity, friction, duration, accuracy
     return clock.done, array("d", [a for y in all_ for a in y]).tobytes()
 
 
+# ---------------------------------------------------------------------------
+# Heat
+# ---------------------------------------------------------------------------
+
+def _run_heat(state, columns, across, up, capacity, source, loss, outside, duration, accuracy, budget):
+    """Each cell has a conductance to the next one in its row, and to the one in the next row, in W/K. Its
+    capacity is in J/K, or 0 if it keeps its temperature. loss is a conductance to the surroundings.
+    Here accuracy is the longest step, as a time."""
+    u, across, up, capacity, source, loss = map(_numbers, (state, across, up, capacity, source, loss))
+    n = len(u)
+    # What flows in for each degree that a neighbor is warmer. The cells on an edge have none on that side.
+    left = [across[i - 1] if i % columns else 0.0 for i in range(n)]
+    right = [across[i] if (i + 1) % columns else 0.0 for i in range(n)]
+    down = [up[i - columns] if i >= columns else 0.0 for i in range(n)]
+    above = [up[i] if i + columns < n else 0.0 for i in range(n)]
+    back = [1 / c if c else 0.0 for c in capacity]
+    quick = max((2 * (a + b + c + d + e / 2) * f for a, b, c, d, e, f in zip(left, right, down, above, loss, back)))
+
+    def rate(u):
+        around = [0.0] * columns + list(u) + [0.0] * columns
+        return [(q + e * (outside - v) + a * (around[i - 1] - v) + b * (around[i + 1] - v) + c * (around[i - columns] - v)
+                 + d * (around[i + columns] - v)) * f
+                for i, v, q, e, a, b, c, d, f in zip(range(columns, columns + n), u, source, loss, left, right, down, above, back)]
+
+    def b(j):
+        return 1 / 3 if j < 2 else (j * j + j - 2) / (2 * j * (j + 1))
+    # Long steps made of many small ones, by the method RKL2 of Meyer, Balsara and Aslam (2014): s small ones go
+    # about s*s/4 times as far as one that is just stable.
+    stable, clock = 2 / quick if quick else INFINITE, _Clock(duration, budget)
+    while True:
+        t = clock.step(min(accuracy, stable * (31 * 31 + 31 - 2) / 4))
+        if not t:
+            break
+        s = 3
+        while stable * (s * s + s - 2) / 4 < t * (1 - 1e-12):
+            s += 2
+        w = 4 / (s * s + s - 2)
+        first = rate(u)
+        before, last = u, [a + w / 3 * t * f for a, f in zip(u, first)]
+        for j in range(2, s + 1):
+            mu, nu = (2 * j - 1) / j * b(j) / b(j - 1), -(j - 1) / j * b(j) / b(j - 2)
+            part = mu * w * t
+            old, rest = -(1 - b(j - 1)) * part, 1 - mu - nu
+            before, last = last, [mu * a + nu * p + rest * v + part * r + old * f
+                                  for a, p, v, r, f in zip(last, before, u, rate(last), first)]
+        u = last
+        clock.took(t)
+    return clock.done, array("d", u).tobytes()
+
+
 run_gravity = _native.run_gravity if _native else _run_gravity
 gravity_energy = _native.gravity_energy if _native else _gravity_energy
 run_springs = _native.run_springs if _native else _run_springs
 run_balls = _native.run_balls if _native else _run_balls
 run_pendulums = _native.run_pendulums if _native else _run_pendulums
+run_heat = _native.run_heat if _native else _run_heat

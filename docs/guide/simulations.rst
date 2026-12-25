@@ -19,6 +19,9 @@ These are the ones there are so far:
 `PendulumSimulation`             a pendulum, or several that hang from each other
 `SpringSimulation`               bodies that are joined by springs: weights, ropes, jelly
 `CollisionSimulation`            balls that bounce off each other and off walls
+`HeatSimulation`                 heat that spreads through plates and rods of any material
+`GasSimulation`                  gases: pressure, temperature, pistons, mixing and entropy
+`RandomWalkSimulation`           walkers that take random steps
 `SpinSimulation`                 solid bodies that spin, such as a racket or a top
 `ForceSimulation`                bodies under any force that you write down, such as things that are thrown
 `Simulation`                     your own rules
@@ -116,6 +119,64 @@ A `CollisionSimulation` has balls of any size and mass. Without gravity and with
 <CollisionSimulation: 30 balls at t = 10>
 >>> abs(s.energy() - before) < 1e-9
 True
+
+Heat
+----
+
+A `HeatSimulation` starts with a temperature for each place. In the page you can heat a plate with the mouse, and Shift with the mouse moves the
+view:
+
+.. code-block:: python
+
+   HeatSimulation(20, size=(1, 1), material="iron").show()
+
+``put`` changes a part of it. This is a wall of bricks between a warm room and the cold outside, with foam on one side. In the end nearly all of
+the difference is in the foam:
+
+>>> wall = HeatSimulation(20, size=0.3, material="brick", edges={"left": 0, "right": 20})
+>>> wall.put(lambda x: x < 0.1, material="foam")
+<HeatSimulation: rod of 100 cells, 20 to 20 degrees at t = 0 h>
+>>> wall.run("300 h")
+<HeatSimulation: rod of 100 cells, 0.3 to 20 degrees at t = 300 h>
+>>> round(wall.at(0.1))
+18
+
+``HeatSimulation.heat_sink()`` has a hot chip under fins of aluminum, and ``HeatSimulation.spots()`` a plate with hot spots.
+
+Gases and entropy
+-----------------
+
+A `GasSimulation` has only balls that bounce. Pressure and temperature come out of that. Here ``pressure*volume`` is close to
+``n*temperature``, as for an ideal gas. The Boltzmann constant is 1:
+
+>>> s = GasSimulation(200, temperature=2, radius=0.03).run(20)
+>>> 0.9 < s.pressure()*s.volume()/(200*2) < 1.1
+True
+
+The slider ``width`` moves a wall like a piston, so the gas gets hotter when you squeeze it. ``show_speeds`` compares the speeds with what Maxwell and
+Boltzmann expect:
+
+.. code-block:: python
+
+   GasSimulation(400).show_speeds().show()
+
+Two gases mix by themselves, but they don't separate again. That is what the entropy shows, which grows by about ln(2) for each ball:
+
+.. code-block:: python
+
+   GasSimulation.mixing().chart("entropy").show()
+
+``expansion`` is a gas that spreads into an empty box, ``brownian`` has a big ball that small ones push around, and ``atmosphere`` a gas with gravity.
+
+Random walks
+------------
+
+In a `RandomWalkSimulation` the average of the square of the distance grows evenly with time:
+
+.. code-block:: python
+
+   RandomWalkSimulation(2000).chart("square distance", "expected").show()
+   RandomWalkSimulation(5, step=0.2).show()          # with trails, and steps along the axes
 
 Your own forces and rules
 -------------------------

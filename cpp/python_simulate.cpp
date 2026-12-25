@@ -89,24 +89,24 @@ PyObject* springs(PyObject*, PyObject* args) {
     });
 }
 
-// state, dimensions, masses, radii, fixed, gravity, box, bounce: also the hits and the push on the walls
+// state, dimensions, masses, radii, fixed, gravity, box, how fast that moves, bounce: also the hits and the push on the walls
 PyObject* balls(PyObject*, PyObject* args) {
     return guard([&]() -> PyObject* {
-        PyObject *given, *masses, *radii, *fixed, *down, *box;
+        PyObject *given, *masses, *radii, *fixed, *down, *box, *moving;
         Py_ssize_t dimensions;
         Balls b;
         Run run;
-        if (!PyArg_ParseTuple(args, "OnOOOOOdddd", &given, &dimensions, &masses, &radii, &fixed, &down, &box, &b.bounce,
+        if (!PyArg_ParseTuple(args, "OnOOOOOOdddd", &given, &dimensions, &masses, &radii, &fixed, &down, &box, &moving, &b.bounce,
                               &run.duration, &run.accuracy, &run.budget))
             return nullptr;
         check_run(run);
         std::vector<double> state = from_bytes(given);
         b.dimensions = (std::size_t)dimensions, b.masses = from_bytes(masses), b.radii = from_bytes(radii);
-        b.fixed = from_bytes(fixed), b.gravity = from_bytes(down), b.box = from_bytes(box);
+        b.fixed = from_bytes(fixed), b.gravity = from_bytes(down), b.box = from_bytes(box), b.moving = from_bytes(moving);
         const std::size_t n = b.masses.size();
         need((dimensions == 2 || dimensions == 3) && n < 10000000 && b.radii.size() == n && b.fixed.size() == n &&
              positive(b.masses) && positive(b.radii) && state.size() == 2 * n * b.dimensions &&
-             b.gravity.size() == b.dimensions && b.box.size() == 2 * b.dimensions);
+             b.gravity.size() == b.dimensions && b.box.size() == 2 * b.dimensions && b.moving.size() == b.box.size());
         double time = run_balls(b, state, run);
         Ref all(bytes_of(state));
         return Py_BuildValue("dOdd", time, all.get(), b.hits, b.push);
@@ -128,6 +128,29 @@ PyObject* pendulums(PyObject*, PyObject* args) {
         need(!p.lengths.empty() && p.masses.size() == p.lengths.size() && positive(p.lengths) && positive(p.masses) &&
              state.size() % (2 * p.lengths.size()) == 0);
         double time = run_pendulums(p, state, run);
+        return result(time, state);
+    });
+}
+
+// temperatures, columns, across, up, capacity, source, loss, outside
+PyObject* heat(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *across, *up, *capacity, *source, *loss;
+        Py_ssize_t columns;
+        Heat h;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OnOOOOOdddd", &given, &columns, &across, &up, &capacity, &source, &loss, &h.outside,
+                              &run.duration, &run.accuracy, &run.budget))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        const std::size_t n = state.size();
+        need(columns > 0 && n > 0 && n % (std::size_t)columns == 0);
+        h.columns = (std::size_t)columns, h.rows = n / h.columns;
+        h.across = from_bytes(across), h.up = from_bytes(up), h.capacity = from_bytes(capacity);
+        h.source = from_bytes(source), h.loss = from_bytes(loss);
+        need(h.across.size() == n && h.up.size() == n && h.capacity.size() == n && h.source.size() == n && h.loss.size() == n);
+        double time = run_heat(h, state, run);
         return result(time, state);
     });
 }
@@ -156,6 +179,7 @@ PyMethodDef methods[] = {
     {"run_springs", springs, METH_VARARGS, "(time, state) of bodies on springs."},
     {"run_balls", balls, METH_VARARGS, "(time, state, hits, push on the walls) of balls that bounce."},
     {"run_pendulums", pendulums, METH_VARARGS, "(time, state) of pendulums."},
+    {"run_heat", heat, METH_VARARGS, "(time, temperatures) of cells that exchange heat."},
     {"shown_places", shown_places, METH_VARARGS, "Places as a plot's page gets them."},
     {nullptr, nullptr, 0, nullptr},
 };
