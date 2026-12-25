@@ -1,6 +1,6 @@
 """Physics: numbers with units, equations solved for any letter, analytical and celestial mechanics,
-thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluids, stress and strain,
-and beams."""
+thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluids, aerodynamics, stress and
+strain, beams, continuum mechanics, plasma physics, and magnetohydrodynamics."""
 
 from .quantities import Quantity, units
 from .equations import PhysicsEquation, physics_equation, physics_equations

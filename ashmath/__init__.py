@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, elasticity, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -132,6 +132,16 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Vector(2, 0)
     >>> Stress([[80, 30], [30, 0]], "MPa").max_shear       # elasticity
     Quantity('50 MPa')
+    >>> HyperelasticMaterial.neo_hookean("0.4 MPa").pull(2).to("MPa")      # continuum mechanics
+    Quantity('1.4 MPa')
+    >>> f"{StandardAir('11 km').T:.5}"                     # aerodynamics
+    '216.77 K'
+    >>> f"{Plasma('1e20 1/m^3', '10 keV').debye_length.to('um'):.4}"       # plasma physics
+    '74.34 um'
+    >>> f"{MagnetizedFluid(1000, '1 bar', '1 T').alfven_speed:.4}"         # magnetohydrodynamics
+    '28.21 m/s'
+    >>> electron_mass*speed_of_light**2 > Quantity("510 keV")              # constants have units
+    True
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works

@@ -265,8 +265,8 @@ class Airfoil:
     -----
     Vortices along the straight lines between the points stop the air from going through, and it leaves
     the trailing edge smoothly (Kutta's condition). This is a vortex panel method. With 200 points the
-    lift is right to about half a percent, or 2 percent if the back ends in a cusp. The answers are rounded to 6 digits. There is no friction, so
-    there is no drag and no stall.
+    lift is right to about half a percent, or 2 percent if the back ends in a cusp. The answers are
+    rounded to 6 digits. There is no friction, so there is no drag and no stall.
 
     .chord is the length from the front to the trailing edge, and .points are the points.
 
@@ -280,7 +280,7 @@ class Airfoil:
 
         places, pressures = zip(*wing.pressures(attack=4))
         p = Plot(title="Pressure coefficient, times -1")
-        p.line([x for x, y in places], [-c for c in pressures])
+        p.points([x for x, y in places], [-c for c in pressures], line=True)
         p.show()
     """
 

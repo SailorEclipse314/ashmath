@@ -1001,6 +1001,90 @@ The shear force and the bending moment in a beam that sticks out over its right 
    p.function(beam.curve("moment"), x=(0, 8), label="bending moment")
    p.show()
 
+.. image:: _static/gallery/airfoil_pressure.png
+   :alt: Two curves that meet at both ends: low pressure over a wing, and higher pressure under it
+
+The pressure on a NACA 2412 wing at an angle of 6 degrees. Low pressure is up, as pilots draw it. The space
+between the two sides is the lift:
+
+.. code-block:: python
+
+   wing = Airfoil.naca("2412")
+   places, pressures = zip(*wing.pressures(attack=6))
+   below, above = [], []
+   for (x, y), c in zip(places, pressures):
+       (above if len(below) + len(above) >= len(places)/2 else below).append((x, -c))
+   p = Plot(title="Pressure coefficient, times -1", x=(-0.05, 1.05), y=(-1.2, 3))
+   p.points(above, line=True, size=4, width=4, label="above the wing")
+   p.points(below, line=True, size=4, width=4, label="below the wing")
+   p.show()
+
+.. image:: _static/gallery/rubber.png
+   :alt: Three curves that start together. One gets flatter, and one goes steeply up near 6
+
+How much force a rubber band needs, by three models. Only the last one knows that rubber has an end:
+
+.. code-block:: python
+
+   p = Plot(title="Force on a rubber band, by how many times longer it is", x=(1, 7), y=(0, 4))
+   for name, rubber in (("neo-Hookean", HyperelasticMaterial.neo_hookean(0.4)),
+                        ("Mooney-Rivlin", HyperelasticMaterial.mooney_rivlin(0.15, 0.05)),
+                        ("Gent", HyperelasticMaterial.gent(0.4, 50))):
+       lengths = [Num(n)/10 for n in range(10, 71)]
+       p.points(lengths, [rubber.pull(x, nominal=True).value for x in lengths], line=True, size=4,
+                width=4, label=name)
+   p.show()
+
+Plasmas
+-------
+
+.. image:: _static/gallery/tokamak.png
+   :alt: Seven closed curves inside each other, shaped like the letter D
+
+The surfaces that hold the plasma in a tokamak like ITER. Its axis is far to the left, and the pressure
+pushes the innermost surfaces to the right:
+
+.. code-block:: python
+
+   ring = TokamakEquilibrium("6.2 m", "2 m", "5.3 T", "15 MA", elongation=1.7, triangularity=0.33)
+   p = Plot(title="Magnetic surfaces, R and z in m", x=(3, 9.4), y=(-3.8, 3.8), equal=True, legend=False)
+   for part in (0.02, 0.1, 0.25, 0.45, 0.7):
+       p.points(ring.surface(part, 300), line=True, size=1, width=2, color="#1f77b4")
+   p.points(ring.surface(1, 300), line=True, size=1, width=4, color="black")
+   p.show()
+
+.. image:: _static/gallery/fusion.png
+   :alt: Three curves that rise with the temperature. The one for deuterium and tritium is far above the others
+
+How fast nuclei fuse, for temperatures from 1 to 100 keV. Both axes show powers of 10. Deuterium and
+tritium are the easiest:
+
+.. code-block:: python
+
+   p = Plot(title="Reactivity in 1e-22 cm^3/s, by temperature in keV", x=(0, 2), y=(0, 9))
+   p.scale(x=log, y=log)
+   heats = [Num(10)**(Num(n)/20) for n in range(41)]
+   for name in ("D-T", "D-D", "D-He3"):
+       rates = [fusion_reactivity(name, Quantity(T, "keV")).to("cm^3/s").value*10**22 for T in heats]
+       p.points(heats, rates, line=True, size=4, width=4, label=name)
+   p.show()
+
+.. image:: _static/gallery/hartmann.png
+   :alt: Four curves between two walls, a round one and others that get flatter in the middle
+
+Liquid metal between two plates. The stronger the magnetic field across it, the flatter the flow, with thin
+layers at the walls. Each curve is divided by its average speed:
+
+.. code-block:: python
+
+   p = Plot(title="Flow between plates, for Hartmann numbers", x=(-1, 1), y=(0, 1.8))
+   for Ha in (0, 5, 20, 100):
+       flow = HartmannFlow(half_width=1, field=Ha, viscosity=1, conductivity=1, slope=1)
+       places = [Num(n)/100 for n in range(-100, 101)]
+       p.points(places, [flow.speed(y)/flow.mean_speed for y in places], line=True, size=4, width=4,
+                label=f"Ha = {Ha}")
+   p.show()
+
 Surfaces
 --------
 

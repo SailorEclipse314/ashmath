@@ -12,7 +12,7 @@ IDEAS TODO
 - plotting
 - backends
 - Mathematical output
-- more physics (beyond a first college course; thermodynamics, statistical mechanics, electromagnetism, optics, waves and acoustics, fluid mechanics, elasticity are done)
+- more physics (beyond a first college course; thermodynamics, statistical mechanics, electromagnetism, optics, waves and acoustics, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics are done)
 - arithmetic geometry
 - Category theory
 - Algebraic topology

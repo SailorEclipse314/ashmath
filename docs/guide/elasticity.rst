@@ -101,7 +101,8 @@ For a plot, ``beam.curve("moment")`` is the diagram as a function of plain numbe
 What to watch out for
 ---------------------
 
-- All of this is for small deformations, of materials that are the same in all directions and spring back.
+- All of this is for small deformations, of materials that are the same in all directions and spring back. For rubber and
+  other large deformations, see :doc:`continuum_mechanics`.
 - A pull is positive and a push negative. Loads on a beam count downward, deflections upward, so they are negative.
 - A bending moment is positive if the beam bends like a smile. Some countries draw it the other way.
 - The entries of a Strain beside the diagonal are half of the shear angle.

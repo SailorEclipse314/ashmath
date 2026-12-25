@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 862 public names in about 113,100 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 263 Python files in
+It has 897 public names in about 121,300 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 279 Python files in
 20 folders (section 23).
 
     from ashmath import *
@@ -1183,7 +1183,7 @@ euler_gamma are in sections 2 and 8):
     laplace_limit  gelfond_constant  gelfond_schneider_constant
     parabolic_constant  square_ice_constant  madelung_constant
 
-Physical constants in SI units. Measured values are from CODATA 2022, and the W, Z
+Physical constants. Calling one gives a Quantity with its unit, or a plain Num if it has none. Measured values are from CODATA 2022, and the W, Z
 and Higgs bosons from the Particle Data Group (2026):
 
   exact, those that define the SI units
@@ -1244,7 +1244,9 @@ and Higgs bosons from the Particle Data Group (2026):
     hubble_constant
 
     golden_ratio()                    1.6180339887...
-    speed_of_light()                  299792458
+    speed_of_light()                  299792458 m/s
+    speed_of_light.value              299792458, the plain number in SI units
+    electron_mass*speed_of_light**2   works without calling them. .to("keV/c^2") converts
     electron_mass                     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     electron_mass.unit                'kg'. Also .symbol  .uncertainty()  .is_exact
     physical_constants("magnetic")    those with this in their name or description
@@ -1469,6 +1471,73 @@ Beam(length, supports, E, I)         supports like {0: "pin", "6 m": "roller", "
 
     Stress([[80, 30], [30, 0]], "MPa").principal             90, 0 and -10 MPa
     Beam(4, {0: "fixed", 4: "fixed"}).load("8 kN", at=2).moment(0)        -4000 N m
+
+Continuum mechanics (large deformations; plain numbers are in SI units)
+
+Deformation(F)            from the rows of the deformation gradient. Also .stretching(x, y, z)
+                          .shearing(amount)  .turning(turn, axis)
+    .stretches  .stretch_directions  .volume_ratio  .invariants  .rotation  .stretch_tensor
+    .green_strain  .almansi_strain  .log_strain  .right_cauchy_green  .left_cauchy_green
+    .then(other)  .inverse()  .move(v)  .length_ratio(direction)  .angle_between(a, b)
+    .area_ratio(normal)
+deformation_field(motion)            the Deformation at each place from where each place goes
+HyperelasticMaterial(energy)         rubber, from a function of I1 and I2, or .neo_hookean(G)
+                          .mooney_rivlin(C1, C2)  .yeoh(C1, C2, C3)  .gent(G, limit)
+    .stress(deformation, pressure)  .pull(stretch, nominal)  .pull_both_ways(stretch, nominal)
+    .energy_density(deformation)  .balloon_pressure(stretch, radius, thickness)  .shear_modulus
+equilibrium_residual(stress, force)  divergence of the stress plus the force: 0 if it is at rest
+strain_rate_field(velocity)          how fast a flow deforms what is in it
+
+Aerodynamics (angles in degrees)
+
+StandardAir(height, warmer)          US Standard Atmosphere of 1976, -5 to 86 km. Also .at_pressure(p)
+    .T  .p  .rho  .speed_of_sound  .viscosity  .g  .height
+GasFlow(Ma, p, T, gamma, molar_mass)       a fast gas. These give the gas afterwards:
+    .normal_shock()  .turn(by, strong)  .to_mach(Ma)  .at_area(ratio, supersonic)
+    .Ma  .p  .T  .rho  .speed  .p_0  .T_0  .rho_0  .shock_angle(turn)  .max_turn  .mach_angle
+    .prandtl_meyer_angle  .area_ratio
+diamond_airfoil(Ma, attack, half_angle)    lift and drag of a thin supersonic wing
+ThinAirfoil(camber), .naca("2412"), .with_flap(hinge, down)       Glauert's theory
+Airfoil(points), .naca("2412")       any shape, with vortex panels: also .pressures(attack)
+    .lift_coefficient(attack)  .zero_lift_angle  .moment_coefficient
+Wing(span, chord, taper, twist, airfoil), Wing.elliptic(span, area)      Prandtl's lifting line
+    .lift_coefficient(attack)  .induced_drag_coefficient(attack)  .efficiency(attack)
+    .section_lift(y, attack)  .lift(attack, speed, density)  .induced_drag(...)  .lift_slope
+
+Plasma physics
+
+Plasma(density, temperature, field, ion, charge, ion_temperature)     temperatures like "10 keV"
+    .debye_length  .debye_number  .plasma_frequency  .electron_gyrofrequency  .electron_gyroradius
+    .electron_thermal_speed  .electron_inertial_length, and the same for ion_  .sound_speed
+    .alfven_speed  .pressure  .beta  .mass_density  .coulomb_logarithm  .collision_frequency
+    .mean_free_path  .resistivity
+    .refractive_index(frequency, direction, mode)  .cutoffs  .resonances(direction)      cold plasma
+    .electron_wave(wave_number)      the frequency, and how fast it fades (Landau damping)
+plasma_dispersion_function(z)        Z of Fried and Conte
+guiding_center(field, charge, mass, place, velocity)       a GuidingCenter: .gyroradius  .center
+                          .drift  .drifts  .magnetic_moment  .mirror_force
+fusion_reactivity("D-T", "10 keV")   also "D-He3", "D-D", "D-D to T" and "D-D to He3"
+
+Magnetohydrodynamics
+
+MagnetizedFluid(density, pressure, field, gamma)
+    .alfven_speed  .sound_speed  .fast_speed(direction)  .slow_speed(direction)
+    .alfven_wave_speed(direction)  .beta  .magnetic_pressure  .total_pressure
+mhd_residual(velocity, field, pressure, density, viscosity, resistivity, force, mu_0)
+                          a dict of what is left of the equations: all 0 for a solution
+HartmannFlow(half_width, field, viscosity, conductivity, slope)       liquid metal between plates
+    .number  .speed(y)  .mean_speed  .induced_field(y)
+ScrewPinch(radius, current, field, length, peaking)
+    .field_around(r)  .pressure(r)  .current_density(r)  .safety_factor(r)
+grad_shafranov_residual(flux, pressure_slope, current_slope, mu_0)
+TokamakEquilibrium(major_radius, minor_radius, field, current, elongation, triangularity, A)
+    .axis  .flux(R, z)  .pressure(R, z)  .field(R, z)  .surface(part)  .safety_factor(part)
+    .volume  .beta
+ParkerWind(temperature, mass)        .speed(r)  .critical_radius  .sound_speed  .spiral_angle(r, turn)
+
+    GasFlow(2, p="1 bar").normal_shock().p                   450000 Pa
+    ScrewPinch("1 cm", "100 kA").field_around("1 cm")        2 T
+    TokamakEquilibrium(3, 1, 3, 1e6).safety_factor(1)        6.149...
 
 The equations, by topic:
 
@@ -1843,6 +1912,67 @@ The equations, by topic:
     relaxation_time  maxwell_relaxation  maxwell_creep  kelvin_voigt_creep
     standard_linear_solid  storage_modulus  loss_modulus  loss_tangent  wlf_equation
     boltzmann_superposition
+  continuum mechanics
+    stretch_ratio  deformation_gradient  volume_ratio  right_cauchy_green_tensor
+    polar_decomposition_law  green_lagrange_strain  green_strain_of_a_stretch
+    almansi_strain_of_a_stretch  logarithmic_strain  nansons_formula
+    density_after_a_deformation  rotation_in_simple_shear
+    largest_stretch_in_simple_shear  reynolds_transport_theorem
+    cauchys_stress_theorem  balance_of_angular_momentum  equilibrium_equation
+    rate_of_strain  balance_of_energy  clausius_duhem_inequality
+    first_piola_kirchhoff_stress  second_piola_kirchhoff_stress  hyperelastic_stress
+    newtonian_fluid_stress  rubber_shear_modulus  neo_hookean_energy
+    neo_hookean_pull  neo_hookean_pull_in_two_directions  neo_hookean_shear
+    poynting_effect  mooney_rivlin_pull  ogden_pull  gent_pull  balloon_pressure
+  aerodynamics
+    aspect_ratio  mean_aerodynamic_chord  drag_polar  induced_angle
+    lift_slope_of_a_wing  helmbold_equation  center_of_pressure_of_an_airfoil
+    moment_around_the_front  wake_vortex_strength  wake_vortex_descent
+    ground_effect  karman_tsien_rule  critical_pressure_coefficient
+    mach_number_across_a_swept_wing  korn_equation  supersonic_wave_drag
+    newtonian_flow  recovery_temperature  sutton_graves_equation  sutherlands_law
+  flight
+    lift_equals_weight  stall_speed  lift_to_drag_ratio  thrust_in_level_flight
+    glide_angle  best_glide_lift_coefficient  best_lift_to_drag_ratio
+    best_glide_speed  rate_of_climb  load_factor_in_a_turn  turn_radius
+    rate_of_turn  stall_speed_in_a_turn  pull_up_radius  gust_load_factor
+    equivalent_airspeed  breguet_range_of_a_jet  breguet_endurance_of_a_jet
+    breguet_range_with_propellers  takeoff_distance  static_margin  phugoid_period
+  propellers and jets
+    advance_ratio  thrust_coefficient  power_coefficient  propeller_efficiency
+    froude_efficiency  jet_engine_thrust  speed_of_the_air_in_hover  hover_power
+    figure_of_merit  tip_speed_ratio
+  plasmas
+    particles_in_a_debye_ball  screened_potential  boltzmann_relation  saha_equation
+    thermal_speed_of_electrons  ion_sound_speed  coulomb_logarithm
+    electron_collision_frequency  spitzer_resistivity  dreicer_field  bohm_diffusion
+    floating_potential  child_langmuir_law  paschens_law
+  plasma waves
+    light_in_a_plasma  refractive_index_of_a_plasma  critical_density
+    bohm_gross_dispersion  landau_damping  ion_acoustic_wave  upper_hybrid_frequency
+    lower_hybrid_frequency  right_hand_cutoff  left_hand_cutoff  whistler_dispersion
+    faraday_rotation_in_a_plasma
+  particle drifts
+    e_cross_b_drift  force_drift  gradient_drift  curvature_drift
+    polarization_drift  magnetic_moment_of_a_gyration  mirror_force  loss_cone
+    trapped_fraction
+  fusion
+    fusion_power_density  lawson_criterion  energy_of_a_plasma
+    energy_confinement_time  fusion_gain  bremsstrahlung  greenwald_limit
+  magnetohydrodynamics
+    magnetic_diffusivity  magnetic_diffusion_time  magnetic_reynolds_number
+    lundquist_number  magnetic_prandtl_number  hartmann_number  stuart_number
+    hartmann_layer  magnetic_viscosity_of_a_channel  frozen_flux  mhd_pump
+    mhd_generator
+  mhd waves
+    total_pressure_in_a_field  plasma_beta  magnetic_tension  alfven_wave
+    magnetosonic_waves  fast_wave_across_a_field  alfven_mach_number
+    shock_across_a_field
+  mhd in nature and machines
+    sweet_parker_reconnection  sweet_parker_layer  petschek_reconnection
+    bennett_pinch  safety_factor_of_a_tokamak  kruskal_shafranov_limit  troyon_limit
+    magnetic_rayleigh_taylor  magnetorotational_growth  parker_spiral  magnetopause
+    elsasser_number
 
 
 19. THE C++ CORE
@@ -1916,8 +2046,9 @@ installs as Python only. To see which one you have:
 - variance, standard_deviation and covariance divide by n - 1. Pass
   population=True to divide by n. skewness and kurtosis also correct for the
   size of a sample, and kurtosis is 0 for the normal distribution.
-- Constants are called, like pi(): golden_ratio(), speed_of_light(). Physical ones
-  are in SI units, and their uncertainty isn't carried along in what you work out.
+- Constants are called, like pi(): golden_ratio(), speed_of_light(). Physical ones give a
+  Quantity with a unit, and .value is the plain number in SI units. In a product you don't need
+  to call them. Their uncertainty isn't carried along in what you work out.
   weak_mixing_angle is sin(theta)**2, and solar_radius, solar_luminosity and the like
   are the round numbers the IAU agreed on.
 - feigenbaum_alpha and madelung_constant are positive. Some give them a minus sign.
@@ -2007,6 +2138,12 @@ installs as Python only. To see which one you have:
 - Stresses are positive for a pull. Loads on a Beam count downward, reactions and deflections upward,
   and a bending moment is positive if it bends the beam like a smile.
 - The entries of a Strain beside the diagonal are half of the shear angle.
+- HyperelasticMaterial keeps its volume, and its stresses are true ones unless nominal=True.
+- In GasFlow.turn a positive angle squeezes the gas and a negative one lets it spread out.
+- Airfoil and Wing have no friction, so no stall. Airfoil works with floats, to 6 digits.
+- Plasma frequencies are angular ones, in rad/s, and a thermal speed is sqrt(k_B*T/m). A plain number
+  in .refractive_index is in Hz.
+- In mhd_residual and grad_shafranov_residual mu_0 is 1. Give vacuum_permeability.value for SI units.
 - R.then(S) does R first. Many books write that as S after R, with R on the right.
 
 21. TESTING
@@ -2022,7 +2159,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2533,6 +2670,15 @@ ashmath_project/
             viscous_flow.py     navier_stokes_residual, material_derivative, BoundaryLayer
             stresses.py         Stress, Strain, ElasticMaterial, elastic_material
             beams.py            Beam
+            continuum_mechanics.py  equations of continuum mechanics
+            deformations.py     Deformation, HyperelasticMaterial, equilibrium_residual
+            aerodynamics.py     equations of aerodynamics, flight, propellers and jets
+            gas_flows.py        StandardAir, GasFlow, diamond_airfoil
+            wings.py            ThinAirfoil, Airfoil, Wing
+            plasma_physics.py   equations of plasmas, their waves, drifts and fusion
+            plasmas.py          Plasma, guiding_center, fusion_reactivity
+            magnetohydrodynamics.py  equations of magnetohydrodynamics
+            mhd.py              MagnetizedFluid, mhd_residual, HartmannFlow, ScrewPinch, TokamakEquilibrium, ParkerWind
 
         plotting/
             __init__.py

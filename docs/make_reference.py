@@ -52,6 +52,8 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "ising": "The Ising model", "solids": "Heat capacity of solids",
           "potential_flow": "Flows without friction", "viscous_flow": "Flows with friction",
           "stresses": "Stress, strain and materials",
+          "deformations": "Large deformations and rubber", "gas_flows": "The atmosphere and fast gases",
+          "wings": "Airfoils and wings", "plasmas": "Plasmas and fusion", "mhd": "Magnetohydrodynamics",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}

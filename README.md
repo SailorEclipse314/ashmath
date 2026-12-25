@@ -64,10 +64,11 @@ Arbitrary-precision math in pure Python, with no dependencies.
     LargeNumber("3^^^4") < graham_number()       # True: numbers too large to write out, compared for sure
     convert_notation("E100#100", "beaf")         # about {10, 101.30103, 2}: Hyper-E, BEAF, arrows, fast-growing hierarchy
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
-    planck_constant() * speed_of_light()         # 104 physical constants, in SI units
+    electron_mass * speed_of_light**2            # 8.187e-14 J: 104 physical constants, with their units
+    (electron_mass * speed_of_light**2).to("keV")    # 511 keV; electron_mass.value is the plain number in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
     integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
-    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 1012 equations of physics, solved for any letter
+    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 1172 equations of physics, solved for any letter
     theta = UnknownFunction("theta", "t")        # Lagrangian and Hamiltonian mechanics, from the energies
     Lagrangian(lambda t, g: derivative(theta)(t)**2/2 + g*cos(theta(t))).accelerations()    # theta'' = -g*sin(theta(t))
     RigidBody([1, 2, 3]).spin([0, 1, 0.001])     # how a tennis racket flips over
@@ -79,6 +80,11 @@ Arbitrary-precision math in pure Python, with no dependencies.
     EnergyLevels.oscillator("0.2 eV").energy("300 K")     # statistical mechanics, from energy levels
     PotentialFlow.cylinder(1, 1).velocity(0, 1)  # Vector(2, 0): flows around cylinders and wings, boundary layers
     Beam(4, {0: "pin", 4: "pin"}).load("8 kN", at=2).max_moment    # 8 kN m at 2 m: beams, stress, strain, materials
+    HyperelasticMaterial.gent("0.4 MPa", 50).pull(3)     # continuum mechanics: large deformations and rubber
+    StandardAir("11 km").T                       # 216.77 K: the atmosphere, shock waves, airfoils, wings, flight
+    Airfoil.naca("2412").lift_coefficient(4)     # 0.739, from the pressure all around the wing
+    Plasma("1e20 1/m^3", "10 keV", "5 T").debye_length   # plasma physics: lengths, waves, drifts, fusion
+    TokamakEquilibrium("6.2 m", "2 m", "5.3 T", "15 MA", 1.7, 0.33).safety_factor(0.95)    # magnetohydrodynamics
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -289,7 +295,7 @@ Other coordinates and complex functions work too:
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions; q-series: q-Pochhammer symbols, q-binomials, basic hypergeometric series, theta functions and eta quotients, and finding their identities |
 | `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy and its ordinals; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
-| `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants in SI units |
+| `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants with their units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
@@ -301,7 +307,7 @@ Other coordinates and complex functions work too:
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
-| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams |
+| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 
 `ashmath_summary.txt` lists every function.
 
@@ -374,6 +380,10 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_thermodynamics.py     # potentials, engines, energy levels, quantum gases
     python tests/test_fluids.py             # flows, boundary layers
     python tests/test_elasticity.py         # stress, materials, beams
+    python tests/test_continuum_mechanics.py    # large deformations, rubber
+    python tests/test_aerodynamics.py       # the atmosphere, shocks, wings
+    python tests/test_plasma_physics.py     # plasmas, waves, drifts, fusion
+    python tests/test_mhd.py                # magnetohydrodynamics
     python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
