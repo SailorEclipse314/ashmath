@@ -18,6 +18,7 @@ from ..geometry.geodesics import (
 from ..geometry.metric_spaces import FiniteMetricSpace, MetricBall
 from ..geometry.projective import _is_element, ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint
 from ..geometry.shapes import _Shape
+from ..graph_theory.layouts import _drawn_edges
 from ..graph_theory.networks import _Network
 from ..logic.orders import Poset
 from .axes import ORDINARY
@@ -412,13 +413,15 @@ class _Pieces:
         places = thing._positions(self.dimensions)
         self.dots += places
         size = min((hypot(*[a - b for a, b in zip(places[i], places[j])]) for i, j in thing._pairs()), default=1.0)
-        for i, j in thing._pairs():
-            p, q = places[i], places[j]
-            self.lines.append([p, q])
+        weighted = thing._is_weighted()
+        for line, w in _drawn_edges(thing, places):
+            self.lines.append(line)
+            k = len(line) // 2
             if thing._directed:                           # an arrowhead a bit after the middle
-                self.arrow(p, q, 0.12 * size)
-            if thing._weights:
-                self.words.append((tuple(0.55 * a + 0.45 * b for a, b in zip(p, q)), _tidy(str(thing._weight(i, j)), {})))
+                self.arrow(*(line if k == 1 else line[k:k + 2]), 0.08 * size)
+            if weighted:
+                place = tuple(0.55 * a + 0.45 * b for a, b in zip(*line)) if k == 1 else line[k]
+                self.words.append((place, _tidy(str(w), {})))
         self.dots_seen = getattr(self, "dots_seen", []) + [
             (p[0] + a * size,) + (p[1] + b * size,) + p[2:] for p in places for a, b in ((-0.2, -0.2), (0.4, 0.4))]
         self.words += [(place, _vertex(x)) for place, x in zip(places, thing.vertices)]

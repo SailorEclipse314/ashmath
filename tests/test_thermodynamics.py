@@ -288,6 +288,8 @@ def test_ising_exactly():
     assert sum(g for _, g in square) == 2 ** 16
     assert sum(g for _, g in IsingModel(Graph.petersen(), J=-1).levels().levels()) == 1024
     assert IsingModel(Graph.petersen()).levels().levels()[-1][0] == 9     # 12 of 15 edges cut
+    double = IsingModel(Graph([("a", "b"), ("a", "b"), ("a", "a")]))       # counts twice, no loop
+    assert double.levels().levels() == IsingModel(2, J=2).levels().levels()
     raises(ValueError, IsingModel(5, 5).levels)
     raises(ValueError, IsingModel, 0)
     raises(ValueError, IsingModel, 3, J="1 meV", h=1)

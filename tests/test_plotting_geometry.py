@@ -232,7 +232,7 @@ def test_saving():
     p.draw(MetricBall((0, 0), 1, inf), ProjectivePlane(3), AffineMap([[1, 2], [3, 4]], (1, 1)))
     p.draw(FiniteMetricSpace.from_graph([("a", "b"), ("b", "c", 2)]), FiniteMetricSpace([(0, 0), (1, 1)], 1), Poset.divisors(12),
            Poset.subsets("ab"))
-    p.draw(Graph([("a", "b", 2), ("b", "c", 2.5)], on="abcd"), DirectedGraph([(1, 2), (2, 3), (3, 2)]),
+    p.draw(Graph([("a", "b", 2), ("b", "c", 2.5)], on="abcd"), DirectedGraph([(1, 2, 2), (2, 3), (3, 2), (3, 3), (1, 2)]),
            Graph.hypercube(3).subgraph(["000", "001"]))
     A.value = 1, 1
     space = Plot(3)
@@ -240,7 +240,7 @@ def test_saving():
     space.draw(Sphere((0, 0, 0), 1), Quadric(lambda x, y, z: x * y - z), ball.circle((0, 0, 2), 1), ball)
     space.draw(ball.tiling(3, 3))
     cube = Graph.solid("cube")
-    space.draw(cube, cube.minimum_spanning_tree(), DirectedGraph([(1, 2), (2, 3)]))
+    space.draw(cube, cube.minimum_spanning_tree(), DirectedGraph([(1, 2), (1, 2), (2, 3), (3, 3)]))
     folder = tempfile.mkdtemp()
     try:
         for plot in (p, space):

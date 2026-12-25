@@ -48,7 +48,8 @@ class IsingModel:
 
     k_B is 1 if J has no unit, so T is in units of J.
 
-    In a direction with only 2 spins, they are neighbors once and not twice.
+    In a direction with only 2 spins, they are neighbors once and not twice. Two edges between the same
+    vertices of a Graph count twice. Its loops and weights don't matter.
 
     Examples
     --------
@@ -65,7 +66,7 @@ class IsingModel:
             place = {v: k for k, v in enumerate(graph.vertices)}
             self.shape = None
             self._size = len(place)
-            pairs = {frozenset((place[e[0]], place[e[1]])) for e in graph.edges()}
+            pairs = [{place[a], place[b]} for a, b in graph.edges()]
         else:
             if not shape or any(isinstance(n, bool) or not isinstance(n, int) or n < 1
                                 for n in shape):
