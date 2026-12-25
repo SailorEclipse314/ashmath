@@ -761,6 +761,52 @@ The same set, 1 followed by 29 zeros times larger. This takes a few seconds:
    p.mandelbrot(colors="ice", detail=1.5)
    p.show()
 
+Fluids and beams
+----------------
+
+.. image:: _static/gallery/spinning_cylinder.png
+   :alt: Lines of a flow that bend around a gray disk, over colors that show a low pressure above it
+
+Air around a cylinder that spins clockwise. It is faster above the cylinder, so the pressure is lower there
+and lifts it:
+
+.. code-block:: python
+
+   flow = PotentialFlow.cylinder(speed=1, radius=1, circulation=-6)
+   p = Plot(x=(-3.5, 3.5), y=(-3, 3), equal=True, legend=False, x_axis=False, y_axis=False)
+   p.heatmap(flow.pressure_coefficient, limits=(-6, 1))
+   p.region(lambda x, y: x**2 + y**2 <= 1, color="#555555", fill=1)
+   p.flow(lambda x, y: flow.velocity(x, y) if x**2 + y**2 > 1 else [0, 0], color="white")
+   p.show()
+
+.. image:: _static/gallery/wing.png
+   :alt: A wing with lines of air that flow around it
+
+Air around a wing, at an angle of 8 degrees:
+
+.. code-block:: python
+
+   wing = JoukowskiAirfoil(thickness=0.1, camber=0.1)
+   p = Plot(title="A Joukowski airfoil", x=(-3.5, 3.5), y=(-3, 3), equal=True, legend=False,
+            x_axis=False, y_axis=False)
+   p.flow(lambda x, y: wing.velocity(x, y, attack=8), color="#1f77b4")
+   p.parametric(wing.surface, t=(0, 360), color="black", width=3)
+   p.show()
+
+.. image:: _static/gallery/beam.png
+   :alt: Two curves over a beam, one with straight parts and jumps and one that is bent
+
+The shear force and the bending moment in a beam that sticks out over its right support:
+
+.. code-block:: python
+
+   beam = Beam("8 m", {0: "pin", "6 m": "roller"})
+   beam = beam.distributed_load("2 kN/m", end="6 m").load("3 kN", at="8 m")
+   p = Plot(title="Shear force (N) and bending moment (N m)", x=(-0.5, 8.5), y=(-9000, 9000))
+   p.function(beam.curve("shear"), x=(0, 8), label="shear force")
+   p.function(beam.curve("moment"), x=(0, 8), label="bending moment")
+   p.show()
+
 Surfaces
 --------
 

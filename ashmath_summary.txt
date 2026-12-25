@@ -1269,6 +1269,50 @@ PhysicsEquation("d = v*t", {"d": "km: distance", "v": "km/h: speed", "t": "min: 
     physics_equation("ohms law")(V="12 V", R="4 ohm")        3 A
     physics_equation("thin lens")(f="10 cm", d_o="30 cm")    0.15 m
 
+Fluids (plain numbers in one system of units, angles in degrees)
+
+PotentialFlow             a flow in the plane without friction. Add them up, or multiply by a number
+    .uniform(speed, direction)  .source(strength, at)  .vortex(circulation, at)
+    .doublet(strength, direction, at)  .corner(strength, n)  .cylinder(speed, radius, circulation)
+    .with_wall()  .around_cylinder(radius)       the same flow with a wall or a cylinder in it
+    .velocity  .potential  .stream  .speed  .pressure_coefficient  .pressure(density)
+                          functions of x and y, to call, print, differentiate or plot
+    .stagnation_points()  .force(density)  .circulation  .outflow
+JoukowskiAirfoil(thickness, camber)
+                          a wing: .surface  .chord  .lift_coefficient(attack)
+                          .velocity(x, y, attack)  .pressure_coefficient(t, attack)  .circulation(attack)
+BoundaryLayer(m)          Blasius (m = 0) and Falkner-Skan: .wall_slope  .velocity(eta)  .shear(eta)
+                          .stream(eta)  .thickness(part)  .displacement  .momentum  .shape_factor
+navier_stokes_residual(velocity, pressure, density, viscosity, force)
+                          what is left of the equations: all 0 if the flow is a solution
+material_derivative(f, velocity)     df/dt + u . gradient(f)
+
+    PotentialFlow.cylinder(10, 1, -5).force(1.2)             Vector(0, 60)
+    BoundaryLayer().wall_slope                               0.33205733621519629893718...
+
+Elasticity (with units; plain numbers are in SI units)
+
+Stress(rows, unit), Strain(rows)     3 x 3, 2 x 2 or only the diagonal
+    .principal  .principal_directions  .max_shear  .trace  .deviator  .rotated(angle, axis)
+    Stress: .von_mises  .tresca  .pressure  .on_plane(normal)  .normal_stress(normal)
+            .shear_stress(normal)  .safety_factor(yield_strength, rule)  .mohr_circles()  .to(unit)
+    Strain: .volume_change  .along(direction)  Strain.from_gauges(angles, readings)
+strain_field(displacement)           the Strain at each place from how far each place moves
+ElasticMaterial(E=..., nu=...)       from any two of E, G, K, nu, lame and M. Also density,
+                          yield_strength, tensile_strength, expansion and name
+    .stress(strain, heating)  .strain(stress, heating)  .energy_density(stress)
+    .p_wave_speed  .s_wave_speed  .rod_wave_speed  .plate_modulus
+elastic_material("steel"), elastic_materials()     common ones with typical values, and their names
+Beam(length, supports, E, I)         supports like {0: "pin", "6 m": "roller", "9 m": "fixed"}
+    .load(force, at)  .distributed_load(load, start, end, end_load)  .moment_load(moment, at)
+                          a new beam with this load
+    .reactions  .shear(x)  .moment(x)  .slope(x)  .deflection(x)  .bending_stress(x, y)
+    .max_shear  .max_moment  .max_deflection     (place, value)
+    .curve("moment")      a diagram as a function of plain numbers, for plots
+
+    Stress([[80, 30], [30, 0]], "MPa").principal             90, 0 and -10 MPa
+    Beam(4, {0: "fixed", 4: "fixed"}).load("8 kN", at=2).moment(0)        -4000 N m
+
 The equations, by topic:
 
   motion
@@ -1415,6 +1459,101 @@ The equations, by topic:
     nuclear_radius  mass_number  mass_defect  binding_energy  reaction_energy
     radioactive_decay  decay_with_half_life  half_life  mean_lifetime  activity
     activity_after_a_time  absorbed_dose  equivalent_dose
+  fluids at rest
+    specific_gravity  kinematic_viscosity  hydrostatic_law
+    hydrostatic_force_on_a_wall  center_of_pressure  manometer  barometric_formula
+    barometric_formula_with_a_lapse_rate  metacentric_height
+    rotating_liquid_surface  accelerated_liquid_surface  young_laplace_equation
+    youngs_contact_angle
+  ideal flow
+    dynamic_pressure  stagnation_pressure  pitot_tube  venturi_meter  orifice_plate
+    pressure_coefficient  cylinder_surface_pressure  sphere_surface_pressure
+    vortex_speed  line_source_speed  circulation_definition  vorticity_definition
+    laplace_equation_for_potential_flow  euler_equations  kutta_joukowski_theorem
+    lift_force  thin_airfoil_lift  induced_drag  force_from_a_flow  jet_on_a_wall
+    added_mass_of_a_sphere  wind_turbine_power  propeller_thrust
+  viscous flow
+    navier_stokes_equations  continuity_law  incompressible_flow  stokes_equations
+    vorticity_equation  couette_flow  flow_between_plates  pipe_velocity_profile
+    wall_shear_in_a_pipe  film_flow  rotating_cylinder_viscometer
+    stokes_settling_speed  sphere_drag_at_low_reynolds_number  darcys_law
+    ergun_equation  viscosity_of_a_suspension  power_law_fluid  bingham_fluid
+    boundary_layer_thickness  boundary_layer_friction  friction_of_a_flat_plate
+    turbulent_boundary_layer_thickness  turbulent_boundary_layer_friction
+    oscillating_boundary_layer  friction_velocity  wall_units  law_of_the_wall
+    kolmogorov_length  kolmogorov_time  kolmogorov_spectrum  eddy_viscosity
+  pipes and pumps
+    darcy_weisbach_equation  pressure_loss_in_a_pipe  laminar_friction_factor
+    colebrook_equation  haaland_equation  blasius_friction_factor  minor_loss
+    sudden_expansion_loss  hydraulic_diameter  entrance_length  head_equation
+    pump_power  water_turbine_power  pump_affinity_flow  pump_affinity_head
+    pump_affinity_power  net_positive_suction_head  water_hammer
+    time_to_empty_a_tank
+  open channels
+    hydraulic_radius  manning_equation  chezy_equation  bed_shear_stress
+    froude_number  specific_energy  critical_depth  hydraulic_jump
+    hydraulic_jump_energy_loss  rectangular_weir  v_notch_weir  broad_crested_weir
+  dimensionless numbers
+    weber_number  capillary_number  bond_number  ohnesorge_number  strouhal_number
+    euler_number  cavitation_number  prandtl_number  schmidt_number  peclet_number
+    nusselt_number  sherwood_number  dittus_boelter_equation  grashof_number
+    rayleigh_number  richardson_number  archimedes_number  stokes_number
+    knudsen_number  rossby_number  coriolis_parameter  ekman_number
+    womersley_number  dean_number  deborah_number
+  compressible flow
+    stagnation_temperature  isentropic_pressure  isentropic_density
+    critical_pressure  nozzle_area  nozzle_exit_speed  choked_flow
+    normal_shock_mach_number  normal_shock_pressure  normal_shock_density
+    normal_shock_temperature  normal_shock_stagnation_pressure  oblique_shock
+    prandtl_meyer_function  fanno_flow  rayleigh_flow  prandtl_glauert_rule
+    supersonic_thin_airfoil_lift  blast_wave_radius
+  elasticity
+    hookes_law  hookes_law_for_shear  poissons_ratio
+    shear_modulus_from_youngs_modulus  bulk_modulus_from_youngs_modulus
+    youngs_modulus_from_bulk_and_shear  lames_first_parameter  p_wave_modulus
+    hookes_law_in_3d  hookes_law_for_plane_stress  volume_strain
+    strain_energy_density  shear_energy_density  stress_on_a_tilted_plane
+    shear_stress_on_a_tilted_plane  largest_principal_stress
+    smallest_principal_stress  principal_stress_angle  largest_shear_stress
+    von_mises_stress  von_mises_plane_stress  tresca_stress  elastic_p_wave_speed
+    elastic_s_wave_speed  rod_under_its_own_weight  helical_spring  bimetal_strip
+    true_strain  true_stress  rubber_elasticity  cauchy_momentum_equation
+    strain_displacement_law  general_hookes_law  navier_cauchy_equation
+    compatibility_equation
+  beams
+    second_moment_of_a_rectangle  second_moment_of_a_circle  second_moment_of_a_tube
+    second_moment_of_a_triangle  second_moment_of_a_box
+    parallel_axis_theorem_for_areas  radius_of_gyration  section_modulus
+    bending_stress  beam_curvature  beam_shear_stress
+    largest_shear_in_a_rectangular_beam  euler_bernoulli_equation
+    cantilever_with_end_load  cantilever_with_uniform_load
+    cantilever_with_end_moment  cantilever_end_slope  simple_beam_with_center_load
+    simple_beam_with_uniform_load  fixed_beam_with_center_load
+    fixed_beam_with_uniform_load  largest_moment_with_center_load
+    largest_moment_with_uniform_load  beam_vibration  euler_buckling
+    slenderness_ratio  critical_buckling_stress  johnson_buckling  plate_stiffness
+    clamped_round_plate  supported_round_plate  plate_equation
+  torsion and pressure
+    twist_of_a_shaft  torsion_stress  torsion_constant_of_a_shaft
+    torsion_constant_of_a_tube  torsion_constant_of_a_strip  thin_tube_torsion
+    hoop_stress  longitudinal_stress  sphere_wall_stress  thick_pipe_hoop_stress
+    thick_pipe_radial_stress  rotating_ring_stress  rotating_disk_stress
+  strength
+    safety_factor  stress_concentration  stress_at_an_elliptic_hole
+    stress_intensity  griffith_criterion  energy_release_rate  crack_plastic_zone
+    paris_law  basquins_law  coffin_manson_relation  goodman_relation
+    soderberg_relation  gerber_relation  miners_rule  hall_petch_relation
+    strain_hardening  ramberg_osgood_equation  resilience  schmids_law
+    mohr_coulomb_criterion  vickers_hardness  brinell_hardness  norton_creep
+    rule_of_mixtures  inverse_rule_of_mixtures  foam_stiffness
+  contact
+    contact_modulus  contact_radius_of_curvature  hertz_contact_radius
+    hertz_contact_pressure  hertz_contact_depth  hertz_contact_force
+    hertz_line_contact  jkr_adhesion
+  viscoelasticity
+    relaxation_time  maxwell_relaxation  maxwell_creep  kelvin_voigt_creep
+    standard_linear_solid  storage_modulus  loss_modulus  loss_tangent  wlf_equation
+    boltzmann_superposition
 
 
 19. THE C++ CORE
@@ -1567,6 +1706,11 @@ installs as Python only. To see which one you have:
 - 20 degC is a temperature, 293.15 K. A letter like Delta_T is a difference, so there 20 degC
   means 20 K. "J/kg K" raises a ValueError, as it could mean two things: write J/(kg K).
 - W in thermodynamics is the work done by the gas.
+- In a PotentialFlow circulation is positive counterclockwise, so lift up needs a negative one in a
+  stream to the right.
+- Stresses are positive for a pull. Loads on a Beam count downward, reactions and deflections upward,
+  and a bending moment is positive if it bends the beam like a smile.
+- The entries of a Strain beside the diagonal are half of the shear angle.
 - R.then(S) does R first. Many books write that as S after R, with R on the right.
 
 21. TESTING
@@ -1582,7 +1726,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_physics.py (units, and every equation solved for every letter), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1764,6 +1908,10 @@ separate scripts that are not part of the package.
 - A physics equation that has the unknown more than once, and isn't of degree 1 or 2 in it, is
   solved by searching from 1e-45 to 1e55 (in SI units). Two answers very close together can be
   missed. The laws with derivatives and integrals, like Maxwell's equations, are only to read.
+- navier_stokes_residual checks a flow that you give, but nothing solves the Navier-Stokes
+  equations in 2D or 3D. BoundaryLayer needs m from 0 to 100.
+- Stress, ElasticMaterial and Beam are for small deformations and materials that are the same in all
+  directions. A Beam has the same E and I all along.
 - A Quantity doesn't work inside derivative, integral or plots. Use plain numbers there.
 
 
@@ -2041,6 +2189,13 @@ ashmath_project/
             heat.py             heat, gases, thermodynamics
             electricity.py      electricity, circuits, magnetism
             modern.py           light, relativity, quantum physics, nuclei
+            fluid_mechanics.py  more equations of fluids
+            elasticity.py       more equations of elasticity, strength and materials
+            given.py            reads quantities that someone gives, and rounds answers
+            potential_flow.py   PotentialFlow, JoukowskiAirfoil
+            viscous_flow.py     navier_stokes_residual, material_derivative, BoundaryLayer
+            stresses.py         Stress, Strain, ElasticMaterial, elastic_material
+            beams.py            Beam
 
         plotting/
             __init__.py

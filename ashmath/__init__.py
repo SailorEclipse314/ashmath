@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, fluid mechanics, elasticity, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -119,6 +119,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Quantity('25 m/s')
     >>> physics_equation("kinetic energy")(K="9 J", m="2 kg")
     Quantity('3 m/s')
+    >>> PotentialFlow.cylinder(speed=1, radius=1).velocity(0, 1)      # fluids
+    Vector(2, 0)
+    >>> Stress([[80, 30], [30, 0]], "MPa").max_shear       # elasticity
+    Quantity('50 MPa')
     >>> Num.precision = 100                  # significant digits, default 50
 
 How it works

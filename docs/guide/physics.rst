@@ -3,9 +3,11 @@ Physics
 
 .. currentmodule:: ashmath
 
-ashmath has numbers with units, and the equations of a first college course: motion, forces, energy, momentum, rotation,
+ashmath has numbers with units, and hundreds of equations. Those of a first college course are here: motion, forces, energy, momentum, rotation,
 gravity, materials, fluids, oscillations, waves, sound, heat, gases, thermodynamics, electricity, circuits, magnetism,
 light, relativity, quantum physics and nuclei. :doc:`All equations <../reference/physics_equations>` lists them.
+
+:doc:`Fluid mechanics <fluids>` and :doc:`elasticity and materials <elasticity>` go further and have pages of their own.
 
 Numbers with units
 ------------------
@@ -163,7 +165,7 @@ What to watch out for
 ---------------------
 
 - Measured constants are only known to some digits. The answers show all digits of the calculation, so round them.
-- The equations have the usual limits of a first course: no air for throws, small swings for pendulums, ideal gases.
+- These equations have the usual limits of a first course: no air for throws, small swings for pendulums, ideal gases.
 - ``W`` is the work that a gas does, so the first law is ``Delta_U = Q - W``. Some books, mostly in chemistry, use the
   other sign.
 - An equation that has the unknown more than once is solved with numbers. For one that isn't of degree 1 or 2, ashmath
