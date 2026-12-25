@@ -194,13 +194,13 @@ def some_values(e, pick):
 
 def test_solving_for_every_letter():
     """From values that go together, leave out one letter at a time and get it back."""
-    pick = random.Random(5)
     repeating = {"traveling_wave", "harmonic_position", "harmonic_velocity", "generator_emf"}
     flat = {"oscillator_average_energy", "ising_chain_free_energy"}      # few digits left if k_B is 1
     count = 0
     for e in EQUATIONS:
         if not e._letters:
             continue
+        pick = random.Random(e.name)                 # so that new equations don't change the others
         values = next(v for v in (some_values(e, pick) for _ in range(200)) if v)
         for letter, right in values.items():
             others = {n: v for n, v in values.items() if n != letter}
@@ -216,13 +216,13 @@ def test_solving_for_every_letter():
 
 def test_turned_around():
     """The formulas from rearrange give what solve gives."""
-    pick = random.Random(7)
     names = {"pi": pi, "sqrt": sqrt, "root": root, "exp": exp, "ln": ln, "asin": asin, "acos": acos,
              "atan": atan, "sin": sin, "cos": cos, "tan": tan, "log": log, "abs": abs, "sinh": sinh, "cosh": cosh, "tanh": tanh,
              "asinh": asinh, "acosh": acosh, "atanh": atanh}
     for e in EQUATIONS:
         if not e._letters:
             continue
+        pick = random.Random(e.name)                 # so that new equations don't change the others
         values = next(v for v in (some_values(e, pick) for _ in range(200)) if v)
         plain = {n: e._in_si(n, v) for n, v in values.items()}
         for letter in e._letters:

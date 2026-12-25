@@ -5,10 +5,11 @@ Physics
 
 ashmath has numbers with units, and hundreds of equations. Those of a first college course are here: motion, forces, energy, momentum, rotation,
 gravity, materials, fluids, oscillations, waves, sound, heat, gases, thermodynamics, electricity, circuits, magnetism,
-light, relativity, quantum physics and nuclei. It also has many from beyond it, about thermodynamics, statistical mechanics,
-electromagnetism, optics, waves and acoustics, fluids, elasticity and materials. :doc:`All equations <../reference/physics_equations>` lists them.
+light, relativity, quantum physics and nuclei. It also has many from beyond it, about analytical mechanics, orbits,
+thermodynamics, statistical mechanics, electromagnetism, optics, waves and acoustics, fluids, elasticity and materials. :doc:`All equations <../reference/physics_equations>` lists them.
 
-Some topics have their own pages, which show what ashmath can do with more than single equations: :doc:`electromagnetism`,
+Some topics have their own pages, which show what ashmath can do with more than single equations:
+:doc:`analytical_mechanics`, :doc:`celestial_mechanics`, :doc:`electromagnetism`,
 :doc:`optics`, :doc:`waves`, :doc:`thermodynamics`, :doc:`fluids` and :doc:`elasticity`.
 
 Numbers with units

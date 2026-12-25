@@ -67,7 +67,12 @@ Arbitrary-precision math in pure Python, with no dependencies.
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
     integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
-    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 939 equations of physics, solved for any letter
+    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 1012 equations of physics, solved for any letter
+    theta = UnknownFunction("theta", "t")        # Lagrangian and Hamiltonian mechanics, from the energies
+    Lagrangian(lambda t, g: derivative(theta)(t)**2/2 + g*cos(theta(t))).accelerations()    # theta'' = -g*sin(theta(t))
+    RigidBody([1, 2, 3]).spin([0, 1, 0.001])     # how a tennis racket flips over
+    Orbit("6790 km", around="earth").period      # celestial mechanics: orbits, transfers, planets, many bodies
+    celestial_body("mars").distance_to("earth", "2026-12-25")    # where the planets are
     ElectromagneticField(E, B).obeys_maxwell()   # Maxwell's equations for your own fields; solve_maxwell solves them
     phase_matching("BBO", "1064 nm")["angle"]    # 22.8 deg: lenses, thin films, laser beams, nonlinear optics, sound
     ideal_gas("1 mol").state(T="300 K", p="1 bar").S      # thermodynamics: any state from two of its values

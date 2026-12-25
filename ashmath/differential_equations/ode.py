@@ -18,6 +18,8 @@ __all__ = ["solve_ode", "ODESolution"]
 class _ODEProblem:
     """The equation as a first-order system, plus how to step it."""
 
+    may_be_stiff = True          # False for motions without friction, where nothing dies out
+
     def __init__(self, f, t0, initial, m):
         self.f, self.t0 = f, Num(t0)
         self.initial = [Num(v) for v in initial]
@@ -87,7 +89,7 @@ class _Track:
         self.p, self.wp, self.tol_digits = problem, wp, tol_digits
         engines = {"taylor": _TaylorEngine, "extrapolation": _GBSEngine, "stiff": _StiffEngine}
         self.start_engine = engines[method](problem, wp, tol_digits)
-        self.auto = method != "stiff"
+        self.auto = method != "stiff" and problem.may_be_stiff
         self.engines = {1: self.start_engine, -1: engines[method](problem, wp, tol_digits)}
         self.switched = {}
         self.sides = {1: [], -1: []}
