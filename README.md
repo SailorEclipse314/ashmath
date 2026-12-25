@@ -55,6 +55,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Poset.divisors(60).width()                   # 4: partial orders, and p.draw shows their Hasse diagrams
     Graph.petersen().chromatic_number()          # 3: graph theory, with paths, flows, matchings, colors and symmetries
     DirectedGraph([(1, 2, 3), (2, 3, 5)]).distance(1, 3)     # 8: edges can have directions and weights
+    Graph([(1, 1), (1, 2), (1, 2)]).euler_path()     # [1, 1, 2, 1]: loops and double edges work too
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas
@@ -292,7 +293,7 @@ Other coordinates and complex functions work too:
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, graphs, points and sliders |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
-| `graph_theory` | graphs with and without directions and weights: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
+| `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, solved for any letter; your own equations |
 
 `ashmath_summary.txt` lists every function.
