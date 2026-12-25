@@ -31,6 +31,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    model_theory
    sets
    orders
+   set_theory
    proofs
    plotting
    fractals

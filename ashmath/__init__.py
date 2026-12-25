@@ -312,6 +312,7 @@ for _module in (
     logic.structures,
     logic.models,
     logic.dense_orders,
+    logic.set_theory,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,

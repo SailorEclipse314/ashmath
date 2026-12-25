@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 780 public names in about 93,300 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 213 Python files in
+It has 784 public names in about 93,700 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 214 Python files in
 18 folders (section 23).
 
     from ashmath import *
@@ -912,6 +912,21 @@ eliminate_quantifiers(f)  the same without "for all" and "there exists", for
     Z5.find("exists y: y*y = x")                                x = 0, 1, 4
     eliminate_quantifiers("exists x: a < x and x < b")          a < b
 
+The axioms of set theory (also in logic):
+
+zfc_axiom(name, formula)  extensionality, foundation, pairing, union, power set,
+                          infinity, choice, and with a formula also separation
+                          and replacement: .name  .formula  .about
+zfc_axioms()              the seven that need no formula
+PureSet(sets)             a set made only of sets: number(n)  pair(a, b)
+                          successor  power_set  union  rank  is_transitive
+                          is_number
+von_neumann_universe(n)   all sets made in n steps (up to 4), as a Structure
+
+    V = von_neumann_universe(3)
+    V.holds(zfc_axiom("union").formula)                         True
+    V.holds(zfc_axiom("pairing").formula)                       False
+
 Sets and relations (also in logic). Finite sets are Python's own sets.
 
 subsets(items, size)      all subsets, one at a time
@@ -1335,7 +1350,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1356,6 +1371,8 @@ separate scripts that are not part of the package.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
 - find_model is only certain about the sizes it tried. all_models goes through all ways to rename
   the things, so it is for sizes up to about 7.
+- No finite structure has all axioms of ZFC, so they can't be checked together, and there is no proof
+  system to prove theorems from them.
 - Poset.count_linear_extensions raises an error if the order is too wide, from about 18 things
   that can't be compared. isomorphism can be slow for large, very regular orders.
 - partition(n) is quick up to about 10**7, and with conditions up to some thousands.
@@ -1758,6 +1775,7 @@ ashmath_project/
             comparing.py        isomorphisms and games between structures
             models.py           find_model, all_models
             dense_orders.py     eliminate_quantifiers
+            set_theory.py       zfc_axiom, PureSet, von_neumann_universe
 
         plotting/
             __init__.py

@@ -41,7 +41,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "large_number": "LargeNumber", "ordinals": "Ordinals",
           "converting": "From one notation to another",
           "logic": "Logic and sets", "sets": "Finite sets", "first_order": "For all and there exists", "structures": "Structures", "models": "Finding structures",
-          "dense_orders": "An endless order", "orders": "Partial orders", "solver": "The SAT solver", "propositions": "Statements",
+          "dense_orders": "An endless order", "set_theory": "The axioms of set theory", "orders": "Partial orders", "solver": "The SAT solver", "propositions": "Statements",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
 # Objects that are neither functions nor classes: their file, and what they are.
