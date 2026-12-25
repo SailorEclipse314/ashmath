@@ -129,6 +129,43 @@ const DOT = [`#version 300 es
     result = vec4(color.rgb * edge, 1.0) * color.a * cover;
   }`];
 
+// Round bodies, each with a size and a color of its own, that look like balls.
+const BALL = [`#version 300 es
+  layout(location = 0) in vec3 place;
+  layout(location = 1) in float across;
+  layout(location = 2) in vec3 paint;
+  uniform mat4 camera;
+  uniform vec3 stretch, shift, sides, low, high;
+  uniform float wide, least;
+  out vec3 color;
+  flat out float width;
+  void main() {
+    vec3 inside = place * stretch + shift;
+    gl_Position = camera * vec4(inside * sides, 1.0);
+    if (any(lessThan(inside, low)) || any(greaterThan(inside, high))) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
+    width = across < 0.0 ? -across * least : max(across * wide / gl_Position.w, least);
+    gl_PointSize = width + 1.0;
+    color = paint;
+  }`, `#version 300 es
+  precision highp float;
+  in vec3 color;
+  flat in float width;
+  uniform float opacity;
+  out vec4 result;
+  void main() {
+    vec2 p = (gl_PointCoord - 0.5) * (width + 1.0) * vec2(1.0, -1.0);
+    float r = width * 0.5, far = length(p) - r, cover = clamp(0.5 - far, 0.0, 1.0);
+    if (cover <= 0.0) discard;
+    vec3 c = color;
+    if (width > 5.0) {
+      vec3 n = vec3(p / r, 0.0);
+      n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
+      float light = max(dot(n, normalize(vec3(-0.35, 0.55, 0.75))), 0.0);
+      c = c * (0.45 + 0.65 * light) + 0.2 * pow(light, 24.0);
+    }
+    result = vec4(c, 1.0) * opacity * cover;
+  }`];
+
 // A flat picture across the box: at one corner, with two sides.
 const PICTURE = [`#version 300 es
   uniform mat4 camera;
@@ -257,7 +294,7 @@ export class Space {
     this.canvas = canvas;
     const gl = this.gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
     if (!gl) throw new Error("this browser can't draw 3D plots, because WebGL2 is switched off or missing");
-    this.programs = Object.fromEntries(Object.entries({ surface: SURFACE, line: LINE, dot: DOT, picture: PICTURE, cloud: CLOUD, arrow: ARROW })
+    this.programs = Object.fromEntries(Object.entries({ surface: SURFACE, line: LINE, dot: DOT, ball: BALL, picture: PICTURE, cloud: CLOUD, arrow: ARROW })
       .map(([name, sources]) => [name, this.program(sources)]));
     this.scratch = this.lineShape();
     this.arrowShape = gl.createBuffer();
@@ -336,6 +373,17 @@ export class Space {
       this.shapes[k] = { curves: part.curves, lines3: part.curves.map(() => this.lineShape()) };
     } else if (part.pictures || part.cloud) {
       this.shapes[k] = { textures: [part.cloud || part.pictures].flat().map(() => gl.createTexture()) };
+    } else if (kind === "bodies") {
+      const array = gl.createVertexArray();
+      gl.bindVertexArray(array);
+      const buffers = [buffer(gl.ARRAY_BUFFER, part.points), gl.createBuffer()];
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0]);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
+      [[1, 1, 0], [2, 3, 4]].forEach(([place, count, start]) => { gl.enableVertexAttribArray(place); gl.vertexAttribPointer(place, count, gl.FLOAT, false, 16, start); });
+      gl.bindVertexArray(null);
+      this.shapes[k] = { array, buffers, balls: part.points.length / 3 };
     } else if (part.points) {
       const array = gl.createVertexArray();
       gl.bindVertexArray(array);
@@ -463,6 +511,7 @@ export class Space {
       const moved = { ...scene.uniforms, stretch, shift };
       if (shape.textures && !part.paint) { this.heat(scene, view, layers[k], shape, part); continue; }
       if (part.arrows) { this.arrows(scene, layers[k], shape, part, moved, color); continue; }
+      if (shape.balls !== undefined) { this.balls(text, scene, view, plot, layers[k], shape, part, moved, color); continue; }
       if (shape.curves) {
         const key = [...stretch, ...shift, ...low, ...high].join();
         shape.curves.forEach((curve, n) => this.strokes(shape.lines3[n], shape.key === key ? null : cut(curve, stretch, shift, low, high), scene,
@@ -558,6 +607,39 @@ export class Space {
     }, paper, FONT, outlined);
     drawWords(text, width, height, plot, data, paper);
     return scene;
+  }
+
+  balls(text, scene, view, plot, layer, shape, part, moved, color) {
+    const gl = this.gl, { style } = layer, look = `${lookOf(layer)} ${style.color} ${color}`, solid = style.opacity >= 1;
+    if (shape.look !== look) {
+      const all = new Float32Array(shape.balls * 4), tone = style.colors && part.values && toneOf(layer, part), only = rgb(color);
+      const paints = layer.paints && !style.color && !tone ? (layer.rgbs ||= new Map()) : null;
+      for (let i = 0; i < shape.balls; i++) {
+        let c = only;
+        if (tone) { const at = Math.round((tone(part.values[i]) || 0) * 255) * 4; c = layer.ramp.subarray(at, at + 3); }
+        if (paints) { const name = layer.paints[i]; if (!paints.has(name)) paints.set(name, rgb(name)); c = paints.get(name); }
+        all[4 * i] = part.radii ? 2 * part.radii[i] : -(layer.sizes?.[i] ?? 1);      // below 0: in pixels
+        for (let d = 0; d < 3; d++) all[4 * i + 1 + d] = c[d] / 255;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, shape.buffers[1]);
+      gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
+      shape.look = look;
+    }
+    this.use("ball", { ...moved, opacity: style.opacity, least: style.size * scene.ratio, wide: moved.stretch[0] * scene.sides[0] * scene.zoom * scene.ratio });
+    gl.bindVertexArray(shape.array);
+    gl.depthMask(solid);
+    gl.drawArrays(gl.POINTS, 0, shape.balls);
+    gl.depthMask(true);
+    if (layer.names && style.names) {
+      text.font = `${plot.settings.text_size * 0.95}px ${FONT}`;
+      const look = themes[plot.settings.theme];
+      layer.names.forEach((name, i) => {
+        const at = [0, 1, 2].map(d => part.points[3 * i + d] * moved.stretch[d] + moved.shift[d]);
+        if (at.some(v => !(Math.abs(v) <= 1.0001))) return;
+        const [x, y] = scene.project(...at);
+        outlined(text, name, x + 7, y - 5, "left", "bottom", look.ink, plot.settings.background || look.paper);
+      });
+    }
   }
 
   arrows(scene, layer, shape, part, moved, color) {

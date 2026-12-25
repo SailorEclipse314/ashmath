@@ -10,7 +10,9 @@
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
 
+#include <cstring>
 #include <new>
+#include <stdexcept>
 #include <vector>
 
 #include "number.hpp"
@@ -76,6 +78,33 @@ PyObject* list_of(std::vector<T>& items, F make) {
     return list.release();
 }
 
+// The numbers in a list or tuple.
+inline std::vector<double> doubles(PyObject* list) {
+    Ref tuple(PySequence_Tuple(list));
+    std::vector<double> r;
+    for (Py_ssize_t i = 0; i < PyTuple_Size(tuple.get()); i++)
+        r.push_back(PyFloat_AsDouble(PyTuple_GetItem(tuple.get(), i)));
+    if (PyErr_Occurred()) throw PythonError();
+    return r;
+}
+
+// Numbers as Python bytes, and bytes as numbers.
+template <class T>
+PyObject* bytes_of(const std::vector<T>& items) {
+    return check(PyBytes_FromStringAndSize(reinterpret_cast<const char*>(items.data()),
+                                           (Py_ssize_t)(items.size() * sizeof(T))));
+}
+
+inline std::vector<double> from_bytes(PyObject* o) {
+    char* data;
+    Py_ssize_t size;
+    if (PyBytes_AsStringAndSize(o, &data, &size)) throw PythonError();
+    if ((std::size_t)size % sizeof(double)) throw std::invalid_argument("needs bytes of floats");
+    std::vector<double> r((std::size_t)size / sizeof(double));
+    if (size) std::memcpy(r.data(), data, (std::size_t)size);
+    return r;
+}
+
 inline PyObject* not_implemented() {
     Py_INCREF(Py_NotImplemented);
     return Py_NotImplemented;
@@ -113,6 +142,7 @@ bool add_zeros(PyObject* module);
 bool add_polynomial(PyObject* module);
 bool add_algebra(PyObject* module);
 bool add_plot(PyObject* module);
+bool add_simulations(PyObject* module);
 
 bool add_functions(PyObject* module, PyMethodDef* methods);
 bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObject** type);

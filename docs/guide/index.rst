@@ -48,4 +48,5 @@ Read :doc:`Getting started <../getting_started>` first. The
    magnetohydrodynamics
    proofs
    plotting
+   simulations
    fractals

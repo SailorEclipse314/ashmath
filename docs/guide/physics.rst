@@ -14,6 +14,8 @@ Some topics have their own pages, which show what ashmath can do with more than 
 :doc:`optics`, :doc:`waves`, :doc:`thermodynamics`, :doc:`fluids`, :doc:`aerodynamics`,
 :doc:`elasticity`, :doc:`continuum_mechanics`, :doc:`plasma_physics` and :doc:`magnetohydrodynamics`.
 
+:doc:`simulations` shows planets, pendulums, springs, balls and tops that move in your browser.
+
 Numbers with units
 ------------------
 

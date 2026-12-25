@@ -142,7 +142,7 @@ export function drawBars(c, width, height, top, { settings, layers }, data, pape
   let right = width - 12;
   layers.forEach((layer, k) => {
     const part = data[k], { style } = layer;
-    const has = part && style.visible && style.colors && !["fractal", "copies"].includes(layer.kind) &&
+    const has = part && style.visible && style.colors && layer.bar !== false && !["fractal", "copies"].includes(layer.kind) &&
       (part.pictures?.length || part.cloud || (part.values && part.values.length));
     if (!has) return;
     const [low, high] = limitsOf(layer, part), log = style.scale === "log", marks = ticks([low, high], tall, 38);

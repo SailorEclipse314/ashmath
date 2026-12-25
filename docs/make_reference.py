@@ -18,7 +18,7 @@ from ashmath.physics.equations import _TOPICS
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "physics", "plotting", "constants"]
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "physics", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -55,6 +55,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "deformations": "Large deformations and rubber", "gas_flows": "The atmosphere and fast gases",
           "wings": "Airfoils and wings", "plasmas": "Plasmas and fusion", "mhd": "Magnetohydrodynamics",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
+          "engine": "What all simulations can do", "forces": "Your own forces", "spinning": "Spinning bodies",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

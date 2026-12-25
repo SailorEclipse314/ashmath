@@ -32,7 +32,7 @@ def plot_of(code):
     """Run the code, but return the plot instead of showing it."""
     shown = []
     names = {name: getattr(ashmath, name) for name in ashmath.__all__}
-    usual, ashmath.Plot.show = ashmath.Plot.show, lambda p: shown.append(p)
+    usual, ashmath.Plot.show = ashmath.Plot.show, lambda p, *how: shown.append(p)
     try:
         exec(code, names)
     finally:

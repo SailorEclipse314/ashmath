@@ -7,6 +7,57 @@ Pictures that :py:obj:`Plot` made, each with all of its code. When you run it, t
 your browser, where you can move it and use the sliders. Start each one with
 ``from ashmath import *``.
 
+Simulations
+-----------
+
+These move when you run them. :doc:`The guide <guide/simulations>` shows what else they can do.
+
+.. image:: _static/gallery/colliding_galaxies.png
+   :alt: Two clouds of stars, one orange and one blue, that pull each other out of shape
+
+Two galaxies that run into each other:
+
+.. code-block:: python
+
+   GravitySimulation.colliding_galaxies(6000).run(5).show()
+
+.. image:: _static/gallery/inner_planets.png
+   :alt: The sun with four planets and the lines along which they moved
+
+The sun and its four closest planets, half a year after January 1, 2026:
+
+.. code-block:: python
+
+   s = GravitySimulation.solar_system("2026-01-01", ["sun", "mercury", "venus", "earth", "mars"])
+   s.run("180 days").show()
+
+.. image:: _static/gallery/butterfly.png
+   :alt: A hundred double pendulums, spread out in a pattern of colors
+
+A hundred double pendulums that started almost the same way:
+
+.. code-block:: python
+
+   PendulumSimulation([120, 130], copies=100, apart=0.01).run(5).show()
+
+.. image:: _static/gallery/pile.png
+   :alt: Balls of different sizes in a box
+
+Balls that fall into a box. Take one with the mouse and throw it:
+
+.. code-block:: python
+
+   CollisionSimulation.pile().run(1).show()
+
+.. image:: _static/gallery/jelly.png
+   :alt: A block of small balls and springs that leans while it bounces
+
+A block made of springs that falls on the floor:
+
+.. code-block:: python
+
+   SpringSimulation.jelly().run(0.3).show()
+
 Functions
 ---------
 

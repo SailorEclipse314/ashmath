@@ -9,7 +9,7 @@ import { valueAt } from "./heat.js";
 import { copyAt, stepsAt } from "./fractal.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
-import { nearest } from "./values.js";
+import { bodyAt, nearest } from "./values.js";
 
 const $ = id => document.getElementById(id);
 const stage = $("stage"), flat = $("flat");
@@ -79,6 +79,7 @@ async function getPoints(rough) {
   const problems = [], far = [];
   const more = parts.pop();                 // about the axes
   plot.ticks = more.ticks;
+  if (more.ranges && !touched.view) view.ranges = more.ranges;      // it moves along with a simulation
   if (JSON.stringify(more.cuts) !== plot.given) {
     if (plot.given !== null || !plot.cuts) {      // those of the page stay otherwise
       plot.cuts = more.cuts || null;
@@ -89,7 +90,7 @@ async function getPoints(rough) {
   for (const part of parts) {
     if (part.problem || part.note) problems.push(`${plot.layers[part.layer].label}: ${part.problem || part.note}`);
     const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
-    for (const name of ["points", "vertices", "values", "spots", "fill", "sticks"]) if (part[name]) part[name] = numbers(part[name]);
+    for (const name of ["points", "vertices", "values", "spots", "fill", "sticks", "radii"]) if (part[name]) part[name] = numbers(part[name]);
     for (const name of ["corners", "lines"]) if (part[name]) part[name] = numbers(part[name], Uint32Array);
     for (const one of [...part.pictures || [], ...part.cloud ? [part.cloud] : [], ...part.paint ? [part.paint] : []]) one.values = numbers(one.values);
     if (part.arrows) {
@@ -126,21 +127,26 @@ async function follow(state) {
 }
 
 // The function for each frame runs again and again, until it's paused.
-let running = false, paused = false, opened = performance.now();
+let filming = false, running = false, paused = false, seconds = 0;         // seconds: how long it has been running
+const frame = (more = {}) => ask("event", { event: "frame", seconds, sliders: newValues(), ...more }).then(a => a.json()).then(follow);
 async function frames() {
   if (running) return;
   running = true;
   try {
-    while (plot.events.includes("frame") && !paused) {
+    let before = performance.now();
+    while (plot.events.includes("frame") && !paused && !filming) {
       await new Promise(requestAnimationFrame);
-      await follow(await (await ask("event", { event: "frame", seconds: (performance.now() - opened) / 1000, sliders: newValues() })).json());
+      const now = performance.now();
+      seconds += (now - before) / 1000;
+      before = now;
+      await frame();
       await refresh(true);
     }
     refresh(false);
   } catch (problem) { say(problem.message, "frame"); paused = true; showPause(); }
   running = false;
 }
-function showPause() { $("pause").hidden = !plot.events.includes("frame"); $("pause").textContent = paused ? "Go on" : "Pause"; }
+function showPause() { $("restart").hidden = !plot.events.includes("restart"); $("pause").hidden = !plot.events.includes("frame"); $("pause").textContent = paused ? "Go on" : "Pause"; }
 
 // Only one request at a time: while it runs, later ones wait and only the last counts.
 let busy = false, waiting = null, settle = 0;
@@ -407,23 +413,28 @@ async function savePython() {
 }
 
 // A video of a slider that goes from low to high, or of a 3D plot that turns around.
-let filming = false;
 async function saveVideo() {
   if (filming) { filming = false; return; }
-  const gif = $("kind").value === "gif", seconds = Math.max(1, Math.min(60, Number($("seconds").value) || 6));
-  const perSecond = gif ? 20 : 30, many = Math.round(seconds * perSecond), what = $("what").value;
+  const gif = $("kind").value === "gif", long = Math.max(1, Math.min(60, Number($("seconds").value) || 6));
+  const perSecond = gif ? 20 : 30, many = Math.round(long * perSecond), what = $("what").value;
   const slider = plot.sliders.find(s => s.name === what), before = slider?.value, angle = view.angle && [...view.angle];
   let ratio = gif ? 1 : Number($("scale").value) > 1 ? 2 : 1;
+  const run = what === " run";              // the simulation itself
   let film = null;
   playing.clear();
   filming = true;
   $("video").textContent = "Stop";
+  while (running || busy) await new Promise(done => setTimeout(done, 5));
   try {
     for (let k = 0; k < many && filming; k++) {
       if (slider) {
         slider.value = slider.low + (slider.high - slider.low) * k / (slider.loop ? many : many - 1);
         slider.show();
         moved = slider.name;
+        while (busy) await new Promise(done => setTimeout(done, 5));
+        await refresh(false);
+      } else if (run) {
+        if (k) { seconds += 1 / perSecond; await frame({ film: true }); }
         while (busy) await new Promise(done => setTimeout(done, 5));
         await refresh(false);
       } else view.angle = [angle[0] + 360 * k / many, angle[1]];
@@ -445,6 +456,7 @@ async function saveVideo() {
     if (angle) view.angle = angle;
     redraw();
     refresh(false);
+    if (plot.events.includes("frame") && !paused) frames();
   }
 }
 
@@ -494,8 +506,10 @@ stage.addEventListener("pointermove", e => {
 for (const name of ["pointerup", "pointercancel"]) stage.addEventListener(name, e => {
   fingers.delete(e.pointerId);
   if (!fingers.size) stage.classList.remove("dragging");
+  const held = dragged;
   if (dragged && !pressed) { dragged = null; remember(); refresh(false); }
   dragged = null;
+  if (held && plot.layers[held.k].grab) letGo(held).catch(problem => say(problem.message, "drag"));
   if (name === "pointerup" && pressed && e.button === 0) click(pressed).catch(problem => say(problem.message, "click"));
   pressed = null;
 });
@@ -503,13 +517,20 @@ for (const name of ["pointerup", "pointercancel"]) stage.addEventListener(name, 
 // ---- points that can be dragged ----
 
 let dragged = null;                 // the number of the layer, and where the point is
-const placeOf = k => { const part = data[k]; return part?.points && part.center.map((v, d) => v + part.points[d] / part.scale[d]); };
+const placeOf = (k, n = 0) => { const part = data[k]; return part?.points && part.center.map((v, d) => v + part.points[n * part.center.length + d] / part.scale[d]); };
 
 // The point at this spot, or null. room is how far from its edge still counts.
 function grabbed([x, y, width, height], room) {
   if (still || view.base) return null;
   for (let k = plot.layers.length - 1; k >= 0; k--) {
-    const layer = plot.layers[k], place = layer.drag && layer.style.visible && placeOf(k);
+    const layer = plot.layers[k];
+    if (layer.grab && paused) continue;
+    if (layer.grab && layer.style.visible && data[k]) {       // one of the bodies of a simulation
+      const n = bodyAt(x, y, width, height, view, layer, data[k], space && scene, room);
+      if (n >= 0) return { k, n, place: placeOf(k, n) };
+      continue;
+    }
+    const place = layer.drag && layer.style.visible && placeOf(k);
     if (!place || place.some(v => v !== v)) continue;
     if (space && place.some((v, d) => plot.cuts?.[d] && (v < (plot.cuts[d][0] ?? v) || v > (plot.cuts[d][1] ?? v)))) continue;
     const part = place.map((v, d) => (v - view.ranges[d][0]) / (view.ranges[d][1] - view.ranges[d][0]));
@@ -529,13 +550,13 @@ function dragTo([x, y, width, height], dx, dy) {
     });
   } else {
     dragged.place = [x / width, 1 - y / height].map((part, d) => view.ranges[d][0] + (view.ranges[d][1] - view.ranges[d][0]) * Math.max(0, Math.min(1, part)));
-    if (plot.layers[k].drag.length === 2) {
+    if (plot.layers[k].drag?.length === 2) {
       const part = data[k];
       dragged.place.forEach((v, d) => { part.points[d] = (v - part.center[d]) * part.scale[d]; });
       redraw();
     }
   }
-  for (const name of plot.layers[k].drag) touched.sliders[name] = true;
+  for (const name of plot.layers[k].drag || []) touched.sliders[name] = true;
   dragNow(k).catch(problem => say(problem.message, "drag"));
 }
 
@@ -549,12 +570,17 @@ async function dragNow(k) {
     while (dragged && dragged.place !== sent) {
       sent = dragged.place;
       const from = plot;
-      await follow(await (await ask("event", { event: "drag", point: k, place: sent, sliders: newValues() })).json());
+      await follow(await (await ask("event", { event: "drag", point: k, which: dragged.n, place: sent, sliders: newValues() })).json());
       if (from !== plot) break;                // the user's function made something new
       await refresh(true);
     }
   } finally { telling = false; }
   refresh(false);
+}
+
+async function letGo({ k, n }) {
+  while (telling) await new Promise(done => setTimeout(done, 5));
+  await follow(await (await ask("event", { event: "drag", point: k, which: n, place: null, sliders: newValues() })).json());
 }
 
 // The values of what is under the mouse, in a small label.
@@ -989,6 +1015,12 @@ $("code").onclick = async () => {
 };
 for (const [id, save] of [["png", savePng], ["svg", saveSvg], ["html", saveHtml], ["python", savePython], ["video", saveVideo]])
   $(id).onclick = async () => { try { await save(); } catch (problem) { say(problem.message, "save"); } };
+$("restart").onclick = async () => {
+  try {
+    await follow(await (await ask("event", { event: "restart", sliders: newValues() })).json());
+    refresh(false);
+  } catch (problem) { say(problem.message, "frame"); }
+};
 $("pause").onclick = () => { paused = !paused; showPause(); if (!paused) frames(); };
 
 async function runCode() {
@@ -1072,6 +1104,7 @@ async function load() {
     $("panel").hidden = true;
     $("open").setAttribute("aria-expanded", "false");
   }
+  if (first) paused = !!plot.paused;
   if (first || !touched.view) view = startView();
   document.title = plot.settings.title || "ashmath plot";
   build();
@@ -1096,7 +1129,7 @@ function build() {
   for (const id of ["fit", "html", "python", "code"]) $(id).hidden = !!still;
   $("svg").hidden = !!space;
   $("along").hidden = !space;
-  const choices = [...plot.sliders.filter(s => !s.point).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
+  const choices = [...plot.events.includes("restart") ? [[" run", "the simulation"]] : [], ...plot.sliders.filter(s => !s.point).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
   $("what").replaceChildren(...choices.map(([value, text]) => make("option", { value, textContent: text })));
   if (choices.some(([v]) => v === before)) $("what").value = before;
   $("video-row").hidden = !choices.length;

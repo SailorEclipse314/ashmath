@@ -11,6 +11,25 @@ const exact = (v, range, pixels) => {
   return write(v, { size: near.size / 100, digits: near.digits - 2 });
 };
 
+// How wide a body of a simulation is, in pixels. wide is how many of those its radius counts for.
+export const sizeOfBody = (layer, part, k, wide) =>
+  Math.max(layer.style.size * (layer.sizes?.[k] ?? 1), part.radii ? 2 * part.radii[k] * wide : 0);
+
+// Which body is at (x, y), or -1. room is how far from its edge still counts.
+export function bodyAt(x, y, width, height, view, layer, part, scene, room) {
+  const p = part.points, n = part.center.length;
+  let best = -1, least = Infinity;
+  for (let k = 0; k * n < p.length; k++) {
+    const at = part.center.map((v, d) => (v + p[k * n + d] / part.scale[d] - view.ranges[d][0]) / (view.ranges[d][1] - view.ranges[d][0]));
+    if (at.some(v => !(v >= -0.2 && v <= 1.2))) continue;
+    const [px, py] = scene ? scene.project(...at.map(v => 2 * v - 1)) : [at[0] * width, (1 - at[1]) * height];
+    const wide = scene ? scene.zoom * scene.sides[0] * 2 / (view.ranges[0][1] - view.ranges[0][0]) / part.scale[0] : width / (view.ranges[0][1] - view.ranges[0][0]) / part.scale[0];
+    const far = Math.hypot(px - x, py - y) - sizeOfBody(layer, part, k, wide) / 2;
+    if (far < room && far < least) { best = k; least = far; }
+  }
+  return best;
+}
+
 // What is drawn closest to (x, y), if it's close: the layer k, where it is on the screen (at) and
 // in the plot (place), and what to say about it.
 export function nearest(x, y, width, height, view, plot, data, scene) {
@@ -40,7 +59,7 @@ function inPlane(x, y, width, height, view, layer, part, k) {
   };
   lines.forEach((p, n) => {
     const level = part.levels && part.curves ? { what: `${Number(part.levels[n].toPrecision(6))} at` } : {};
-    if (layer.kind === "points") {
+    if (layer.kind === "points" || layer.kind === "bodies") {
       // A mark wins over the line that it's on.
       for (let i = 0; i < p.length; i += 2) {
         const px = dx + p[i] * kx, py = dy - p[i + 1] * ky, place = [part.center[0] + p[i] / sx, part.center[1] + p[i + 1] / sy];
@@ -82,7 +101,7 @@ function inSpace(x, y, width, height, view, layer, part, k, scene) {
   if (!near.length) return null;
   const front = Math.max(...near.map(n => n[1]));
   const [far, height_, i, px, py] = near.filter(n => n[1] > front - 0.12).sort((q, r) => q[0] - r[0])[0];
-  return { k, far: far - (layer.kind === "points" ? 5 : 0) - height_ * 4, at: [px, py], what: layer.kind === "points" ? part.texts?.[i / step] : undefined,
+  return { k, far: far - (layer.kind === "points" || layer.kind === "bodies" ? 5 : 0) - height_ * 4, at: [px, py], what: layer.kind === "points" ? part.texts?.[i / step] : layer.names?.[i / step],
     place: [0, 1, 2].map(d => part.center[d] + p[i + d] / part.scale[d]) };
 }
 

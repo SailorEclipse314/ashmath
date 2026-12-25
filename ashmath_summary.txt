@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 897 public names in about 121,300 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 279 Python files in
-20 folders (section 23).
+It has 904 public names in about 124,100 lines of Python and 18,400 of C++.
+It began as one file, num.py, and is now a package of 289 Python files in
+21 folders (section 23).
 
     from ashmath import *
 
@@ -1026,8 +1026,8 @@ Plot().draw(G) draws it, without crossings if that is possible.
     Graph.solid("cube").automorphism_group().order()    48
 
 
-17. PLOTS
-=========
+17. PLOTS AND SIMULATIONS
+=========================
 
 Plot(dimensions=2, x=None, y=None, z=None, **settings)
                      a picture in 2D or 3D. show() opens it in your browser,
@@ -1125,7 +1125,7 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     text("words", 1, 2)           words at a place. A click in the page pins the values there
     on("click", f)                runs f(x, y) for a click, f(name, value) for "slider"
                                   (with a point's name and place when you drag it), and
-                                  f(seconds) again and again for "frame"
+                                  f(seconds) again and again for "frame", f() for "restart"
     save("a.py"), save("a.html")  a program that makes the plot again, and p = Plot.open("a.py")
                                   gets it back. Or one file that works without Python, with
                                   each slider at steps=20 places
@@ -1163,6 +1163,26 @@ value. Your functions run in C++ with ordinary 16-digit floats. Those with an if
 or with special functions other than gamma, loggamma, zeta, erf, erfc, and the _pdf, _pmf and
 _cdf of the distributions, are called in Python for every point, which gives the same picture
 but slower.
+
+
+Simulations run in the browser with Pause, Start again, sliders and a video, and bodies can be dragged
+and thrown. They use ordinary floats.
+
+GravitySimulation(masses, positions, velocities, G=, softening=, names=, colors=, pace=, trail=)
+                                  .solar_system(date, bodies), .figure_eight(), .cluster(n),
+                                  .galaxy(n) and .colliding_galaxies(n) make some.
+                                  .energy(), .momentum(), .angular_momentum()
+PendulumSimulation(angles, lengths, masses, spins, gravity, friction, copies, apart)
+SpringSimulation(positions, springs, velocities, masses, fixed, stiffness, damping, drag,
+                 gravity, floor, bounce, friction)     .weight(), .rope(), .jelly(). .tensions
+CollisionSimulation(positions, velocities, radii, masses, box, bounce, gravity, fixed, colors)
+                                  .billiards(), .scattered(n), .pile(n). .hits
+SpinSimulation(body, spin, support, tilt, gravity)     a RigidBody. .racket(), .top(). .tilt()
+ForceSimulation(force, positions, velocities, masses, floor, bounce, **sliders)
+                                  force(t, x, y, vx, vy). .projectile(speed, angle, drag, wind)
+Simulation(rates, start, draw, names, pace, **sliders)     your own rules
+.run(duration) .start_again() .show() .close() .chart("energy", ...) .record(duration, steps)
+.time .plot .positions .velocities
 
 
 18. CONSTANTS AND PHYSICS
@@ -2003,6 +2023,7 @@ same answers as the Python version and is used for:
     algebra        factoring polynomials modulo a prime, Groebner bases, finding
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
+    simulations    the steps of gravity, springs, balls and pendulums, with ordinary floats
     plots          the points and triangles, and solving differential equations
                    for them, with ordinary floats
 
@@ -2159,7 +2180,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_simulations.py (energies, periods and known ways), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2175,6 +2196,9 @@ separate scripts that are not part of the package.
 22. KNOWN LIMITS
 ================
 
+- Simulations use floats, so small errors grow with time, and faster in chaotic ones. Those with friction
+  between things, or with bodies other than balls that bounce, aren't there yet. A simulation can't be
+  saved as a Python program.
 - Proposition.solve can take very long for hard statements, as every known method
   does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
@@ -2704,6 +2728,18 @@ ashmath_project/
             drawing.py          turns your functions into something C++ can draw
             server.py           the link to the page, only for your own computer
             page/               the page itself: HTML, CSS and JavaScript
+
+        simulations/
+            __init__.py
+            engine.py           Simulation: running, showing, charts and recordings
+            kernels.py          the steps in Python, or those of the C++ core
+            showing.py          bodies, lines and boxes in the page
+            forces.py           ForceSimulation, and solving your own rules
+            gravity.py          GravitySimulation
+            pendulums.py        PendulumSimulation
+            springs.py          SpringSimulation
+            collisions.py       CollisionSimulation
+            spinning.py         SpinSimulation
 
 
 24. IDEAS NOT DONE YET
