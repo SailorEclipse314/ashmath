@@ -1,76 +1,77 @@
-"""Reads what someone gives for a quantity: text with a unit, a Quantity, or a plain number."""
+"""Reads what people give to the functions of physics: text with a unit, a Quantity or a number."""
 
-from functools import wraps
-
-from ..constants.physical import PhysicalConstant
-from ..core.functions import pi
-from ..core.matrix import Matrix
+from ..core.dual import _primal
 from ..core.num import Num
 from ..core.vector import Vector
-from .quantities import Quantity, _more_digits, _rounded, kind_of
-from .unit_table import dimension, is_offset, read
+from .quantities import Quantity
+from .unit_table import dimension, read
 
 __all__ = []
 
 
-def rounded(x):
-    """x, or everything in it, to Num.precision digits."""
-    if isinstance(x, Quantity):
-        return Quantity(rounded(x.value), x.unit)
-    if isinstance(x, (Num, Vector)):
-        return _rounded(x)
-    if isinstance(x, Matrix):
-        return Matrix([[c + 0 for c in row] for row in x.entries])
-    if isinstance(x, (list, tuple)):
-        return type(x)(rounded(part) for part in x)
-    if isinstance(x, dict):
-        return {key: rounded(part) for key, part in x.items()}
-    return x._rounded() if hasattr(x, "_rounded") else x
-
-
-def exact(f):
-    """f worked out with 10 digits more and then rounded, so that 5 doesn't come out as 4.99999."""
-    @wraps(f)
-    def with_more(*args, **options):
-        with _more_digits():
-            found = f(*args, **options)
-        return rounded(found)
-    return with_more
-
-
-def in_unit(given, unit, what):
-    """given as a real Num in this unit. A plain number is in the unit already."""
-    if isinstance(given, str):
+def to_si(value, unit, name, low=None, above=None):
+    """value as a Num in this unit. A plain number is in it already. It must be at least low, or
+    more than above."""
+    if not isinstance(value, (Quantity, Num)):
         try:
-            given = Num(given)
-        except ValueError:
-            given = Quantity(given)
-    elif isinstance(given, PhysicalConstant):
-        given = Quantity(given)
-    if isinstance(given, Quantity):
-        units = read(unit)
-        if dimension(given._units) != dimension(units):
-            raise ValueError(f"{what} must be in {unit or 'plain numbers'}, not "
-                             f"{given.unit or 'a plain number'}, which is for {kind_of(given._units)}")
-        if is_offset(given._units):                       # 5 degC warmer is 5 K warmer
-            given = Quantity(given.value, "K") if given.unit == "degC" else \
-                Quantity(given.value, "degR")
-        given = given.to(unit).value if unit else given._plain()
-    given = Num(given)
-    if not given.is_real():
-        raise TypeError(f"{what} must be a real number")
-    return given
+            value = Num(value)
+        except (TypeError, ValueError):
+            value = Quantity(value)
+    if isinstance(value, Quantity):
+        if dimension(value._units) != dimension(read(unit)):
+            raise ValueError(f"{name} must be in {unit or 'plain numbers'}, not "
+                             f"{value.unit or 'a plain number'}")
+        value = value.to(unit).value if unit else value._plain()
+    if not isinstance(value, Num):
+        raise TypeError(f"{name} must be one number")
+    if low is not None and not (value.is_real() and value >= low):
+        raise ValueError(f"{name} must be {low} or more")
+    if above is not None and not (value.is_real() and value > above):
+        raise ValueError(f"{name} must be more than {above}")
+    return value
 
 
-def positive(given, unit, what):
-    """The same for something that must be above 0."""
-    given = in_unit(given, unit, what)
-    if not given > 0:
-        raise ValueError(f"{what} must be above 0")
-    return given
+def to_si_vector(value, unit, name, size=3):
+    """value as a Vector of Nums in this unit: a Quantity, or a list whose parts can have units."""
+    if isinstance(value, Quantity):
+        value = [value[k] for k in range(len(value))]
+    if not isinstance(value, (list, tuple, Vector)) or len(value) != size:
+        raise ValueError(f"{name} needs {size} parts, like {[0] * (size - 1) + [1]}")
+    return Vector([to_si(part, unit, name) for part in value])
 
 
-@exact
-def angle(given, what="the angle"):
-    """An angle in radians. A plain number is in degrees."""
-    return in_unit(given, "deg", what) * pi() / 180
+def read_angle(value, name="the angle"):
+    """An angle in radians. A plain number is in degrees, as in physics_equation."""
+    return to_si(Quantity(to_si(value, "deg", name), "deg"), "rad", name)
+
+
+def degrees(radians):
+    """An angle in radians as a Quantity in degrees."""
+    return Quantity(radians, "rad").to("deg")
+
+
+def whole(n, name, low=0):
+    """n as an int that is at least low."""
+    n = Num(n)
+    if not n.is_integer() or n < low:
+        raise ValueError(f"{name} must be a whole number, {low} or more")
+    return int(n)
+
+
+def settled(work_out, digits, start=8, most=400, size=0):
+    """work_out(n) for growing n, until its numbers stay the same to this many digits.
+
+    It gives a list of numbers. They can carry slopes for derivatives, so that partial() works
+    with fields that are sums over many pieces. size is how large the pieces are, because where they
+    cancel, the digits count from there."""
+    n, before = start, None
+    while n <= most:
+        now = work_out(n)
+        plain = [_primal(x) for x in now]
+        if before is not None:
+            top = max([size, *(abs(x) for x in plain)])
+            if max(abs(a - b) for a, b in zip(plain, before)) <= top * Num(10) ** -digits:
+                return now
+        before, n = plain, n * 3 // 2
+    raise ArithmeticError(f"couldn't work this out to {digits} digits. The point may be very close "
+                          "to a wire, or the field may change too fast")

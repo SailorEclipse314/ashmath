@@ -498,6 +498,40 @@ The weather of tomorrow, with the probability on each arrow. A loop means that i
                         places={"rain": (0, 0), "sun": (2, 0)}), size=12)
    p.show()
 
+Heat
+----
+
+.. image:: _static/gallery/liquid_and_gas.png
+   :alt: Six curves of the pressure over the volume, and a black dome under which liquid and gas are together
+
+The pressure of a van der Waals gas at six temperatures. Under the black line it splits into a liquid and a gas, which have the
+same pressure on both sides. At the top is the critical point:
+
+.. code-block:: python
+
+   gas = van_der_waals_gas(a=3, b=1/3, R=8/3)        # so that the critical point is at 1, 1, 1
+   p = Plot(title="Liquid and gas", x=(0.4, 4), y=(0, 2), x_label="V", y_label="p", equal=False)
+   def pressure(T):
+       return lambda V: gas.p(T, V)
+   for T in (0.85, 0.9, 0.95, 1, 1.1, 1.2):
+       p.function(pressure(T), label=f"T = {T}")
+   pairs = [gas.coexistence(1 - Num(k)**2/2000) for k in range(20, 0, -1)]
+   dome = [(s.V, s.p) for s, _ in pairs] + [(1, 1)] + [(s.V, s.p) for _, s in pairs[::-1]]
+   p.points(dome, line=True, size=1, width=3, color="black", label="liquid + gas")
+   p.show()
+
+.. image:: _static/gallery/otto_cycle.png
+   :alt: The four steps of a gasoline engine as a closed curve
+
+The four steps of a gasoline engine: squeeze, burn, push, and let the heat out. The area inside is its work:
+
+.. code-block:: python
+
+   air = ideal_gas("0.04 mol", C_V="20.8 J/(mol K)")
+   otto = ThermodynamicCycle(air, {"T": "300 K", "V": "1 L"},
+       ("S", {"V": "0.1 L"}), ("V", {"T": "2000 K"}), ("S", {"V": "1 L"}), "V")
+   otto.diagram(title=f"An engine with an efficiency of {otto.efficiency*100:.3} %").show()
+
 Statistics
 ----------
 
@@ -784,6 +818,69 @@ The same set, 1 followed by 29 zeros times larger. This takes a few seconds:
    p = Plot(x=("-0.74364388703715870475219150612477", "-0.74364388703715870475219150610477"),
             y=("0.13182590420531197049313205637514", "0.13182590420531197049313205639514"))
    p.mandelbrot(colors="ice", detail=1.5)
+   p.show()
+
+Light and sound
+---------------
+
+.. image:: _static/gallery/antenna.png
+   :alt: Red and blue rings that spread out from the middle to both sides, and get weak straight up
+
+The electric field around a small upright antenna, in units where c is 1. The waves go to the sides, and none straight up. Move
+the time to see them run:
+
+.. code-block:: python
+
+   antenna = field_of_dipole(electric=[0, 0, 1], frequency="0.5", medium=Medium.natural())
+   p = Plot(title="The waves of an antenna", x=(-8, 8), y=(-5, 5))
+   t = p.slider("t", 0, low=0, high=2, loop=True)
+   p.heatmap(lambda x, z: atan(4*pi()*sqrt(x*x + z*z)*antenna.E(x, 0, z, t)[2]/5),
+             colors="coolwarm", label="the upright part of E")
+   p.show()
+
+.. image:: _static/gallery/light_meets_glass.png
+   :alt: A pulse in front of a wall of glass, and later a small upside-down pulse in front and a narrow one inside
+
+A pulse of light runs into glass at x = 2. A small part comes back upside down, and the rest is slower and narrower inside:
+
+.. code-block:: python
+
+   glass = lambda x: 4 if x > 2 else 1
+   light = simulate_light(lambda x: exp(-(x - 1)**2/0.02), 4, "7 ns", glass)
+   p = Plot(title="Light meets glass", x=(0, 4), y=(-0.6, 1.2))
+   p.region(lambda x, y: x > 2, label="glass with an index of 2")
+   p.function(lambda x: light(x, 0), x=(0, 4), width=3, label="at the start")
+   p.function(lambda x: light(x, "6 ns"), x=(0, 4), width=3, label="after 6 ns")
+   p.show()
+
+.. image:: _static/gallery/coatings.png
+   :alt: The reflection of plain glass at 4 percent, and of two coatings that are lower in the middle
+
+How much light glass reflects, without a coating, with one layer, and with three:
+
+.. code-block:: python
+
+   def reflected(layers):
+       return lambda w: 100*thin_films(1, "1.52", layers, w/10**9).R
+
+   coatings = {"plain glass": [], "one layer": [("1.38", "99.6 nm")],
+               "three layers": [("1.38", "99.6 nm"), ("2.1", "131 nm"), ("1.63", "84.4 nm")]}
+   p = Plot(title="Reflection in percent", x=(400, 750), y=(0, 5))
+   for name, stack in coatings.items():
+       p.function(reflected(stack), label=name)
+   p.show()
+
+.. image:: _static/gallery/drum_mode.png
+   :alt: A round surface with hills and valleys that take turns around the middle
+
+A drum in one of its modes, with two lines and one circle inside that stay still:
+
+.. code-block:: python
+
+   move = Drum(1, 1).shape(2, 2)
+   p = Plot(dimensions=3, title="A mode of a drum", x=(-1, 1), y=(-1, 1), z=(-1, 1))
+   t = p.slider("t", 0, low=0, high=2, loop=True)
+   p.cylindrical(lambda r, theta: move(r, theta, t), r=(0, 1), gives="z", colors="plasma")
    p.show()
 
 Fluids and beams

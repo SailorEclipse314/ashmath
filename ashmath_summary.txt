@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 791 public names in about 99,600 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 236 Python files in
+It has 806 public names in about 103,300 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 243 Python files in
 20 folders (section 23).
 
     from ashmath import *
@@ -1281,6 +1281,99 @@ PhysicsEquation("d = v*t", {"d": "km: distance", "v": "km/h: speed", "t": "min: 
     physics_equation("ohms law")(V="12 V", R="4 ohm")        3 A
     physics_equation("thin lens")(f="10 cm", d_o="30 cm")    0.15 m
 
+Electromagnetism. Fields are functions of x, y, z or x, y, z, t that give a Vector, in SI units
+
+ElectromagneticField(E, B, medium)
+    .from_potentials(V, A)           E = -gradient(V) - dA/dt, B = curl(A)
+    .maxwell(charge, current)        what is left of each of the 4 equations, as functions
+    .obeys_maxwell(charge, current, where)   True or False
+    .charge_density()  .current_density()    what the fields need, by Gauss and Ampere
+    .charge_inside(center, radius)  .current_through(loop, start, end)   the laws with integrals
+    .energy_density()  .poynting()  .stress_tensor(place)  .invariants()
+    .force(charge, velocity, place)  .motion(charge, mass, place, velocity, relativistic)
+    .seen_from(velocity)             for someone who moves
+    .at(place, time)                 E and B with units. Fields also add up
+physics_equation("maxwell_gauss_law")(E=...)   the 4 laws take fields too
+solve_maxwell(E, B, medium)          the fields at every time from those at time 0
+simulate_light(pulse, length, time, epsilon_r, conductivity)   a pulse that meets glass or metal
+Medium(epsilon_r, mu_r, conductivity)   .index  .speed  .impedance  .wave_number(f)  .skin_depth(f)
+Medium.natural()                     c = epsilon_0 = mu_0 = 1
+flux(F, surface, u, v)               a field through a surface
+field_of_charges  field_of_wire  field_of_dipole  field_of_moving_charge  plane_wave
+Waveguide(width, height)             .cutoff  .modes  .wavelength  .speeds  .impedance  .field
+                                     .resonances(length)
+
+Optics. Plain lengths are in m and plain angles in degrees
+
+OpticalSystem().lens(f).space(d).surface(R, index).mirror(R)
+    .focal_length  .image(distance)  .trace(height, angle)  .matrix  .is_stable
+refract(direction, normal, n1, n2)   one ray, exactly
+OpticalMaterial("BK7")               .index(wavelength)  .group_index  .pulse_spreading  .abbe_number
+optical_materials()                  the 14 materials
+thin_films(before, behind, layers, wavelength, angle)   .R  .T  .A, also _s and _p
+PolarizedLight(x, y)                 .linear  .circular  .polarizer  .wave_plate  .rotate  .stokes
+                                     .ellipse  .brightness
+slit_pattern  airy_pattern  fresnel_pattern   brightness on a screen
+GaussianBeam(wavelength, waist)      .radius(z)  .curvature(z)  .intensity(power)  .through(system)
+phase_matching(crystal, wavelength, second, kind)   the angle for new colors
+second_harmonic(intensity, length, wavelength, d_eff, index)   the part that is doubled
+wave_mixing(intensities, wavelengths, indices, d_eff, length)  three beams along a crystal
+fiber_pulse(pulse, length, width, spreading, gamma)   a pulse in a fiber, solitons
+
+Waves and sound
+
+traveling_waves(shape, velocity, speed)   a long string
+DispersionRelation(omega)            .phase_velocity(k)  .group_velocity(k)  .spreading(k)
+                                     .wave_number(f)  .packet(k, width). Also .water  .plasma
+                                     .atoms  .matter
+Drum(radius, speed)  Room(a, b, c)   .modes(count)  .frequency  .shape; Room.reverberation_time
+add_sound_levels(60, 60)  a_weighting(f)  note_frequency("A4")  nearest_note(f)
+sound_through_layers(layers, f)  air_absorption(f, temperature, humidity)
+
+Thermodynamics. Numbers are in SI units, or in any others that fit together. k_B is 1 for energy
+levels without units:
+
+ThermodynamicPotential(lambda T, V: ...)
+                          F(T, V), or U(S, V), H(S, p), G(T, p), S(U, V), by the names of the
+                          variables. n or N can be a third one. Everything else follows:
+    .T .p .V .S .U .H .F .G .mu            as formulas
+    .C_V  .C_p  .heat_capacity_ratio  .expansion  .compressibility  .adiabatic_compressibility
+    .joule_thomson
+    .derivative("S", "V", constant="T")    any other derivative
+    .to("G")                               another potential (Legendre transform), as a formula
+    .state(T="300 K", p="1 bar")           a ThermodynamicState, from any two values
+    .critical_point()  .coexistence(T)     where a liquid ends, and liquid and gas in balance
+ThermodynamicPotential.from_equation_of_state(lambda T, V: ..., C_V)      from the pressure
+ideal_gas(n, C_V, R)  van_der_waals_gas(a, b, n, C_V, R)      ready-made ones
+ThermodynamicCycle(gas, start, ("S", {"V": "0.1 L"}), ..., "V")
+                          steps where T, p, V or S stays the same. .states  .heat  .work
+                          .total_work  .efficiency  .performance  .is_closed  .curve()  .diagram()
+
+Statistical mechanics:
+
+EnergyLevels([0, 1], degeneracies), EnergyLevels(lambda n: ...)
+                          levels in a list, or without an end. Also .oscillator(spacing)
+                          .rotor(B)  .box(lowest)  .spin(j, splitting)
+    .partition_function(T)  .energy  .free_energy  .entropy  .heat_capacity  .energy_spread
+    .probabilities(T)  .levels()  .formula("energy")
+    .particles(N, "bosons")                N particles, also "fermions" and "distinguishable"
+    .occupations(T, mu, kind)  .chemical_potential(T, N, kind)      if particles come and go
+    a + b                                  two systems together, a StatisticalSystem
+StatisticalSystem.from_partition_function(lambda beta: ...)
+QuantumGas("fermions", mass, density)      a free gas at any temperature, for each particle
+    .fermi_energy  .fermi_temperature  .critical_temperature  .condensate_fraction(T)
+    .chemical_potential(T)  .energy  .pressure  .entropy  .heat_capacity
+fermi_dirac_integral(j, x)  bose_einstein_integral(j, x)  debye_function(n, x)
+debye_heat_capacity(T, T_D, n)             the heat capacity of a solid
+IsingModel(4, 4, J=1, h=0), IsingModel(graph)
+    .levels()  .magnetization(T)           exact, up to 22 spins
+    .simulate(T, sweeps)                   an IsingSample: .energy  .energy_error  .magnetization
+                                           .heat_capacity  .susceptibility  .spins
+onsager_energy(T, J)                       an endless square lattice, exactly
+
+    van_der_waals_gas(3, 1, R=1).p                       lambda T, V: T/(V - 1) - 3/V**2
+    EnergyLevels([0, 1]).formula("energy")               lambda T: 1/(exp(1/T) + 1)
+
 Fluids (plain numbers in one system of units, angles in degrees)
 
 PotentialFlow             a flow in the plane without friction. Add them up, or multiply by a number
@@ -1415,6 +1508,63 @@ The equations, by topic:
     otto_efficiency  refrigerator_performance  heat_pump_performance
     carnot_refrigerator  carnot_heat_pump  entropy_change  entropy_of_heating
     entropy_of_an_ideal_gas  boltzmann_entropy
+  potentials
+    enthalpy  helmholtz_free_energy  gibbs_energy  gibbs_energy_from_internal_energy
+    grand_potential  grand_potential_from_pressure  euler_relation
+    gibbs_energy_from_chemical_potential  change_of_internal_energy  change_of_enthalpy
+    change_of_free_energy  change_of_gibbs_energy  change_of_grand_potential
+    gibbs_duhem_equation  change_of_enthalpy_at_constant_pressure
+    change_of_free_energy_at_constant_temperature
+    change_of_gibbs_energy_at_constant_temperature  free_energy_of_expansion
+    chemical_potential_of_an_ideal_gas  difference_of_heat_capacities
+    ratio_of_compressibilities  availability  temperature_from_internal_energy
+    pressure_from_internal_energy  temperature_from_enthalpy  volume_from_enthalpy
+    entropy_from_free_energy  pressure_from_free_energy  entropy_from_gibbs_energy
+    volume_from_gibbs_energy  chemical_potential  maxwell_relation_of_internal_energy
+    maxwell_relation_of_enthalpy  maxwell_relation_of_free_energy
+    maxwell_relation_of_gibbs_energy  gibbs_helmholtz_equation
+    thermodynamic_equation_of_state  heat_capacity_from_entropy
+  real gases
+    compressibility_factor  virial_equation  van_der_waals_virial_coefficient
+    van_der_waals_critical_temperature  van_der_waals_critical_pressure
+    van_der_waals_critical_volume  reduced_van_der_waals_equation  van_der_waals_energy
+    boyle_temperature  inversion_temperature  joule_thomson_cooling
+    van_der_waals_joule_thomson_coefficient  redlich_kwong_equation  dieterici_equation
+    fugacity
+  phase changes
+    clapeyron_equation  clausius_clapeyron_equation  entropy_of_a_phase_change
+    troutons_rule  gibbs_phase_rule  raoults_law  henrys_law  boiling_point_elevation
+    freezing_point_depression  osmotic_pressure  kelvin_equation  critical_magnetization
+  engines
+    diesel_efficiency  brayton_efficiency  stirling_efficiency  stirling_work
+    curzon_ahlborn_efficiency  rankine_efficiency  lost_work  exergy_of_heat
+    clausius_inequality  steady_flow_energy_equation  polytropic_process
+    entropy_of_an_ideal_gas_from_pressure  entropy_of_mixing
+  reactions
+    gibbs_energy_of_a_reaction  gibbs_energy_and_equilibrium
+    gibbs_energy_away_from_equilibrium  van_t_hoff_equation  arrhenius_equation
+    electrochemical_gibbs_energy  nernst_equation  kirchhoffs_law_of_reactions
+  statistical mechanics
+    inverse_temperature  boltzmann_factor  boltzmann_probability  population_ratio
+    free_energy_from_partition_function  entropy_from_partition_function
+    two_level_partition_function  two_level_energy  schottky_heat_capacity
+    oscillator_partition_function  oscillator_average_energy
+    rotational_partition_function  thermal_wavelength  translational_partition_function
+    sackur_tetrode_equation  chemical_potential_from_density  equipartition_theorem
+    energy_fluctuations  number_fluctuations  gibbs_entropy  partition_function
+    average_energy  curies_law  curie_weiss_law  spin_half_magnetization
+    mean_field_magnetization  ising_critical_temperature  ising_magnetization
+    ising_chain_free_energy  ising_chain_correlation_length
+  quantum gases
+    fermi_dirac_distribution  bose_einstein_distribution  maxwell_boltzmann_occupation
+    fermi_energy  fermi_temperature  fermi_speed  fermi_wave_number  fermi_gas_energy
+    degeneracy_pressure  electron_heat_capacity  free_particle_density_of_states
+    bose_einstein_condensation_temperature  condensate_fraction
+    photon_gas_energy_density  photon_gas_pressure  photon_gas_entropy
+    photon_number_density
+  solids
+    dulong_petit_law  einstein_heat_capacity  einstein_temperature  debye_t3_law
+    debye_temperature  heat_capacity_of_a_cold_metal
   electricity
     coulombs_law  electric_field  electric_field_of_a_point_charge
     electric_field_of_a_line  electric_field_of_a_plane
@@ -1471,6 +1621,54 @@ The equations, by topic:
     nuclear_radius  mass_number  mass_defect  binding_energy  reaction_energy
     radioactive_decay  decay_with_half_life  half_life  mean_lifetime  activity
     activity_after_a_time  absorbed_dose  equivalent_dose
+  electromagnetic waves
+    electric_displacement  magnetic_field_strength  electric_polarization
+    magnetization  clausius_mossotti  speed_of_light_in_a_medium
+    impedance_of_a_medium  conduction_in_a_material  charge_relaxation_time
+    skin_depth  larmor_formula  relativistic_larmor_formula
+    electric_dipole_radiation  magnetic_dipole_radiation
+    radiation_resistance_of_a_short_antenna  friis_equation  antenna_gain
+    radar_equation  field_of_an_electric_dipole_on_its_axis
+    energy_of_an_electric_dipole  energy_of_a_magnetic_dipole  mirror_charge_force
+    plasma_frequency  debye_length  alfven_speed  magnetic_pressure
+    waveguide_cutoff  transmission_line_impedance  transmission_line_speed
+    coaxial_cable_impedance  reflection_at_the_end_of_a_line  standing_wave_ratio
+    quarter_wave_transformer  vector_potential_momentum
+  optics
+    normal_reflectance  optical_path_length  cauchys_equation
+    prism_minimum_deviation  numerical_aperture  fiber_numerical_aperture
+    fiber_v_number  f_number  abbe_resolution  hyperfocal_distance
+    grating_resolving_power  grating_at_an_angle  fresnel_number
+    fabry_perot_transmission  finesse  free_spectral_range  michelson_fringes
+    coherence_length  quarter_wave_coating  quarter_wave_coating_index
+    wave_plate_delay  optical_rotation  faraday_effect  degree_of_polarization
+    beer_lambert_law  absorption_and_extinction  rayleigh_range  beam_radius
+    beam_divergence  focused_spot  laser_threshold_gain  group_velocity_from_index
+    rayleigh_scattering
+  nonlinear optics
+    second_order_polarization  third_order_polarization  sum_frequency
+    difference_frequency  second_harmonic_efficiency
+    second_harmonic_coherence_length  quasi_phase_matching  kerr_effect
+    nonlinear_index_from_susceptibility  kerr_electro_optic_effect  pockels_effect
+    half_wave_voltage  nonlinear_phase  critical_power_of_self_focusing
+    fiber_nonlinear_coefficient  dispersion_length  nonlinear_length
+    gaussian_pulse_spreading  soliton_peak_power  soliton_period
+    two_photon_absorption  saturable_absorption  raman_gain  raman_shift
+    brillouin_shift
+  wave motion
+    phase_velocity  group_velocity  deep_water_wave_speed  shallow_water_wave_speed
+    water_wave_dispersion  capillary_wave_speed  water_wave_energy
+    bar_bending_wave_speed  elastic_p_wave_speed  elastic_s_wave_speed  lattice_wave
+    circular_drum_frequency  rectangular_membrane_frequency  stiff_string_frequency
+    reflection_of_a_string_wave  two_wave_interference  bandwidth_theorem
+  acoustics
+    acoustic_impedance  sound_pressure_and_velocity  sound_pressure_and_displacement
+    sound_intensity_from_pressure  sound_pressure_level  sound_level_at_a_distance
+    sound_power_level  sound_reflection  sound_transmission  sabines_formula
+    eyrings_formula  schroeder_frequency  room_mode  helmholtz_resonator
+    open_pipe_end_correction  doppler_effect_of_an_echo  mass_law_of_walls
+    equal_tempered_note  cents  piston_near_field
+    acoustic_radiation_of_a_small_ball
   fluids at rest
     specific_gravity  kinematic_viscosity  hydrostatic_law
     hydrostatic_force_on_a_wall  center_of_pressure  manometer  barometric_formula
@@ -1527,8 +1725,8 @@ The equations, by topic:
     strain_energy_density  shear_energy_density  stress_on_a_tilted_plane
     shear_stress_on_a_tilted_plane  largest_principal_stress
     smallest_principal_stress  principal_stress_angle  largest_shear_stress
-    von_mises_stress  von_mises_plane_stress  tresca_stress  elastic_p_wave_speed
-    elastic_s_wave_speed  rod_under_its_own_weight  helical_spring  bimetal_strip
+    von_mises_stress  von_mises_plane_stress  tresca_stress
+    rod_under_its_own_weight  helical_spring  bimetal_strip
     true_strain  true_stress  rubber_elasticity  cauchy_momentum_equation
     strain_displacement_law  general_hookes_law  navier_cauchy_equation
     compatibility_equation
@@ -1720,7 +1918,11 @@ installs as Python only. To see which one you have:
   degrees for most angles. Unknowns are 0 or more unless they are "signed".
 - 20 degC is a temperature, 293.15 K. A letter like Delta_T is a difference, so there 20 degC
   means 20 K. "J/kg K" raises a ValueError, as it could mean two things: write J/(kg K).
-- W in thermodynamics is the work done by the gas.
+- W in thermodynamics is the work done by the gas, and so is .work of a ThermodynamicCycle.
+- The heat capacities of a ThermodynamicPotential are for the whole amount. Those of a QuantumGas and
+  an IsingSample are for one particle or spin.
+- fermi_dirac_integral and bose_einstein_integral are divided by gamma(j + 1).
+- In an IsingModel, neighbors that point the same way have the energy -J.
 - In a PotentialFlow circulation is positive counterclockwise, so lift up needs a negative one in a
   stream to the right.
 - Stresses are positive for a pull. Loads on a Beam count downward, reactions and deflections upward,
@@ -1741,7 +1943,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_physics.py (units, and every equation solved for every letter), test_units_in_calculus.py (derivatives and integrals with units), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1922,7 +2124,15 @@ separate scripts that are not part of the package.
 
 - A physics equation that has the unknown more than once, and isn't of degree 1 or 2 in it, is
   solved by searching from 1e-45 to 1e55 (in SI units). Two answers very close together can be
-  missed. The laws with derivatives and integrals, like Maxwell's equations, are only to read.
+  missed. The laws with derivatives and integrals are only to read, except Maxwell's equations.
+- obeys_maxwell tries some places with numbers and is no proof. solve_maxwell needs one material
+  everywhere, that doesn't conduct, and no charges. simulate_light and fiber_pulse work with
+  16-digit numbers in small steps.
+- ThermodynamicPotential.to only finds a formula if it can solve for the new variables. .state always
+  works with numbers, but can miss a state. Then give near=, a state close to it.
+- from_equation_of_state needs a sum of products like f(T)*g(V).
+- EnergyLevels without an end must grow past every limit, and at most 100,000 are added up.
+- IsingModel.levels stops at 22 spins. .simulate changes slowly near the critical temperature.
 - navier_stokes_residual checks a flow that you give, but nothing solves the Navier-Stokes
   equations in 2D or 3D. BoundaryLayer needs m from 0 to 100.
 - Stress, ElasticMaterial and Beam are for small deformations and materials that are the same in all
@@ -2203,11 +2413,29 @@ ashmath_project/
             mechanics.py        motion, forces, energy, momentum, rotation, gravity
             matter.py           materials, fluids, oscillations, waves, sound
             heat.py             heat, gases, thermodynamics
+            thermodynamics.py   potentials, real gases, phase changes, engines, reactions
+            statistical.py      statistical mechanics, quantum gases, solids
             electricity.py      electricity, circuits, magnetism
             modern.py           light, relativity, quantum physics, nuclei
+            light_and_sound.py  electromagnetic waves, optics, nonlinear optics, wave motion, acoustics
+            given.py            reads numbers with units that people give
+            electromagnetism.py ElectromagneticField, Medium, solve_maxwell, flux
+            sources.py          fields of charges, wires, dipoles and plane waves
+            waveguides.py       Waveguide
+            simulation.py       simulate_light
+            glasses.py          OpticalMaterial
+            optics.py           lenses, films, polarization, diffraction, laser beams
+            nonlinear_optics.py phase_matching, second_harmonic, wave_mixing, fiber_pulse
+            wave_motion.py      traveling_waves, DispersionRelation, Drum
+            acoustics.py        levels, notes, Room, walls and air
+            potentials.py       ThermodynamicPotential, ideal_gas, van_der_waals_gas
+            engines.py          ThermodynamicCycle
+            energy_levels.py    EnergyLevels, StatisticalSystem
+            quantum_gases.py    QuantumGas, Fermi-Dirac, Bose-Einstein and Debye functions
+            ising.py            IsingModel, onsager_energy
             fluid_mechanics.py  more equations of fluids
             elasticity.py       more equations of elasticity, strength and materials
-            given.py            reads quantities that someone gives, and rounds answers
+            given_exactly.py    the same for flows, stresses and beams, and rounds their answers
             potential_flow.py   PotentialFlow, JoukowskiAirfoil
             viscous_flow.py     navier_stokes_residual, material_derivative, BoundaryLayer
             stresses.py         Stress, Strain, ElasticMaterial, elastic_material

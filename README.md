@@ -67,7 +67,11 @@ Arbitrary-precision math in pure Python, with no dependencies.
     planck_constant() * speed_of_light()         # 104 physical constants, in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
     integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
-    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: hundreds of equations of physics, solved for any letter
+    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 939 equations of physics, solved for any letter
+    ElectromagneticField(E, B).obeys_maxwell()   # Maxwell's equations for your own fields; solve_maxwell solves them
+    phase_matching("BBO", "1064 nm")["angle"]    # 22.8 deg: lenses, thin films, laser beams, nonlinear optics, sound
+    ideal_gas("1 mol").state(T="300 K", p="1 bar").S      # thermodynamics: any state from two of its values
+    EnergyLevels.oscillator("0.2 eV").energy("300 K")     # statistical mechanics, from energy levels
     PotentialFlow.cylinder(1, 1).velocity(0, 1)  # Vector(2, 0): flows around cylinders and wings, boundary layers
     Beam(4, {0: "pin", 4: "pin"}).load("8 kN", at=2).max_moment    # 8 kN m at 2 m: beams, stress, strain, materials
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
@@ -292,7 +296,7 @@ Other coordinates and complex functions work too:
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
-| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and those of fluid mechanics and elasticity, solved for any letter; your own equations; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams |
+| `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams |
 
 `ashmath_summary.txt` lists every function.
 
@@ -359,6 +363,10 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_physics.py            # units, and every equation solved for every letter
+    python tests/test_electromagnetism.py   # fields put into Maxwell's equations
+    python tests/test_optics.py             # lenses, films, lasers, nonlinear optics
+    python tests/test_waves.py              # water, drums, sound
+    python tests/test_thermodynamics.py     # potentials, engines, energy levels, quantum gases
     python tests/test_fluids.py             # flows, boundary layers
     python tests/test_elasticity.py         # stress, materials, beams
     python tests/test_units_in_calculus.py  # derivatives and integrals with units

@@ -60,8 +60,6 @@ add("von_mises_plane_stress", "sigma_v = sqrt(sigma_x**2 - sigma_x*sigma_y + sig
     "The same for a thin sheet.", sigma_v="Pa: von Mises stress")
 add("tresca_stress", "sigma_t = sigma_1 - sigma_3", "Twice the largest shear stress.",
     sigma_t="Pa: Tresca stress")
-add("elastic_p_wave_speed", "v = sqrt((K + 4*G/3)/rho)", "Waves in a solid that press and pull.", v="m/s: speed")
-add("elastic_s_wave_speed", "v = sqrt(G/rho)", "Waves in a solid that shake sideways.", v="m/s: speed")
 add("rod_under_its_own_weight", "Delta_L = rho*g*L**2/(2*E)", "How much longer a hanging rod gets.",
     Delta_L="m: change of length")
 add("helical_spring", "k = G*d**4/(8*D**3*n)", "The spring constant of a coil.", k="N/m: spring constant",

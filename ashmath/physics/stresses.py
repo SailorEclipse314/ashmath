@@ -9,7 +9,7 @@ from ..core.num import Num
 from ..core.vector import Vector
 from ..geometry.euclidean import Circle
 from ..linear_algebra.eigen import eigenvalues, eigenvectors
-from .given import angle, exact, in_unit, positive, rounded
+from .given_exactly import angle, exact, in_unit, positive, rounded
 from .quantities import Quantity
 
 __all__ = ["Stress", "Strain", "strain_field", "ElasticMaterial", "elastic_material",

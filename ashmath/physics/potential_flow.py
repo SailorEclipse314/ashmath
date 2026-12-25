@@ -5,7 +5,7 @@ from ..calculus.vector_calculus import VectorField, _formula_n, _n_part
 from ..core.functions import asin, atan2, cos, ln, pi, sin, sqrt
 from ..core.num import I, Num
 from ..core.vector import Vector
-from .given import angle, exact
+from .given_exactly import angle, exact
 
 __all__ = ["PotentialFlow", "JoukowskiAirfoil"]
 

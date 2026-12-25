@@ -134,8 +134,8 @@ def test_hookes_law():
         by_hand = eq("hookes law in 3d")(sigma_x=s.principal[0], sigma_y=s.principal[1], sigma_z=s.principal[2],
                                          E=steel.E, nu=steel.nu, alpha=steel.expansion, Delta_T=30)
         close(e.principal[0], by_hand, 43)
-    close(steel.s_wave_speed / eq("elastic s wave speed")(G=steel.G, rho=7850), 1)
-    close(steel.p_wave_speed / eq("elastic p wave speed")(G=steel.G, K=steel.K, rho=7850), 1)
+    close(steel.s_wave_speed / eq("elastic s wave speed")(G_s=steel.G, rho=7850), 1)
+    close(steel.p_wave_speed / eq("elastic p wave speed")(G_s=steel.G, K=steel.K, rho=7850), 1)
     raises(ValueError, lambda: ElasticMaterial(E=1, nu=0).s_wave_speed)
     raises(ValueError, ElasticMaterial(E=1, nu=0).strain, [1, 0, 0], 5)
 

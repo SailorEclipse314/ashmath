@@ -5,7 +5,7 @@ from ..core.integers import _binomial
 from ..core.matrix import Matrix, solve
 from ..core.num import Num
 from ..core.vector import Vector
-from .given import exact, in_unit, positive
+from .given_exactly import exact, in_unit, positive
 from .quantities import Quantity
 from .stresses import ElasticMaterial
 

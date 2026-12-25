@@ -34,6 +34,10 @@ Read :doc:`Getting started <../getting_started>` first. The
    set_theory
    graph_theory
    physics
+   electromagnetism
+   optics
+   waves
+   thermodynamics
    fluids
    elasticity
    proofs
