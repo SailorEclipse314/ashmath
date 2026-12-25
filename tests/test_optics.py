@@ -220,7 +220,7 @@ def test_wave_mixing():
     # a strong pump: the signal grows with cosh^2
     pump = Num("1e13")
     mix = wave_mixing([1, 0, pump], [w1, w2], [1.6, 1.6, 1.6], "2 pm/V", "5 mm", precision=18)
-    rate = sqrt(8 * pi()**2 * Num("2e-12")**2 * pump / (Medium().epsilon * speed_of_light() * Num("1.6")**3 * w1 * w2))
+    rate = sqrt(8 * pi()**2 * Num("2e-12")**2 * pump / (Medium().epsilon * speed_of_light.value * Num("1.6")**3 * w1 * w2))
     close(mix("5 mm")[0], cosh(rate * Num("0.005"))**2, 6)
     raises(ValueError, wave_mixing, [0, 0, 0], [w1, w2], [1, 1, 1], 1, 1)
 

@@ -109,6 +109,9 @@ of fluid that moves along, and `curl` and `divergence` work on every flow:
 >>> material_derivative(lambda x, y, t: x*t, lambda x, y: [2, 0])
 lambda x, y, t: x + 2*t
 
+Airplanes, shock waves and the air at each height are in :doc:`aerodynamics`, and fluids that conduct in
+:doc:`magnetohydrodynamics`.
+
 What to watch out for
 ---------------------
 

@@ -36,7 +36,7 @@ def _pull(around):
         around = Quantity(around)
     if isinstance(around, Quantity) and around.dimension:
         if around.dimension == "mass":
-            return _positive(around.si().value * gravitational_constant()), True
+            return _positive(around.si().value * gravitational_constant.value), True
         return _positive(around.to("m^3/s^2").value), True
     return _positive(Num(around.value if isinstance(around, Quantity) else around)), False
 

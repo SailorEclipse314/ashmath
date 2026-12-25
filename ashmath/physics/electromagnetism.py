@@ -85,14 +85,14 @@ class Medium:
     @property
     def mu(self):
         """The permeability, in H/m."""
-        return self.mu_r if self._natural else self.mu_r * vacuum_permeability()
+        return self.mu_r if self._natural else self.mu_r * vacuum_permeability.value
 
     @property
     def epsilon(self):
         """The permittivity, in F/m."""
         if self._natural:
             return self.epsilon_r
-        return self.epsilon_r / (vacuum_permeability() * speed_of_light() ** 2)
+        return self.epsilon_r / (vacuum_permeability.value * speed_of_light.value ** 2)
 
     @property
     def index(self):
@@ -102,7 +102,7 @@ class Medium:
     @property
     def speed(self):
         """The speed of light in it, in m/s."""
-        return (Num(1) if self._natural else speed_of_light()) / self.index
+        return (Num(1) if self._natural else speed_of_light.value) / self.index
 
     @property
     def impedance(self):
@@ -738,8 +738,8 @@ class ElectromagneticField:
         An electron goes around in a circle. After half a turn it is one diameter away:
 
         >>> magnet = ElectromagneticField(0, [0, 0, "0.001"])
-        >>> path = magnet.motion(-elementary_charge(), electron_mass, [0, 0, 0], ["1e6 m/s", 0, 0])
-        >>> half = pi() * electron_mass() / (elementary_charge() * Num("0.001"))
+        >>> path = magnet.motion(-elementary_charge.value, electron_mass, [0, 0, 0], ["1e6 m/s", 0, 0])
+        >>> half = pi() * electron_mass.value / (elementary_charge.value * Num("0.001"))
         >>> f"{Quantity(path(half)[1], 'm').to('mm'):.4}"
         '11.37 mm'
         """

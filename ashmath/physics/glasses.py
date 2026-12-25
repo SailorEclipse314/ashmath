@@ -251,7 +251,7 @@ class OpticalMaterial:
         """
         n, w = self._function(ray, angle), self._um(wavelength)
         meters = w / 10 ** 6
-        value = meters ** 3 / (2 * pi() * speed_of_light() ** 2) * derivative(n, 2)(w) * 10 ** 12
+        value = meters ** 3 / (2 * pi() * speed_of_light.value ** 2) * derivative(n, 2)(w) * 10 ** 12
         return Quantity(value, "s^2/m").to("fs^2/mm")
 
     def abbe_number(self):

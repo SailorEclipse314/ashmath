@@ -41,7 +41,11 @@ Read :doc:`Getting started <../getting_started>` first. The
    waves
    thermodynamics
    fluids
+   aerodynamics
    elasticity
+   continuum_mechanics
+   plasma_physics
+   magnetohydrodynamics
    proofs
    plotting
    fractals

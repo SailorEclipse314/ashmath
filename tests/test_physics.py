@@ -92,7 +92,7 @@ def test_making():
     assert abs(impedance) == Quantity("5 ohm") and eval(repr(impedance)) == impedance
     for constant in physical_constants():
         q = Quantity(constant)
-        assert q.value == constant(), constant
+        assert q.value == constant.value and q == constant(), constant
         if constant.name not in ("proton_electron_ratio",) and constant.unit:
             assert q.unit
     for bad in ["", "m", "5 blah", "five m"]:

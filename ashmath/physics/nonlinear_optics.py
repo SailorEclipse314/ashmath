@@ -143,7 +143,7 @@ def second_harmonic(intensity, length, wavelength, d_eff, index=1, index_2=None,
     n = to_si(index, "", "the index", above=0)
     n_2 = n if index_2 is None else to_si(index_2, "", "the second index", above=0)
     out = abs(to_si(mismatch, "1/m", "the mismatch"))
-    rate = sqrt(8 * pi() ** 2 * d ** 2 * i / (_epsilon() * speed_of_light() * n ** 2 * n_2 * w ** 2))
+    rate = sqrt(8 * pi() ** 2 * d ** 2 * i / (_epsilon() * speed_of_light.value * n ** 2 * n_2 * w ** 2))
     if not rate or not l:
         return Num(0)
     quarter = out / rate / 4
@@ -208,7 +208,7 @@ def wave_mixing(intensities, wavelengths, indices, d_eff, length, mismatch=0, ph
     start = [to_si(i, "W/m^2", "an intensity", low=0) for i in intensities]
     n = [to_si(i, "", "an index", above=0) for i in indices]
     w1, w2 = (to_si(w, "m", "a wavelength", above=0) for w in wavelengths)
-    c, d = speed_of_light(), to_si(d_eff, "m/V", "d_eff")
+    c, d = speed_of_light.value, to_si(d_eff, "m/V", "d_eff")
     l, out = to_si(length, "m", "the length", above=0), to_si(mismatch, "1/m", "the mismatch")
     omega = [2 * pi() * c / w for w in (w1, w2, 1 / (1 / w1 + 1 / w2))]
     whole_i = sum(start)

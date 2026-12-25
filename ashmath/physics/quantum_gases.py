@@ -186,7 +186,7 @@ def debye_heat_capacity(T, T_D, n=1):
     try:
         Num.precision = digits + 10
         x = T_D / T
-        C = 3 * n * physical.gas_constant() * (4 * debye_function(3, x) - 3 * x / (exp(x) - 1))
+        C = 3 * n * physical.gas_constant.value * (4 * debye_function(3, x) - 3 * x / (exp(x) - 1))
     finally:
         Num.precision = digits
     return Quantity(C + 0, "J/K")
@@ -277,7 +277,7 @@ class QuantumGas:
         """The highest energy of the fermions at absolute zero."""
         self._only("fermions", "Fermi energy")
         k = (6 * pi() ** 2 * self._rho / self.states).root(3)
-        return Quantity((physical.reduced_planck_constant() * k) ** 2 / (2 * self._m), "J")
+        return Quantity((physical.reduced_planck_constant.value * k) ** 2 / (2 * self._m), "J")
 
     @property
     def fermi_temperature(self):
@@ -288,7 +288,7 @@ class QuantumGas:
     def critical_temperature(self):
         """The temperature below which many of the bosons are in the lowest state."""
         self._only("bosons", "critical temperature")
-        h, k = physical.planck_constant(), physical.boltzmann_constant()
+        h, k = physical.planck_constant.value, physical.boltzmann_constant.value
         part = (self._rho / (self.states * zeta(Num("1.5")))).root(3) ** 2
         return Quantity(h ** 2 / (2 * pi() * self._m * k) * part, "K")
 
@@ -320,10 +320,10 @@ class QuantumGas:
     def _solved(self, T):
         """k_B*T, and mu/(k_B*T), which is 0 for a condensate."""
         T = _temperature(T)
-        kT = physical.boltzmann_constant() * T
+        kT = physical.boltzmann_constant.value * T
         # the particles in a box as large as the thermal wavelength, for each spin
         filled = self._rho / self.states * (
-            physical.planck_constant() ** 2 / (2 * pi() * self._m * kT)).sqrt() ** 3
+            physical.planck_constant.value ** 2 / (2 * pi() * self._m * kT)).sqrt() ** 3
         half = Num("0.5")
         if self.kind == "bosons" and filled >= zeta(Num("1.5")):
             return kT, Num(0)
@@ -453,7 +453,7 @@ class QuantumGas:
         >>> gas.entropy("100 nK") < gas.entropy("200 nK")
         True
         """
-        k = physical.boltzmann_constant()
+        k = physical.boltzmann_constant.value
         return self._answer(lambda kT, x: k * (5 * self._shares(T, x) / 2 - x), T, "J/K")
 
     def heat_capacity(self, T):
@@ -478,7 +478,7 @@ class QuantumGas:
         >>> f"{C:.5}"
         '1.9257'
         """
-        k = physical.boltzmann_constant()
+        k = physical.boltzmann_constant.value
 
         def rule(kT, x):
             C = 15 * self._shares(T, x) / 4

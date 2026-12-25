@@ -98,7 +98,7 @@ class StatisticalSystem:
 
     def _entropy(self, x):
         """x times k_B."""
-        return Quantity(x * physical.boltzmann_constant(), "J/K") if self._unit else x + 0
+        return Quantity(x * physical.boltzmann_constant.value, "J/K") if self._unit else x + 0
 
     def _at(self, T, rule):
         """rule(beta, ground, z, mean, variance), with extra digits."""

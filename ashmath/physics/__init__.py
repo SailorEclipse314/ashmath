@@ -1,6 +1,6 @@
 """Physics: numbers with units, equations solved for any letter, analytical and celestial mechanics,
-thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluids, stress and strain,
-and beams."""
+thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluids, aerodynamics, stress and
+strain, beams, continuum mechanics, plasma physics, and magnetohydrodynamics."""
 
 from .quantities import Quantity, units
 from .equations import PhysicsEquation, physics_equation, physics_equations
@@ -13,7 +13,8 @@ from .quantum_gases import (
 from .ising import IsingModel, IsingSample, onsager_energy
 from . import (     # fills in the equations
     mechanics, analytical, celestial, matter, heat, thermodynamics, statistical, electricity, modern,
-    light_and_sound, fluid_mechanics, elasticity)
+    light_and_sound, fluid_mechanics, elasticity, continuum_mechanics, aerodynamics, plasma_physics,
+    magnetohydrodynamics)
 from .lagrangian import Lagrangian, Motion
 from .hamiltonian import Hamiltonian, is_canonical, poisson_bracket
 from .central_force import CentralForce
@@ -34,6 +35,11 @@ from .potential_flow import PotentialFlow, JoukowskiAirfoil
 from .viscous_flow import material_derivative, navier_stokes_residual, BoundaryLayer
 from .stresses import Stress, Strain, strain_field, ElasticMaterial, elastic_material, elastic_materials
 from .beams import Beam
+from .deformations import *
+from .gas_flows import *
+from .wings import *
+from .plasmas import *
+from .mhd import *
 
 __all__ = ["Quantity", "units", "PhysicsEquation", "physics_equation", "physics_equations",
            "ThermodynamicPotential", "ThermodynamicState", "ideal_gas", "van_der_waals_gas",
@@ -51,3 +57,4 @@ __all__ += wave_motion.__all__ + acoustics.__all__
 __all__ += ["PotentialFlow", "JoukowskiAirfoil", "material_derivative", "navier_stokes_residual",
             "BoundaryLayer", "Stress", "Strain", "strain_field", "ElasticMaterial", "elastic_material",
             "elastic_materials", "Beam"]
+__all__ += deformations.__all__ + gas_flows.__all__ + wings.__all__ + plasmas.__all__ + mhd.__all__

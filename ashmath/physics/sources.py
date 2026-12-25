@@ -233,7 +233,7 @@ def field_of_dipole(electric=None, magnetic=None, place=(0, 0, 0), frequency=0, 
     The Earth's magnetic field at the equator and at the pole. The moment points south:
 
     >>> earth = field_of_dipole(magnetic=[0, 0, "-7.7e22 A m^2"])
-    >>> for place in ([earth_radius(), 0, 0], [0, 0, earth_radius()]):
+    >>> for place in ([earth_radius.value, 0, 0], [0, 0, earth_radius.value]):
     ...     print(f"{abs(earth.at(place)[1]).to('uT'):.3}")
     29.7 uT
     59.4 uT

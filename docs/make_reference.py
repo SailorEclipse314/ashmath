@@ -52,6 +52,8 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "ising": "The Ising model", "solids": "Heat capacity of solids",
           "potential_flow": "Flows without friction", "viscous_flow": "Flows with friction",
           "stresses": "Stress, strain and materials",
+          "deformations": "Large deformations and rubber", "gas_flows": "The atmosphere and fast gases",
+          "wings": "Airfoils and wings", "plasmas": "Plasmas and fusion", "mhd": "Magnetohydrodynamics",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
@@ -205,7 +207,7 @@ def physical_table(names):
         c = getattr(ashmath, name)
         error = "exactly" if c.is_exact else f"± {c.uncertainty():.2}"
         rows.append([f".. py:data:: {name}\n   :no-contents-entry:", escaped(c.about),
-                     f"{c():.12} {escaped(c.unit or '')}\n\n{error}"])
+                     f"{escaped(f'{c():.12}')}\n\n{error}"])
     return table(rows, "36 34 30", ["Name", "What it is", "Value"])
 
 

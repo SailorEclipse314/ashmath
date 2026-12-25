@@ -67,7 +67,7 @@ def test_maxwell_in_the_list_of_equations():
     assert repr(eq("maxwell_faraday_law")(E=E)) == "lambda x, y, z, t: Vector(-1, 0, 0)"
     assert eq("maxwell gauss law for magnetism")(B=B)(1, 2, 3, 4) == 0
     J = eq("maxwell ampere law")(B=B, E=E)(1, 2, 3, 4)
-    close(J, Vector(-Medium().epsilon, 0, 2 / vacuum_permeability()), 30)
+    close(J, Vector(-Medium().epsilon, 0, 2 / vacuum_permeability.value), 30)
     for bad in (lambda: eq("maxwell_gauss_law")(), lambda: eq("maxwell_gauss_law")(B=B),
                 lambda: eq("maxwell_gauss_law").solve("E")):
         raises(ValueError, bad)
@@ -100,8 +100,8 @@ def test_energy_and_force():
 
 
 def test_motion():
-    q, m, B = elementary_charge(), proton_mass(), Num(2)
-    v = Num("0.8") * speed_of_light()
+    q, m, B = elementary_charge.value, proton_mass.value, Num(2)
+    v = Num("0.8") * speed_of_light.value
     path = ElectromagneticField(0, [0, 0, B]).motion(q, m, [1, 2, 3], [v, 0, 0], relativistic=True)
     gamma_ = Num(5) / 3
     radius, turn = gamma_ * m * v / (q * B), 2 * pi() * gamma_ * m / (q * B)
@@ -146,8 +146,8 @@ def test_solving_with_formulas():
     assert s.obeys_maxwell() and s.E(1, 2, 3, 0) == Vector(16, 0, 0)
     k = Num(2) * 10**7
     red = solve_maxwell(lambda x, y, z: Vector(0, cos(k*x), 0),
-                        lambda x, y, z: Vector(0, 0, cos(k*x) / speed_of_light()))
-    close(red.E("1e-7", 0, 0, "1e-15")[1], cos(k * (Num("1e-7") - speed_of_light() * Num("1e-15"))), 35)
+                        lambda x, y, z: Vector(0, 0, cos(k*x) / speed_of_light.value))
+    close(red.E("1e-7", 0, 0, "1e-15")[1], cos(k * (Num("1e-7") - speed_of_light.value * Num("1e-15"))), 35)
     raises(ValueError, solve_maxwell, lambda x, y, z: Vector(x, 0, 0))
     raises(ValueError, solve_maxwell, 0, lambda x, y, z: Vector(x, 0, 0))
     raises(ValueError, solve_maxwell, [1, 0, 0], 0, Medium(conductivity=1))
@@ -172,7 +172,7 @@ def test_solving_with_numbers():
 
 def test_medium():
     close(Medium().impedance, "376.730313412", 8)
-    assert Medium().speed == speed_of_light() and Medium(4).index == 2
+    assert Medium().speed == speed_of_light.value and Medium(4).index == 2
     about = physics_equation("skin depth")(f="1 kHz", mu_r=1, sigma_c="6e7 S/m")
     close(Medium(conductivity="6e7 S/m").skin_depth("1 kHz") / about, 1, 10)
     raises(ValueError, Medium().skin_depth, "1 kHz")
@@ -275,7 +275,7 @@ def test_waveguides():
 def test_simulated_light():
     """A pulse in empty space keeps its shape, and one that goes through layers loses what thin_films says."""
     bump = lambda x: exp(-(x - 2)**2 / 0.02)
-    c = speed_of_light()
+    c = speed_of_light.value
     run_ = simulate_light(bump, 5, 2 / c, points=500)
     for x in ("3.8", 4, "4.1"):
         close(run_(x, 2 / c), bump(Num(x) - 2), 3)

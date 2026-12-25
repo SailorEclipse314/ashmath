@@ -83,14 +83,16 @@ Num('3.1415926535897932384626433832795028841971693993751')
 >>> golden_ratio()
 Num('1.6180339887498948482045868343656381177203091798058')
 
-Physical constants know their unit and how well they have been measured:
+Physical constants have a unit, and know how well they have been measured:
 
 >>> speed_of_light()
+Quantity('299792458 m/s')
+>>> electron_mass
+<electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
+>>> speed_of_light.value                           # the plain number
 Num('299792458')
->>> speed_of_light.unit
-'m s^-1'
 
-`Quantity` makes them numbers with a unit that you can calculate with and convert. See :doc:`Physics <physics>`:
+You can calculate with them and convert them, like every `Quantity`. See :doc:`Physics <physics>`:
 
->>> Quantity(astronomical_unit).to("km")
+>>> astronomical_unit.to("km")
 Quantity('149597870.7 km')
