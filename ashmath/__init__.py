@@ -308,6 +308,8 @@ for _module in (
     logic.sets,
     logic.relations,
     logic.orders,
+    logic.first_order,
+    logic.structures,
     plotting.sliders,
     plotting.drawing,
     plotting.coordinates,
