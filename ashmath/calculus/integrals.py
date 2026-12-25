@@ -1,7 +1,7 @@
 """Definite integrals, single and multiple."""
 
 from ..core.integers import _digits
-from ..core.state import _wanted
+from ..core.state import _NeedsUnits, _wanted, _WithUnits
 from ..core.arithmetic import ZERO, _div, _mul, _norm
 from ..core.constants import _constant, _fix, _sin_cos
 from ..core.num import Num
@@ -183,7 +183,8 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
     lower, upper : number, inf, or list
         The limits. They can be inf and -inf, and ``I*inf`` and ``-I*inf`` for the ends of the imaginary
         axis. For several integrals, give one number for all variables or a list with one limit for
-        each, outermost first. An inner limit can be a function of the variables outside it.
+        each, outermost first. An inner limit can be a function of the variables outside it. A limit
+        can have a unit, like Quantity("3 s").
     f : function
         The function to integrate. With n of 2 or more it takes n variables, outermost first. It can
         also be a VectorFunction.
@@ -194,8 +195,9 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
 
     Returns
     -------
-    Num
-        The integral, rounded to precision digits. With only a function, integral(f), it is the
+    Num, Vector or Quantity
+        The integral, rounded to precision digits. It is a Vector if f gives vectors, and a Quantity
+        if f or the limits have units. With only a function, integral(f), it is the
         antiderivative of f as a formula.
 
     Raises
@@ -205,7 +207,7 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
     TypeError
         If f isn't a function.
     ValueError
-        If n, precision or the limits don't make sense.
+        If n, precision or the limits don't make sense, or if units don't fit together.
 
     See Also
     --------
@@ -222,6 +224,10 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
 
     Digits that are tiny next to the size of f are dropped, so an integral that comes out to 0 shows
     as 0 rather than as rounding noise. Each extra digit and each extra integral makes it take longer.
+
+    With units, f gets numbers in the unit of the limits, and the answer has the unit of f times that
+    unit. If one limit has a unit, the other needs one too, except 0, inf and -inf. From 0 to inf,
+    write ``Quantity("0 s")`` for the 0. Temperatures count in kelvins and angles in radians.
 
     Examples
     --------
@@ -243,6 +249,11 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
     Num('0.25')
     >>> integral([0, 0], [1, lambda x: x], lambda x, y: x*y, n=2)
     Num('0.125')
+
+    The distance after 3 s with a growing speed:
+
+    >>> integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)
+    Quantity('44.1 m')
 
     Without limits:
 
@@ -267,6 +278,22 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
             return list(given)
         return [given] * n
 
+    lows, highs = limits(lower, "lower"), limits(upper, "upper")
+    for name, first in (("lower", lows[0]), ("upper", highs[0])):
+        if callable(first) and not isinstance(first, Num):
+            raise ValueError(f"the outermost {name} limit must be a number")
+    if not any(isinstance(limit, _WithUnits) for limit in lows + highs):
+        try:
+            return _plain_integral(lower, upper, f, n, precision)
+        except _NeedsUnits:                # f gives a number with a unit, or a limit has one
+            pass
+    from .with_units import _integral_with_units
+    return _integral_with_units(lows, highs, f, n, precision, _plain_integral)
+
+
+def _plain_integral(lower, upper, f, n, precision, asked=None):
+    """integral() for plain numbers. Raises _NeedsUnits if one has a unit. asked is the precision to
+    name in errors, if that is another one."""
     from .series import _Infinity
     from .to_infinity import _as_infinity, _integrate_to_infinity, _one_integral
     if n == 1:
@@ -277,10 +304,7 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
         vector = _vector_function_of(f, middle)
         if vector is not None:             # a vector function: part by part
             return vector.integral(lower, upper, precision)
-    lows, highs = limits(lower, "lower"), limits(upper, "upper")
-    for name, first in (("lower", lows[0]), ("upper", highs[0])):
-        if callable(first) and not isinstance(first, Num):
-            raise ValueError(f"the outermost {name} limit must be a number")
+    lows, highs = [list(x) if isinstance(x, (list, tuple)) else [x] * n for x in (lower, upper)]
 
     def limit(given, outside):
         value = given(*outside) if callable(given) else given
@@ -317,11 +341,11 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
     except (_NoConvergence, ZeroDivisionError):
         if any(_as_infinity(x) for x in lows + highs):
             raise ArithmeticError(
-                f"couldn't get the integral to {precision} digits. It may be infinite or have no "
+                f"couldn't get the integral to {asked or precision} digits. It may be infinite or have no "
                 f"limit. If f jumps, has a corner or blows up somewhere, or has a narrow peak far "
                 f"out, split the integral there: integral(0, a, f) + integral(a, inf, f).") from None
         raise ArithmeticError(
-            f"couldn't get the integral to {precision} digits: the function may "
+            f"couldn't get the integral to {asked or precision} digits: the function may "
             f"jump, have a sharp corner, or blow up between the limits. If it "
             f"jumps or has a corner, split the integral at that point.") from None
     finally:

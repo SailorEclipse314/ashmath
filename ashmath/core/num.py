@@ -4,7 +4,7 @@ from inspect import signature
 
 from .number import Number
 from .arithmetic import ZERO, _norm, _round, _to_int
-from .state import _Live
+from .state import _Live, _NeedsUnits, _WithUnits
 from .text import _join, _parse, _show, _show_digits, _show_places, _to_places
 
 __all__ = ["Num", "I"]
@@ -111,6 +111,8 @@ class Num(Number):
             return _parse(repr(value.real))[0], _parse(repr(value.imag))[0]
         if isinstance(value, str):
             return _parse(value)
+        if isinstance(value, _WithUnits):
+            raise _NeedsUnits(f"this needs a plain number, not {value}")
         raise TypeError(f"can't make a Num from {type(value).__name__}")
 
     @staticmethod
