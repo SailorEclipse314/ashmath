@@ -7,7 +7,7 @@ The air at each height, wings, airplanes and flows that are faster than sound. T
 "flight" and "propellers and jets", and :doc:`fluids` has "compressible flow".
 
 >>> f"{physics_equation('stall speed')(W='10.8 kN', rho='1.225 kg/m^3', A='16.2 m^2', C_Lmax=2).to('km/h'):.4}"
-'84.3 km/h'
+'83.98 km/h'
 
 The air
 -------

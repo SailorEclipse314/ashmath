@@ -64,7 +64,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     LargeNumber("3^^^4") < graham_number()       # True: numbers too large to write out, compared for sure
     convert_notation("E100#100", "beaf")         # about {10, 101.30103, 2}: Hyper-E, BEAF, arrows, fast-growing hierarchy
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
-    electron_mass * speed_of_light**2            # 8.187e-14 J: 104 physical constants, with their units
+    electron_mass * speed_of_light**2            # 8.187e-14 kg m^2/s^2: 104 physical constants, with their units
     (electron_mass * speed_of_light**2).to("keV")    # 511 keV; electron_mass.value is the plain number in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
     integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
