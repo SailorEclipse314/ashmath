@@ -33,6 +33,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    orders
    set_theory
    graph_theory
+   physics
    proofs
    plotting
    fractals

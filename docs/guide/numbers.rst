@@ -89,3 +89,8 @@ Physical constants know their unit and how well they have been measured:
 Num('299792458')
 >>> speed_of_light.unit
 'm s^-1'
+
+`Quantity` makes them numbers with a unit that you can calculate with and convert. See :doc:`Physics <physics>`:
+
+>>> Quantity(astronomical_unit).to("km")
+Quantity('149597870.7 km')

@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 786 public names in about 96,400 lines of Python and 17,500 of C++.
-It began as one file, num.py, and is now a package of 225 Python files in
-19 folders (section 23).
+It has 791 public names in about 99,300 lines of Python and 17,500 of C++.
+It began as one file, num.py, and is now a package of 235 Python files in
+20 folders (section 23).
 
     from ashmath import *
 
@@ -1160,8 +1160,8 @@ _cdf of the distributions, are called in Python for every point, which gives the
 but slower.
 
 
-18. CONSTANTS
-=============
+18. CONSTANTS AND PHYSICS
+=========================
 
 Mathematical constants, to as many digits as Num.precision asks for (pi, e and
 euler_gamma are in sections 2 and 8):
@@ -1243,6 +1243,178 @@ and Higgs bosons from the Particle Data Group (2026):
     electron_mass                     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     electron_mass.unit                'kg'. Also .symbol  .uncertainty()  .is_exact
     physical_constants("magnetic")    those with this in their name or description
+
+Physics (folder physics)
+
+Quantity("5 m/s"), Quantity(5, "m/s")
+                          a number with a unit. The value can also be a list (a vector), an
+                          Interval, or a physical constant: Quantity(electron_mass, "keV/c^2")
+    + - * / ** abs == <   the units take part. Meters + seconds raises a ValueError. If all units
+                          cancel, you get a plain Num
+    .to("km/h")  .si()    converts
+    .value  .unit  .dimension   the number, "m/s", and "length/time"
+    .dot  .cross  .sqrt  .root  sin(Quantity("30 deg")) works too
+units("pressure")         the units there are, with their size. Metric ones take prefixes
+physics_equation("kinetic energy")
+                          one equation by its name. print(it) explains its letters
+    it(m="2 kg", v="3 m/s")          works out the letter that is left out
+    it.solve("v", K="9 J", m="2 kg") all answers in a list, also for constants such as g
+    it.rearrange("v")                'v = sqrt(2*K/m)'
+    .formula  .letters  .constants  .name  .about  .topic
+physics_equations(search, topic, letters)      finds equations
+PhysicsEquation("d = v*t", {"d": "km: distance", "v": "km/h: speed", "t": "min: time"})
+                          one of your own. It checks that the units of both sides agree
+
+    Quantity("90 km/h") * Quantity("20 min")                 30 km
+    physics_equation("ohms law")(V="12 V", R="4 ohm")        3 A
+    physics_equation("thin lens")(f="10 cm", d_o="30 cm")    0.15 m
+
+The equations, by topic:
+
+  motion
+    average_speed  average_velocity  average_acceleration
+    velocity_with_constant_acceleration  position_with_constant_acceleration
+    velocity_from_displacement  position_from_average_velocity  free_fall_distance
+    free_fall_speed  projectile_horizontal_position  projectile_height
+    projectile_vertical_velocity  projectile_path  projectile_range
+    projectile_maximum_height  projectile_flight_time  relative_velocity
+    speed_from_components  centripetal_acceleration
+    centripetal_acceleration_from_angular_speed  circular_motion_speed
+    velocity_definition  acceleration_definition
+  forces
+    newtons_second_law  newtons_third_law  weight  apparent_weight  kinetic_friction
+    maximum_static_friction  normal_force_on_a_slope  gravity_along_a_slope
+    sliding_down_a_slope  angle_of_repose  centripetal_force  banked_curve
+    flat_curve_top_speed  atwood_machine_acceleration  atwood_machine_tension
+    force_component_x  force_component_y  drag_force  terminal_speed
+  energy
+    work  work_of_a_changing_force  kinetic_energy  kinetic_energy_from_momentum
+    work_energy_theorem  gravitational_potential_energy  spring_force  spring_energy
+    mechanical_energy  conservation_of_energy  speed_after_descending
+    work_of_friction  power  power_from_force  efficiency
+    force_from_potential_energy
+  momentum
+    momentum  impulse  impulse_momentum_theorem  momentum_form_of_newtons_second_law
+    conservation_of_momentum  perfectly_inelastic_collision
+    elastic_collision_first_velocity  elastic_collision_second_velocity
+    coefficient_of_restitution  ballistic_pendulum  center_of_mass  rocket_equation
+    rocket_thrust
+  rotation
+    arc_length  average_angular_velocity  average_angular_acceleration
+    rolling_speed  tangential_acceleration  angular_velocity_from_frequency
+    angular_velocity_with_constant_acceleration  angle_with_constant_acceleration
+    angular_velocity_from_angle  torque  newtons_second_law_for_rotation
+    lever_balance  moment_of_inertia_point  moment_of_inertia_hoop
+    moment_of_inertia_disk  moment_of_inertia_thick_ring
+    moment_of_inertia_solid_sphere  moment_of_inertia_hollow_sphere
+    moment_of_inertia_rod_center  moment_of_inertia_rod_end  moment_of_inertia_plate
+    parallel_axis_theorem  rotational_kinetic_energy  rolling_kinetic_energy
+    rolling_down_a_slope  work_of_a_torque  rotational_power  angular_momentum
+    angular_momentum_of_a_particle  torque_from_angular_momentum
+    conservation_of_angular_momentum  gyroscope_precession
+  gravity
+    law_of_gravitation  surface_gravity  gravity_at_a_height  gravitational_energy
+    orbital_speed  orbital_period  escape_speed  orbital_energy  keplers_third_law
+    vis_viva
+  materials
+    density  stress  strain  youngs_modulus  shear_modulus  bulk_modulus
+    elastic_energy
+  fluids
+    pressure  pressure_at_a_depth  gauge_pressure  pascals_principle  buoyant_force
+    floating_fraction  flow_rate  continuity_equation  mass_continuity
+    bernoullis_equation  torricellis_law  newtonian_viscosity  poiseuilles_law
+    stokes_drag  reynolds_number  capillary_rise  droplet_pressure  bubble_pressure
+  oscillations
+    period_and_frequency  angular_frequency  harmonic_position  harmonic_velocity
+    harmonic_acceleration  harmonic_speed_at_a_position  harmonic_maximum_speed
+    harmonic_maximum_acceleration  spring_angular_frequency  spring_period
+    harmonic_energy  springs_in_series  springs_in_parallel  pendulum_period
+    physical_pendulum_period  torsion_pendulum_period  damped_amplitude
+    damped_angular_frequency  quality_factor  driven_amplitude
+  waves
+    wave_speed  wave_speed_from_period  wave_number  wave_speed_from_wave_number
+    traveling_wave  wave_equation  string_wave_speed  string_wave_power
+    standing_wave_on_a_string  string_fundamental_frequency  beat_frequency
+  sound
+    speed_of_sound_in_air  speed_of_sound_in_an_ideal_gas  speed_of_sound_in_a_fluid
+    speed_of_sound_in_a_rod  intensity  intensity_at_a_distance  sound_level
+    doppler_effect  open_pipe  closed_pipe  mach_number  shock_wave_angle
+  heat
+    celsius_to_kelvin  fahrenheit_to_celsius  linear_expansion  area_expansion
+    volume_expansion  thermal_stress  specific_heat  heat_capacity  molar_heat
+    latent_heat  mixing_temperature  heat_conduction  thermal_resistance
+    heat_convection  stefan_boltzmann_law  net_radiation  newtons_law_of_cooling
+  gases
+    ideal_gas_law  ideal_gas_law_with_molecules  combined_gas_law  boyles_law
+    charless_law  gay_lussacs_law  amount_from_mass  amount_from_number  gas_density
+    daltons_law  van_der_waals_equation  molecule_kinetic_energy  kinetic_pressure
+    rms_speed  rms_speed_from_molar_mass  average_molecular_speed
+    most_probable_speed  maxwell_boltzmann_distribution  mean_free_path
+  thermodynamics
+    first_law_of_thermodynamics  internal_energy_of_an_ideal_gas
+    internal_energy_change  work_at_constant_pressure  work_of_a_gas
+    work_at_constant_temperature  adiabatic_pressure  adiabatic_temperature
+    adiabatic_work  heat_capacity_at_constant_volume  mayers_relation
+    heat_capacity_ratio  heat_engine_work  heat_engine_efficiency  carnot_efficiency
+    otto_efficiency  refrigerator_performance  heat_pump_performance
+    carnot_refrigerator  carnot_heat_pump  entropy_change  entropy_of_heating
+    entropy_of_an_ideal_gas  boltzmann_entropy
+  electricity
+    coulombs_law  electric_field  electric_field_of_a_point_charge
+    electric_field_of_a_line  electric_field_of_a_plane
+    electric_field_of_a_conductor  electric_field_of_a_ring
+    electric_field_inside_a_ball  electric_flux  gausss_law
+    electric_potential_of_a_point_charge  electric_potential_energy
+    work_on_a_charge  voltage_in_a_uniform_field  field_from_potential
+    acceleration_through_a_voltage  dipole_moment  torque_on_an_electric_dipole
+    capacitance  parallel_plate_capacitor  spherical_capacitor
+    cylindrical_capacitor  capacitor_energy  capacitor_energy_from_charge
+    electric_energy_density  capacitors_in_series  capacitors_in_parallel
+  circuits
+    current  drift_velocity  current_density  ohms_law  resistance_of_a_wire
+    resistance_and_temperature  electric_power  power_in_a_resistor
+    power_from_voltage  electric_energy  resistors_in_series  resistors_in_parallel
+    voltage_divider  battery_with_internal_resistance  junction_rule  loop_rule
+    rc_time_constant  charging_capacitor  discharging_capacitor  rl_time_constant
+    rl_current  lc_frequency  rms_voltage  rms_current  inductive_reactance
+    capacitive_reactance  impedance  phase_angle  average_ac_power
+  magnetism
+    magnetic_force_on_a_charge  lorentz_force  magnetic_force_on_a_wire
+    cyclotron_radius  cyclotron_frequency  velocity_selector  hall_voltage
+    magnetic_field_of_a_wire  magnetic_field_of_a_loop  magnetic_field_of_a_solenoid
+    magnetic_field_of_a_toroid  force_between_wires  magnetic_moment
+    torque_on_a_loop  magnetic_flux  faradays_law  motional_emf  generator_emf
+    inductor_emf  solenoid_inductance  inductor_energy  magnetic_energy_density
+    transformer_voltage  transformer_current  displacement_current  biot_savart_law
+    maxwell_gauss_law  maxwell_gauss_law_for_magnetism  maxwell_faraday_law
+    maxwell_ampere_law
+  light
+    light_wavelength_and_frequency  light_wave_fields  light_speed_from_fields
+    light_wave_intensity  poynting_vector  radiation_pressure  law_of_reflection
+    index_of_refraction  snells_law  critical_angle  wavelength_in_a_material
+    brewsters_angle  maluss_law  thin_lens_equation  mirror_equation
+    mirror_focal_length  magnification  image_height  lensmakers_equation
+    lens_power  lenses_in_contact  magnifying_glass  telescope_magnification
+    microscope_magnification  double_slit_bright  double_slit_dark
+    double_slit_position  diffraction_grating  single_slit_dark  thin_film_bright
+    rayleigh_criterion  braggs_law
+  relativity
+    lorentz_factor  time_dilation  length_contraction  velocity_addition
+    lorentz_transformation_of_position  lorentz_transformation_of_time  rest_energy
+    relativistic_energy  relativistic_kinetic_energy  relativistic_momentum
+    energy_momentum_relation  relativistic_doppler_effect
+  quantum
+    photon_energy  photon_energy_from_wavelength  photon_momentum
+    photoelectric_effect  stopping_potential  threshold_frequency  wiens_law
+    plancks_law  compton_scattering  de_broglie_wavelength
+    de_broglie_wavelength_from_speed  heisenberg_position_momentum
+    heisenberg_energy_time  particle_in_a_box  quantum_harmonic_oscillator
+    tunneling_probability  schrodinger_equation  hydrogen_energy_levels
+    bohr_orbit_radius  rydberg_formula  bohr_angular_momentum  moseleys_law
+  nuclear
+    nuclear_radius  mass_number  mass_defect  binding_energy  reaction_energy
+    radioactive_decay  decay_with_half_life  half_life  mean_lifetime  activity
+    activity_after_a_time  absorbed_dose  equivalent_dose
 
 
 19. THE C++ CORE
@@ -1390,6 +1562,11 @@ installs as Python only. To see which one you have:
 - In a Graph the vertices of the ready-made ones are numbered from 1, and star(n) and wheel(n) have
   n vertices in all. Cycles and tours have their first vertex again at the end.
 - A graph without vertices doesn't count as connected.
+- In physics_equation(...)(...) a plain number is in the unit that print(equation) shows, and
+  degrees for most angles. Unknowns are 0 or more unless they are "signed".
+- 20 degC is a temperature, 293.15 K. A letter like Delta_T is a difference, so there 20 degC
+  means 20 K. "J/kg K" raises a ValueError, as it could mean two things: write J/(kg K).
+- W in thermodynamics is the work done by the gas.
 - R.then(S) does R first. Many books write that as S after R, with R on the right.
 
 21. TESTING
@@ -1405,7 +1582,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_physics.py (units, and every equation solved for every letter), test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -1583,6 +1760,11 @@ separate scripts that are not part of the package.
   See-through surfaces show only their nearest side, except those of contours.
   A cloud is drawn over what is inside it. Equations and heat maps of functions
   that only run in Python, like lambertw, are slow, in 3D up to a few seconds.
+
+- A physics equation that has the unknown more than once, and isn't of degree 1 or 2 in it, is
+  solved by searching from 1e-45 to 1e55 (in SI units). Two answers very close together can be
+  missed. The laws with derivatives and integrals, like Maxwell's equations, are only to read.
+- A Quantity doesn't work inside derivative, integral or plots. Use plain numbers there.
 
 
 23. PACKAGE LAYOUT
@@ -1847,6 +2029,18 @@ ashmath_project/
             symmetries.py       isomorphisms and automorphisms
             spectra.py          exact polynomials and eigenvalues of matrices
             layouts.py          where the vertices go in a picture
+
+        physics/
+            __init__.py
+            quantities.py       Quantity, units
+            unit_table.py       the units, and reading and writing them
+            equations.py        PhysicsEquation, physics_equation, physics_equations
+            formulas.py         reads formulas, turns them around and solves them
+            mechanics.py        motion, forces, energy, momentum, rotation, gravity
+            matter.py           materials, fluids, oscillations, waves, sound
+            heat.py             heat, gases, thermodynamics
+            electricity.py      electricity, circuits, magnetism
+            modern.py           light, relativity, quantum physics, nuclei
 
         plotting/
             __init__.py

@@ -13,11 +13,12 @@ import sys
 
 import ashmath
 from ashmath.constants.physical import PhysicalConstant
+from ashmath.physics.equations import _TOPICS
 
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "plotting", "constants"]
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "physics", "plotting", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -42,6 +43,8 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "converting": "From one notation to another",
           "logic": "Logic and sets", "sets": "Finite sets", "first_order": "For all and there exists", "structures": "Structures", "models": "Finding structures",
           "dense_orders": "An endless order", "set_theory": "The axioms of set theory", "orders": "Partial orders", "solver": "The SAT solver", "propositions": "Statements",
+          "quantities": "Numbers with units", "equations": "Equations",
+          "quantum": "Quantum physics", "nuclear": "Nuclei",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
@@ -198,6 +201,24 @@ def physical_table(names):
     return table(rows, "36 34 30", ["Name", "What it is", "Value"])
 
 
+def equations_page():
+    """All equations of physics, by topic."""
+    page = heading("All equations of physics")
+    page += ("Get one with ``physics_equation(\"kinetic energy\")``, and leave out any letter to work it out. "
+             ":doc:`The guide <../guide/physics>` shows how.\n\n")
+    for topic in _TOPICS:
+        page += heading(title(topic), "-")
+        rows = []
+        for e in ashmath.physics_equations(topic=topic):
+            letters = "; ".join(f"``{n}`` " + (f"{about.strip()}" + (f" ({unit})" if unit else ""))
+                                for n, (unit, _, about) in
+                                ((n, text.partition(":") if ":" in text else ("", "", text))
+                                 for n, text in e.letters.items()))
+            rows.append([e.name.replace("_", " "), f"``{e.formula}``\n\n{escaped(e.about)}", letters or "\\"])
+        page += table(rows, "22 43 35", ["Name", "Equation", "Letters"])
+    return page
+
+
 def subject_page(subject, pages):
     """The page of one folder: its files as headings, and a table of names for each."""
     package = getattr(ashmath, subject)
@@ -223,6 +244,8 @@ def subject_page(subject, pages):
         linked += names
     page += ".. toctree::\n   :hidden:\n\n"
     page += "".join(f"   {n} <{subject}/{pages[n]}>\n" for n in linked)
+    if subject == "physics":
+        page += "   All equations <physics_equations>\n"
     return page, linked
 
 
@@ -237,7 +260,7 @@ def write_pages(folder):
                      escaped(inspect.getdoc(getattr(ashmath, s)).split("\n\n")[0])]
                     for s in SUBJECTS], "30 70")
     index += ".. toctree::\n   :hidden:\n\n" + "".join(f"   {s}\n" for s in SUBJECTS)
-    written = {"index": index}
+    written = {"index": index, "physics_equations": equations_page()}
     for subject in SUBJECTS:
         written[subject], names = subject_page(subject, pages)
         for name in names:

@@ -12,7 +12,7 @@ IDEAS TODO
 - plotting
 - backends
 - Mathematical output
-- physics
+- more physics (beyond a first college course)
 - arithmetic geometry
 - Category theory
 - Algebraic topology

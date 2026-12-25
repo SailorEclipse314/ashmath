@@ -33,3 +33,9 @@ class _Live:
     stands for: a Num, or an Expr while a formula is being written out."""
 
     __slots__ = ()
+
+
+class _WithUnits:
+    """A number with a unit. sqrt, sin and so on use its own methods."""
+
+    __slots__ = ()
