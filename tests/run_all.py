@@ -2,6 +2,10 @@
 
 It finds the files itself, so a new test_*.py needs no list. Those that use
 checks.py run twice: with the C++ core and with the Python version (--python).
+The slowest ones run in several parts at the same time.
+
+python tests/run_all.py --part=2/3 does only a third of all that. GitHub uses it to share the
+work between three computers.
 """
 
 import os
@@ -15,7 +19,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NEEDS_CORE = {"test_complex_analysis.py", "test_copies.py", "test_fractals.py", "test_plotting.py",
               "test_plotting_data.py", "test_plotting_extras.py", "test_plotting_geometry.py", "test_plotting_more.py",
               "test_proven_special.py", "test_special.py"}             # no --python
-SLOWEST = "test_transforms.py"      # started first, so that nothing waits for it at the end
+PARTS = {"test_docs.py --python": 9, "test_docs.py": 2, "test_fractional.py --python": 3,
+         "test_transforms.py --python": 2, "test_simulations.py --python": 2, "test_relativity.py --python": 2}
+# About how many seconds each part of the slow ones takes on GitHub. They start first, and are shared evenly
+# between the computers. If a number is wrong, everything still runs, only a bit later.
+SECONDS = {"test_docs.py --python": 280, "test_docs.py": 250, "test_fractional.py --python": 310,
+           "test_transforms.py --python": 300, "test_simulations.py --python": 280, "test_relativity.py --python": 260,
+           "test_physics.py --python": 400, "test_number.py": 340, "test_variations.py --python": 280,
+           "test_analytical_mechanics.py --python": 280, "test_celestial_mechanics.py --python": 270,
+           "test_large_numbers.py --python": 260, "test_infinite_integrals.py --python": 260,
+           "test_differential_equations.py --python": 130, "test_simulations.py": 130}
 
 
 def jobs():
@@ -27,7 +40,28 @@ def jobs():
         with open(path, encoding="utf-8") as file:
             if "from checks import" in file.read() and name not in NEEDS_CORE:
                 found.append((name, ["--python"]))
-    return sorted(found, key=lambda job: (not job[1], job[0] != SLOWEST, job[0]))
+    found = [(name, options + ([f"--part={k + 1}/{n}"] if n > 1 else []))
+             for name, options in sorted(found) for n in [PARTS.get(title(name, options), 1)] for k in range(n)]
+    return sorted(found, key=seconds, reverse=True)
+
+
+def title(name, options):
+    return " ".join([name] + options)
+
+
+def seconds(job):
+    name, options = job
+    return SECONDS.get(title(name, [option for option in options if not option.startswith("--part")]), 40)
+
+
+def share(todo, k, n):
+    """The k-th of n lists with about as much work in each. Each job goes to the one with the least so far."""
+    lists, work = [[] for _ in range(n)], [0] * n
+    for job in todo:
+        least = work.index(min(work))
+        lists[least].append(job)
+        work[least] += seconds(job)
+    return lists[k - 1]
 
 
 def run(name, options):
@@ -41,14 +75,19 @@ def run(name, options):
 def main():
     failed = []
     todo = jobs()
+    for arg in sys.argv[1:]:
+        k, n = map(int, arg[len("--part="):].split("/")) if arg.startswith("--part=") else (0, 0)
+        if not 1 <= k <= n:
+            sys.exit(f"{arg} isn't something like --part=2/3")
+        todo = share(todo, k, n)
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
-        running = {pool.submit(run, *job): " ".join([job[0]] + job[1]) for job in todo}
+        running = {pool.submit(run, *job): title(*job) for job in todo}
         for future in as_completed(running):
-            title = running[future]
-            code, output, seconds = future.result()
-            print(f"{'FAILED' if code else 'ok':6} {seconds:6.0f} s  {title}", flush=True)
+            what = running[future]
+            code, output, took = future.result()
+            print(f"{'FAILED' if code else 'ok':6} {took:6.0f} s  {what}", flush=True)
             if code:
-                failed.append(title)
+                failed.append(what)
                 sys.stdout.buffer.write(output + b"\n")
                 sys.stdout.buffer.flush()
     print(f"{len(todo) - len(failed)} of {len(todo)} passed")

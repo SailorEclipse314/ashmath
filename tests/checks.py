@@ -2,6 +2,7 @@
 
 Each of them runs on its own: python tests/test_calculus.py [names of tests]
 With --python they use the Python version of ashmath instead of the C++ core.
+With --part=2/3 they do only the second of three parts, so that run_all.py can do the parts at the same time.
 """
 
 import os
@@ -15,6 +16,16 @@ if "--python" in sys.argv:
 from ashmath import Matrix, Num, Vector
 
 TINY = Num(10) ** -45
+
+
+def my_part(items):
+    """Those of the items that belong to the part of --part=2/3, or all without it."""
+    for arg in sys.argv[1:]:
+        if arg.startswith("--part="):
+            k, n = map(int, arg[len("--part="):].split("/"))
+            assert 1 <= k <= n, f"there is no part {k} of {n}"
+            return list(items)[k - 1::n]
+    return list(items)
 
 
 def parts(x):
@@ -66,11 +77,13 @@ def method_examples(*classes):
             assert not doctest.DocTestRunner().run(test).failed, f"{cls.__name__}.{method}"
 
 
-def run(tests):
-    """Run every test_ function, or only those named on the command line."""
+def run(tests, split=True):
+    """Run every test_ function, or only those named on the command line.
+
+    --part takes some of the functions. With split=False they all run, and use my_part themselves."""
     wanted = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
-    for name, test in list(tests.items()):
-        if name.startswith("test_") and (not wanted or name in wanted):
-            test()
-            assert Num.precision == 50, f"{name} left Num.precision at {Num.precision}"
-            print("ok", name, flush=True)
+    names = [name for name in tests if name.startswith("test_") and (not wanted or name in wanted)]
+    for name in my_part(names) if split else names:
+        tests[name]()
+        assert Num.precision == 50, f"{name} left Num.precision at {Num.precision}"
+        print("ok", name, flush=True)
