@@ -14,6 +14,7 @@ from ..core.expressions import _CantWrite, Expr
 from ..core.functions import exp, ln, pi, tan
 from ..core.num import Num
 from ..core.precision import _round_to
+from ..core.matrix import Matrix
 from ..core.vector import Vector
 from ..topology.real_sets import RealSet
 
@@ -384,6 +385,8 @@ def _shown(x):
         return x if x.is_integer() else x + 0
     if isinstance(x, Vector):
         return Vector([_shown(c) for c in x])
+    if isinstance(x, Matrix):
+        return Matrix([[_shown(c) for c in r] for r in x.entries])
     if isinstance(x, dict):
         return {k: _shown(v) for k, v in x.items()}
     if isinstance(x, (tuple, list)):

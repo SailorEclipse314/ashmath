@@ -39,13 +39,14 @@ class SturmLiouvilleOperator:
     left, right : str or pair, optional
         The conditions. "dirichlet" is u = 0, "neumann" is p*u' = 0, and a pair (c, d) is c*u + d*p*u' = 0. If p is 0 at an end,
         use "neumann": it then only says that u stays finite.
-    periodic : bool, optional
-        True for u and p*u' the same at both ends. Then left and right don't count.
+    periodic : bool or str, optional
+        True for u and p*u' the same at both ends, and "anti" for the opposite sign. Then left and right don't count.
 
     See Also
     --------
     SchrodingerOperator : On the whole line or half of it.
     solve_bvp : Solves one equation, not only linear ones.
+    hill_bands : For a periodic q on the whole line.
     IntegralOperator : What its inverse is.
 
     Notes
@@ -76,7 +77,9 @@ class SturmLiouvilleOperator:
             raise ValueError("this needs one finite interval")
         self.a, self.b = ends[0]
         self.p, self.q, self.w = _constant(p), _constant(q), _constant(w)
-        self.periodic = bool(periodic)
+        if periodic not in (True, False, "anti"):
+            raise ValueError('periodic must be True, False or "anti"')
+        self.periodic = periodic
         self.left, self.right = _condition(left), _condition(right)
         self._known = {}
 
@@ -90,6 +93,8 @@ class SturmLiouvilleOperator:
 
     def _recipe(self, n):
         """Which Legendre polynomials to combine: a list of {degree: number}, so that each fits the conditions u = 0."""
+        if self.periodic == "anti":
+            return [{k: 1} if k % 2 else {k: 1, 0: -1} for k in range(1, n + 1)]
         if self.periodic:
             return [{0: 1}] + [{k: 1, k % 2: -1} if k % 2 else {k: 1, 0: -1} for k in range(2, n + 1)]
         if not self.left[1] and not self.right[1]:

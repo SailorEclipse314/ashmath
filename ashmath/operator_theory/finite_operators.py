@@ -29,7 +29,7 @@ def _size(A):
     return max((abs(c) for r in A.entries for c in r), default=Num(0))
 
 
-def _is_zero(A, size, digits=20):
+def _is_zero(A, size, digits=25):
     """Is A only rounding errors, next to something of this size?"""
     return _size(A) <= Num(10) ** (digits - Num.precision) * max(size, Num(10) ** -Num.precision)
 
