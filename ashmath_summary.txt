@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1118 public names in about 153,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 353 Python files in
-27 folders (section 23).
+It has 1163 public names in about 156,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 360 Python files in
+28 folders (section 23).
 
     from ashmath import *
 
@@ -515,7 +515,8 @@ lists           fft  ifft  convolve
                 any length; a power of 2 is fastest
 Fourier series  fourier_series(f, lower, upper, terms)
                 a FourierSeries: call it, print it, or ask for its
-                coefficients a(n), b(n) and c(n)
+                coefficients a(n), b(n) and c(n). .smoothed(method) doesn't
+                overshoot at jumps, .energy() adds up the squares
 integrals       fourier_transform   sine_transform     cosine_transform
                 laplace_transform   mellin_transform
                 hankel_transform    hilbert_transform
@@ -546,7 +547,8 @@ There are formulas for sums and products of powers, exp, sin and cos, for
 fractions of polynomials, bell curves, and a table of others such as ln, erf
 and 1/cosh. No formula is found for functions with an if statement in them.
 
-help(fourier_transform) and so on give the exact definitions.
+help(fourier_transform) and so on give the exact definitions. Spectra, filters,
+wavelets and spikes are under Fourier analysis in section 18.
 
 
 13. TENSOR CALCULUS AND MULTILINEAR ALGEBRA
@@ -1473,6 +1475,35 @@ RotationAlgebra("1/3")               .generators()  .harper(coupling)  .bands(co
     A RotationElement has .H  .trace()  .matrix(s, t)  .norm()  .derivative(k)
 BratteliDiagram(steps, start)        .sizes(n)  .algebra(n)  .is_simple()  .growth()  .trace(n)
 car_algebra(n)
+
+Fourier analysis (folder fourier_analysis; the basics are in section 12)
+
+fftn  ifftn (lists in lists)         fft_frequencies(n, spacing)  fftshift  ifftshift
+dct  idct  dst  idst (values, kind)  cosine and sine transforms of kinds 1 to 4
+circular_convolution(a, b)  cross_correlation(a, b)  deconvolve(c, b)
+walsh_hadamard_transform(values)     number_theoretic_transform(values, p)       and inverse_ in front of both
+window(name, n, shape)               "hann", "hamming", "blackman", "gaussian", "kaiser" and 5 others
+power_spectrum(values, rate, window, length)       a Spectrum: .frequencies  .powers  .peaks(count)  .total(low, high)
+short_time_fourier_transform(values, length, step, window, rate)     a ShortTimeFourier: .times  .frequencies  .values
+    .powers()  .strongest()  .inverse()
+frequency_filter(values, low, high, rate, stop)    resample(values, count)       analytic_signal(values)
+trigonometric_interpolation(values, lower, upper)  sinc_interpolation(values, spacing, start)
+dirichlet_kernel(n, x)  fejer_kernel(n, x)  poisson_kernel(r, x)
+poisson_summation(f, period, shift)                a PoissonSummation: .direct  .waves
+radial_fourier_transform(f, k, dimension)          for functions of the distance
+GeneralizedFunction(f)               powers, waves, abs, steps, spikes and 1/t: + - * work, G(t)  .fourier_transform()
+    .inverse_fourier_transform()  .derivative(n)  .pair(f)  .shift(a)  .mirror()  .convolve(G)  .spikes()
+dirac_delta(a, order)  unit_step(a)  pulse(lower, upper)  principal_value(a, power)
+Wavelet("haar" or "db2" to "db20")   .low  .high  .scaling_function(x)  W(x)  .table(level)  .support
+    .vanishing_moments()
+wavelet_transform(values, wavelet, levels)         a WaveletCoefficients: .smooth  .details  .inverse()  .energies()
+    .threshold(size, soft)  .denoised(soft)
+continuous_wavelet_transform(f, scale, place, wavelet)               "mexican hat" or "morlet"
+group_fourier_series(f, G)           a GroupFourierSeries: .part(i)  .coefficients()  .energies()  .characters
+spherical_harmonic_series(f, degree)               a SphericalHarmonicSeries: S(theta, phi)  .c(l, m)  .power(l)
+
+    GeneralizedFunction(cos).fourier_transform()             pi()*delta(w - 1) + pi()*delta(w + 1)
+    fourier_series(f).smoothed()                             sums that don't swing past f at a jump
 
 Physics (folder physics)
 
@@ -2504,7 +2535,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2606,7 +2637,7 @@ separate scripts that are not part of the package.
 - An inverse transform of a function that is itself a transform can take
   minutes if no formula is found.
 - The formulas of the transforms can't hold pulses, steps or spikes, so
-  fourier_transform(cos) and inverse_laplace_transform(lambda s: exp(-s)/s)
+  fourier_transform(cos) (use GeneralizedFunction(cos) for it) and inverse_laplace_transform(lambda s: exp(-s)/s)
   have none.
 - inverse_laplace_transform can miss a part of F that blows up far from the
   real line, as 1/(s^2 + 10^8) does.
@@ -3094,6 +3125,15 @@ ashmath_project/
             banach_algebras.py  WienerFunction, GroupAlgebra, MatrixAlgebra
             cstar_algebras.py   CStarAlgebra, State, CompletelyPositiveMap
             universal_algebras.py  CuntzAlgebra, RotationAlgebra, BratteliDiagram
+
+        fourier_analysis/
+            __init__.py
+            lists.py            fftn, dct, dst, convolutions, number_theoretic_transform
+            signals.py          window, power_spectrum, short_time_fourier_transform, filters
+            sums.py             kernels, poisson_summation, radial_fourier_transform
+            generalized_functions.py  GeneralizedFunction, dirac_delta, unit_step
+            wavelets.py         Wavelet, wavelet_transform, continuous_wavelet_transform
+            groups_and_spheres.py  group_fourier_series, spherical_harmonic_series
 
         relativity/
             __init__.py
