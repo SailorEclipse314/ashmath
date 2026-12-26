@@ -48,6 +48,8 @@ lambda t, r, theta, phi, M: 48*M**2/r**6
 
 That gets infinite at r = 0, but not at r = 2M. So nothing special happens to space at the horizon.
 
+This metric and 23 other spacetimes are ready-made, see :doc:`general_relativity`.
+
 Fields
 ------
 

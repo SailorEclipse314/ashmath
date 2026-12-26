@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, plots and simulations in the browser, and mathematical and physical constants.
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -140,6 +140,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     '74.34 um'
     >>> f"{MagnetizedFluid(1000, '1 bar', '1 T').alfven_speed:.4}"         # magnetohydrodynamics
     '28.21 m/s'
+    >>> kerr_spacetime().is_vacuum()                       # general relativity
+    True
+    >>> f"{BlackHole('10 Msun').horizon.to('km'):.4}"
+    '29.53 km'
     >>> electron_mass*speed_of_light**2 > Quantity("510 keV")              # constants have units
     True
     >>> Num.precision = 100                  # significant digits, default 50
@@ -158,7 +162,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, physics, plotting, simulations
+from . import core, number_theory, linear_algebra, calculus, special, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, physics, relativity, plotting, simulations
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -178,12 +182,13 @@ from .topology import *
 from .logic import *
 from .graph_theory import *
 from .physics import *
+from .relativity import *
 from .plotting import *
 from .simulations import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + physics.__all__ + plotting.__all__ + simulations.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__
 
 for _module in (
     core.integers,
@@ -379,6 +384,8 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
+for _name in relativity.__all__:
+    core.state.LIBRARY[_name] = getattr(relativity, _name)
 for _name in simulations.__all__:
     core.state.LIBRARY[_name] = getattr(simulations, _name)
 del _module, _name, _value

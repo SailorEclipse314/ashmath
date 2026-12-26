@@ -1321,6 +1321,95 @@ layers at the walls. Each curve is divided by its average speed:
                 label=f"Ha = {Ha}")
    p.show()
 
+Relativity
+----------
+
+.. image:: _static/gallery/light_and_black_hole.png
+   :alt: Twenty rays come from the right toward a black disk. The outer ones bend around it, and the inner ones end in it
+
+Light that comes past a black hole, in units of its mass. Rays that would pass closer than 5.2 fall in. The gray circle
+is where light can go around:
+
+.. code-block:: python
+
+   hole = schwarzschild_spacetime(1, "eddington-finkelstein")       # these go through the horizon
+   far = 16
+   p = Plot(title="Light around a black hole", x=(-12, 14), y=(-10, 10), equal=True, legend=False)
+   for y in range(1, 11):
+       x = sqrt(Num(far**2 - y**2))
+       ray = hole.light_ray([0, far, pi()/2, atan2(y, x)], [-x/far, 0, y/Num(far)**2], precision=6,
+                            stop=lambda v, r, theta, phi: (r - 1)*(17 - r))
+       points = []
+       for n in range(81):
+           v, r, theta, phi = ray(ray.end*n/80)
+           points.append((r*cos(phi), r*sin(phi)))
+       for side in (1, -1):                          # the same from the other side
+           p.points([(x, side*y) for x, y in points], line=True, size=1, width=2.5, color="#ff7f0e")
+   circle = [(cos(2*pi()*n/100), sin(2*pi()*n/100)) for n in range(101)]
+   p.points([(3*x, 3*y) for x, y in circle], line=True, size=1, width=1.5, color="gray")
+   for k in range(1, 21):
+       p.points([(x*k/10, y*k/10) for x, y in circle], line=True, size=1, width=6, color="black")
+   p.show()
+
+.. image:: _static/gallery/shadows.png
+   :alt: Four closed curves. One is a circle, and the others are flatter on the left side the faster the hole spins
+
+The shadow of a black hole that spins, seen from the side. The faster it spins, the flatter it gets on the side that comes
+toward us:
+
+.. code-block:: python
+
+   p = Plot(title="Shadows of black holes, in units of G*M/c^2", x=(-9, 11), y=(-6.5, 6.5), equal=True)
+   for spin in ("0", "0.6", "0.9", "1"):
+       p.points(BlackHole(1, spin=spin).shadow(90, 160), line=True, size=4, width=3, label=f"spin {spin}")
+   p.show()
+
+.. image:: _static/gallery/wormhole.png
+   :alt: Two wide funnels that are joined at their narrow ends
+
+A slice through Ellis' wormhole, bent into ordinary space so that all lengths on it are right. The two sides can be far
+apart:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="A wormhole", equal=True)
+   p.parametric(lambda l, phi: [sqrt(l**2 + 1)*cos(phi), sqrt(l**2 + 1)*sin(phi), asinh(l)],
+                u=(-5, 5), v=(0, 2*pi()))
+   p.show()
+
+.. image:: _static/gallery/chirp.png
+   :alt: A wave that gets faster and higher until it stops
+
+The gravitational wave of two black holes that come together, like the first one that was ever measured. It ends when
+they are at their last stable orbit:
+
+.. code-block:: python
+
+   pair = CompactBinary("36 Msun", "29 Msun", frequency="30 Hz")
+   plus, cross = pair.waveform("410 Mpc")
+   end = pair.time_to_merger().value - Quantity("8 ms").to("s").value
+   p = Plot(title="Strain in 1e-21, by time in s", x=(0, 0.3), y=(-2.6, 2.6), legend=False)
+   times = [end*n/1200 for n in range(1201)]
+   p.points(times, [plus(t)*10**21 for t in times], line=True, size=1, width=2.5)
+   p.show()
+
+.. image:: _static/gallery/universes.png
+   :alt: Three curves that all go through the point for today. The one for our universe goes up ever faster
+
+How universes grow. All of them have the same size and speed today:
+
+.. code-block:: python
+
+   p = Plot(title="Size of the universe, by billions of years from now", x=(-15, 25), y=(0, 3))
+   for name, matter, dark in (("ours", "0.315", "0.685"), ("matter only", 1, 0), ("empty", 0, 0)):
+       world = Universe("67.4", matter, dark, radiation=0)
+       points = []
+       for n in range(1, 61):
+           z = Num(20)/n - 1
+           points.append(((world.age(z) - world.age()).to("Gyr").value, 1/(1 + z)))
+       p.points(points, line=True, size=4, width=4, label=name)
+   p.show()
+
 Surfaces
 --------
 

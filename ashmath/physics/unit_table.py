@@ -5,7 +5,7 @@ from fractions import Fraction
 
 from ..core.functions import pi
 from ..core.num import Num
-from ..constants.physical import astronomical_unit, atomic_mass, parsec
+from ..constants.physical import astronomical_unit, atomic_mass, parsec, solar_mass
 
 __all__ = []
 
@@ -68,6 +68,7 @@ _unit("length", "ly", "light year, light_year, lightyear", "9460730472580800", "
 _unit("length", "pc", "parsec", lambda: parsec.value, "m", True)
 _unit("mass", "t", "tonne", "1000", "kg", True)
 _unit("mass", "u", "atomic mass unit, amu, dalton, Da", lambda: atomic_mass.value, "kg")
+_unit("mass", "Msun", "solar mass, solar_mass, M_sun", lambda: solar_mass.value, "kg")
 _unit("mass", "lb", "pound, lbs, lbm", "0.45359237", "kg")
 _unit("mass", "oz", "ounce", "0.028349523125", "kg")
 _unit("mass", "slug", "slug", lambda: Num("4.4482216152605") / Num("0.3048"), "kg")

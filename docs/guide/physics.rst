@@ -7,12 +7,13 @@ ashmath has numbers with units, and hundreds of equations. Those of a first coll
 gravity, materials, fluids, oscillations, waves, sound, heat, gases, thermodynamics, electricity, circuits, magnetism,
 light, relativity, quantum physics and nuclei. It also has many from beyond it, about analytical mechanics, orbits,
 thermodynamics, statistical mechanics, electromagnetism, optics, waves and acoustics, fluids, aerodynamics, elasticity and materials,
-continuum mechanics, plasmas and magnetohydrodynamics. :doc:`All equations <../reference/physics_equations>` lists them.
+continuum mechanics, plasmas, magnetohydrodynamics, black holes and cosmology. :doc:`All equations <../reference/physics_equations>` lists them.
 
 Some topics have their own pages, which show what ashmath can do with more than single equations:
 :doc:`analytical_mechanics`, :doc:`celestial_mechanics`, :doc:`electromagnetism`,
 :doc:`optics`, :doc:`waves`, :doc:`thermodynamics`, :doc:`fluids`, :doc:`aerodynamics`,
-:doc:`elasticity`, :doc:`continuum_mechanics`, :doc:`plasma_physics` and :doc:`magnetohydrodynamics`.
+:doc:`elasticity`, :doc:`continuum_mechanics`, :doc:`plasma_physics`, :doc:`magnetohydrodynamics`,
+:doc:`special_relativity` and :doc:`general_relativity`.
 
 :doc:`simulations` shows planets, pendulums, springs, balls and tops that move in your browser.
 

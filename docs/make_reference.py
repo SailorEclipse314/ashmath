@@ -18,7 +18,7 @@ from ashmath.physics.equations import _TOPICS
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "physics", "plotting", "simulations", "constants"]
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -55,6 +55,11 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "deformations": "Large deformations and rubber", "gas_flows": "The atmosphere and fast gases",
           "wings": "Airfoils and wings", "plasmas": "Plasmas and fusion", "mhd": "Magnetohydrodynamics",
           "quantum": "Quantum physics", "nuclear": "Nuclei",
+          "geometric_units": "Units where c = G = 1", "four_vectors": "Four-vectors and particles",
+          "lorentz": "Lorentz transformations", "motion": "Clocks and rockets", "spacetime": "Spacetimes",
+          "ready_made": "Ready-made spacetimes", "field_equations": "Matter and Einstein's field equations",
+          "black_holes": "Black holes", "stars": "Neutron stars", "cosmology": "The expanding universe",
+          "gravitational_waves": "Gravitational waves",
           "engine": "What all simulations can do", "forces": "Your own forces", "spinning": "Spinning bodies", "gases": "Gases and entropy",
           "flow": "Wind and smoke", "water": "Waves on water", "splashing": "Splashing water",
           "light": "Waves of light", "charges": "Charges in fields", "magnets": "Magnets", "circuits": "Circuits",

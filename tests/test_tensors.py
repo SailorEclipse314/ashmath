@@ -246,6 +246,26 @@ def test_paths():
     raises(ValueError, ball.geodesic, [1], [0, 1])
 
 
+def test_paths_that_stop():
+    # a straight line in polar coordinates, up to the circle with radius 5
+    path = POLAR.geodesic([3, 0], [0, Num(1) / 3], stop=lambda r, phi: r - 5)
+    close(path.end, 4, 13)
+    close(path(path.end)[1], atan(Num(4) / 3), 13)
+    path = SPHERE.geodesic([1, 0], [1, 0], {"R": 2}, stop=lambda theta, phi: theta - 2)
+    close(path.end, 1, 13)
+
+
+def test_lambertw_and_long_exponents():
+    # x = w*exp(w) for w = lambertw(x), so this plane is flat in the coordinate x too
+    flat = Metric(lambda x, y: [(exp(-lambertw(x)) / (1 + lambertw(x)))**2, 1])
+    assert flat.scalar_curvature().text == "0"
+    product = TensorField(lambda x: [lambertw(x) * exp(lambertw(x)) - x])
+    assert product.is_zero()
+    # 2/3 with 50 digits counts as 2/3
+    g = Metric(lambda t, x: [-1, t**(Num(4) / 3)])
+    close(g.scalar_curvature()(2, 0), 2 * (Num(2) / 3) * (Num(-1) / 3) / 4)
+
+
 def test_sectional_curvature():
     assert SPHERE.sectional_curvature().text == "1/R**2"
     half = Metric(lambda x, y, z: [1/z**2] * 3)

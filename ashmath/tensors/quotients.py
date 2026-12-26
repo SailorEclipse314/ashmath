@@ -314,6 +314,8 @@ class _Ring:
         tidy = _call(name, inside)
         if tidy.op == "c":
             return self.number(tidy.args[0])
+        if name == "lambertw":                             # w is x/exp(w)
+            return self.quotient(inside) / self._to_power(None, "e", tidy)
         return self._want(("f", name, _name(inside)), lambda: _Atom(tidy))
 
     def _absolute(self, a):
@@ -375,6 +377,10 @@ class _Ring:
             if base is None and not self.has_exp:
                 self.has_exp = not self.fixed
                 raise _Grow
+            if base is None and d == 1 and term.op == "f" and term.args[0] == "lambertw":
+                atom = self._want(("exp of lambertw", _name(term)), lambda: _Atom(_call("exp", term)))
+                out = out * atom.power(n)
+                continue
             if base is not None and not key and d == 1:    # a whole power
                 out = out * self.quotient(base).power(n)
                 continue
@@ -721,7 +727,8 @@ def _split_sum(u):
         term = _build_term(_ONE, factors) if factors else _K(1)
         if not n.is_real():
             term, n, key = Expr("*", _K(n), term), Num(1), key + (("c", str(n)),)
-        if n.is_integer() and d.is_integer():
+        long = abs(n) >= Num(10) ** (Num.precision - 3)      # maybe a rounded 2/3
+        if n.is_integer() and d.is_integer() and not long:
             out.append((key, int(n), int(d), term))
         else:
             n, d = _exact_fraction(n / d)

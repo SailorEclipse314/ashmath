@@ -1,6 +1,6 @@
 """Physics: numbers with units, equations solved for any letter, analytical and celestial mechanics,
 thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluids, aerodynamics, stress and
-strain, beams, continuum mechanics, plasma physics, and magnetohydrodynamics."""
+strain, beams, continuum mechanics, plasma physics, magnetohydrodynamics, and the equations of relativity."""
 
 from .quantities import Quantity, units
 from .equations import PhysicsEquation, physics_equation, physics_equations
@@ -14,7 +14,7 @@ from .ising import IsingModel, IsingSample, onsager_energy
 from . import (     # fills in the equations
     mechanics, analytical, celestial, matter, heat, thermodynamics, statistical, electricity, modern,
     light_and_sound, fluid_mechanics, elasticity, continuum_mechanics, aerodynamics, plasma_physics,
-    magnetohydrodynamics)
+    magnetohydrodynamics, special_relativity, general_relativity)
 from .lagrangian import Lagrangian, Motion
 from .hamiltonian import Hamiltonian, is_canonical, poisson_bracket
 from .central_force import CentralForce
