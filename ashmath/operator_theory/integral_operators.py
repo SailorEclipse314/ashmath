@@ -247,7 +247,7 @@ class IntegralOperator:
         """The l^p norm of the first ``count`` singular values. For p = 1 that's the trace norm, if they go down fast."""
         p = _exponent(p)
         values = [abs(v) for v in self.singular_values(count)]
-        return _p_norm(values, p)
+        return _rounded(_p_norm(values, p), 14)
 
     def _double(self, f):
         """The integral of f(s, t) over s and t."""
