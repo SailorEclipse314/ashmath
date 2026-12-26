@@ -461,6 +461,64 @@ PyObject* cloth(PyObject*, PyObject* args) {
     });
 }
 
+// (steps in rows of 4, how many of them are still, values, outputs, groups)
+bool rules_from(PyObject* args, Rules& r) {
+    PyObject *steps, *values, *outputs, *groups;
+    Py_ssize_t still;
+    if (!PyArg_ParseTuple(args, "OnOOO", &steps, &still, &values, &outputs, &groups)) return false;
+    auto places = [](const std::vector<double>& from) {
+        std::vector<std::size_t> to;
+        for (double v : from) {
+            need(v >= 0 && v < 1e15);
+            to.push_back((std::size_t)v);
+        }
+        return to;
+    };
+    const std::vector<std::size_t> rows = places(from_bytes(steps));
+    need(rows.size() % 4 == 0 && still >= 0);
+    r.steps.resize(rows.size() / 4), r.still = (std::size_t)still;
+    for (std::size_t k = 0; k < r.steps.size(); k++) r.steps[k] = {(unsigned)rows[4 * k], rows[4 * k + 1], rows[4 * k + 2], rows[4 * k + 3]};
+    r.values = from_bytes(values), r.outputs = places(from_bytes(outputs)), r.groups = places(from_bytes(groups));
+    return true;
+}
+
+PyObject* rules(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *flagged, *made;
+        Rules r;
+        Run run;
+        double time;
+        if (!PyArg_ParseTuple(args, "O!dOOdddd", &PyTuple_Type, &made, &time, &given, &flagged, &run.duration, &run.accuracy, &r.first, &run.budget) ||
+            !rules_from(made, r))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given), flags = from_bytes(flagged);
+        need(rules_fit(r, 1 + state.size() + r.values.size()) && r.outputs.size() == state.size() + flags.size() &&
+             std::is_sorted(r.groups.begin(), r.groups.end()) && (r.groups.empty() ? state.empty() : r.groups.back() == state.size()));
+        long fired = -1;
+        double done = 0;
+        try {
+            done = run_rules(r, time, state, flags, fired, run);
+        } catch (const std::domain_error&) {
+            done = -1;
+        }
+        Ref all(bytes_of(state)), marks(bytes_of(flags));
+        return Py_BuildValue("dOOl", done, all.get(), marks.get(), fired);
+    });
+}
+
+PyObject* values_of_rules(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *made;
+        Rules r;
+        double time;
+        if (!PyArg_ParseTuple(args, "O!dO", &PyTuple_Type, &made, &time, &given) || !rules_from(made, r)) return nullptr;
+        std::vector<double> state = from_bytes(given);
+        need(rules_fit(r, 1 + state.size() + r.values.size()));
+        return bytes_of(rule_values(r, time, state));
+    });
+}
+
 PyObject* atoms(PyObject*, PyObject* args) {
     return guard([&]() -> PyObject* {
         PyObject *given, *box;
@@ -589,6 +647,8 @@ PyMethodDef methods[] = {
     {"run_cloth", cloth, METH_VARARGS, "(time, state, links) of cloth."},
     {"run_atoms", atoms, METH_VARARGS, "(time, state) of atoms."},
     {"atoms_around", around, METH_VARARGS, "What is around each atom."},
+    {"run_rules", rules, METH_VARARGS, "(time, state, flags, event) of equations. The time is below 0 if they can't go on."},
+    {"rule_values", values_of_rules, METH_VARARGS, "What equations give at one moment."},
     {"shown_mesh", shown_mesh, METH_VARARGS, "The vertices of a mesh as a plot's page gets them."},
     {"shown_surface", shown_surface, METH_VARARGS, "The vertices of a surface as a plot's page gets them."},
     {"shown_places", shown_places, METH_VARARGS, "Places as a plot's page gets them."},

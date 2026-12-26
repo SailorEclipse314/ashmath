@@ -34,7 +34,8 @@ These are the ones there are so far:
 `AtomSimulation`                 atoms that become a crystal, a liquid or a gas
 `SpinSimulation`                 solid bodies that spin, such as a racket or a top
 `ForceSimulation`                bodies under any force that you write down, such as things that are thrown
-`Simulation`                     your own rules
+`CustomSimulation`               your own equations of physics, as text, with units, sliders and switches
+`Simulation`                     your own rules, as a function in Python
 ================================ =================================================================
 
 They use ordinary floats, with about 16 digits, so that they are fast enough to watch, and small errors grow with time.
@@ -464,6 +465,98 @@ True
    AtomSimulation.collision().show()         # two crystals that meet
 
 The numbers have no units. For argon a temperature of 1 is 120 K, and a length of 1 is 0.34 nm.
+
+Your own equations
+------------------
+
+With a `CustomSimulation` you write equations as you would on paper, and say what changes and how it starts. ``x'`` is how fast x changes, and
+``x''`` how fast that changes. This is a weight on a spring:
+
+>>> s = CustomSimulation(["m*x'' = -k*x + friction"], {"x": "10 cm"}, m="2 kg", c="1 kg/s",
+...                      k=("8 N/m", 0, 20),
+...                      friction={"none": "0 N", "oil": "-c*x'", "air": "-(2 kg/m)*x'*abs(x')"})
+>>> s.run(1)
+<CustomSimulation: x = -4.161 cm, x' = -0.1819 m/s at t = 1 s>
+
+- ``m="2 kg"`` is a value.
+- ``k=("8 N/m", 0, 20)`` gets a **slider** from 0 to 20 N/m.
+- ``friction={...}`` gets a **switch**: a list on the page, where you choose which formula it is. ``wind=True`` makes a box to tick.
+
+You can change all of them from Python as well, and ask for any formula:
+
+>>> s.k = "12 N/m"
+>>> s.friction = "oil"
+>>> s["m"] = "500 g"
+>>> s["m*x'^2/2 + k*x^2/2"]
+Quantity('0.0186589095 J')
+
+**Units** are checked before it starts. A mistake in an equation usually shows there:
+
+>>> CustomSimulation(["m*x'' = -k*x^2"], {"x": "10 cm"}, m="2 kg", k="8 N/m")
+Traceback (most recent call last):
+...
+ValueError: x'' must be in m/s^2, but "m*x'' = -k*x^2" gives m^2/s^2
+
+If you use no units at all, nothing is checked.
+
+**The equations of physics** that ashmath knows work by their names, and you can give their letters other names. `physics_equations` finds them.
+Here a sky diver falls until the air holds them:
+
+>>> s = CustomSimulation([("newtons second law", {"F_net": "m*g - F_D", "a": "v'"}), "drag force"], {"v": "0 m/s"},
+...                      m="80 kg", C_D=1, rho="1.2 kg/m^3", A=("0.7 m^2", 0.1, 30))
+>>> s.run(60)
+<CustomSimulation: v = 43.22 m/s at t = 60 s>
+
+The equations can be in any order, and nothing needs to be solved for anything. If several unknown things are in several equations, as in a double
+pendulum, they are worked out together. A switch can also choose between whole equations:
+
+>>> s = CustomSimulation(["law"], {"n": 100}, law={"grows": "n' = n/2", "with a limit": "n' = n/2*(1 - n/1000)"})
+>>> s.law = "with a limit"
+>>> s.run(20)
+<CustomSimulation: n = 999.6 at t = 20>
+
+**Vectors** are lists. **Several bodies** need ``bodies=``, and then ``_j`` means another body, and ``sum`` adds up all others:
+
+.. code-block:: python
+
+   # Charges that attract or push each other away, in a magnetic field.
+   s = CustomSimulation(["m*r'' = sum(k_e*q*q_j*(r - r_j)/abs(r - r_j)^3) + q*[r'_y, -r'_x]*B"],
+                        {"r": [["0 nm", "0 nm"], ["1 nm", "0 nm"], ["0 nm", "2 nm"]]}, bodies=3,
+                        q=["1.6e-19 C", "-1.6e-19 C", "1.6e-19 C"], m="1.67e-27 kg", k_e="8.99e9 N m^2/C^2",
+                        B=("0 T", 0, 1000), pace="50 fs")
+   s.show()
+
+**Fields** have a value at each place of a space, such as the temperature of a rod, a wave, or the wave function of an electron. ``laplacian``,
+``grad``, ``div``, ``curl`` and ``d(f, x)`` are their derivatives by place:
+
+.. code-block:: python
+
+   s = CustomSimulation(["u'' = c^2*laplacian(u) - friction*u'"], {"u": "exp(-((x - 1 m)^2 + (y - 1 m)^2)/(0.1 m)^2)"},
+                        space={"x": ("0 m", "3 m", 60), "y": ("0 m", "2 m", 40)}, c="1 m/s", friction=("0 1/s", 0, 2))
+   s.draw("field", "u", colors="coolwarm", limits=[-0.4, 0.4]).show()
+
+   CustomSimulation.tunneling().show()      # quantum mechanics: an electron at a wall
+
+**Events** happen when something gets true, such as a bounce. They set things, or ``"stop"``:
+
+>>> s = CustomSimulation(["h'' = -g"], {"h": "2 m"}, bounce=(0.8, 0, 1), n=0,
+...                      events={"h < 0": ["h' = -bounce*h'", "n = n + 1"]})
+>>> s.run(3)["n"]
+Num('3')
+
+Without more words, the page shows vectors as balls, fields as they are, and other numbers in a chart. ``draw`` makes your own picture, with balls,
+lines, springs, arrows and fields. If the place of a ball is part of the state, you can drag it:
+
+.. code-block:: python
+
+   s = CustomSimulation(["L*a'' = -g*sin(a)"], {"a": "60 deg"}, L=("1 m", "0.5 m", "3 m"), g=("9.8 m/s^2", 0, 25))
+   s.draw("line", [0, 0], ["L*sin(a)", "-L*cos(a)"]).draw("ball", ["L*sin(a)", "-L*cos(a)"], trail=True)
+   s.chart("a").chart("L^2*a'^2/2 - g*L*cos(a)").show()
+
+``print(CustomSimulation.spring().program())`` shows how the ready ones are written, so that you can change them. The others are ``bouncing``,
+``three_bodies``, ``tunneling`` and ``heated_rod``.
+
+It has no random numbers, and it can be slow if some of it is much faster than what you want to see.
 
 Your own forces and rules
 -------------------------

@@ -215,7 +215,7 @@ class _Asked:
                                for d, (a, text) in enumerate(zip(plot._scales, plain))],
                     "functions": AXIS_FUNCTIONS,
                     "sliders": [{"name": s.name, "value": s.value, "low": s.low, "high": s.high,
-                                 "step": s.step, "loop": s.loop, "point": s.how == "point"} for s in plot.sliders.values()]}
+                                 "step": s.step, "loop": s.loop, "unit": s.unit, "choices": s.choices, "point": s.how == "point"} for s in plot.sliders.values()]}
             return "application/json", json.dumps(data).encode()
 
     def points(self, view):

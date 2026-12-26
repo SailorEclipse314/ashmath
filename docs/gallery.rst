@@ -221,6 +221,28 @@ A block made of springs that falls on the floor:
 
    SpringSimulation.jelly().run(0.3).show()
 
+.. image:: _static/gallery/custom.png
+   :alt: A pendulum with the trail of its swing
+
+Your own equations, with units, sliders, and a switch for what slows it down:
+
+.. code-block:: python
+
+   s = CustomSimulation(["m*L*a'' = -m*g*sin(a) + friction"], {"a": "120 deg"}, m="1 kg", L=("1 m", 0.5, 3),
+                        g=("9.8 m/s^2", 0, 25), friction={"air": "-(0.1 kg/m)*L^2*a'*abs(a')", "none": "0 N"})
+   s.draw("line", [0, 0], ["L*sin(a)", "-L*cos(a)"])
+   s.draw("ball", ["L*sin(a)", "-L*cos(a)"], trail=True, size="8 cm")
+   s.chart("a").run(1.7).show(play=False)
+
+.. image:: _static/gallery/tunneling.png
+   :alt: A wave that is partly thrown back by a wall and partly gets through
+
+An electron at a wall that is higher than its energy. A part of its wave gets through:
+
+.. code-block:: python
+
+   CustomSimulation.tunneling().run("11 fs").show(play=False)
+
 Functions
 ---------
 

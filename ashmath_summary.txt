@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 917 public names in about 130,900 lines of Python and 20,600 of C++.
-It began as one file, num.py, and is now a package of 303 Python files in
+It has 918 public names in about 133,700 lines of Python and 20,800 of C++.
+It began as one file, num.py, and is now a package of 305 Python files in
 21 folders (section 23).
 
     from ashmath import *
@@ -1244,7 +1244,16 @@ AtomSimulation(n, temperature, around, bath, start, dimensions, box, velocities,
                                   "direction" or "speed". .measured_temperature(), .energy(),
                                   .kinetic_energy(), .potential_energy(), .neighbors(), .order().
                                   .melting(), .freezing(), .droplets(), .collision()
-Simulation(rates, start, draw, names, pace, **sliders)     your own rules
+CustomSimulation(rules, start, bodies, space, edges, events, pace, **values)
+                                  your own equations as text, with units: "m*x'' = -k*x". Also the
+                                  names of physics_equation. A value is "2 kg", a slider is a tuple
+                                  ("8 N/m", 0, 20), a switch between formulas is a dict, True is a box
+                                  to tick. bodies=3 with r_j and sum(...), fields with
+                                  space={"x": ("0 m", "1 m", 100)} and laplacian, grad, div, curl, d,
+                                  events={"y < 0": "v = -v"}. s["any formula"], s.k = "5 N/m",
+                                  .draw("ball", "r"), .chart("m*v^2/2"), .program().
+                                  .spring(), .bouncing(), .three_bodies(), .tunneling(), .heated_rod()
+Simulation(rates, start, draw, names, pace, **sliders)     your own rules, as a function
 .run(duration) .start_again() .show() .close() .chart("energy", ...) .record(duration, steps)
 .time .plot .positions .velocities
 
@@ -2088,7 +2097,8 @@ same answers as the Python version and is used for:
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
     simulations    the steps of gravity, springs, balls, pendulums, heat, air, waves, drops,
-                   light, charges, magnets, circuits, solids, cloth and atoms, with ordinary floats
+                   light, charges, magnets, circuits, solids, cloth, atoms and your own
+                   equations, with ordinary floats
     plots          the points and triangles, and solving differential equations
                    for them, with ordinary floats
 
@@ -2245,7 +2255,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_simulations.py (energies, periods and known ways), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_simulations.py (energies, periods and known ways), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2273,7 +2283,9 @@ separate scripts that are not part of the package.
   CircuitSimulation nothing gets hot or breaks, wires have no resistance, and signals pass at once.
   A SolidSimulation is flat with Poisson's ratio 1/3, and when it breaks depends on how many points
   it has. A ClothSimulation looks right but is only roughly exact, and doesn't bump into itself. An
-  AtomSimulation has only one kind of atom, and no quantum effects.
+  AtomSimulation has only one kind of atom, and no quantum effects. A CustomSimulation has no random
+  numbers, its fields are one number at each place, and it is slow if a part of it is much faster
+  than what you want to see.
 - Proposition.solve can take very long for hard statements, as every known method
   does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
@@ -2829,6 +2841,8 @@ ashmath_project/
             breaking.py         SolidSimulation
             cloth.py            ClothSimulation
             atoms.py            AtomSimulation
+            custom.py           CustomSimulation
+            rules.py            reads its equations, checks units, and turns them into steps
 
 
 24. IDEAS NOT DONE YET

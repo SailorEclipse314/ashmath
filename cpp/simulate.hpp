@@ -225,4 +225,27 @@ double run_atoms(const Atoms& a, std::vector<double>& state, const Run& run);
 // For each atom its energy, how many are next to it, and the sum of exp(6i*angle) for those.
 std::vector<double> atoms_around(const std::vector<double>& state, std::size_t dimensions);
 
+// The equations of a user as small steps on numbers. The inputs are the time, the state and the values. Each step takes some of
+// what is there already, and its result comes after them.
+struct RuleStep {
+    unsigned op = 0;
+    std::size_t a = 0, b = 0, c = 0;
+};
+
+struct Rules {
+    std::vector<RuleStep> steps;
+    std::size_t still = 0;              // so many of them only need the values, and come first
+    std::vector<double> values;
+    std::vector<std::size_t> outputs;   // where the slope of each number of the state is, and then what each event looks at
+    std::vector<std::size_t> groups;    // where each kind of number ends in the state
+    double first = 0;                   // how long the first step is, or 0
+};
+
+bool rules_fit(const Rules& r, std::size_t inputs);
+// All outputs at a moment.
+std::vector<double> rule_values(const Rules& r, double time, const std::vector<double>& state);
+// It stops when an event happens, which is when its number gets below 0. The flags say for each event: 0 if its number isn't below 0,
+// 1 if it is and has happened, and 2 if it was from the start. Throws std::domain_error if it can't go on.
+double run_rules(const Rules& r, double time, std::vector<double>& state, std::vector<double>& flags, long& fired, const Run& run);
+
 }  // namespace ash

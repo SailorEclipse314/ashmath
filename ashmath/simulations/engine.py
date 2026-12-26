@@ -482,6 +482,8 @@ class Simulation:
 
 def _wide(values):
     low, high = min(values), max(values)
+    if high - low < 1e-7 * max(abs(low), abs(high)):          # only rounding
+        high = low
     room = (high - low) * 0.06 or abs(low) * 0.1 or 1.0
     return low - room, high + room
 
@@ -490,7 +492,7 @@ def _window(rows, columns):
     """The view of a chart, which follows the time."""
     if len(rows) < 2:
         return None
-    return [_wide([rows[0][0], rows[-1][0]]), _wide([row[k] for row in rows for k in columns])]
+    return [_wide([rows[0][0], rows[-1][0]]), _wide([row[k] for row in rows for k in columns if math.isfinite(row[k])] or [0.0])]
 
 
 class _Chart:

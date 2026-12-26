@@ -11,7 +11,7 @@ from array import array
 
 try:
     from .. import _native
-    _native.run_atoms
+    _native.run_rules
 except (ImportError, AttributeError):          # not built, or built from older code
     _native = None
 
@@ -1665,6 +1665,144 @@ def _atoms_around(state, dims):
     return out.tobytes()
 
 
+# ---------------------------------------------------------------------------
+# Equations that the user wrote
+# ---------------------------------------------------------------------------
+
+def _guarded(f):
+    """f, but NaN where it has no value, as in C++."""
+    def safe(*x):
+        try:
+            y = f(*x)
+            return y if not isinstance(y, complex) else math.nan
+        except (ValueError, OverflowError, ZeroDivisionError):
+            return math.nan
+    return safe
+
+
+def _divided(a, b):
+    return a / b if b else math.nan if not a or a != a else math.copysign(math.inf, a) * math.copysign(1, b)
+
+
+def _exp(a):
+    return math.exp(a) if a < 709.7 else math.inf if a == a else a
+
+
+# What a step can do: the names in cpp/simulate_rules.cpp, in the same order, and how Python writes them.
+RULE_STEPS = {
+    "+": "{a} + {b}", "-": "{a} - {b}", "*": "{a} * {b}", "/": "divided({a}, {b})", "**": "power({a}, {b})", "neg": "-{a}",
+    "sqrt": None, "exp": None, "ln": None, "log": None, "sin": None, "cos": None, "tan": None, "asin": None, "acos": None, "atan": None,
+    "sinh": None, "cosh": None, "tanh": None, "asinh": None, "acosh": None, "atanh": None, "abs": "abs({a})",
+    "sign": "(({a} > 0) - ({a} < 0))", "floor": None, "atan2": "atan2({a}, {b})", "min": "({b} if {b} < {a} else {a})",
+    "max": "({b} if {b} > {a} else {a})", "<": "(1.0 if {a} < {b} else 0.0)", "choose": "({b} if {a} else {c})", "erf": None}
+_RULE_CALLS = dict({name: _guarded(getattr(math, {"ln": "log", "log": "log10"}.get(name, name))) for name in RULE_STEPS
+                    if name.isalpha() and hasattr(math, {"ln": "log"}.get(name, name))}, divided=_divided,
+                   power=_guarded(math.pow), exp=_exp, atan2=math.atan2)
+_written_rules = {}
+
+
+def _rule_function(made, inputs):
+    """The steps as a function in Python: f(time, state, values) gives the outputs."""
+    steps, still, values, outputs, _ = made
+    key = steps, outputs, inputs
+    if key not in _written_rules:
+        ways = [text or name + "({a})" for name, text in RULE_STEPS.items()]
+        rows, ends = [int(v) for v in _numbers(steps)], [int(v) for v in _numbers(outputs)]
+        lines = ["def f(v):"]
+        lines += [f" v[{inputs + k}] = " + ways[rows[4 * k]].format(a=f"v[{rows[4 * k + 1]}]", b=f"v[{rows[4 * k + 2]}]", c=f"v[{rows[4 * k + 3]}]")
+                  for k in range(len(rows) // 4)]
+        lines.append(" return [" + ", ".join(f"v[{k}]" for k in ends) + "]")
+        found = dict(_RULE_CALLS)
+        exec("\n".join(lines), found)               # only numbers and the names above are in it
+        if len(_written_rules) > 50:
+            _written_rules.clear()
+        _written_rules[key] = found["f"], len(rows) // 4
+    f, count = _written_rules[key]
+    rest = _numbers(values).tolist() + [0.0] * count
+    return lambda time, state: f([time, *state] + rest)
+
+
+def _rule_values(made, time, state):
+    state = _numbers(state)
+    return array("d", _rule_function(made, 1 + len(state) + len(made[2]) // 8)(time, state)).tobytes()
+
+
+_RULE_AT = 0, 1 / 5, 3 / 10, 4 / 5, 8 / 9, 1, 1
+_RULE_PART = ((), (1 / 5,), (3 / 40, 9 / 40), (44 / 45, -56 / 15, 32 / 9), (19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729),
+         (9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656), (35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84))
+_RULE_WRONG = 71 / 57600, 0, -71 / 16695, 71 / 1920, -17253 / 339200, 22 / 525, -1 / 40
+
+
+def _run_rules(made, time_, state, flags, duration, accuracy, first, budget):
+    """Dormand and Prince's method of order 5, until an event happens. A flag is 0 if what an event looks at isn't below 0, 1 if it is and has
+    happened, and 2 if it was from the start. The time is below 0 if it can't go on."""
+    y, flags = _numbers(state).tolist(), _numbers(flags).tolist()
+    n, groups = len(y), [int(v) for v in _numbers(made[4])]
+    f = _rule_function(made, 1 + n + len(made[2]) // 8)
+
+    def result(done, fired=-1):
+        return done, array("d", y).tobytes(), array("d", flags).tobytes(), fired
+
+    def rates(at, y):
+        found = f(at, y)
+        return found[:n], found[n:]
+
+    def step(at, h):
+        slopes = [slope]
+        for s in range(1, 7):
+            new = [a + h * sum([p * k[i] for p, k in zip(_RULE_PART[s], slopes)]) for i, a in enumerate(y)]
+            slope_, seen = rates(at + _RULE_AT[s] * h, new)
+            slopes.append(slope_)
+        worst, start = 0.0, 0
+        for end in groups:
+            wrong = [sum([w * k[i] for w, k in zip(_RULE_WRONG, slopes)]) for i in range(start, end)]
+            if not all(map(math.isfinite, wrong + new[start:end])):
+                return math.inf, new, slope_, seen
+            size, error = max(map(abs, y[start:end] + new[start:end])), h * max(map(abs, wrong))
+            if error > 0:
+                worst = max(worst, error / (accuracy * size + 1e-300))
+            start = end
+        return worst, new, slope_, seen
+    if not n:
+        return result(duration)
+    slope, was = rates(time_, y)
+    done, h, start = 0.0, min(first, duration) if first > 0 else duration, time.perf_counter()
+    while done < duration * (1 - 1e-13):
+        if done > 0 and 0 < budget < time.perf_counter() - start:
+            break
+        h = min(h, duration - done)
+        wrong, new, slope_, seen = step(time_ + done, h)
+        if not wrong <= 1:
+            h *= max(0.1, 0.9 * wrong ** -0.2) if math.isfinite(wrong) else 0.1
+            if h < 1e-15 * max(duration, abs(time_ + done)):
+                return result(-1.0)
+            continue
+        again = [k for k, v in enumerate(seen) if v < 0 and flags[k] == 1 and v < was[k]]
+        if again or any(v < 0 and not flag for v, flag in zip(seen, flags)):
+            if any(v < 0 and not flag for v, flag in zip(seen, flags)):
+                low, high = 0.0, h
+                for _ in range(60):
+                    if not high - low > 1e-15 * h:
+                        break
+                    middle = (low + high) / 2
+                    if any(v < 0 and not flag for v, flag in zip(step(time_ + done, middle)[3], flags)):
+                        high = middle
+                    else:
+                        low = middle
+                h = high
+                _, new, slope_, seen = step(time_ + done, h)
+                again = [k for k, v in enumerate(seen) if v < 0 and not flags[k]] or again
+            y, done = new, min(duration, done + h)
+            flags = [flag if v < 0 else 0.0 for v, flag in zip(seen, flags)]
+            flags[again[-1]] = 1.0
+            return result(done, again[-1])
+        flags = [flag if v < 0 else 0.0 for v, flag in zip(seen, flags)]
+        done = duration if h >= duration - done else done + h
+        y, slope, was = new, slope_, seen
+        h *= min(5.0, 0.9 * max(wrong, 1e-10) ** -0.2)
+    return result(done)
+
+
 run_gravity = _native.run_gravity if _native else _run_gravity
 gravity_energy = _native.gravity_energy if _native else _gravity_energy
 run_springs = _native.run_springs if _native else _run_springs
@@ -1689,3 +1827,5 @@ solid_stress = _native.solid_stress if _native else _solid_stress
 run_cloth = _native.run_cloth if _native else _run_cloth
 run_atoms = _native.run_atoms if _native else _run_atoms
 atoms_around = _native.atoms_around if _native else _atoms_around
+run_rules = _native.run_rules if _native else _run_rules
+rule_values = _native.rule_values if _native else _rule_values
