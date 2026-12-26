@@ -1125,6 +1125,8 @@ def _var_names(f):
 def _trace(f):
     """f written out as a formula tree, or None if that can't be done."""
     if isinstance(f, _Formula):
+        if f.tree is None:               # a transform or a fractional derivative without one
+            _trace.why = "it has no formula itself"
         return f.tree, f.vars
     var = _var_names(f)
     _tracing[0] += 1

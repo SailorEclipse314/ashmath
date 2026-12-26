@@ -3,10 +3,12 @@
 Run: python tests/test_plotting.py [names of tests]   (needs the C++ core)
 """
 
+import contextlib
 import json
 import os
 import random
 import shutil
+import socket
 import struct
 import subprocess
 import tempfile
@@ -979,6 +981,26 @@ def find_browser():
     return next((p for p in places if p and os.path.isfile(p)), None)
 
 
+@contextlib.contextmanager
+def only_browser():
+    """Wait until no other test has Chrome open. On Windows, two that start at the same moment on a busy computer can
+    lose their first page. Only one program can have a port, and it is free again even if that program crashes."""
+    start = time.monotonic()
+    while True:
+        lock = socket.socket()
+        try:
+            lock.bind(("127.0.0.1", 27653))
+            break
+        except OSError:
+            lock.close()
+            assert time.monotonic() - start < 1200, "another test has Chrome open for 20 minutes"
+            time.sleep(0.2)
+    try:
+        yield
+    finally:
+        lock.close()
+
+
 def open_pages(*plots):
     """Open these plots in Chrome, if there is one, and ask each page how it went.
 
@@ -988,31 +1010,37 @@ def open_pages(*plots):
     if browser is None:
         print("   (no Chrome here, so the page isn't tested)")
         return
-    for p in plots:
-        p.show(wait=False, browser=False)
-        folder, server, asked = tempfile.mkdtemp(), p._server, []      # asked: when the page wanted something
-        usual, start = server.process_request, time.monotonic()
-        server.process_request = lambda *given: (asked.append(time.monotonic() - start), usual(*given))
-        words = open(os.path.join(folder, "words.txt"), "w+b")
-        chrome = subprocess.Popen(
-            [browser, "--headless=new", "--no-sandbox", "--no-first-run", "--no-proxy-server",
-             "--enable-logging=stderr", "--enable-unsafe-swiftshader", "--remote-debugging-port=0", f"--user-data-dir={folder}",
-             server.address], stdout=subprocess.DEVNULL, stderr=words)
-        try:
-            while (server.news is None or not server.open_pages) and time.monotonic() - start < (asked[0] + 60 if asked else 180):
-                time.sleep(0.1)
-            if server.news != {"layers": len(p.layers)} or server.open_pages != 1:
-                words.seek(0)
-                came = f"it asked {len(asked)} times, from {asked[0]:.1f} s to {asked[-1]:.1f} s" if asked else "it never asked for anything"
-                raise AssertionError(f"the page said {server.news} after {time.monotonic() - start:.0f} s, {server.open_pages} are open, "
-                                     f"{came}, Chrome's exit code is {chrome.poll()}, and it wrote:\n"
-                                     + words.read()[-3000:].decode("utf-8", "replace"))
-        finally:
-            chrome.terminate()
-            chrome.wait(30)
-            words.close()
-            p.close()
-            shutil.rmtree(folder, ignore_errors=True)
+    with only_browser():
+        for p in plots:
+            open_page(browser, p)
+
+
+def open_page(browser, p):
+    """Open one plot, and see that the page has all of it. The rest is in open_pages."""
+    p.show(wait=False, browser=False)
+    folder, server, asked = tempfile.mkdtemp(), p._server, []      # asked: when the page wanted something
+    usual, start = server.process_request, time.monotonic()
+    server.process_request = lambda *given: (asked.append(time.monotonic() - start), usual(*given))
+    words = open(os.path.join(folder, "words.txt"), "w+b")
+    chrome = subprocess.Popen(
+        [browser, "--headless=new", "--no-sandbox", "--no-first-run", "--no-proxy-server",
+         "--enable-logging=stderr", "--enable-unsafe-swiftshader", "--remote-debugging-port=0", f"--user-data-dir={folder}",
+         server.address], stdout=subprocess.DEVNULL, stderr=words)
+    try:
+        while (server.news is None or not server.open_pages) and time.monotonic() - start < (asked[0] + 60 if asked else 180):
+            time.sleep(0.1)
+        if server.news != {"layers": len(p.layers)} or server.open_pages != 1:
+            words.seek(0)
+            came = f"it asked {len(asked)} times, from {asked[0]:.1f} s to {asked[-1]:.1f} s" if asked else "it never asked for anything"
+            raise AssertionError(f"the page said {server.news} after {time.monotonic() - start:.0f} s, {server.open_pages} are open, "
+                                 f"{came}, Chrome's exit code is {chrome.poll()}, and it wrote:\n"
+                                 + words.read()[-3000:].decode("utf-8", "replace"))
+    finally:
+        chrome.terminate()
+        chrome.wait(30)
+        words.close()
+        p.close()
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def test_page_in_a_browser():
