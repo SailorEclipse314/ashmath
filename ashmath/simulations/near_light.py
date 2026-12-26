@@ -378,7 +378,7 @@ class RelativitySimulation(Simulation):
         return ", ".join(shown[:4]) or f"{len(self._things)} things"
 
     def _time_text(self):
-        return f"t = {self._now:.4g}"
+        return f"t = {round(self._now, 9) + 0.0:.4g}"
 
     # ---- showing ----
 
@@ -532,7 +532,7 @@ class RelativitySimulation(Simulation):
         view : str, optional
             "seen" or "now", where they are only shorter.
         """
-        made = cls(view=view, eye=(0, -4), begin=-8, size=16, pace=2)
+        made = cls(view=view, eye=(0, -4), begin=-3, size=16, pace=2)
         for k in range(3):
             made.add_shape([(-1, -1), (1, -1), (1, 1), (-1, 1)], at=(-4 * k, 0), velocity=speed, name=f"box {k + 1}")
         return made
