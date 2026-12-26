@@ -123,13 +123,13 @@ class SpectralDecomposition:
         are inner(x, A**n x)."""
         if not self.matrix.is_hermitian():
             raise ValueError("this needs a Hermitian matrix, whose eigenvalues are real")
-        x = Vector(x)
+        x = Vector(list(x))
         digits = Num.precision - 20                         # as many as it had before this method
         return Measure(atoms={v: _round_to(_inner(x, P @ x).real, _inner(x, x).real, digits) for v, P in zip(self._values, self._projections)})
 
     def is_cyclic(self, x):
         """Do x, A x, A**2 x and so on span all of the space?"""
-        x = Vector(x)
+        x = Vector(list(x))
         small = Num(10) ** (30 - Num.precision) * _inner(x, x).real
         return max(self.multiplicities) == 1 and all(_inner(x, P @ x).real > small for P in self._projections)
 
@@ -536,7 +536,7 @@ def rayleigh_quotient(A, x):
     >>> rayleigh_quotient([[2, 1], [1, 2]], [1, 1])
     Num('3')
     """
-    A, x = _square_matrix(A), Vector(x)
+    A, x = _square_matrix(A), Vector(list(x))
     size = _inner(x, x)
     if not size:
         raise ZeroDivisionError("x must not be 0")
@@ -708,7 +708,7 @@ def lanczos(A, start, steps=None):
     >>> diagonal, side
     ([Num('3'), Num('9')], [Num('4')])
     """
-    A, x = _square_matrix(A), Vector(start)
+    A, x = _square_matrix(A), Vector(list(start))
     if not A.is_hermitian():
         raise ValueError("this needs a Hermitian matrix")
     steps = A.shape[0] if steps is None else min(steps, A.shape[0])
