@@ -28,7 +28,8 @@ SECONDS = {"test_docs.py --python": 280, "test_docs.py": 250, "test_fractional.p
            "test_physics.py --python": 400, "test_number.py": 340, "test_variations.py --python": 280,
            "test_analytical_mechanics.py --python": 280, "test_celestial_mechanics.py --python": 270,
            "test_large_numbers.py --python": 260, "test_infinite_integrals.py --python": 260,
-           "test_differential_equations.py --python": 130, "test_simulations.py": 130}
+           "test_differential_equations.py --python": 130, "test_simulations.py": 130,
+           "test_functional_analysis.py --python": 200, "test_operator_theory.py --python": 160}
 
 
 def jobs():

@@ -1410,6 +1410,101 @@ How universes grow. All of them have the same size and speed today:
        p.points(points, line=True, size=4, width=4, label=name)
    p.show()
 
+Analysis and operators
+----------------------
+
+.. image:: _static/gallery/devils_staircase.png
+   :alt: A staircase from 0 to 1 with endlessly many flat steps
+
+The devil's staircase: the part of Cantor's measure that is to the left of x. It goes from 0 to 1, but its slope is 0 almost
+everywhere:
+
+.. code-block:: python
+
+   mu = cantor_measure()
+   x = [Num(n)/729 for n in range(730)]
+   p = Plot(title="The devil's staircase", x=(0, 1), y=(0, 1), legend=False)
+   p.points(x, [mu.cdf(t) for t in x], line=True, size=1, width=3)
+   p.show()
+
+.. image:: _static/gallery/unit_balls.png
+   :alt: Five closed curves inside each other, from a star with four points to a square
+
+All vectors of length 1, for different ideas of length. Below p = 1 the shape isn't convex, so that isn't a norm:
+
+.. code-block:: python
+
+   p = Plot(title="Where |x|_p = 1", x=(-1.6, 1.6), y=(-1.2, 1.2), equal=True)
+   for k in ("0.5", "1", "2", "4", "20"):
+       k, points = Num(k), []
+       for n in range(361):
+           a, b = cos(2*pi()*n/360), sin(2*pi()*n/360)
+           size = (abs(a)**k + abs(b)**k)**(1/k)
+           points.append((a/size, b/size))
+       p.points(points, line=True, size=4, width=3, label=f"p = {k}")
+   p.show()
+
+.. image:: _static/gallery/numerical_range.png
+   :alt: A smooth closed curve with five points inside
+
+The numerical range of a matrix: all values of ``inner(x, A x)`` for x of length 1. It's always convex, and has the eigenvalues in it:
+
+.. code-block:: python
+
+   A = Matrix([[2, 1, 0, 0, I], [0, 2*I, 2, 0, 0], [0, 0, -2, 1, 0], [1, 0, 0, -2*I, 1], [0, 0, 0, 0, 0.5]])
+   edge = numerical_range(A).boundary(240)
+   p = Plot(title="A numerical range", x=(-4.5, 4.5), y=(-3, 3), equal=True)
+   p.points([(z.real, z.imag) for z in edge + edge[:1]], line=True, size=4, width=3, label="edge of the numerical range")
+   p.points([(z.real, z.imag) for z in eigenvalues(A)], size=9, label="eigenvalues")
+   p.show()
+
+.. image:: _static/gallery/toeplitz_symbol.png
+   :alt: A closed curve with loops, and points on arcs inside of it
+
+A Toeplitz operator has the same number along each diagonal. Its spectrum is the curve of its symbol, with all that the curve goes
+around. The eigenvalues of its finite matrices are only on arcs inside, however large they are:
+
+.. code-block:: python
+
+   T = toeplitz_operator({-2: 1, 1: 1, 2: 0.4*I})
+   curve = T.curve(300)
+   p = Plot(title="Toeplitz operator and its first 40 rows", x=(-4, 4), y=(-2.6, 2.6), equal=True)
+   p.points([(z.real, z.imag) for z in curve + curve[:1]], line=True, size=4, width=3, label="symbol")
+   p.points([(z.real, z.imag) for z in eigenvalues(T.matrix(40))], size=6, label="eigenvalues of 40 rows")
+   p.show()
+
+.. image:: _static/gallery/anharmonic.png
+   :alt: A steep valley with five horizontal levels, and a wave drawn on each
+
+The lowest energies of a particle in the valley x**4, each with its wave:
+
+.. code-block:: python
+
+   H = SchrodingerOperator(lambda x: x**4)
+   p = Plot(title="-u'' + x^4 u", x=(-3, 3), y=(0, 20), legend=False)
+   p.function(lambda x: x**4, width=4)
+   x = [Num(n)/20 for n in range(-56, 57)]
+   for energy, u in H.eigenfunctions(5):
+       p.points(x, [energy + 1.5*u(t) for t in x], line=True, size=1, width=3)
+   p.show()
+
+.. image:: _static/gallery/hofstadter.png
+   :alt: A butterfly made of horizontal lines, with smaller butterflies inside
+
+Hofstadter's butterfly: the energies of an electron on a lattice, by the strength of the magnetic field. For each fraction it's the
+spectrum of an element of a rotation algebra:
+
+.. code-block:: python
+
+   p = Plot(title="Hofstadter's butterfly", x=(-4, 4), y=(0, 1), legend=False)
+   for q in range(1, 24):
+       for k in range(q//2 + 1):
+           if gcd(k, q) == 1:
+               for low, high in RotationAlgebra(f"{k}/{q}").bands():
+                   for y in (Num(k)/q, 1 - Num(k)/q):
+                       p.points([(low, y), (high, y)], line=True, size=1, width=2, color="#3b6fd4")
+   p.show()
+
 Surfaces
 --------
 

@@ -5,7 +5,6 @@ IDEAS TODO
 - Complete calculus
 - scientific computing
 - Geometry
-- Functional analysis
 - Stochastic processes
 - combinatorics
 - optimization
@@ -19,5 +18,4 @@ IDEAS TODO
 - Euclidean and analytic geometry
 - Discrete mathematics
 - Numerical analysis
-- Measure theory
 - Symbolic calculus
