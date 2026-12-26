@@ -475,7 +475,7 @@ stage.addEventListener("pointerdown", e => {
   dragged = fingers.size === 1 && e.button === 0 && !e.shiftKey ? grabbed(spot(e), e.pointerType === "touch" ? 24 : 6) : null;
   hover(null);
   stage.classList.add("dragging");
-  if (dragged?.brush) dragNow(dragged.k).catch(problem => say(problem.message, "drag"));
+  if (dragged && (dragged.brush || plot.layers[dragged.k].press)) dragNow(dragged.k).catch(problem => say(problem.message, "drag"));
 });
 
 stage.addEventListener("pointermove", e => {
@@ -511,7 +511,7 @@ for (const name of ["pointerup", "pointercancel"]) stage.addEventListener(name, 
   if (dragged && !pressed) { dragged = null; remember(); refresh(false); }
   dragged = null;
   if (held && plot.layers[held.k].grab) letGo(held).catch(problem => say(problem.message, "drag"));
-  if (name === "pointerup" && pressed && e.button === 0) click(pressed).catch(problem => say(problem.message, "click"));
+  if (name === "pointerup" && pressed && e.button === 0 && !(held && plot.layers[held.k].press)) click(pressed).catch(problem => say(problem.message, "click"));
   pressed = null;
 });
 
@@ -525,7 +525,7 @@ function grabbed([x, y, width, height], room) {
   if (still || view.base) return null;
   for (let k = plot.layers.length - 1; k >= 0; k--) {
     const layer = plot.layers[k];
-    if (layer.grab && paused) continue;
+    if (layer.grab && paused && !layer.press) continue;
     if (layer.brush && space) {                               // a surface that can be touched, where nothing is in front
       const own = layer.style.visible && data[k] && inSpace(x, y, width, height, view, layer, data[k], k, scene), first = own && pick([x, y, width, height]);
       if (own && (first.k === k || first.place[2] <= own.place[2])) return { k, n: 0, place: own.place, brush: true };

@@ -309,12 +309,12 @@ function drawBodies(c, layer, part, X, Y, kx, width, height, settings, look) {
     let color = layer.paints && !style.color ? layer.paints[k] : only;
     if (tone) { const at = Math.round((tone(part.values[k]) || 0) * 255) * 4; color = `rgb(${layer.ramp[at]}, ${layer.ramp[at + 1]}, ${layer.ramp[at + 2]})`; }
     if (color !== last) c.fillStyle = last = color;
+    if (layer.names && style.names) names.push([layer.names[k], x + r + 3, y - r]);
     if (r < 1.3) { c.fillRect(x - r, y - r, 2 * r, 2 * r); continue; }
     c.beginPath();
     c.arc(x, y, r, 0, 2 * Math.PI);
     c.fill();
     if (r > 5) { c.lineWidth = 1; c.strokeStyle = look.soft; c.stroke(); }
-    if (layer.names && style.names) names.push([layer.names[k], x + r + 3, y - r]);
   }
   c.font = `${settings.text_size * 0.95}px ${FONT}`;
   for (const [text, x, y] of names) outlined(c, text, x, y, "left", "bottom", look.ink, settings.background || look.paper);

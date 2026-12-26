@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 913 public names in about 128,200 lines of Python and 19,700 of C++.
-It began as one file, num.py, and is now a package of 298 Python files in
+It has 914 public names in about 129,500 lines of Python and 20,100 of C++.
+It began as one file, num.py, and is now a package of 300 Python files in
 21 folders (section 23).
 
     from ashmath import *
@@ -1218,6 +1218,14 @@ ChargeSimulation(charges, positions, velocities, masses, electric, magnetic, str
 MagnetSimulation(positions, angles, moments, radii, masses, fixed, field, strength, drag, box, needles)
                                   round magnets on a table. .angles in degrees, .field(x, y),
                                   .energy(), .order(). .compasses(), .chain(n), .pair()
+CircuitSimulation(parts, pace, names, **sliders)     each part is (kind, places, values), as in
+                                  ("resistor", (0, 0), (2, 0), "1 kohm"). Parts that share a place are
+                                  connected. Kinds: wire, ground, battery, source, square, triangle,
+                                  current, resistor, lamp, capacitor, inductor, switch, button, diode,
+                                  led, zener, npn, pnp, nmos, pmos, amplifier, transformer.
+                                  .add(kind, ...), .flip("SW1"), .voltage("C1") or of places,
+                                  .current("R1"), .power("R1"), .energy(). .lamps(), .charging(),
+                                  .resonance(), .rectifier(), .blinker(), .amplifier(), .nand()
 Simulation(rates, start, draw, names, pace, **sliders)     your own rules
 .run(duration) .start_again() .show() .close() .chart("energy", ...) .record(duration, steps)
 .time .plot .positions .velocities
@@ -2062,7 +2070,7 @@ same answers as the Python version and is used for:
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
     simulations    the steps of gravity, springs, balls, pendulums, heat, air, waves, drops,
-                   light, charges and magnets, with ordinary floats
+                   light, charges, magnets and circuits, with ordinary floats
     plots          the points and triangles, and solving differential equations
                    for them, with ordinary floats
 
@@ -2243,7 +2251,8 @@ separate scripts that are not part of the package.
   entropy of a GasSimulation counts cells of the box, so with few balls it's only about right. In a
   LightSimulation the electric field points out of the plane, and glass has the same index for every
   color. A ChargeSimulation has no speed of light, and its charges don't send out light. The magnets
-  of a MagnetSimulation are round, lie in a plane, and count as points for their fields.
+  of a MagnetSimulation are round, lie in a plane, and count as points for their fields. In a
+  CircuitSimulation nothing gets hot or breaks, wires have no resistance, and signals pass at once.
 - Proposition.solve can take very long for hard statements, as every known method
   does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
@@ -2794,6 +2803,8 @@ ashmath_project/
             light.py            LightSimulation
             charges.py          ChargeSimulation
             magnets.py          MagnetSimulation
+            circuits.py         CircuitSimulation
+            circuit_symbols.py  how its parts look
 
 
 24. IDEAS NOT DONE YET

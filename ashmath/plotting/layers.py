@@ -13,7 +13,7 @@ from .sliders import _real
 
 __all__ = []
 
-COLOR_MAPS = ("viridis", "plasma", "turbo", "coolwarm", "gray", "water")
+COLOR_MAPS = ("viridis", "plasma", "turbo", "coolwarm", "gray", "water", "glow")
 
 # The styles each kind of layer has, with what they are if you don't say.
 _CURVE = {"color": None, "width": 2.5, "opacity": 1, "dash": "solid", "label": None, "visible": True}

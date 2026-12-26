@@ -63,9 +63,10 @@ class _BodiesLayer(_MovingLayer):
     kind, _defaults = "bodies", _BODIES
     true_shape = True
 
-    def __init__(self, *given, brush=None, **more):
+    def __init__(self, *given, brush=None, press=False, **more):
         super().__init__(*given, **more)
         self.brush = brush               # a box where the mouse can touch anything, not only the bodies
+        self.press = press               # is a click enough?
 
     def _set(self, style):
         style = dict(style)
@@ -76,7 +77,7 @@ class _BodiesLayer(_MovingLayer):
     def about(self):
         now = self.now()
         return dict(super().about(), brush=self.grab and self.brush, paints=now.get("paints"), names=now.get("names"), sizes=now.get("sizes"),
-                    grab=self.grab is not None, bar=now.get("bar", True))
+                    grab=self.grab is not None, press=self.press, bar=now.get("bar", True))
 
     def points(self, view, out):
         now = self.now()

@@ -8,13 +8,14 @@ from array import array
 
 from checks import method_examples, raises, run
 
-from ashmath import (ChargeSimulation, CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, LightSimulation, MagnetSimulation, PendulumSimulation,
+from ashmath import (ChargeSimulation, CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, LightSimulation, MagnetSimulation, PendulumSimulation, CircuitSimulation,
                      Quantity, RandomWalkSimulation, RigidBody, Simulation, SpinSimulation, SplashSimulation, SpringSimulation, WaterSimulation)
 from ashmath.plotting.drawing import Drawer
 from ashmath.simulations import kernels
 
 CLASSES = (Simulation, ForceSimulation, GravitySimulation, PendulumSimulation, SpringSimulation, CollisionSimulation, SpinSimulation,
-           HeatSimulation, GasSimulation, RandomWalkSimulation, FlowSimulation, WaterSimulation, SplashSimulation, LightSimulation, ChargeSimulation, MagnetSimulation)
+           HeatSimulation, GasSimulation, RandomWalkSimulation, FlowSimulation, WaterSimulation, SplashSimulation, LightSimulation, ChargeSimulation, MagnetSimulation,
+           CircuitSimulation)
 
 
 def near(ours, right, by):
@@ -558,6 +559,90 @@ def test_magnets():
     raises(ValueError, MagnetSimulation, [(0, 0)], fixed=[3])
 
 
+def test_circuits():
+    # Resistors share the voltage, and wires bring the current back.
+    c = CircuitSimulation([("battery", (0, 0), (0, 2), "9 V"), ("resistor", (0, 2), (2, 2), "1 kohm"), ("resistor", (2, 2), (2, 0), 2000),
+                           ("resistor", (3, 2), (3, 0), 2000), ("wire", (2, 2), (3, 2)), ("wire", (0, 0), (3, 0))])
+    near([c.voltage("R1"), c.voltage((2, 2)), c.voltage((0, 2), (2, 2)), c.current("R3")], [4.5, 4.5, 4.5, 0.00225], 1e-6)
+    near(sum(c.power(name) for name in ("B1", "R1", "R2", "R3")), 0, 1e-9)
+    # The pieces of wire: over to R3, and back below both, where the wire is split at (2, 0).
+    near(sorted(map(abs, c._along()[:3])), [0.00225, 0.00225, 0.0045], 1e-9)
+    # A capacitor, an inductor, and both together without a resistor.
+    c = CircuitSimulation([("battery", (0, 0), (0, 1), 9), ("resistor", (0, 1), (1, 1), 1000), ("capacitor", (1, 1), (0, 0), 1e-6)])
+    near(c.run("2 ms").voltage("C1"), 9 * (1 - math.exp(-2)), 1e-4)
+    near(c.start_again().run("1 ms").current("C1"), 0.009 * math.exp(-1), 1e-7)
+    c = CircuitSimulation([("battery", (0, 0), (0, 1), 9), ("resistor", (0, 1), (1, 1), 10), ("inductor", (1, 1), (0, 0), "100 mH")])
+    near(c.run("10 ms").current("L1"), 0.9 * (1 - math.exp(-1)), 1e-5)
+    c = CircuitSimulation([("capacitor", (0, 0), (0, 1), 1e-4, 5), ("inductor", (0, 1), (0, 0), 0.25)])
+    before = c.energy()
+    c.run(5 * 2 * math.pi * 0.005)
+    near([c.voltage("C1"), c.energy() / before], [5, 1], 0.003)
+    # Alternating current: the highest one is voltage/sqrt(R^2 + (w*L - 1/(w*C))^2).
+    c = CircuitSimulation([("source", (0, 0), (0, 1), 10, 50), ("resistor", (0, 1), (1, 1), "R"), ("inductor", (1, 1), (2, 1), 0.2),
+                           ("capacitor", (2, 1), (0, 0), 2e-5)], R=50)
+    w = 100 * math.pi
+    c.run("300 ms")
+    highest = max(abs(c.run("0.1 ms").current("R1")) for _ in range(200))
+    near(highest, 10 / math.hypot(50, w * 0.2 - 1 / (w * 2e-5)), 2e-4)
+    c.R = 1e6
+    assert abs(c.run("200 ms").current("R1")) < 1.1e-5
+    # Waves with corners.
+    c = CircuitSimulation([("square", (0, 0), (0, 1), 5, 2), ("triangle", (0, 0), (1, 1), 4, 1), ("resistor", (0, 1), (1, 1), 1)])
+    near([v for _ in range(4) for v in (c.run(0.125).voltage("S1"), c.voltage("S2"))], [5, 2, 5, 4, -5, 2, -5, 0], 1e-4)
+    # A transformer with twice the windings, and four times the inductance, gives twice the voltage.
+    c = CircuitSimulation([("source", (0, 0), (0, 2), 10, 50), ("transformer", (0, 2), (0, 0), (2, 2), (2, 0), 10, 40), ("resistor", (2, 2), (2, 0), 1e5)])
+    near(max(c.run("0.1 ms").voltage("R1") for _ in range(200)), 20, 0.05)
+    # Switches and buttons.
+    c = CircuitSimulation.lamps().run(0.1)
+    near([c.power("LA1") * 4, c.power("LA3"), c.power("LA4")], [0.9, 0.9, 0], 1e-4)
+    near(c.flip("SW3").power("LA4"), 0.9, 1e-4)
+    c = CircuitSimulation.charging().run(5)
+    c._hold(0, [4, 1.5])
+    assert c.run(1).voltage("C1") < 0.6
+    c._hold(0, None)
+    assert c.run(5).voltage("C1") > 8.9
+    # Things that aren't straight: diodes, transistors, and an amplifier.
+    c = CircuitSimulation([("battery", (0, 0), (0, 1), 5), ("resistor", (0, 1), (1, 1), 430), ("diode", (1, 1), (0, 0))])
+    near([c.voltage("D1"), c.current("D1")], [0.7, 0.01], 1e-5)
+    c = CircuitSimulation([("battery", (0, 0), (0, 1), 9), ("resistor", (0, 1), (1, 1), 390), ("zener", (0, 0), (1, 1), 5.1)])
+    near(c.voltage((1, 1)), 5.1, 0.001)
+    c = CircuitSimulation([("battery", (0, 0), (0, 3), 9), ("resistor", (0, 3), (2, 3), 1000), ("resistor", (0, 3), (1, 1), 1e6),
+                           ("npn", (1, 1), (2, 3), (0, 0), 150)]).run(1)
+    near(c.current("Q1") / c.current("R2"), 150, 0.01)
+    c = CircuitSimulation([("battery", (0, 0), (0, 3), 5), ("resistor", (0, 3), (2, 3), 1000), ("nmos", (0, 3), (2, 3), (0, 0), 2)]).run(1)
+    near(c.current("Q1"), 0.05 * (3 - c.voltage("Q1") / 2) * c.voltage("Q1"), 1e-6)
+    c = CircuitSimulation.amplifier(5)
+    c.run("2.5 ms")
+    near(c.voltage("R3"), 5, 0.01)
+    c.R = 20000
+    near(c.start_again().run("2.5 ms").voltage("R3"), 15, 1e-3)
+    c = CircuitSimulation.nand()
+    lights = []
+    for name in ("SW1", "SW2", "SW1", "SW2"):
+        lights.append(c.run(0.1).current("D1") > 0.005)
+        c.flip(name)
+    assert lights == [True, True, False, True]
+    # It blinks. Each base goes down as far as the other side did, and then up to about 0.55 volts, on its way to 6.
+    c, flips, last = CircuitSimulation.blinker().run(3), [], None
+    for k in range(600):
+        now = c.run(0.01).voltage("Q1") > 2
+        if now and last is False:
+            flips.append(c.time)
+        last = now
+    near((flips[-1] - flips[0]) / (len(flips) - 1), 2 * 47000 * 22e-6 * math.log((6 + 3.7) / (6 - 0.55)), 0.05)
+    # A diode keeps the output of a bridge above 0.
+    c = CircuitSimulation.rectifier()
+    c.flip("SW1")
+    near(max(c.run("0.1 ms").voltage("R1") for _ in range(200)), 12 - 2 * 0.7, 0.2)
+    assert min(c.run("0.1 ms").voltage("R1") for _ in range(200)) > -0.01
+    for wrong in ([("resistor", (0, 0))], [("resistor", (0, 0), (0, 0))], [("thing", (0, 0), (1, 0))], [("resistor", (0, 0), (1, 0), -5)],
+                  [("battery", (0, 0), (1, 0)), ("wire", (0, 0), (1, 0))], [("amplifier", (0, 0), (0, 1), (1, 0))], [("lamp", (0, 0), (1, 0), 1, 2)]):
+        raises(ValueError, CircuitSimulation, wrong)
+    raises(ValueError, c.flip, "R1")
+    raises(ValueError, c.voltage, (0.5, 0.5))
+    raises(ValueError, c.chart, "voltage R9")
+
+
 def test_fast_and_slow_agree():
     """The C++ core and Python take the same steps."""
     if not Drawer:
@@ -614,9 +699,14 @@ def test_fast_and_slow_agree():
     jobs.append(("run_magnets", (magnets, given, 0.5, 0.05, 0)))
     near(kernels.magnets_energy(magnets, given), kernels._magnets_energy(magnets, given), 1e-12)
     near(*[list(kernels._numbers(f(magnets, given, all_(3.3, 2)))) for f in (kernels.magnets_field, kernels._magnets_field)], 1e-12)
+    for made in ("resonance", "rectifier", "blinker", "amplifier", "nand"):
+        c = getattr(CircuitSimulation, made)()
+        rows = array("d", [v for row in c._rows()[0] for v in row]).tobytes()
+        jobs.append(("run_circuit", (c._state.tobytes(), rows, c._count, c._branches, 0.0, 2 * c._pace, c._pace / 100, 1e-3, 0)))
     for name, given in jobs:
         fast, slow = getattr(kernels, name)(*given), getattr(kernels, "_" + name)(*given)
-        near(list(kernels._numbers(fast[1])), list(kernels._numbers(slow[1])), 1e-9)
+        # A blinking circuit has moments where the last digits matter.
+        near(list(kernels._numbers(fast[1])), list(kernels._numbers(slow[1])), 1e-4 if name == "run_circuit" else 1e-9)
         near(list(fast[2:]), list(slow[2:]), 1e-7)
 
 
@@ -666,7 +756,7 @@ def test_in_a_browser():
                GravitySimulation.galaxy(50).plot, SpinSimulation.top().plot, SpringSimulation.jelly(3, 3).plot,
                HeatSimulation.heat_sink().plot, GasSimulation.mixing(20).plot, RandomWalkSimulation(5).plot,
                FlowSimulation.wind_tunnel("wing", cells=100).plot, WaterSimulation.island(cells=40).plot, SplashSimulation.dam_break(3, 0.2).plot,
-               LightSimulation.fiber().plot, ChargeSimulation.bottle(3).plot, MagnetSimulation.pair().plot,
+               LightSimulation.fiber().plot, ChargeSimulation.bottle(3).plot, MagnetSimulation.pair().plot, CircuitSimulation.blinker().plot,
                ChargeSimulation([1, -1], [(0, 0), (1, 0)], [(0, 0)] * 2, potential=True, softening=0.1).plot)
 
 

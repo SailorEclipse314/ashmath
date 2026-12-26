@@ -28,6 +28,7 @@ These are the ones there are so far:
 `LightSimulation`                waves of light: lenses, mirrors, slits, glass fibers
 `ChargeSimulation`               charges in electric and magnetic fields: traps, cyclotrons, polar lights
 `MagnetSimulation`               magnets that turn, attract each other and make chains
+`CircuitSimulation`              electric circuits with batteries, lamps, switches, transistors and more
 `SpinSimulation`                 solid bodies that spin, such as a racket or a top
 `ForceSimulation`                bodies under any force that you write down, such as things that are thrown
 `Simulation`                     your own rules
@@ -345,6 +346,48 @@ A compass turns until it points along the field. Here that goes up:
 >>> s = MagnetSimulation([(0, 0)], angles=20, field=(0, 1), drag=1)
 >>> round(s.run(60).angles[0], 3)
 90.0
+
+Circuits
+--------
+
+A `CircuitSimulation` is a list of parts. Each one has its kind, the places of its ends, and its values. Parts that share a place are connected.
+Here a capacitor is charged through a resistor:
+
+>>> c = CircuitSimulation([("battery", (0, 0), (0, 2), "9 V"),          # from minus to plus
+...                        ("resistor", (0, 2), (2, 2), "1 kohm"),
+...                        ("capacitor", (2, 2), (2, 0), "1 uF"),
+...                        ("wire", (2, 0), (0, 0))])
+>>> c.run("1 ms")
+<CircuitSimulation: 3 parts at t = 1 ms>
+>>> round(c.voltage("C1"), 2), round(c.current("R1"), 5)
+(5.69, 0.00331)
+
+``c.show()`` draws it. Wires are red where the voltage is high, gray at 0 volts and blue below that, and dots move with the current. Click on a
+switch to open or close it, and press a button to close it for as long as you hold it:
+
+.. code-block:: python
+
+   CircuitSimulation.lamps().show()          # lamps in series and side by side, with switches
+   CircuitSimulation.charging().show()       # a capacitor, and a button that empties it
+   CircuitSimulation.resonance().show()      # move the slider to 50 Hz
+   CircuitSimulation.rectifier().show()      # from alternating to direct current
+   CircuitSimulation.blinker().show()        # two lights in turns
+   CircuitSimulation.amplifier().show()      # five times the voltage
+   CircuitSimulation.nand().show()           # the part that computers are made of
+
+Give a value a name to get a slider for it. ``chart`` shows voltages and currents beside the circuit:
+
+.. code-block:: python
+
+   c = CircuitSimulation([("source", (0, 0), (0, 2), 10, "f"),         # an alternating voltage
+                          ("resistor", (0, 2), (2, 2), "R"),
+                          ("inductor", (2, 2), (2, 0), "100 mH"),
+                          ("wire", (2, 0), (0, 0))], R=(100, 1, 1000), f=(50, 1, 500))
+   c.chart("voltage S1", "voltage L1")
+   c.show()
+
+`CircuitSimulation` lists all kinds of parts: also diodes, transistors, operational amplifiers and transformers. Capacitors are empty at the start,
+unless you give them a voltage. In a circuit with an amplifier, one place needs a ``ground``.
 
 Your own forces and rules
 -------------------------
