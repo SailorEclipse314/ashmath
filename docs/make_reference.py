@@ -59,6 +59,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "flow": "Wind and smoke", "water": "Waves on water", "splashing": "Splashing water",
           "light": "Waves of light", "charges": "Charges in fields", "magnets": "Magnets", "circuits": "Circuits",
           "breaking": "Solids that bend and break", "cloth": "Cloth", "atoms": "Atoms, crystals and melting",
+          "custom": "Your own equations",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

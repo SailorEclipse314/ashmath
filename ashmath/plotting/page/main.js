@@ -750,6 +750,7 @@ function buildSliders() {
   const shown = plot.sliders.filter(s => !s.point);      // points are dragged in the plot
   $("sliders-part").hidden = !shown.length;
   $("sliders").replaceChildren(...shown.map(slider => {
+    if (slider.choices) return buildSwitch(slider);
     const range = make("input", { type: "range", min: slider.low, max: slider.high, step: "any", value: slider.value, ariaLabel: slider.name });
     const number = make("input", { type: "number", step: "any", value: Number(slider.value.toPrecision(10)), ariaLabel: `Value of ${slider.name}` });
     const set = value => {
@@ -804,8 +805,24 @@ function buildSliders() {
     };
     show();
     if (playing.has(slider.name)) requestAnimationFrame(go(performance.now()));
-    return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.name }), number, play), range);
+    return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.unit ? `${slider.name} (${slider.unit})` : slider.name }), number, play), range);
   }));
+}
+
+// A box to tick for "off" and "on", and otherwise a list to choose from.
+function buildSwitch(slider) {
+  const two = slider.choices.length === 2 && slider.choices[0] === "off" && slider.choices[1] === "on";
+  const input = two ? make("input", { type: "checkbox", ariaLabel: slider.name }) : make("select", { ariaLabel: slider.name });
+  if (!two) input.append(...slider.choices.map((text, k) => make("option", { value: k, textContent: text })));
+  slider.show = () => { if (two) input.checked = slider.value > 0; else input.value = slider.value; };
+  slider.show();
+  input.onchange = () => {
+    slider.value = two ? Number(input.checked) : Number(input.value);
+    touched.sliders[slider.name] = true;
+    if (plot.events.includes("slider")) news.set(slider.name, slider.value);
+    moving();
+  };
+  return make("div", { className: "slider" }, make("label", { className: "row" }, make("span", { className: "name", textContent: slider.name }), input));
 }
 
 function restyle(layer, name, value) {
@@ -1148,7 +1165,7 @@ function build() {
   for (const id of ["fit", "html", "python", "code"]) $(id).hidden = !!still;
   $("svg").hidden = !!space;
   $("along").hidden = !space;
-  const choices = [...plot.events.includes("restart") ? [[" run", "the simulation"]] : [], ...plot.sliders.filter(s => !s.point).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
+  const choices = [...plot.events.includes("restart") ? [[" run", "the simulation"]] : [], ...plot.sliders.filter(s => !s.point && !s.choices).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
   $("what").replaceChildren(...choices.map(([value, text]) => make("option", { value, textContent: text })));
   if (choices.some(([v]) => v === before)) $("what").value = before;
   $("video-row").hidden = !choices.length;
