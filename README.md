@@ -95,6 +95,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     toeplitz_operator({1: 1, -1: 2}).norm()      # 3: shifts, integral and differential operators
     SchrodingerOperator(lambda x: x**4).eigenvalues(1)   # [1.060362090484]: spectral theory
     CuntzAlgebra(2).generators()                 # Banach algebras and C*-algebras
+    power_spectrum(data, rate=100).peaks()       # Fourier analysis: the strongest frequencies in data, filters, wavelets
+    GeneralizedFunction(cos).fourier_transform() # pi()*delta(w - 1) + pi()*delta(w + 1)
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -323,6 +325,7 @@ Other coordinates and complex functions work too:
 | `operator_theory` | norms, numerical range, dilations and other tools for matrices; shifts, Toeplitz operators, operators on functions, integral operators and Fredholm determinants, Sturm-Liouville and Schrödinger operators |
 | `spectral_theory` | the spectral theorem, functions of matrices, resolvents, pseudospectra, Riesz projections, perturbation theory, Jacobi operators, orthogonal polynomials, band spectra, heat traces |
 | `operator_algebras` | Wiener's algebra, group algebras, matrix algebras and their radicals and characters; C*-algebras, states, the GNS construction, completely positive maps, Cuntz and rotation algebras, AF algebras |
+| `fourier_analysis` | FFT of grids, cosine and sine transforms, exact transforms modulo a prime; spectra, windows, spectrograms, filters, resampling; sums of Fourier series without overshoot, Poisson summation; spikes, steps and waves with exact Fourier transforms; wavelets; functions on finite groups and on the sphere |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
@@ -397,6 +400,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_operator_theory.py    # shifts, Toeplitz, integral and differential operators
     python tests/test_spectral_theory.py    # spectra, resolvents, Jacobi operators, bands
     python tests/test_operator_algebras.py  # Banach algebras, C*-algebras, states, positive maps
+    python tests/test_fourier_analysis.py   # spectra, wavelets, spikes, groups, spheres
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

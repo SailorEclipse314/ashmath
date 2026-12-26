@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -52,6 +52,9 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "matrices": "Spectra of matrices", "jacobi_operators": "Jacobi operators and orthogonal polynomials", "bands": "Bands and determinants",
           "operator_algebras": "Banach algebras and C*-algebras", "cstar_algebras": "C*-algebras, states and positive maps",
           "banach_algebras": "Banach algebras", "universal_algebras": "Cuntz, rotation and AF algebras",
+          "fourier_analysis": "Fourier analysis", "lists": "Grids, cosines, signs and exact transforms", "signals": "Spectra and filters",
+          "sums": "Kernels and Poisson summation", "generalized_functions": "Spikes and steps",
+          "groups_and_spheres": "Groups and spheres",
           "quantities": "Numbers with units", "equations": "Equations",
           "lagrangian": "Lagrangian mechanics", "hamiltonian": "Hamiltonian mechanics",
           "rigid_body": "Rigid bodies", "many_bodies": "Three and more bodies",
