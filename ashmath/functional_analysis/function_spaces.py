@@ -559,7 +559,7 @@ class LorentzSpace(NormedSpace):
 
 
 class OrliczSpace(NormedSpace):
-    """The functions f for which phi(|f|/k) has a finite integral for some k.
+    """The functions f for which ``phi(|f|/k)`` has a finite integral for some k.
 
     Parameters
     ----------
