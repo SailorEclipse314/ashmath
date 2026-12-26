@@ -3,12 +3,10 @@
 Run: python tests/test_plotting.py [names of tests]   (needs the C++ core)
 """
 
-import contextlib
 import json
 import os
 import random
 import shutil
-import socket
 import struct
 import subprocess
 import tempfile
@@ -981,42 +979,25 @@ def find_browser():
     return next((p for p in places if p and os.path.isfile(p)), None)
 
 
-@contextlib.contextmanager
-def only_browser():
-    """Wait until no other test has Chrome open. On Windows, two that start at the same moment on a busy computer can
-    lose their first page. Only one program can have a port, and it is free again even if that program crashes."""
-    start = time.monotonic()
-    while True:
-        lock = socket.socket()
-        try:
-            lock.bind(("127.0.0.1", 27653))
-            break
-        except OSError:
-            lock.close()
-            assert time.monotonic() - start < 1200, "another test has Chrome open for 20 minutes"
-            time.sleep(0.2)
-    try:
-        yield
-    finally:
-        lock.close()
-
-
 def open_pages(*plots):
     """Open these plots in Chrome, if there is one, and ask each page how it went.
 
-    Chrome has 3 minutes to start, because its first start can be slow on a busy computer, and then the page
-    has a minute. If that isn't enough, the error tells how far it came."""
+    On a busy computer the first start of Chrome can be slow, and on Windows a part of it can crash then, so that it
+    forgets the page. So if the server hasn't heard from it after 90 seconds, Chrome starts again, up to twice. Once it
+    has asked for something, the page has a minute. If that isn't enough, the error tells how far it came."""
     browser = find_browser()
     if browser is None:
         print("   (no Chrome here, so the page isn't tested)")
         return
-    with only_browser():
-        for p in plots:
-            open_page(browser, p)
+    for p in plots:
+        for last in (False, False, True):
+            if open_page(browser, p, last):
+                break
+            print("   (Chrome didn't get to the page, so it starts again)")
 
 
-def open_page(browser, p):
-    """Open one plot, and see that the page has all of it. The rest is in open_pages."""
+def open_page(browser, p, last):
+    """Open one plot, and see that the page has all of it. False if Chrome never came, unless it is the last try."""
     p.show(wait=False, browser=False)
     folder, server, asked = tempfile.mkdtemp(), p._server, []      # asked: when the page wanted something
     usual, start = server.process_request, time.monotonic()
@@ -1027,14 +1008,17 @@ def open_page(browser, p):
          "--enable-logging=stderr", "--enable-unsafe-swiftshader", "--remote-debugging-port=0", f"--user-data-dir={folder}",
          server.address], stdout=subprocess.DEVNULL, stderr=words)
     try:
-        while (server.news is None or not server.open_pages) and time.monotonic() - start < (asked[0] + 60 if asked else 180):
+        while (server.news is None or not server.open_pages) and time.monotonic() - start < (asked[0] + 60 if asked else 90):
             time.sleep(0.1)
+        if not asked and not last:
+            return False
         if server.news != {"layers": len(p.layers)} or server.open_pages != 1:
             words.seek(0)
             came = f"it asked {len(asked)} times, from {asked[0]:.1f} s to {asked[-1]:.1f} s" if asked else "it never asked for anything"
             raise AssertionError(f"the page said {server.news} after {time.monotonic() - start:.0f} s, {server.open_pages} are open, "
                                  f"{came}, Chrome's exit code is {chrome.poll()}, and it wrote:\n"
                                  + words.read()[-3000:].decode("utf-8", "replace"))
+        return True
     finally:
         chrome.terminate()
         chrome.wait(30)
