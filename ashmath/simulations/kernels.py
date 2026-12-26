@@ -11,7 +11,7 @@ from array import array
 
 try:
     from .. import _native
-    _native.run_rules
+    _native.run_quantum
 except (ImportError, AttributeError):          # not built, or built from older code
     _native = None
 
@@ -1803,6 +1803,228 @@ def _run_rules(made, time_, state, flags, duration, accuracy, first, budget):
     return result(done)
 
 
+# ---------------------------------------------------------------------------
+# Around black holes, in the coordinates of Kerr and Schild with G = c = 1. A hole is (mass, spin, charge)
+# ---------------------------------------------------------------------------
+
+HOLE_NUMBERS = 10             # of each body: place, momentum, its clock, its mass, its energy, and is it gone?
+
+
+def _hole_radius(a, x, y, z):
+    b = x * x + y * y + z * z - a * a
+    return math.sqrt((b + math.sqrt(b * b + 4 * a * a * z * z)) / 2)
+
+
+def _horizon(mass, a, q):
+    return mass + math.sqrt(max(0.0, mass * mass - a * a - q * q))
+
+
+def _hole_slopes(hole, s, mass, energy):
+    (m, a, q), (x, y, z, px, py, pz, _) = hole, s
+    r = _hole_radius(a, x, y, z)
+    r2 = r * r
+    below, d = r2 * r2 + a * a * z * z, r2 + a * a
+    top = (2 * m * r - q * q) * r2
+    f = top / below
+    lx, ly, lz = (r * x + a * y) / d, (r * y - a * x) / d, z / r
+    along = energy + lx * px + ly * py + lz * pz
+    rate = energy + f * along                                 # of the time
+    f_r = (6 * m * r2 - 2 * q * q * r) / below - top * 4 * r2 * r / (below * below)
+    f_z = -top * 2 * a * a * z / (below * below)
+    l_r = (x * px + y * py) / d - 2 * r * (lx * px + ly * py) / d - z * pz / r2
+    out = [(p - f * along * way) / rate for p, way in ((px, lx), (py, ly), (pz, lz))]
+    for rs, fs, here in ((x * r2 * r / below, 0, (r * px - a * py) / d), (y * r2 * r / below, 0, (a * px + r * py) / d), (z * r * d / below, f_z, pz / r)):
+        out.append((along * along * (f_r * rs + fs) / 2 + f * along * (here + l_r * rs)) / rate)
+    out.append(mass / rate)
+    return out
+
+
+def _hole_step(hole, s, slope, mass, energy, length, accuracy):
+    """(how wrong it is, where it leads, how fast it changes there)."""
+    slopes = [slope]
+    try:
+        for stage in range(1, 7):
+            following = [v + length * sum([p * k[i] for p, k in zip(_RULE_PART[stage], slopes)]) for i, v in enumerate(s)]
+            slopes.append(_hole_slopes(hole, following, mass, energy))
+    except (ValueError, ZeroDivisionError, OverflowError):
+        return INFINITE, s, slope
+    wrong = [abs(length * sum([w * k[i] for w, k in zip(_RULE_WRONG, slopes)])) for i in range(6)]
+    if not all(map(math.isfinite, wrong + following)):
+        return INFINITE, s, slope
+    size = [math.sqrt(sum([v * v for v in following[k:k + 3]])) for k in (0, 3)]
+    return max(max(wrong[:3]) / size[0], max(wrong[3:]) / size[1]) / accuracy, following, slopes[-1]
+
+
+def _longer(wrong):
+    return min(5.0, max(0.1, 0.9 * max(wrong, 1e-10) ** -0.2)) if wrong < INFINITE else 0.1
+
+
+def _hole_momentum(hole, place, velocity, mass):
+    x, v, (m, a, q) = _numbers(place), _numbers(velocity), hole
+    r = _hole_radius(a, *x)
+    across = max(math.hypot(x[0], x[1]), 1e-9 * r)
+    cosine = x[2] / r
+    sine2 = max(1 - cosine * cosine, 1e-18)
+    sine, sigma, extra, d = math.sqrt(sine2), r * r + a * a * cosine * cosine, 2 * m * r - q * q, r * r + a * a
+    delta = d - extra
+    big = d * d - a * a * delta * sine2
+    below = r ** 4 + a * a * x[2] * x[2]
+    dr = [x[0] * r ** 3 / below, x[1] * r ** 3 / below, x[2] * r * d / below]
+    flat = 1 / (across * across) if across > 1e-8 * r else 0
+    phi = [-x[1] * flat, x[0] * flat, 0]
+    theta = [-((k == 2) - cosine * dr[k]) / (r * sine) for k in range(3)]
+    vp = (v[1] * x[0] - v[0] * x[1]) / across
+    vr = sum(p * w for p, w in zip(v, dr)) / math.sqrt(sum(w * w for w in dr))
+    vt = sum(p * w for p, w in zip(v, theta)) / math.sqrt(sum(w * w for w in theta))
+    if not flat:
+        vt = vp = 0.0
+    gamma = mass / math.sqrt(1 - sum(w * w for w in v)) if mass > 0 else 1.0
+    turning = gamma * vp * math.sqrt(big / sigma) * sine
+    energy = gamma * math.sqrt(sigma * delta / big) + a * extra / big * turning
+    pr = gamma * vr * math.sqrt(sigma / delta) + energy * extra / delta - turning * a * (1 / delta - 1 / d)
+    pt = gamma * vt * math.sqrt(sigma)
+    out = [pr * dr[k] + pt * theta[k] + turning * phi[k] for k in range(3)]
+    if not flat:
+        out[:2] = gamma * v[0], gamma * v[1]
+    return array("d", out + [energy]).tobytes()
+
+
+def _run_hole(hole, state, duration, accuracy):
+    state, end = _numbers(state), 0.3 * _horizon(*hole)
+    for start in range(0, len(state), HOLE_NUMBERS):
+        *s, mass, energy, gone = state[start:start + HOLE_NUMBERS]
+        if gone:
+            continue
+        slope, done, length = _hole_slopes(hole, s, mass, energy), 0.0, duration
+        for _ in range(1000000):
+            if done >= duration * (1 - 1e-13):
+                break
+            length = min(length, duration - done)
+            wrong, following, slope_ = _hole_step(hole, s, slope, mass, energy, length, accuracy)
+            if wrong <= 1:
+                done, s, slope = done + length, following, slope_
+                if _hole_radius(hole[1], *s[:3]) < end:
+                    gone = 1.0
+                    break
+            length *= _longer(wrong)
+        state[start:start + HOLE_NUMBERS] = array("d", [*s, mass, energy, gone])
+    return state.tobytes()
+
+
+def _see_disk(view, first, last):
+    spin, inclination, distance, pixel, columns, rows, inner, outer, accuracy = view
+    hole = 1.0, -spin, 0.0                                    # light goes the same way back if the hole spins the other way
+    edge, sine, cosine = 1.001 * _horizon(*hole), math.sin(inclination), math.cos(inclination)
+    at, out = array("d", [distance * sine, 0, distance * cosine]), array("d")
+    for row in range(first, last):
+        for column in range(columns):
+            right, up = (column + 0.5 - columns / 2) * pixel / distance, (row + 0.5 - rows / 2) * pixel / distance
+            size = math.sqrt(1 + right * right + up * up)
+            v = array("d", [(-sine - up * cosine) / size, right / size, (-cosine + up * sine) / size])
+            *p, energy = _numbers(_hole_momentum(hole, at.tobytes(), v.tobytes(), 0.0))
+            out.extend(_seen_there(hole, [*at, *p, 0.0], energy, distance, edge, inner, outer, accuracy))
+    return out.tobytes()
+
+
+def _seen_there(hole, s, energy, distance, edge, inner, outer, accuracy):
+    turning, passed, length = s[1] * s[3] - s[0] * s[4], 0.0, distance / 4
+    slope, a = _hole_slopes(hole, s, 0.0, energy), -hole[1]
+    for _ in range(2000):
+        wrong, following, slope_ = _hole_step(hole, s, slope, 0.0, energy, length, accuracy)
+        if not wrong <= 1:
+            length *= _longer(wrong)
+            continue
+        if (s[2] > 0) != (following[2] > 0):                  # through the plane of the disk
+            low, high, z_low, z_high = 0.0, length, s[2], following[2]
+            for again in range(12):
+                part = (low + high) / 2 if again % 4 == 3 else low + (high - low) * z_low / (z_low - z_high)
+                hit = _hole_step(hole, s, slope, 0.0, energy, part, accuracy)[1]
+                if abs(hit[2]) < 1e-7:
+                    break
+                if (hit[2] > 0) == (z_low > 0):
+                    low, z_low = part, hit[2]
+                else:
+                    high, z_high = part, hit[2]
+            r = _hole_radius(a, *hit[:3])
+            if inner <= r <= outer:
+                omega = 1 / (r * math.sqrt(r) + a)
+                rate = 1 / math.sqrt(1 - 2 / r + 4 * a / r * omega - (r * r + a * a + 2 * a * a / r) * omega * omega)
+                return r, math.atan2(hit[1], hit[0]), 1 / (rate * (energy - omega * turning)), passed + part
+        r = _hole_radius(a, *following[:3])
+        passed += length
+        if r < edge:
+            break
+        if r > 1.2 * distance:
+            size = math.sqrt(sum([v * v for v in slope_[:3]]))
+            return -1.0, math.atan2(slope_[1], slope_[0]), math.acos(slope_[2] / size), 0.0
+        s, slope = following, slope_
+        length = min(length * _longer(wrong), distance)
+    return 0.0, 0.0, 0.0, 0.0
+
+
+def _disk_light(seen, spin, inner, time_, spots, sky):
+    seen, spots, out = _numbers(seen), _numbers(spots), array("d")
+    for k in range(0, len(seen), 4):
+        r, phi, shift, late = seen[k:k + 4]
+        if r <= 0:
+            u, w = phi * 12 / math.pi, shift * 12 / math.pi
+            line = r < 0 and (abs(u - round(u)) * math.sin(shift) < 0.04 or abs(w - round(w)) < 0.04)
+            out.append(sky if line and sky > 0 else 0.0)
+            continue
+        turned, part, more = phi - (time_ - late) / (r * math.sqrt(r) + spin), min(1.0, inner / r), 1.0
+        for i in range(0, len(spots), 4):
+            r_, phi_, size, bright = spots[i:i + 4]
+            far = (r - r_) / size
+            if abs(far) <= 3:
+                around = math.remainder(turned - phi_, 2 * math.pi) * r / size / 3
+                if abs(around) < 3:
+                    more += bright * math.exp(-far * far - around * around)
+        out.append(part ** 3 * (1 - math.sqrt(part)) / 0.0567 * more * shift ** 4)
+    return out.tobytes()
+
+
+# ---------------------------------------------------------------------------
+# Quantum waves
+# ---------------------------------------------------------------------------
+
+def _run_quantum(state, columns, potential, loss, speed, step, steps, budget):
+    """Here the duration and the result are counted in steps."""
+    state, potential, loss, start = _numbers(state), _numbers(potential), _numbers(loss), time.perf_counter()
+    n, done, turn = len(potential), 0, speed * step / 2
+    rows, wall = n // columns, [math.isinf(v) for v in potential]
+    psi = [0j if w else complex(state[k], state[n + k]) for k, w in enumerate(wall)]
+    half = [0j if w else math.exp(-s * step / 2) * complex(math.cos(v * step / 2), -math.sin(v * step / 2)) for v, s, w in zip(potential, loss, wall)]
+    side, middle = complex(1 / 12, -turn), complex(5 / 6, 2 * turn)
+    over, up = [], []
+    for k in range(max(columns, rows)):
+        over.append(1 / (middle - side * (up[-1] if up else 0)))
+        up.append(side * over[-1])
+    lines = [range(j * columns, (j + 1) * columns) for j in range(rows)] + ([range(i, n, columns) for i in range(columns)] if rows > 1 else [])
+    parts = []                                                # what is between the walls
+    for line in lines:
+        some = []
+        for k in line:
+            if not wall[k]:
+                some.append(k)
+            if some and (wall[k] or k == line[-1]):
+                parts.append(some)
+                some = []
+    side_, middle_ = side.conjugate(), middle.conjugate()
+    while done < steps and not (done and 0 < budget < time.perf_counter() - start):
+        psi = [a * b for a, b in zip(psi, half)]
+        for part in parts:
+            old, solved, kept = [0j] + [psi[k] for k in part] + [0j], 0j, []
+            for i in range(len(part)):
+                solved = (side_ * (old[i] + old[i + 2]) + middle_ * old[i + 1] - side * solved) * over[i]
+                kept.append(solved)
+            later = 0j
+            for i in range(len(part) - 1, -1, -1):
+                later = psi[part[i]] = kept[i] - up[i] * later
+        psi = [a * b for a, b in zip(psi, half)]
+        done += 1
+    return float(done), array("d", [v.real for v in psi] + [v.imag for v in psi]).tobytes()
+
+
 run_gravity = _native.run_gravity if _native else _run_gravity
 gravity_energy = _native.gravity_energy if _native else _gravity_energy
 run_springs = _native.run_springs if _native else _run_springs
@@ -1829,3 +2051,8 @@ run_atoms = _native.run_atoms if _native else _run_atoms
 atoms_around = _native.atoms_around if _native else _atoms_around
 run_rules = _native.run_rules if _native else _run_rules
 rule_values = _native.rule_values if _native else _rule_values
+hole_momentum = _native.hole_momentum if _native else _hole_momentum
+run_hole = _native.run_hole if _native else _run_hole
+see_disk = _native.see_disk if _native else _see_disk
+disk_light = _native.disk_light if _native else _disk_light
+run_quantum = _native.run_quantum if _native else _run_quantum

@@ -248,4 +248,40 @@ std::vector<double> rule_values(const Rules& r, double time, const std::vector<d
 // 1 if it is and has happened, and 2 if it was from the start. Throws std::domain_error if it can't go on.
 double run_rules(const Rules& r, double time, std::vector<double>& state, std::vector<double>& flags, long& fired, const Run& run);
 
+// A black hole, in units where G = c = 1. The spin is a length up to the mass, and so is the charge.
+struct Hole {
+    double mass = 1, spin = 0, charge = 0;
+};
+
+constexpr std::size_t HOLE_NUMBERS = 10;    // of each body: place, momentum, its clock, its mass, its energy, and is it gone?
+
+// The momentum and the energy of something at x that moves with v, for one who hovers there without angular momentum.
+void hole_momentum(const Hole& h, const double* x, const double* v, double mass, double* out);
+void run_hole(const Hole& h, std::vector<double>& state, const Run& run);
+
+// A disk around a black hole of mass 1, seen from far away.
+struct DiskView {
+    double spin = 0, inclination = 0, distance = 100;
+    double pixel = 0.1;                     // how wide one is at the hole
+    std::size_t columns = 0, rows = 0;
+    double inner = 6, outer = 20, accuracy = 1e-6;
+};
+
+// For each pixel of some rows where its light comes from: r, phi, how much its frequency changes, and how long it takes.
+// r is 0 for the hole and -1 for the sky.
+std::vector<double> see_disk(const DiskView& view, std::size_t first, std::size_t last);
+std::vector<double> disk_light(const std::vector<double>& seen, double spin, double inner, double time, const std::vector<double>& spots, double sky);
+
+// A quantum wave on a line or in a plane. The state has all real parts, and then the imaginary ones.
+struct Quantum {
+    std::size_t columns = 0;
+    std::vector<double> potential;          // how fast it turns the wave, infinite in a wall
+    std::vector<double> loss;               // how fast the wave gets weaker
+    double speed = 0;                       // hbar/(2*m*h**2), with the size h of a cell
+    double step = 0;                        // the time of a step
+};
+
+// Here the duration and the result are counted in steps.
+double run_quantum(const Quantum& q, std::vector<double>& state, const Run& run);
+
 }  // namespace ash

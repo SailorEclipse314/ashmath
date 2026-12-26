@@ -221,6 +221,51 @@ A block made of springs that falls on the floor:
 
    SpringSimulation.jelly().run(0.3).show()
 
+.. image:: _static/gallery/black_hole.png
+   :alt: A black disk with a bright ring of gas that is bent over and under it
+
+A black hole with glowing gas around it. Its gravity bends the light, so that you see the back of the disk above it:
+
+.. code-block:: python
+
+   AccretionDiskSimulation().run(50).show()
+
+.. image:: _static/gallery/light_rays.png
+   :alt: Lines of light that bend around a black disk, and some that end in it
+
+Light that comes from the right. Some of it falls into a black hole:
+
+.. code-block:: python
+
+   BlackHoleSimulation.light_rays().run(32).show()
+
+.. image:: _static/gallery/train.png
+   :alt: A train with two circles of light, and a diagram with places and times
+
+Lightning hits both ends of a train at the same time. For someone in the train, it hits the front first:
+
+.. code-block:: python
+
+   RelativitySimulation.train().run(3).show()
+
+.. image:: _static/gallery/electron_slits.png
+   :alt: A wave behind a wall with two slits, bright in stripes
+
+One electron that goes through two slits at once:
+
+.. code-block:: python
+
+   QuantumSimulation.double_slit().run("10 fs").show()
+
+.. image:: _static/gallery/atom.png
+   :alt: A bright spot of a wave beside the middle of a round one
+
+An electron in two levels of an atom at the same time. The bright spot goes around:
+
+.. code-block:: python
+
+   QuantumSimulation.atom().run("0.4 fs").show()
+
 .. image:: _static/gallery/custom.png
    :alt: A pendulum with the trail of its swing
 

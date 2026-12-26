@@ -98,6 +98,7 @@ async function getPoints(rough) {
       part.arrows = numbers(part.arrows);
       part.values = Float32Array.from({ length: part.arrows.length / one }, (_, k) => part.arrows[one * k + one - 1]);
     }
+    if (part.called) plot.layers[part.layer].names = part.called;
     if (part.label) {                       // it has a number that changes with the sliders
       const name = $("layers").children[part.layer]?.querySelector(".name");
       plot.layers[part.layer].label = part.label;

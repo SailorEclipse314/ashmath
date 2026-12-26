@@ -89,3 +89,4 @@ What to watch out for
 - ``event.seen_from(v)`` and ``lorentz_boost(v)`` give what someone sees who moves with v. The thing itself seems to move the
   other way.
 - With gravity, see :doc:`general_relativity`.
+- To watch clocks and lengths change, see `RelativitySimulation` in :doc:`simulations`.
