@@ -9,7 +9,7 @@ import { valueAt } from "./heat.js";
 import { copyAt, stepsAt } from "./fractal.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
-import { bodyAt, inSpace, nearest } from "./values.js";
+import { bodyAt, frontOf, inSpace, nearest } from "./values.js";
 
 const $ = id => document.getElementById(id);
 const stage = $("stage"), flat = $("flat");
@@ -523,6 +523,7 @@ const placeOf = (k, n = 0) => { const part = data[k]; return part?.points && par
 // The point at this spot, or null. room is how far from its edge still counts.
 function grabbed([x, y, width, height], room) {
   if (still || view.base) return null;
+  let body = null;                  // in space the one in front, of all layers with bodies
   for (let k = plot.layers.length - 1; k >= 0; k--) {
     const layer = plot.layers[k];
     if (layer.grab && paused && !layer.press) continue;
@@ -538,7 +539,11 @@ function grabbed([x, y, width, height], room) {
     }
     if (layer.grab && layer.style.visible && data[k]) {       // one of the bodies of a simulation
       const n = bodyAt(x, y, width, height, view, layer, data[k], space && scene, room);
-      if (n >= 0) return { k, n, place: placeOf(k, n) };
+      if (n >= 0 && !space) return { k, n, place: placeOf(k, n) };
+      if (n >= 0) {
+        const front = frontOf(n, x, y, view, layer, data[k], scene);
+        if (!body || front > body.front) body = { k, n, place: placeOf(k, n), front };
+      }
       continue;
     }
     const place = layer.drag && layer.style.visible && placeOf(k);
@@ -548,7 +553,7 @@ function grabbed([x, y, width, height], room) {
     const at = space ? scene.project(...part.map(v => 2 * v - 1)) : [part[0] * width, (1 - part[1]) * height];
     if (Math.hypot(at[0] - x, at[1] - y) < layer.style.size / 2 + room) return { k, place };
   }
-  return null;
+  return body;
 }
 
 function dragTo([x, y, width, height], dx, dy) {

@@ -18,16 +18,25 @@ export const sizeOfBody = (layer, part, k, wide) =>
 // Which body is at (x, y), or -1. room is how far from its edge still counts.
 export function bodyAt(x, y, width, height, view, layer, part, scene, room) {
   const p = part.points, n = part.center.length;
-  let best = -1, least = Infinity;
+  let best = -1, least = Infinity;            // in space the ones in front come first
   for (let k = 0; k * n < p.length; k++) {
     const at = part.center.map((v, d) => (v + p[k * n + d] / part.scale[d] - view.ranges[d][0]) / (view.ranges[d][1] - view.ranges[d][0]));
     if (at.some(v => !(v >= -0.2 && v <= 1.2))) continue;
     const [px, py] = scene ? scene.project(...at.map(v => 2 * v - 1)) : [at[0] * width, (1 - at[1]) * height];
     const wide = scene ? scene.zoom * scene.sides[0] * 2 / (view.ranges[0][1] - view.ranges[0][0]) / part.scale[0] : width / (view.ranges[0][1] - view.ranges[0][0]) / part.scale[0];
     const far = Math.hypot(px - x, py - y) - sizeOfBody(layer, part, k, wide) / 2;
-    if (far < room && far < least) { best = k; least = far; }
+    const rank = far >= room ? Infinity : scene ? Math.max(far, 0) / scene.zoom - frontOf(k, x, y, view, layer, part, scene) : far;
+    if (rank < least) { best = k; least = rank; }
   }
   return best;
+}
+
+// How far a body reaches toward the eye at the spot (x, y).
+export function frontOf(n, x, y, view, layer, part, scene) {
+  const at = part.center.map((v, d) => scene.sides[d] * (2 * (v + part.points[n * 3 + d] / part.scale[d] - view.ranges[d][0]) / (view.ranges[d][1] - view.ranges[d][0]) - 1));
+  const wide = scene.zoom * scene.sides[0] * 2 / (view.ranges[0][1] - view.ranges[0][0]) / part.scale[0];
+  const [px, py] = scene.project(...at.map((v, d) => v / scene.sides[d])), radius = sizeOfBody(layer, part, n, wide) / 2;
+  return at.reduce((sum, v, d) => sum + v * scene.toEye[d], 0) + Math.sqrt(Math.max(0, radius ** 2 - (px - x) ** 2 - (py - y) ** 2)) / scene.zoom;
 }
 
 // What is drawn closest to (x, y), if it's close: the layer k, where it is on the screen (at) and

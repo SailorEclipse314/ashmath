@@ -8,14 +8,14 @@ from array import array
 
 from checks import method_examples, raises, run
 
-from ashmath import (ChargeSimulation, CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, LightSimulation, MagnetSimulation, PendulumSimulation, CircuitSimulation,
-                     Quantity, RandomWalkSimulation, RigidBody, Simulation, SpinSimulation, SplashSimulation, SpringSimulation, WaterSimulation)
+from ashmath import (AtomSimulation, ChargeSimulation, ClothSimulation, CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, LightSimulation, MagnetSimulation, PendulumSimulation, CircuitSimulation,
+                     Quantity, RandomWalkSimulation, RigidBody, Simulation, SolidSimulation, SpinSimulation, SplashSimulation, SpringSimulation, WaterSimulation)
 from ashmath.plotting.drawing import Drawer
 from ashmath.simulations import kernels
 
 CLASSES = (Simulation, ForceSimulation, GravitySimulation, PendulumSimulation, SpringSimulation, CollisionSimulation, SpinSimulation,
            HeatSimulation, GasSimulation, RandomWalkSimulation, FlowSimulation, WaterSimulation, SplashSimulation, LightSimulation, ChargeSimulation, MagnetSimulation,
-           CircuitSimulation)
+           CircuitSimulation, SolidSimulation, ClothSimulation, AtomSimulation)
 
 
 def near(ours, right, by):
@@ -643,6 +643,157 @@ def test_circuits():
     raises(ValueError, c.chart, "voltage R9")
 
 
+def test_solids():
+    # A strip that is pulled: the stress in the middle is the stiffness times how far it's stretched there, and it gets thinner by a third of that.
+    s = SolidSimulation([(0, 1), (0, 0.2)], material="rubber", points=20, drag=40, fixed=lambda x, y: x < 0.06,
+                        pulled=[(lambda x, y: x > 0.94, (0.01, 0))])
+    s.run(1)
+    first = [tuple(s._first[k:k + 2]) for k in range(0, len(s._first), 2)]
+    a, b = (min(range(len(first)), key=lambda k: math.dist(first[k], (x, 0.1))) for x in (0.3, 0.7))
+    strain = (s.positions[b][0] - s.positions[a][0]) / (first[b][0] - first[a][0]) - 1
+    near(s.force() / 0.2 / 2e6 / strain, 1, 0.02)
+    near(sorted(s.stress)[len(first) // 2] / 2e6 / strain, 1, 0.02)
+    column = [k for k, p in enumerate(first) if abs(p[0] - 0.5) < 0.03]
+    low, high = min(column, key=lambda k: first[k][1]), max(column, key=lambda k: first[k][1])
+    near((1 - (s.positions[high][1] - s.positions[low][1]) / 0.2) / strain, 1 / 3, 0.02)
+    # A beam that bends under its weight sags by 3*density*g*L^4/(2*E*h^2).
+    s = SolidSimulation([(0, 2), (0, 0.2)], stiffness=2e8, points=40, gravity=9.8, drag=30, fixed=lambda x, y: x < 0.06)
+    s.run(0.5)
+    long = 2 - 0.05                              # from the last point that is held
+    near(max(b - y for (_, b), (_, y) in zip(first_places(s), s.positions)) / (3 * 1000 * 9.8 * long ** 4 / (2 * 2e8 * 0.2 ** 2)), 1, 0.06)
+    # Without anything that takes energy it stays the same.
+    s = SolidSimulation([(0, 1), (0, 0.5)], points=8, damping=0, gravity=1, velocity=(1, 2), fixed=lambda x, y: x < 0.01)
+    before = s.energy()
+    s.run(0.5)
+    near(s.energy() / before, 1, 1e-3)
+    assert s.kinetic_energy() > 0 and len(s.velocities) == len(s.positions)
+    # Clay stays longer, and jelly doesn't.
+    for material, stays in (("clay", True), ("jelly", False)):
+        s = SolidSimulation([(0, 1), (0, 0.2)], material=material, stiffness=1e6, density=1000, points=12, drag=20,
+                            fixed=lambda x, y: x < 0.01, pulled=[(lambda x, y: x > 0.99, (0.1, 0))])
+        s.run(1)
+        for own, _ in s._pulls:
+            for k in own:
+                s._held_by[k] = 0.0              # let go
+        s._pulls = []
+        s.run(0.7)
+        longer = max(x for x, _ in s.positions) - max(x for x, _ in first_places(s))
+        assert (longer > 0.05) == stays, longer
+    # A crack starts at the end of the cut, and goes all the way through.
+    s = SolidSimulation.crack(24)
+    assert s.pieces() == 1
+    cut = s.broken()
+    bonds = [k for k, row in enumerate(s._each_bond()) if row[4]]
+    x = first_places(s)
+    while s.broken() == cut and s.time < 2:
+        s.run(0.02)
+    rows = list(s._each_bond())
+    new = [rows[k] for k in bonds if not rows[k][4]]
+    near([(x[i][d] + x[j][d]) / 2 for i, j, *_ in new[:1] for d in (0, 1)], (0.65, 1), 0.3)
+    s.run(1.5)
+    rows = list(s._each_bond())
+    assert max(x[rows[k][0]][0] for k in bonds if not rows[k][4]) > 2.7
+    s.start_again()
+    assert s.broken() == cut and s.pieces() == 1
+    s = SolidSimulation.shatter(points=14).run(0.4)
+    assert s.broken() > 10 and all(y > -0.05 for _, y in s.positions)
+    s = SolidSimulation([(0, 1), (0, 1)], points=6)
+    s._hold(0, [-0.5, 0])
+    s.run(1)
+    near(s.positions[0], (-0.5, 0), 1e-3)
+    raises(ValueError, SolidSimulation, material="cheese")
+    raises(ValueError, SolidSimulation, lambda x, y: x > 5, [(0, 1), (0, 1)])
+    raises(ValueError, SolidSimulation, lambda x, y: True)
+    raises(ValueError, SolidSimulation, fixed=lambda x, y: x > 50)
+
+
+def first_places(s):
+    return [tuple(s._first[k:k + 2]) for k in range(0, len(s._first), 2)]
+
+
+def test_cloth():
+    # It falls like everything else, and with air it stops to get faster: then air*v^2/2 is the weight of a square meter.
+    s = ClothSimulation((1, 1), 6, "nothing", lying=True, air=0, drag=0).run(0.5)
+    near([p[2] for p in s.positions], [-9.80665 / 8] * 36, 2e-3)
+    s = ClothSimulation((1, 1), 6, "nothing", lying=True, mass=0.1, drag=0).run(2)
+    near(sum(v[2] for v in s.velocities) / 36, -math.sqrt(2 * 0.1 * 9.80665 / 1.2), 0.02)
+    # A strip between two points hangs like cosh. It is 1 long, with 0.8 between the ends.
+    s = ClothSimulation((1, 0.1), 21, lambda u, v: u in (0, 1), lying=True, drag=4, air=0, bending=1e-4)
+    for k in range(0, len(s._state) // 2, 3):
+        x = s._state[k]
+        s._state[k], s._state[k + 2] = 0.8 * x, 2.4 * x * x - 0.6
+    s.run(3)
+    low, high = 0.1, 5.0
+    for _ in range(60):
+        a = (low + high) / 2
+        low, high = (a, high) if 2 * a * math.sinh(0.4 / a) > 1 else (low, a)
+    near(-min(z for _, _, z in s.positions), a * (math.cosh(0.4 / a) - 1), 0.005)
+    assert s.stretch() < 0.01
+    # It lies on the ball and on the floor, and doesn't go through.
+    s = ClothSimulation.tablecloth(16).run(1.5)
+    assert all(math.dist(p, (0, 0, 0.7)) > 0.499 and p[2] > -1e-9 for p in s.positions)
+    assert s.kinetic_energy() < 0.5 and s.torn() == 0 and s.energy() > 0
+    # The wind pushes, and pulling hard tears.
+    s = ClothSimulation((1, 1), 8, wind=(0, 6, 0)).run(1)
+    assert min(p[1] for p in s.positions[:8]) > 0.2
+    s = ClothSimulation.tearing(points=16)
+    whole = len(s._faces())
+    s.run(1.2)
+    assert s.torn() > 0 and len(s._faces()) < whole
+    near(s.balls[0][0], (0.1, 0.8, 1.1), 1e-6)
+    s.start_again()
+    assert s.torn() == 0 and len(s._faces()) == whole
+    s = ClothSimulation.curtain(24)
+    s._hold(len(s.positions), [0, 0.5, 0.7])                     # the ball
+    s.run(0.5)
+    near(s.balls[0][0], (0, 0.5, 0.7), 1e-9)
+    s._hold(0, None)
+    s = ClothSimulation((1, 1), 8)
+    s._hold(0, [-0.6, -0.4, 0.2])
+    s.run(0.5)
+    near(s.positions[0], (-0.6, -0.4, 0.2), 1e-9)
+    raises(ValueError, ClothSimulation, fixed="somewhere")
+    raises(ValueError, ClothSimulation, (1, 0))
+    raises(ValueError, ClothSimulation, folds=20)
+
+
+def test_atoms():
+    s = AtomSimulation(60, 0.3, bath=0)
+    before = s.energy()
+    s.run(5)
+    near(s.energy(), before, 0.02)
+    near([sum(v[d] for v in s.velocities) for d in (0, 1)], [0, 0], 1e-9)
+    # Two of them are 2^(1/6) apart when they rest, and have the energy -1, up to what is cut off far away.
+    s = AtomSimulation([(5, 5), (6.3, 5)], 0, bath=20).run(10)
+    near(math.dist(*s.positions), 2 ** (1 / 6), 0.01)
+    near(s.potential_energy(), -1, 0.1)
+    near(s.neighbors(), [1, 1], 0)
+    # They take on the temperature around them. A cold crystal has 6 neighbors in a plane and 12 in space.
+    s = AtomSimulation(100, 0.05, around=0.2, bath=2).run(8)
+    near(s.measured_temperature(), 0.2, 0.05)
+    assert max(s.neighbors()) == 6 and s.order() > 0.6
+    assert max(AtomSimulation(60, 0, dimensions=3).neighbors()) == 12
+    s.temperature = 1
+    assert s.run(15).order() < 0.5
+    # Those that are apart at first meet, which sets energy free.
+    s = AtomSimulation(60, 0.3, start="scattered", box=[(0, 14), (0, 14)])
+    before = s.potential_energy()
+    assert s.run(15).potential_energy() < before - 20
+    s = AtomSimulation([(3, 3), (8, 8)], 0)
+    s._hold(0, [5, 4])
+    s.run(2)
+    near(s.positions[0], (5, 4), 1e-9)
+    for show in ("energy", "order", "direction", "speed"):
+        s = AtomSimulation(30, show=show)
+        assert len(s._values()) == 30
+    s = AtomSimulation(60, 0, gravity=0.1, box=[(0, 12), (0, 12)])
+    assert max(y for _, y in s.positions) < 7
+    raises(ValueError, AtomSimulation, 100, box=[(0, 5), (0, 5)])
+    raises(ValueError, AtomSimulation, 10, dimensions=3, show="direction")
+    raises(ValueError, AtomSimulation, start="melted")
+    raises(ValueError, AtomSimulation, 4, dimensions=4)
+
+
 def test_fast_and_slow_agree():
     """The C++ core and Python take the same steps."""
     if not Drawer:
@@ -703,11 +854,25 @@ def test_fast_and_slow_agree():
         c = getattr(CircuitSimulation, made)()
         rows = array("d", [v for row in c._rows()[0] for v in row]).tobytes()
         jobs.append(("run_circuit", (c._state.tobytes(), rows, c._count, c._branches, 0.0, 2 * c._pace, c._pace / 100, 1e-3, 0)))
+    for s, t in ((SolidSimulation.shatter(points=10), 0.1), (SolidSimulation.necking(16), 0.1), (SolidSimulation.crack(12), 0.1)):
+        jobs.append(("run_solid", (s._state.tobytes(), s._given(), t, 0.5, 0)))
+        near(*[list(kernels._numbers(f(s._state.tobytes(), s._given(), 1000.0))) for f in (kernels.solid_stress, kernels._solid_stress)], 1e-6)
+    s = ClothSimulation((1, 1), 7, "corners", tears=0.01, floor=0)
+    jobs.append(("run_cloth", (s._state.tobytes(), s._masses.tobytes(), s._fixed.tobytes(), s._links.tobytes(), s._faces().tobytes(), (3.0, 9.0, 1.0),
+                               (1.2, 0.1, 9.8, 0.0, 0.01, 0.3), array("d", [0, 0.1, 0.5, 0.2, 0.5, 1, 0]).tobytes(), 0.2, 0.002, 0)))
+    for d in (2, 3):
+        s = AtomSimulation(30, 0.5, dimensions=d)
+        jobs.append(("run_atoms", (s._state.tobytes(), d, s._box.tobytes(), 0.1, 0.4, 0.5, 3, 0.5, 0.005, 0)))
+        near(*[list(kernels._numbers(f(s._state.tobytes(), d))) for f in (kernels.atoms_around, kernels._atoms_around)], 1e-9)
     for name, given in jobs:
         fast, slow = getattr(kernels, name)(*given), getattr(kernels, "_" + name)(*given)
         # A blinking circuit has moments where the last digits matter.
         near(list(kernels._numbers(fast[1])), list(kernels._numbers(slow[1])), 1e-4 if name == "run_circuit" else 1e-9)
-        near(list(fast[2:]), list(slow[2:]), 1e-7)
+        if name in ("run_solid", "run_cloth"):
+            near(list(kernels._numbers(fast[2])), list(kernels._numbers(slow[2])), 1e-9)
+            assert name == "run_solid" or min(kernels._numbers(fast[2])) < 0      # something tore
+        else:
+            near(list(fast[2:]), list(slow[2:]), 1e-7)
 
 
 def test_in_the_page():
@@ -757,6 +922,7 @@ def test_in_a_browser():
                HeatSimulation.heat_sink().plot, GasSimulation.mixing(20).plot, RandomWalkSimulation(5).plot,
                FlowSimulation.wind_tunnel("wing", cells=100).plot, WaterSimulation.island(cells=40).plot, SplashSimulation.dam_break(3, 0.2).plot,
                LightSimulation.fiber().plot, ChargeSimulation.bottle(3).plot, MagnetSimulation.pair().plot, CircuitSimulation.blinker().plot,
+               SolidSimulation.crack(20).plot, ClothSimulation.tearing(points=12).plot, AtomSimulation.freezing(60).plot,
                ChargeSimulation([1, -1], [(0, 0), (1, 0)], [(0, 0)] * 2, potential=True, softening=0.1).plot)
 
 

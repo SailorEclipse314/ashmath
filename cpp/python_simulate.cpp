@@ -400,6 +400,125 @@ PyObject* circuit(PyObject*, PyObject* args) {
     });
 }
 
+// masses, fixed, bonds, (damping, yields, breaks, gravity, drag, floor, friction, spacing, hard, loose)
+Solid solid_from(const std::vector<double>& state, PyObject* given) {
+    PyObject *masses, *fixed, *bonds;
+    int loose;
+    Solid s;
+    if (!PyArg_ParseTuple(given, "OOO(dddddddddi)", &masses, &fixed, &bonds, &s.damping, &s.yields, &s.breaks, &s.gravity, &s.drag, &s.floor,
+                          &s.friction, &s.spacing, &s.hard, &loose))
+        throw PythonError();
+    s.masses = from_bytes(masses), s.fixed = from_bytes(fixed), s.bonds = from_bytes(bonds), s.loose = loose != 0;
+    const std::size_t n = s.masses.size();
+    need(n > 0 && positive(s.masses) && s.fixed.size() == n && state.size() == 4 * n && s.bonds.size() % Solid::BOND == 0 && s.spacing > 0);
+    for (std::size_t k = 0; k < s.bonds.size(); k++) need(k % Solid::BOND > 1 || (s.bonds[k] >= 0 && s.bonds[k] < (double)n));
+    return s;
+}
+
+PyObject* solid(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *what;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OOddd", &given, &what, &run.duration, &run.accuracy, &run.budget)) return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        Solid s = solid_from(state, what);
+        double time = run_solid(s, state, run);
+        Ref all(bytes_of(state)), bonds(bytes_of(s.bonds));
+        return Py_BuildValue("dOO", time, all.get(), bonds.get());
+    });
+}
+
+PyObject* stress(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *what;
+        double density;
+        if (!PyArg_ParseTuple(args, "OOd", &given, &what, &density)) return nullptr;
+        std::vector<double> state = from_bytes(given);
+        return bytes_of(solid_stress(solid_from(state, what), state, density));
+    });
+}
+
+PyObject* cloth(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *masses, *fixed, *links, *faces, *balls;
+        Cloth c;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OOOOO(ddd)(dddddd)Oddd", &given, &masses, &fixed, &links, &faces, &c.wind[0], &c.wind[1], &c.wind[2], &c.air,
+                              &c.drag, &c.gravity, &c.floor, &c.tears, &c.friction, &balls, &run.duration, &run.accuracy, &run.budget))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        c.masses = from_bytes(masses), c.fixed = from_bytes(fixed), c.links = from_bytes(links), c.faces = from_bytes(faces);
+        c.balls = from_bytes(balls);
+        const std::size_t n = c.masses.size();
+        need(positive(c.masses) && c.fixed.size() == n && state.size() == 6 * n && c.links.size() % Cloth::LINK == 0 && c.balls.size() % 7 == 0);
+        for (std::size_t k = 0; k < c.links.size(); k++) need(k % Cloth::LINK > 1 || (c.links[k] >= 0 && c.links[k] < (double)n));
+        for (double k : c.faces) need(k >= 0 && k < (double)n);
+        double time = run_cloth(c, state, run);
+        Ref all(bytes_of(state)), left(bytes_of(c.links));
+        return Py_BuildValue("dOO", time, all.get(), left.get());
+    });
+}
+
+PyObject* atoms(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *box;
+        Py_ssize_t dimensions, held;
+        Atoms a;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OnOdddnddd", &given, &dimensions, &box, &a.gravity, &a.temperature, &a.bath, &held, &run.duration,
+                              &run.accuracy, &run.budget))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        a.dimensions = (std::size_t)dimensions, a.box = from_bytes(box), a.held = held;
+        need((dimensions == 2 || dimensions == 3) && !state.empty() && state.size() % (2 * a.dimensions) == 0 && a.box.size() == 2 * a.dimensions);
+        double time = run_atoms(a, state, run);
+        return result(time, state);
+    });
+}
+
+PyObject* around(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject* given;
+        Py_ssize_t dimensions;
+        if (!PyArg_ParseTuple(args, "On", &given, &dimensions)) return nullptr;
+        std::vector<double> state = from_bytes(given);
+        need((dimensions == 2 || dimensions == 3) && !state.empty() && state.size() % (2 * (std::size_t)dimensions) == 0);
+        return bytes_of(atoms_around(state, (std::size_t)dimensions));
+    });
+}
+
+// Places of corners, and three numbers of corners for each triangle, all as bytes of floats, and a center and a scale for
+// each dimension: the vertices with their normals, for the page of a plot.
+PyObject* shown_mesh(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *triangles, *centers, *scales;
+        if (!PyArg_ParseTuple(args, "OOOO", &given, &triangles, &centers, &scales)) return nullptr;
+        std::vector<double> x = from_bytes(given), faces = from_bytes(triangles), center = doubles(centers), scale = doubles(scales);
+        need(x.size() % 3 == 0 && faces.size() % 3 == 0 && center.size() == 3 && scale.size() == 3);
+        std::vector<double> normals(x.size());
+        for (std::size_t k = 0; k < faces.size(); k += 3) {
+            for (int c = 0; c < 3; c++) need(faces[k + c] >= 0 && faces[k + c] < (double)(x.size() / 3));
+            const std::size_t p[3] = {3 * (std::size_t)faces[k], 3 * (std::size_t)faces[k + 1], 3 * (std::size_t)faces[k + 2]};
+            double a[3], b[3];
+            for (int d = 0; d < 3; d++) a[d] = x[p[1] + d] - x[p[0] + d], b[d] = x[p[2] + d] - x[p[0] + d];
+            for (std::size_t q : p)
+                for (int d = 0; d < 3; d++) normals[q + d] += a[(d + 1) % 3] * b[(d + 2) % 3] - a[(d + 2) % 3] * b[(d + 1) % 3];
+        }
+        std::vector<float> out(2 * x.size());
+        for (std::size_t i = 0; i < x.size(); i += 3) {
+            const double size = std::max(1e-300, std::hypot(std::hypot(normals[i], normals[i + 1]), normals[i + 2]));
+            for (int d = 0; d < 3; d++) {
+                out[2 * i + d] = (float)((x[i + d] - center[d]) * scale[d]);
+                out[2 * i + 3 + d] = (float)(normals[i + d] / size * scale[2] / scale[d]);
+            }
+        }
+        return bytes_of(out);
+    });
+}
+
 // Heights in a grid, row by row, from where to where it goes, and a center and a scale for each dimension: the
 // vertices of the surface with their normals, for the page of a plot.
 PyObject* shown_surface(PyObject*, PyObject* args) {
@@ -465,6 +584,12 @@ PyMethodDef methods[] = {
     {"magnets_energy", magnetic_energy, METH_VARARGS, "The energy of magnets."},
     {"magnets_field", magnetic_field, METH_VARARGS, "The field of magnets at some points."},
     {"run_circuit", circuit, METH_VARARGS, "(time, state) of a circuit."},
+    {"run_solid", solid, METH_VARARGS, "(time, state, bonds) of a flat solid."},
+    {"solid_stress", stress, METH_VARARGS, "The stress in a flat solid."},
+    {"run_cloth", cloth, METH_VARARGS, "(time, state, links) of cloth."},
+    {"run_atoms", atoms, METH_VARARGS, "(time, state) of atoms."},
+    {"atoms_around", around, METH_VARARGS, "What is around each atom."},
+    {"shown_mesh", shown_mesh, METH_VARARGS, "The vertices of a mesh as a plot's page gets them."},
     {"shown_surface", shown_surface, METH_VARARGS, "The vertices of a surface as a plot's page gets them."},
     {"shown_places", shown_places, METH_VARARGS, "Places as a plot's page gets them."},
     {nullptr, nullptr, 0, nullptr},

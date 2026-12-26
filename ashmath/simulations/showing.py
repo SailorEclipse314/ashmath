@@ -6,9 +6,9 @@ from ..plotting.axes import ORDINARY
 from ..plotting.layers import _CURVE, _HEAT, _SURFACE, Layer
 
 try:
-    from .._native import shown_places, shown_surface
+    from .._native import shown_mesh, shown_places, shown_surface
 except ImportError:            # not built, or built from older code
-    shown_places = shown_surface = None
+    shown_mesh = shown_places = shown_surface = None
 
 __all__ = []
 
@@ -205,6 +205,21 @@ class _SolidLayer(_MovingLayer):
     def some_points(self, ranges, axes):
         corners = [p for face in self.now()["faces"] for p in face]
         return [[p[d] for p in corners] for d in range(3)]
+
+
+class _MeshLayer(_MovingLayer):
+    """A bent sheet of triangles. now() gives "places" and "faces": three corners for each triangle, counted from 0. "lines" are
+    those that show how it is woven, two corners for each."""
+
+    kind, _defaults, true_shape = "surface", dict(_SURFACE, colors=None), True
+
+    def points(self, view, out):
+        now = self.now()
+        center = [(a + b) / 2 for a, b in view["ranges"]]
+        scale = [2 / (b - a) for a, b in view["ranges"]]
+        return {"center": center, "scale": scale, "label": self.text(), "corners": out.add(array("I", map(int, now["faces"])).tobytes()),
+                "vertices": out.add(shown_mesh(now["places"].tobytes(), now["faces"].tobytes(), center, scale)),
+                "lines": out.add(array("I", now["lines"]).tobytes())}
 
 
 def _joined(paths, dimensions):

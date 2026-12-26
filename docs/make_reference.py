@@ -58,6 +58,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "engine": "What all simulations can do", "forces": "Your own forces", "spinning": "Spinning bodies", "gases": "Gases and entropy",
           "flow": "Wind and smoke", "water": "Waves on water", "splashing": "Splashing water",
           "light": "Waves of light", "charges": "Charges in fields", "magnets": "Magnets", "circuits": "Circuits",
+          "breaking": "Solids that bend and break", "cloth": "Cloth", "atoms": "Atoms, crystals and melting",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

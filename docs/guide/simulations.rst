@@ -29,6 +29,9 @@ These are the ones there are so far:
 `ChargeSimulation`               charges in electric and magnetic fields: traps, cyclotrons, polar lights
 `MagnetSimulation`               magnets that turn, attract each other and make chains
 `CircuitSimulation`              electric circuits with batteries, lamps, switches, transistors and more
+`SolidSimulation`                solids that bend, stay bent, crack and shatter
+`ClothSimulation`                cloth that hangs, falls over things, waves in the wind and tears
+`AtomSimulation`                 atoms that become a crystal, a liquid or a gas
 `SpinSimulation`                 solid bodies that spin, such as a racket or a top
 `ForceSimulation`                bodies under any force that you write down, such as things that are thrown
 `Simulation`                     your own rules
@@ -388,6 +391,79 @@ Give a value a name to get a slider for it. ``chart`` shows voltages and current
 
 `CircuitSimulation` lists all kinds of parts: also diodes, transistors, operational amplifiers and transformers. Capacitors are empty at the start,
 unless you give them a voltage. In a circuit with an amplifier, one place needs a ``ground``.
+
+Solids
+------
+
+A `SolidSimulation` is a flat piece of a material: a block, or any shape that a function describes. You say where it's held and where it's pulled. This
+strip of rubber is held at the left, and its right end moves away with 2 cm/s:
+
+>>> s = SolidSimulation([(0, 1), (0, 0.2)], material="rubber", points=40, drag=20, fixed=lambda x, y: x < 0.03,
+...                     pulled=[(lambda x, y: x > 0.97, (0.02, 0))])
+>>> s.run(1)
+<SolidSimulation: 395 points, 0 broken bonds at t = 1000 ms>
+>>> middle = [p for p, (x, y) in zip(s.stress, s.positions) if 0.4 < x < 0.6]
+>>> round(sum(middle)/len(middle)/2e6, 2)             # the stress over the stiffness is how far it is stretched
+0.02
+
+Colors show the stress: red where it's pulled, blue where it's pressed. Take it with the mouse to bend it:
+
+.. code-block:: python
+
+   SolidSimulation.beam().show()             # it bends under its own weight
+   SolidSimulation.crack().show()            # a plate with a cut that is pulled apart
+   SolidSimulation.shatter().show()          # a disk that falls on the floor
+   SolidSimulation.crumple().show()          # soft metal that stays out of shape
+   SolidSimulation.necking().show()          # a bar that gets thin before it breaks
+
+``yields`` is how far it stretches until it stays longer, and ``breaks`` how far until it breaks. Real metals and stones bend so little that you can't
+see it, so ``exaggerate`` shows it many times stronger. ``cut`` makes a cut:
+
+.. code-block:: python
+
+   s = SolidSimulation([(0, 3), (0, 1)], stiffness=1e5, breaks=0.05, fixed=lambda x, y: x < 0.1,
+                       pulled=[(lambda x, y: x > 2.9, (0.1, 0))])
+   s.cut((1.5, 1.2), (1.5, 0.7))
+   s.show()
+
+Cloth
+-----
+
+A `ClothSimulation` is a piece of cloth in space. You can pull at it, and drag the balls that it lies on:
+
+.. code-block:: python
+
+   ClothSimulation.flag().show()             # move the slider for the wind
+   ClothSimulation.tablecloth().show()       # it falls over a ball
+   ClothSimulation.curtain().show()          # drag the ball through it
+   ClothSimulation.tearing().show()          # a ball that makes a hole
+
+With ``tears`` the threads tear when they are stretched too far. Your own cloth has a size, and is held where you want:
+
+>>> s = ClothSimulation((2, 1), points=20, fixed="corners", tears=0.2, wind=(0, 3, 0))
+>>> s.run(2)
+<ClothSimulation: 220 points, 0 torn threads at t = 2>
+
+Atoms
+-----
+
+In an `AtomSimulation` atoms attract each other a little. That's enough for them to become a crystal when it's cold, and a liquid or a gas when it's hot:
+
+>>> s = AtomSimulation(200, temperature=0.1)
+>>> max(s.neighbors())
+6
+>>> s.temperature = 0.7                               # what is around them. It melts
+>>> s.run(30).order() < 0.5
+True
+
+.. code-block:: python
+
+   AtomSimulation.melting().show()           # the temperature hardly rises while it melts
+   AtomSimulation.freezing().show()          # colors show which way each crystal is turned
+   AtomSimulation.droplets().show()          # a gas that condenses
+   AtomSimulation.collision().show()         # two crystals that meet
+
+The numbers have no units. For argon a temperature of 1 is 120 K, and a length of 1 is 0.34 nm.
 
 Your own forces and rules
 -------------------------

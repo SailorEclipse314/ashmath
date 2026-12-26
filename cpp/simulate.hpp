@@ -184,4 +184,45 @@ struct Circuit {
 // length of the last step. The accuracy is that of one step.
 double run_circuit(const Circuit& c, std::vector<double>& state, const Run& run);
 
+// A flat solid: points in a plane that are joined by bonds. The state has the places and then the velocities.
+struct Solid {
+    enum { BOND = 5 };              // its two points, the length at rest now, that at the start, and the stiffness, 0 once it broke
+    std::vector<double> masses, fixed, bonds;
+    double damping = 0;             // how much bonds resist, for their stiffness: a time
+    double yields = 0, breaks = 0;  // how far they stretch, as a part of their length, until they stay longer, and until they break
+    double gravity = 0, drag = 0, floor = 0, friction = 0;
+    double spacing = 1;             // points that aren't joined push each other apart when they are closer than 0.9 of this
+    double hard = 0;                // how much, at least
+    bool loose = false;             // are there parts that aren't joined from the start?
+};
+
+double run_solid(Solid& s, std::vector<double>& state, const Run& run);
+// The strongest pull at each point, or push if that is below 0.
+std::vector<double> solid_stress(const Solid& s, const std::vector<double>& state, double density);
+
+// Cloth in space: points that are joined by links, after Macklin, Mueller and Chentanez, "XPBD", with many short steps.
+struct Cloth {
+    enum { LINK = 5 };              // its two points, the length (below 0 once it tore), how soft it is, and 1 if it can tear
+    std::vector<double> masses, fixed, links, faces;        // faces: the points of each triangle
+    double wind[3] = {0, 0, 0}, air = 0;                    // air: its density
+    double drag = 0, gravity = 0, floor = 0, tears = 0, friction = 0;
+    std::vector<double> balls;      // the middle, the radius and the velocity of each
+};
+
+// Here the accuracy is the longest step, as a time.
+double run_cloth(Cloth& c, std::vector<double>& state, const Run& run);
+
+// Atoms with the forces of Lennard and Jones. All masses, sizes and energies are 1.
+struct Atoms {
+    std::size_t dimensions = 2;
+    double gravity = 0, temperature = 0, bath = 0;          // bath: how fast they get the temperature
+    std::ptrdiff_t held = -1;       // one that keeps its velocity
+    std::vector<double> box;
+};
+
+// Here the accuracy is the longest step, as a time.
+double run_atoms(const Atoms& a, std::vector<double>& state, const Run& run);
+// For each atom its energy, how many are next to it, and the sum of exp(6i*angle) for those.
+std::vector<double> atoms_around(const std::vector<double>& state, std::size_t dimensions);
+
 }  // namespace ash
