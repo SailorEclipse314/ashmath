@@ -11,7 +11,7 @@ from array import array
 
 try:
     from .. import _native
-    _native.run_magnets
+    _native.run_circuit
 except (ImportError, AttributeError):          # not built, or built from older code
     _native = None
 
@@ -1067,6 +1067,311 @@ def _run_magnets(state, given, duration, accuracy, budget):
     return clock.done, array("d", x + v).tobytes()
 
 
+# ---------------------------------------------------------------------------
+# Circuits
+# ---------------------------------------------------------------------------
+
+_HEAT = 0.025852                   # the voltage k*T/e at 300 K
+_GAMMA = 1 - math.sqrt(0.5)        # of the method: Alexander 1977, two stages, and it damps what is too fast for the steps
+_PART = 11                         # numbers for each part: kind, three nodes, six values and its branch
+
+
+def _wave(part, now, middle):
+    """The voltage or current of a source. Jumps come from the middle of the step, so that they don't fall inside."""
+    low, size, frequency, phase, shape = part[4:9]
+    if not size:
+        return low
+    if shape == 0:
+        return low + size * math.sin(2 * math.pi * (frequency * now + phase))
+    turn = (frequency * (middle if shape == 1 else now) + phase) % 1
+    if shape == 1:
+        return low + (size if turn < 0.5 else -size)
+    return low + size * (4 * turn if turn < 0.25 else 2 - 4 * turn if turn < 0.75 else 4 * turn - 4)
+
+
+def _next_jump(parts, now):
+    """When the next square wave jumps or triangle turns."""
+    soon = INFINITE
+    for part in parts:
+        if part[0] in (3, 4) and part[5] and part[6] > 0 and part[8]:
+            shift = 0.5 if part[8] == 2 else 0
+            count = math.floor(2 * (part[6] * now + part[7]) + shift + 1e-9) + 1
+            soon = min(soon, ((count - shift) / 2 - part[7]) / part[6] - now)
+    return soon
+
+
+def _junction(v, before, heat, small):
+    """A step of the voltage at a junction that isn't too long, as in SPICE."""
+    critical = heat * math.log(heat / (math.sqrt(2) * small))
+    if v > critical and abs(v - before) > 2 * heat:
+        if before > 0:
+            grown = 1 + (v - before) / heat
+            return before + heat * math.log(grown) if grown > 0 else critical
+        return heat * math.log(max(v / heat, 1e-300))
+    return v
+
+
+def _factors(a):
+    """LU with pivots, in place. Returns the order of the rows."""
+    n, order = len(a), list(range(len(a)))
+    for k in range(n):
+        best = max(range(k, n), key=lambda i: abs(a[i][k]))
+        a[k], a[best], order[k], order[best] = a[best], a[k], order[best], order[k]
+        if not a[k][k]:
+            a[k][k] = 1e-300
+        for i in range(k + 1, n):
+            if a[i][k]:
+                f = a[i][k] = a[i][k] / a[k][k]
+                for j in range(k + 1, n):
+                    a[i][j] -= f * a[k][j]
+    return order
+
+
+def _solved(a, order, b):
+    n, x = len(a), [b[k] for k in order]
+    for i in range(n):
+        x[i] -= sum(a[i][j] * x[j] for j in range(i))
+    for i in range(n - 1, -1, -1):
+        x[i] = (x[i] - sum(a[i][j] * x[j] for j in range(i + 1, n))) / a[i][i]
+    return x
+
+
+class _Circuit:
+    def __init__(self, parts, nodes, branches):
+        self.parts, self.nodes, self.size = parts, nodes, nodes + branches
+        self.bent = any(p[0] in (5, 6, 7, 8) for p in parts)       # not linear
+        self.kept = None                  # the step of the factors, when they can be used again
+        self.modes = [0] * len(parts)     # of amplifiers: at the highest voltage, the lowest, or between
+
+    def stage(self, z, old, now, middle, gh):
+        """The voltages and currents after a step gh, where memories were old. None if that isn't found."""
+        size, parts = self.size, self.parts
+        guess = [[self.across(p, z), 0.0] for p in parts]
+        for k, p in enumerate(parts):
+            if p[0] == 6:
+                b, c, e = (self.at(z, p[i]) for i in (1, 2, 3))
+                guess[k] = [p[4] * (b - e), p[4] * (b - c)]
+        for turn in range(80):
+            fresh = self.bent or self.kept != gh
+            a, b = [[0.0] * size for _ in range(size)] if fresh else None, [0.0] * size
+            settled = True
+
+            def add(i, j, v):
+                if fresh and i >= 0 and j >= 0:
+                    a[i][j] += v
+
+            def flow(i, j, v):                    # a current from node i to node j, inside of a part
+                if i >= 0:
+                    b[i] -= v
+                if j >= 0:
+                    b[j] += v
+
+            def leads(i, j, g):
+                add(i, i, g), add(j, j, g), add(i, j, -g), add(j, i, -g)
+
+            for k, p in enumerate(parts):
+                kind, i, j, m, row = int(p[0]), int(p[1]), int(p[2]), int(p[3]), int(p[10])
+                row = self.nodes + row if row >= 0 else -1
+                if row >= 0 and kind != 8:        # its current is unknown
+                    add(i, row, 1), add(j, row, -1)
+                if kind == 0:
+                    leads(i, j, 1 / p[4])
+                elif kind == 1:
+                    leads(i, j, p[4] / gh), flow(i, j, -p[4] / gh * old[k])
+                elif kind == 2:
+                    add(row, i, 1), add(row, j, -1), add(row, row, -p[4] / gh)
+                    b[row] -= p[4] / gh * old[k]
+                    if m >= 0:
+                        add(row, self.nodes + int(parts[m][10]), -p[5] / gh)
+                        b[row] -= p[5] / gh * old[m]
+                elif kind == 3:
+                    add(row, j, 1), add(row, i, -1), add(row, row, p[9])
+                    b[row] += _wave(p, now, middle)
+                elif kind == 4:
+                    flow(i, j, _wave(p, now, middle))
+                elif kind == 5:
+                    small, heat, limit = p[4:7]
+                    want = self.across(p, z)
+                    v = _junction(want, guess[k][0], heat, small)
+                    if limit:                     # it breaks through at -limit
+                        v = -limit - _junction(-limit - v, -limit - guess[k][0], heat, small)
+                    settled = settled and abs(v - want) < 1e-6
+                    guess[k][0] = v
+                    i_, g = self.diode(p, v)
+                    leads(i, j, g), flow(i, j, i_ - g * v)
+                elif kind == 6:
+                    sign, small, forward, back = p[4:8]
+                    base, c, e = (self.at(z, n) for n in (i, j, m))
+                    want = sign * (base - e), sign * (base - c)
+                    be, bc = (_junction(w, g, _HEAT, small) for w, g in zip(want, guess[k]))
+                    settled = settled and abs(be - want[0]) < 1e-6 and abs(bc - want[1]) < 1e-6
+                    guess[k] = [be, bc]
+                    f, r = (small * math.exp(v / _HEAT) for v in (be, bc))
+                    gf, gr = f / _HEAT + 1e-12, r / _HEAT + 1e-12
+                    f, r = f - small + 1e-12 * be, r - small + 1e-12 * bc
+                    ib, ic = f / forward + r / back, f - r * (1 + 1 / back)
+                    # How both change with the voltages from base to emitter and from base to collector.
+                    for n, i_, x, y in ((i, ib, gf / forward, gr / back), (j, ic, gf, -gr * (1 + 1 / back))):
+                        add(n, i, x + y), add(n, m, -x), add(n, j, -y), add(m, i, -x - y), add(m, m, x), add(m, j, y)
+                        flow(n, m, sign * (i_ - x * be - y * bc))
+                elif kind == 7:
+                    sign, strong, start = p[4:7]
+                    gate, d, s = (self.at(z, n) for n in (i, j, m))
+                    if sign * (d - s) < 0:
+                        j, m, d, s = m, j, s, d
+                    i_, gm, gd = self.channel(sign * (gate - s), sign * (d - s), strong, start)
+                    leads(j, m, gd), add(j, i, gm), add(j, m, -gm), add(m, i, -gm), add(m, m, gm)
+                    flow(j, m, sign * (i_ - gm * sign * (gate - s) - gd * sign * (d - s)))
+                elif kind == 8:
+                    quick, slew, limit = p[4:7]
+                    apart = self.at(z, i) - self.at(z, j)
+                    f = math.tanh(max(-20.0, min(20.0, quick * apart / slew)))
+                    there = old[k] + gh * slew * f
+                    mode = 1 if there > limit else -1 if there < -limit else 0
+                    if mode * self.modes[k] < 0:           # not from one end to the other at once
+                        mode, apart, there, f = 0, 0.0, old[k], 0.0
+                    settled = settled and mode == self.modes[k]
+                    self.modes[k] = mode
+                    add(m, row, -1), add(row, m, 1)
+                    if mode:
+                        b[row] += mode * limit
+                    else:
+                        g = gh * quick * (1 - f * f)
+                        add(row, i, -g), add(row, j, g)
+                        b[row] += there - g * apart
+                elif kind == 9:
+                    if p[4]:
+                        add(row, i, 1), add(row, j, -1), add(row, row, -1e-3)
+                    else:
+                        add(row, i, -1e-9), add(row, j, 1e-9), add(row, row, 1)
+            if fresh:
+                self.order, self.matrix, self.kept = _factors(a), a, None if self.bent else gh
+            new = _solved(self.matrix, self.order, b)
+            if any(v != v for v in new):
+                return None
+            size_ = max((abs(v) for v in new[:self.nodes]), default=0.0)
+            near = all(abs(v - w) <= 1e-6 * size_ + 1e-9 for v, w in zip(new[:self.nodes], z))
+            z = new
+            if not self.bent or near and settled and turn:
+                return z
+        return None
+
+    def at(self, z, node):
+        return z[int(node)] if node >= 0 else 0.0
+
+    def across(self, p, z):
+        return self.at(z, p[1]) - self.at(z, p[2])
+
+    @staticmethod
+    def diode(p, v):
+        """The current through a diode, and how it changes with the voltage."""
+        small, heat, limit = p[4:7]
+        e = small * math.exp(v / heat)
+        i, g = e - small + 1e-9 * v, e / heat + 1e-9
+        if limit:
+            e = small * math.exp(-(v + limit) / heat)
+            i, g = i - e, g + e / heat
+        return i, g
+
+    @staticmethod
+    def channel(gate, along, strong, start):
+        """The current through a field effect transistor, and how it changes with both voltages."""
+        over = gate - start
+        if over <= 0:
+            return 1e-9 * along, 0.0, 1e-9
+        if along < over:
+            return strong * (over - along / 2) * along + 1e-9 * along, strong * along, strong * (over - along) + 1e-9
+        return strong * over * over / 2 + 1e-9 * along, strong * over, 1e-9
+
+    def memories(self, z, old):
+        """What the parts keep: voltages of capacitors, currents of coils, and voltages after amplifiers."""
+        new = []
+        for p, v in zip(self.parts, old):
+            kind = p[0]
+            new.append(self.across(p, z) if kind == 1 else z[self.nodes + int(p[10])] if kind == 2 else self.at(z, p[3]) if kind == 8 else v)
+        return new
+
+    def currents(self, z, before, old, gh, now, middle):
+        """Two for each part: from its first to its second node, or into the first and the second of a transistor."""
+        out = []
+        for k, p in enumerate(self.parts):
+            kind, v, two = p[0], self.across(p, z), 0.0
+            if kind == 0:
+                one = v / p[4]
+            elif kind == 1:
+                one = p[4] * (v - old[k]) / gh
+            elif kind == 4:
+                one = _wave(p, now, middle)
+            elif kind == 5:
+                one = self.diode(p, v)[0]
+            elif kind == 6:
+                b, c, e = (self.at(z, p[n]) for n in (1, 2, 3))
+                f, r = (p[5] * (math.exp(p[4] * x / _HEAT) - 1) for x in (b - e, b - c))
+                one, two = p[4] * (f / p[6] + r / p[7]), p[4] * (f - r * (1 + 1 / p[7]))
+            elif kind == 7:
+                g, d, s = (p[4] * self.at(z, p[n]) for n in (1, 2, 3))
+                i = self.channel(g - min(d, s), abs(d - s), p[5], p[6])[0]
+                one, two = 0.0, p[4] * (i if d >= s else -i)
+            else:
+                one = z[self.nodes + int(p[10])]
+            out += [one, two]
+        return out
+
+
+def _run_circuit(state, parts, nodes, branches, start, duration, longest, accuracy, budget):
+    """state: the voltages of all nodes, the currents of all branches, what each part keeps, two currents for each part, and
+    the length of the last step."""
+    numbers, rows = _numbers(state), _numbers(parts)
+    rows = [rows[k:k + _PART].tolist() for k in range(0, len(rows), _PART)]
+    circuit, size, many = _Circuit(rows, nodes, branches), nodes + branches, len(rows)
+    z, old, currents = numbers[:size].tolist(), numbers[size:size + many].tolist(), numbers[size + many:-1].tolist()
+    for k, p in enumerate(rows):
+        if p[0] == 8:
+            circuit.modes[k] = 1 if old[k] >= p[6] else -1 if old[k] <= -p[6] else 0
+    clock, shortest, level = _Clock(duration, budget), 1e-9 * longest, 0
+    if numbers[-1] > 0:
+        level = max(0, min(30, round(math.log2(longest / numbers[-1]))))
+    again = (1 - _GAMMA) / _GAMMA
+    while True:
+        now = start + clock.done
+        most = min(longest * 0.5 ** level, max(_next_jump(rows, now), 1e-12 * longest))
+        h = clock.step(most)
+        if not h:
+            break
+        halved = False
+        while True:
+            gh, middle, factor = _GAMMA * h, now + h / 2, 0.0
+            one = circuit.stage(z, old, now + gh, middle, gh)
+            two = None
+            if one is not None:
+                first = circuit.memories(one, old)
+                half = [a + again * (b - a) for a, b in zip(old, first)]
+                two = circuit.stage(one, half, now + h, middle, gh)
+            if two is not None:
+                last = circuit.memories(two, old)
+                wrong = [abs(c - a - (b - a) / _GAMMA) for a, b, c in zip(old, first, last)]
+                high = max(max(map(abs, two[:nodes]), default=0.0), max(map(abs, z[:nodes]), default=0.0))
+                strong = max((max(abs(a), abs(b)) for a, b, p in zip(old, last, rows) if p[0] == 2), default=0.0)
+                factor = 0.0
+                for e, p in zip(wrong, rows):
+                    if p[0] in (1, 2) and e:
+                        factor = max(factor, e / (accuracy * (strong if p[0] == 2 else high)))
+                if factor <= 1 or h <= shortest:
+                    break
+            elif h <= shortest:                   # there is no answer, so it stays as it was
+                last, two = old, z
+                break
+            h, halved, clock.last = h / 2, True, False
+        currents = circuit.currents(two, z, half if two is not z else old, gh, now + h, middle)
+        z, old = two, last
+        clock.took(h)
+        if halved:
+            level = max(level, math.ceil(math.log2(longest / h) - 1e-9))
+        elif factor < 0.2 and level > 0:
+            level -= 1
+    return clock.done, array("d", z + old + currents + [longest * 0.5 ** level]).tobytes()
+
+
 run_gravity = _native.run_gravity if _native else _run_gravity
 gravity_energy = _native.gravity_energy if _native else _gravity_energy
 run_springs = _native.run_springs if _native else _run_springs
@@ -1085,3 +1390,4 @@ charges_potential = _native.charges_potential if _native else _charges_potential
 run_magnets = _native.run_magnets if _native else _run_magnets
 magnets_energy = _native.magnets_energy if _native else _magnets_energy
 magnets_field = _native.magnets_field if _native else _magnets_field
+run_circuit = _native.run_circuit if _native else _run_circuit

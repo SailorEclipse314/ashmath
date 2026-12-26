@@ -375,6 +375,31 @@ PyObject* magnetic_field(PyObject*, PyObject* args) {
     });
 }
 
+PyObject* circuit(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *parts;
+        Py_ssize_t nodes, branches;
+        Circuit c;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OOnnddddd", &given, &parts, &nodes, &branches, &c.start, &run.duration, &c.longest, &run.accuracy,
+                              &run.budget))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        c.parts = from_bytes(parts), c.nodes = (std::size_t)nodes, c.branches = (std::size_t)branches;
+        const std::size_t n = c.parts.size() / Circuit::PART;
+        need(nodes >= 0 && branches >= 0 && c.longest > 0 && c.parts.size() == n * Circuit::PART && state.size() == c.nodes + c.branches + 3 * n + 1);
+        for (std::size_t k = 0; k < n; k++) {
+            const double* p = &c.parts[k * Circuit::PART];
+            for (int i = 1; i < 4; i++) need(p[i] >= -1 && p[i] < (double)(p[0] == 2 && i == 3 ? n : c.nodes));
+            const bool has = p[0] == 2 || p[0] == 3 || p[0] == 8 || p[0] == 9;
+            need(p[0] >= 0 && p[0] <= 9 && p[10] >= (has ? 0 : -1) && p[10] < (double)c.branches);
+        }
+        double time = run_circuit(c, state, run);
+        return result(time, state);
+    });
+}
+
 // Heights in a grid, row by row, from where to where it goes, and a center and a scale for each dimension: the
 // vertices of the surface with their normals, for the page of a plot.
 PyObject* shown_surface(PyObject*, PyObject* args) {
@@ -439,6 +464,7 @@ PyMethodDef methods[] = {
     {"run_magnets", magnets, METH_VARARGS, "(time, state) of magnets in a plane."},
     {"magnets_energy", magnetic_energy, METH_VARARGS, "The energy of magnets."},
     {"magnets_field", magnetic_field, METH_VARARGS, "The field of magnets at some points."},
+    {"run_circuit", circuit, METH_VARARGS, "(time, state) of a circuit."},
     {"shown_surface", shown_surface, METH_VARARGS, "The vertices of a surface as a plot's page gets them."},
     {"shown_places", shown_places, METH_VARARGS, "Places as a plot's page gets them."},
     {nullptr, nullptr, 0, nullptr},
