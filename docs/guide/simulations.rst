@@ -25,6 +25,9 @@ These are the ones there are so far:
 `FlowSimulation`                 air that flows around things, wind tunnels, smoke, and liquids that are heated
 `WaterSimulation`                water with waves: drops, breaking dams, beaches
 `SplashSimulation`               water as many drops that splash
+`LightSimulation`                waves of light: lenses, mirrors, slits, glass fibers
+`ChargeSimulation`               charges in electric and magnetic fields: traps, cyclotrons, polar lights
+`MagnetSimulation`               magnets that turn, attract each other and make chains
 `SpinSimulation`                 solid bodies that spin, such as a racket or a top
 `ForceSimulation`                bodies under any force that you write down, such as things that are thrown
 `Simulation`                     your own rules
@@ -256,6 +259,92 @@ its slider:
    SplashSimulation([[(0, 1), (0, 1)]], box=[(0, 3), (0, 2)], stickiness=60).show()      # more like honey
 
 It looks right, but isn't exact: its waves lose energy faster than those of real water.
+
+Light
+-----
+
+A `LightSimulation` shows light as waves in a plane, 12 um wide and 8 um high unless you say otherwise. Everything that waves do comes out by
+itself, such as shadows with soft edges:
+
+.. code-block:: python
+
+   LightSimulation.lens().show()
+   LightSimulation.double_slit().show()
+   LightSimulation.refraction(40).show()
+   LightSimulation.refraction(50, before=1.5, after=1).show()      # all of it is reflected
+   LightSimulation.curved_mirror().show()
+   LightSimulation.fiber().show()
+
+Draw your own glass with the mouse. With ``mouse="mirror"`` you draw mirrors, ``mouse="erase"`` takes things away, and ``mouse="light"`` moves the lamp.
+The slider changes the wavelength:
+
+.. code-block:: python
+
+   LightSimulation(light="beam", mouse="glass").show()
+
+The first input gives the index of refraction at each place, and 0 is a mirror. Light passes 12 um in 40 fs, so times are in fs here:
+
+.. code-block:: python
+
+   # A drop of water with a lamp next to it.
+   s = LightSimulation(lambda x, y: 1.33 if (x - 6)**2 + (y - 4)**2 < 4 else 1, light="point", at=(1, 4))
+   s.run("60 fs").show()
+
+``brightness`` tells how bright it is somewhere, compared with the light that was sent. A mirror sends light back, so that the waves stand still,
+and right at the mirror it stays dark. ``show="brightness"`` shows that everywhere:
+
+.. code-block:: python
+
+   LightSimulation.lens(show="brightness").show()
+
+The electric field points out of the plane here, and each wave must be at least 12 cells long, also inside glass, where waves are shorter. ``cells=`` sets how many there are.
+
+Charges
+-------
+
+A `ChargeSimulation` has charges that push and pull each other, in a plane or in space. ``electric`` and ``magnetic`` add fields from outside,
+which can be functions of the time and the place. In a magnetic field, a charge goes in circles:
+
+>>> s = ChargeSimulation(1, [(0, 0)], [(1, 0)], magnetic=2)
+>>> x, y = s.run(pi()/2).positions[0]             # half a circle
+>>> round(y, 3)
+-1.0
+
+These are ready to run:
+
+.. code-block:: python
+
+   ChargeSimulation.cyclotron().show()       # faster with each half circle
+   ChargeSimulation.spectrometer().show()    # sorts atoms by their mass
+   ChargeSimulation.trap().show()            # ions that a changing field holds
+   ChargeSimulation.crystal().show()         # charges in a bowl settle in rings
+   ChargeSimulation.bottle().show()          # a magnetic field as a bottle
+   ChargeSimulation.aurora().show()          # particles that go to the poles of a planet
+
+``potential=True`` colors the plane by the potential. Drag the charges to see how it changes:
+
+.. code-block:: python
+
+   ChargeSimulation([1, -1], [(0, 0), (2, 0)], [(0, 0), (0, 0)], potential=True, drag=1).show()
+
+The charges don't send out light, and they can be faster than light, because nothing here knows how fast that is.
+
+Magnets
+-------
+
+The magnets of a `MagnetSimulation` lie on a table. They turn, attract each other, and stick together:
+
+.. code-block:: python
+
+   MagnetSimulation.compasses().show()       # drag the big magnet around
+   MagnetSimulation.chain().show()           # magnets that make chains
+   MagnetSimulation.pair().show()
+
+A compass turns until it points along the field. Here that goes up:
+
+>>> s = MagnetSimulation([(0, 0)], angles=20, field=(0, 1), drag=1)
+>>> round(s.run(60).angles[0], 3)
+90.0
 
 Your own forces and rules
 -------------------------

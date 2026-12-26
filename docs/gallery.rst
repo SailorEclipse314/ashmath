@@ -130,6 +130,42 @@ Water made of drops, that runs from wall to wall:
 
    SplashSimulation.dam_break(spacing=0.03).run(0.9).show()
 
+.. image:: _static/gallery/light_lens.png
+   :alt: Straight waves of light that a lens turns into round ones, which meet in a point
+
+Waves of light that go through a lens. Draw more glass with the mouse:
+
+.. code-block:: python
+
+   LightSimulation.lens().run("60 fs").show()
+
+.. image:: _static/gallery/two_slits.png
+   :alt: Bright and dark stripes that spread out behind a wall with two slits
+
+How bright it is behind two slits:
+
+.. code-block:: python
+
+   LightSimulation.double_slit(show="brightness").run("90 fs").show()
+
+.. image:: _static/gallery/aurora.png
+   :alt: Paths in space that wind around the field lines of a planet, from pole to pole
+
+Charged particles that a planet's magnetic field catches:
+
+.. code-block:: python
+
+   ChargeSimulation.aurora().run(12).show()
+
+.. image:: _static/gallery/compasses.png
+   :alt: Rows of compasses next to a big magnet
+
+Compasses around a magnet. Drag it, and they follow:
+
+.. code-block:: python
+
+   MagnetSimulation.compasses().run(4).show()
+
 .. image:: _static/gallery/jelly.png
    :alt: A block of small balls and springs that leans while it bounces
 

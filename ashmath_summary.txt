@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 910 public names in about 126,700 lines of Python and 19,200 of C++.
-It began as one file, num.py, and is now a package of 295 Python files in
+It has 913 public names in about 128,200 lines of Python and 19,700 of C++.
+It began as one file, num.py, and is now a package of 298 Python files in
 21 folders (section 23).
 
     from ashmath import *
@@ -1203,6 +1203,21 @@ WaterSimulation(level, ground, size, cells, waves, friction, open, gravity, mous
                                   .drop(), .dam_break(), .beach(), .island(). The mouse presses on it
 SplashSimulation(blocks, box, spacing, speeds, stickiness, gravity)     water as drops, 2D or 3D.
                                   .level(). .dam_break(dimensions), .falling(). Slider tilt
+LightSimulation(things, size, cells, wavelength, light, at, angle, width, pulse, edges, show, mouse, index)
+                                  waves of light in a plane, in um. things(x, y) is the index of
+                                  refraction, 0 for a mirror. light "wave", "beam", "point" or None.
+                                  .run("40 fs"). .add_light(kind, at, angle), .put(where, index,
+                                  mirror, absorption), .at(x, y), .brightness(x, y), .field(what),
+                                  .energy(). .lens(focus), .double_slit(distance, width),
+                                  .curved_mirror(), .refraction(angle, before, after), .fiber().
+                                  The mouse draws glass or mirrors, erases, or moves the light
+ChargeSimulation(charges, positions, velocities, masses, electric, magnetic, strength, softening,
+                 drag, fixed, box, potential, names, colors)     2D or 3D. Fields are constant or
+                                  functions of t and the place. .energy(). .cyclotron(),
+                                  .spectrometer(), .trap(n), .crystal(n), .bottle(n), .aurora(n)
+MagnetSimulation(positions, angles, moments, radii, masses, fixed, field, strength, drag, box, needles)
+                                  round magnets on a table. .angles in degrees, .field(x, y),
+                                  .energy(), .order(). .compasses(), .chain(n), .pair()
 Simulation(rates, start, draw, names, pace, **sliders)     your own rules
 .run(duration) .start_again() .show() .close() .chart("energy", ...) .record(duration, steps)
 .time .plot .positions .velocities
@@ -2046,8 +2061,8 @@ same answers as the Python version and is used for:
     algebra        factoring polynomials modulo a prime, Groebner bases, finding
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
-    simulations    the steps of gravity, springs, balls, pendulums, heat, air, waves and drops,
-                   with ordinary floats
+    simulations    the steps of gravity, springs, balls, pendulums, heat, air, waves, drops,
+                   light, charges and magnets, with ordinary floats
     plots          the points and triangles, and solving differential equations
                    for them, with ordinary floats
 
@@ -2225,7 +2240,10 @@ separate scripts that are not part of the package.
   saved as a Python program. In a HeatSimulation nothing melts, and air and water don't flow. A
   FlowSimulation is in a plane, and whirls smaller than its cells count as more viscosity. A
   WaterSimulation has the same speed at all depths, and a SplashSimulation loses energy too fast. The
-  entropy of a GasSimulation counts cells of the box, so with few balls it's only about right.
+  entropy of a GasSimulation counts cells of the box, so with few balls it's only about right. In a
+  LightSimulation the electric field points out of the plane, and glass has the same index for every
+  color. A ChargeSimulation has no speed of light, and its charges don't send out light. The magnets
+  of a MagnetSimulation are round, lie in a plane, and count as points for their fields.
 - Proposition.solve can take very long for hard statements, as every known method
   does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
@@ -2773,6 +2791,9 @@ ashmath_project/
             flow.py             FlowSimulation
             water.py            WaterSimulation
             splashing.py        SplashSimulation
+            light.py            LightSimulation
+            charges.py          ChargeSimulation
+            magnets.py          MagnetSimulation
 
 
 24. IDEAS NOT DONE YET
