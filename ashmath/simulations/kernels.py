@@ -1,4 +1,4 @@
-"""The steps of simulations, in Python. The same as cpp/simulate.cpp and cpp/simulate_fluids.cpp, which run if they're built.
+"""The steps of simulations, in Python. The same as the C++ in cpp/simulate*.cpp, which runs if it's built.
 
 States, masses and so on come and go as bytes of floats. A state has all places, one after the
 other, and then all velocities. Each function goes on for `duration`, with steps that are the part
@@ -11,7 +11,7 @@ from array import array
 
 try:
     from .. import _native
-    _native.run_splash
+    _native.run_magnets
 except (ImportError, AttributeError):          # not built, or built from older code
     _native = None
 
@@ -809,6 +809,264 @@ def _run_splash(state, dims, spacing, stickiness, gravity, box, duration, accura
     return clock.done, array("d", x0 + v).tobytes()
 
 
+# ---------------------------------------------------------------------------
+# Light
+# ---------------------------------------------------------------------------
+
+EDGE = 12                     # so many cells take up the light at open sides
+
+
+def _run_light(state, columns, index, loss, sides, numbers, sources, strengths, delays, steps, budget):
+    """Yee's method, where the electric field points out of the plane. Light goes 1 cell in the time 1. sides is 1 if light
+    leaves on the left and right, plus 2 if it does at the bottom and top, or 4 if what leaves at the top comes back at the
+    bottom. The state has 8 numbers for each cell: the electric field, both parts of the magnetic one, four helpers for the
+    edges, and the average of the square of the electric field. Gives (steps, state)."""
+    step, frequency, phase, time_, middle, width, memory = numbers
+    all_, index, loss, sources, strengths, delays = map(_numbers, (state, index, loss, sources, strengths, delays))
+    n, nx = len(index), columns
+    ny = n // nx
+    e, hx, hy, ex_, ey_, hx_, hy_, mean = (list(all_[k * n:k * n + n]) for k in range(8))
+    lost = [v * step / 2 / m ** 2 if m else 0.0 for m, v in zip(index, loss)]
+    keep = [(1 - v) / (1 + v) if m else 0.0 for m, v in zip(index, lost)]
+    gain = [step / m ** 2 / (1 + v) if m else 0.0 for m, v in zip(index, lost)]
+
+    def edges(many, open_, shift):
+        """How much the helpers keep near open sides ("perfectly matched layers", as in Roden and Gedney 2000)."""
+        if not open_:
+            return [1.0] * many
+        deep = [max(0.0, 1 - min(k + shift, many - 1 - k - shift) / EDGE) for k in range(many)]
+        return [math.exp(-3.2 * v ** 3 * step) for v in deep]
+    # At whole cells for the electric field, and half a cell further for the magnetic one.
+    ax, bx = edges(nx, sides & 1, 0), edges(nx, sides & 1, 0.5)
+    ay, by = edges(ny, sides & 2, 0), edges(ny, sides & 2, 0.5)
+    clock, done, nothing = _Clock(steps, budget), 0, [0.0] * nx
+    while done < steps and (not done or clock.step(1)):
+        above = e[nx:] + (e[:nx] if sides & 4 else nothing)
+        for i in range(n):
+            j, c = divmod(i, nx)
+            dy, dx = above[i] - e[i], (e[i + 1] if c + 1 < nx else 0.0) - e[i]
+            if by[j] < 1:
+                hx_[i] = by[j] * hx_[i] + (by[j] - 1) * dy
+            if bx[c] < 1:
+                hy_[i] = bx[c] * hy_[i] + (bx[c] - 1) * dx
+            hx[i] -= step * (dy + hx_[i])
+            hy[i] += step * (dx + hy_[i])
+        below = (hx[-nx:] if sides & 4 else nothing) + hx[:-nx]
+        for i in range(n):
+            j, c = divmod(i, nx)
+            dx, dy = hy[i] - (hy[i - 1] if c else 0.0), hx[i] - below[i]
+            if ax[c] < 1:
+                ex_[i] = ax[c] * ex_[i] + (ax[c] - 1) * dx
+            if ay[j] < 1:
+                ey_[i] = ay[j] * ey_[i] + (ay[j] - 1) * dy
+            e[i] = keep[i] * e[i] + gain[i] * (dx + ex_[i] - dy - ey_[i])
+        now, angle = time_ + done * step, phase + frequency * (done + 1) * step
+        begun = now * frequency / 12
+        strong = math.exp(-((now - middle) / width) ** 2) if width else begun * begun * (3 - 2 * begun) if begun < 1 else 1.0
+        for i, a, b in zip(map(int, sources), strengths, delays):
+            e[i] += 2 * gain[i] * a * strong * math.sin(angle - b)
+        mean = [memory * a + (1 - memory) * b * b for a, b in zip(mean, e)]
+        done += 1
+        clock.took(1)
+    return float(done), array("d", e + hx + hy + ex_ + ey_ + hx_ + hy_ + mean).tobytes()
+
+
+# ---------------------------------------------------------------------------
+# Charges
+# ---------------------------------------------------------------------------
+
+def _run_charges(state, dims, charges, masses, fixed, strength, softening, drag, electric, magnetic, box, duration, accuracy, budget):
+    """Charges that act on each other, in fields that are the same for all, or that have numbers for each. The magnetic one
+    has three parts. box is empty without walls."""
+    state, charges, masses, fixed, electric, magnetic, box = map(_numbers, (state, charges, masses, fixed, electric, magnetic, box))
+    n, axes = len(charges), range(dims)
+    x, v = [list(state[k * dims:k * dims + dims]) for k in range(n)], [list(state[k * dims:k * dims + dims]) for k in range(n, 2 * n)]
+    electric = [list(electric[k * dims:k * dims + dims]) for k in range(n)] if len(electric) > dims else [list(electric)] * n
+    magnetic = [list(magnetic[3 * k:3 * k + 3]) for k in range(n)] if len(magnetic) > 3 else [list(magnetic)] * n
+    sizes = [math.sqrt(sum(b * b for b in row)) for row in magnetic]
+    turns = max((abs(q / m) * b for q, m, b, f in zip(charges, masses, sizes, fixed) if not f), default=0.0)
+
+    def accelerate():
+        """(accelerations, square of the shortest time in which much changes)."""
+        a, most = [[q / m * f for f in row] for q, m, row in zip(charges, masses, electric)], 0.0
+        for i in range(n):
+            for j in range(i):
+                way = [p - q for p, q in zip(x[i], x[j])]
+                r2 = softening ** 2 + sum(w * w for w in way)
+                f = strength * charges[i] * charges[j]
+                if f:
+                    f /= r2 * math.sqrt(r2)
+                    most = max(most, abs(f) * (1 / masses[i] + 1 / masses[j]))
+                    for d in axes:
+                        a[i][d] += f * way[d] / masses[i]
+                        a[j][d] -= f * way[d] / masses[j]
+        return a, 1 / most if most else INFINITE
+
+    def turn(time):
+        for i in range(n):
+            if fixed[i] or not sizes[i]:
+                continue
+            angle, q = -charges[i] / masses[i] * sizes[i] * time, [b / sizes[i] for b in magnetic[i]]
+            s, k, w = math.sin(angle), 1 - math.cos(angle), v[i] + [0.0] * (3 - dims)
+            along = sum(a * b for a, b in zip(q, w))
+            cross = q[1] * w[2] - q[2] * w[1], q[2] * w[0] - q[0] * w[2], q[0] * w[1] - q[1] * w[0]
+            v[i] = [w[d] + s * cross[d] + k * (along * q[d] - w[d]) for d in axes]
+
+    def push(time):
+        for i in range(n):
+            if not fixed[i]:
+                v[i] = [p + time * q for p, q in zip(v[i], a[i])]
+    a, slow = accelerate()
+    clock = _Clock(duration, budget)
+    while True:
+        h = clock.step(accuracy / math.sqrt(1 / slow + turns * turns + 1e-300))
+        if not h:
+            break
+        push(h / 2)
+        turn(h / 2)
+        kept = math.exp(-drag * h)
+        for i in range(n):
+            for d in axes:
+                if not fixed[i]:
+                    v[i][d] *= kept
+                x[i][d] += h * v[i][d]
+                if box:
+                    low, high = box[2 * d], box[2 * d + 1]
+                    if x[i][d] < low:
+                        x[i][d], v[i][d] = min(high, 2 * low - x[i][d]), abs(v[i][d])
+                    if x[i][d] > high:
+                        x[i][d], v[i][d] = max(low, 2 * high - x[i][d]), -abs(v[i][d])
+        a, slow = accelerate()
+        turn(h / 2)
+        push(h / 2)
+        clock.took(h)
+    return clock.done, array("d", [p for row in x + v for p in row]).tobytes()
+
+
+def _charges_energy(state, dims, charges, strength, softening):
+    """The energy of the forces between charges."""
+    x, charges = _numbers(state), _numbers(charges)
+    rows = [x[k * dims:k * dims + dims] for k in range(len(charges))]
+    return sum(strength * charges[i] * charges[j] / math.sqrt(softening ** 2 + math.dist(rows[i], rows[j]) ** 2)
+               for i in range(len(rows)) for j in range(i))
+
+
+def _charges_potential(state, dims, charges, strength, softening, points):
+    """The potential of the charges at each point."""
+    x, charges, points = _numbers(state), _numbers(charges), _numbers(points)
+    rows = [x[k * dims:k * dims + dims] for k in range(len(charges))]
+    return array("d", [strength * sum(q / math.sqrt(max(softening ** 2 + math.dist(row, points[k:k + dims]) ** 2, 1e-300))
+                                      for q, row in zip(charges, rows)) for k in range(0, len(points), dims)]).tobytes()
+
+
+# ---------------------------------------------------------------------------
+# Magnets
+# ---------------------------------------------------------------------------
+
+def _magnets(state, given):
+    """(places, both parts of the moments, moments, masses, turning, radii, fixed, numbers, box)."""
+    s, numbers = _numbers(state), given[5]
+    moments, masses, turning, radii, fixed = map(_numbers, given[:5])
+    n = len(moments)
+    parts = [(m * math.cos(s[3 * k + 2]), m * math.sin(s[3 * k + 2])) for k, m in enumerate(moments)]
+    return [(s[3 * k], s[3 * k + 1]) for k in range(n)], parts, moments, masses, turning, radii, fixed, numbers, _numbers(given[6])
+
+
+def _hardness(strength, both, r):
+    """How hard two magnets push that touch: like (distance/r)^-12, and as strongly as they attract each other at most when
+    their middles are r = both radii apart."""
+    return strength * abs(both) / r ** 3 / 2
+
+
+def _magnets_field(state, given, points):
+    """Both parts of the field at each point in the plane."""
+    places, parts, _, _, _, radii, _, (strength, _, field_x, field_y), _ = _magnets(state, given)
+    points, out = _numbers(points), array("d")
+    for k in range(0, len(points), 2):
+        bx, by = field_x, field_y
+        for (x, y), (px, py), r in zip(places, parts, radii):
+            dx, dy = points[k] - x, points[k + 1] - y
+            r2 = max(dx * dx + dy * dy, r * r / 4)
+            r5, along = strength / r2 ** 2.5, 3 * (px * dx + py * dy)
+            bx += r5 * (along * dx - r2 * px)
+            by += r5 * (along * dy - r2 * py)
+        out.extend((bx, by))
+    return out.tobytes()
+
+
+def _magnets_energy(state, given):
+    places, parts, moments, _, _, radii, _, (strength, _, field_x, field_y), _ = _magnets(state, given)
+    total = -sum(px * field_x + py * field_y for px, py in parts)
+    for i, ((x, y), (px, py)) in enumerate(zip(places, parts)):
+        for j in range(i):
+            dx, dy, (qx, qy) = x - places[j][0], y - places[j][1], parts[j]
+            r2, wide = dx * dx + dy * dy, radii[i] + radii[j]
+            total += strength * (px * qx + py * qy - 3 * (px * dx + py * dy) * (qx * dx + qy * dy) / r2) / r2 ** 1.5
+            if r2 < (2.5 * wide) ** 2:
+                total += _hardness(strength, moments[i] * moments[j], wide) * (wide * wide / r2) ** 6
+    return total
+
+
+def _run_magnets(state, given, duration, accuracy, budget):
+    """The state has x, y and the angle of each magnet, and then how fast these change. given has the moments, masses,
+    moments of inertia, radii, and which are fixed (1 stays in its place, 2 doesn't turn either), then (strength, drag, both
+    parts of a field from outside), and the walls."""
+    s = list(_numbers(state))
+    _, _, moments, masses, turning, radii, fixed, (strength, drag, field_x, field_y), box = _magnets(state, given)
+    n = len(moments)
+    x, v = s[:3 * n], s[3 * n:]
+
+    def pull():
+        """(forces and torques, square of the shortest time in which much changes)."""
+        parts = [(m * math.cos(x[3 * k + 2]), m * math.sin(x[3 * k + 2])) for k, m in enumerate(moments)]
+        f, quickest = [], 0.0
+        for i, (px, py) in enumerate(parts):
+            fx, fy, torque = 0.0, 0.0, px * field_y - py * field_x
+            most = abs(moments[i]) * math.hypot(field_x, field_y) / turning[i]
+            for j, (qx, qy) in enumerate(parts):
+                if j == i:
+                    continue
+                dx, dy, wide = x[3 * i] - x[3 * j], x[3 * i + 1] - x[3 * j + 1], radii[i] + radii[j]
+                r2 = dx * dx + dy * dy
+                r5, a, b = strength / r2 ** 2.5, px * dx + py * dy, qx * dx + qy * dy
+                hard = 0.0
+                if r2 < (2.5 * wide) ** 2:
+                    hard = 12 * _hardness(strength, moments[i] * moments[j], wide) * (wide * wide / r2) ** 6 / r2
+                w = 3 * r5 * (px * qx + py * qy - 5 * a * b / r2) + hard
+                fx += 3 * r5 * (a * qx + b * px) + w * dx
+                fy += 3 * r5 * (a * qy + b * py) + w * dy
+                torque += px * r5 * (3 * b * dy - r2 * qy) - py * r5 * (3 * b * dx - r2 * qx)
+                size = abs(moments[i] * moments[j]) * r5
+                most = max(most, 12 * (size + hard) * (1 / masses[i] + 1 / masses[j]) + 2 * size * r2 * (1 / turning[i] + 1 / turning[j]))
+            f += [fx, fy, torque]
+            quickest = max(quickest, most)
+        return f, 1 / quickest if quickest else INFINITE
+    free = [not fixed[k // 3] or fixed[k // 3] == 1 and k % 3 == 2 for k in range(3 * n)]
+    heavy = [(turning if k % 3 == 2 else masses)[k // 3] for k in range(3 * n)]
+    f, slow = pull()
+    clock = _Clock(duration, budget)
+    while True:
+        h = clock.step(accuracy * math.sqrt(slow))
+        if not h:
+            break
+        kept = math.exp(-drag * h)
+        for k in range(3 * n):
+            if free[k]:
+                v[k] = (v[k] + h / 2 * f[k] / heavy[k]) * kept
+            if free[k] or k % 3 != 2:
+                x[k] += h * v[k]
+            if k % 3 != 2 and box and free[k]:
+                low, high = box[2 * (k % 3)] + radii[k // 3], box[2 * (k % 3) + 1] - radii[k // 3]
+                if x[k] < low:
+                    x[k], v[k] = low, abs(v[k]) / 2
+                if x[k] > high:
+                    x[k], v[k] = high, -abs(v[k]) / 2
+        f, slow = pull()
+        v = [a + h / 2 * b / m if go else a for a, b, m, go in zip(v, f, heavy, free)]
+        clock.took(h)
+    return clock.done, array("d", x + v).tobytes()
+
+
 run_gravity = _native.run_gravity if _native else _run_gravity
 gravity_energy = _native.gravity_energy if _native else _gravity_energy
 run_springs = _native.run_springs if _native else _run_springs
@@ -820,3 +1078,10 @@ flow_field = _native.flow_field if _native else _flow_field
 flow_start = _native.flow_start if _native else _flow_start
 run_water = _native.run_water if _native else _run_water
 run_splash = _native.run_splash if _native else _run_splash
+run_light = _native.run_light if _native else _run_light
+run_charges = _native.run_charges if _native else _run_charges
+charges_energy = _native.charges_energy if _native else _charges_energy
+charges_potential = _native.charges_potential if _native else _charges_potential
+run_magnets = _native.run_magnets if _native else _run_magnets
+magnets_energy = _native.magnets_energy if _native else _magnets_energy
+magnets_field = _native.magnets_field if _native else _magnets_field

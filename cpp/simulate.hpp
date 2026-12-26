@@ -121,4 +121,49 @@ struct Splash {
 // Here the accuracy is the longest step, as a time.
 double run_splash(const Splash& s, std::vector<double>& state, const Run& run);
 
+// Light in a plane, by the method of Yee. The electric field points out of the plane. The speed of light in empty space is
+// 1, lengths are in cells, and each step takes `step`.
+struct Light {
+    std::size_t columns = 0, rows = 0;
+    std::vector<double> index;      // of refraction, 0 for a mirror
+    std::vector<double> loss;       // conductivity
+    bool open_across = true, open_up = true, around = false;    // around: the top goes on at the bottom
+    double step = 0.7, frequency = 0.3, phase = 0;              // the angle of the waves for each unit of time, and now
+    double time = 0, middle = 0, width = 0;                     // of a pulse. width 0: waves that go on
+    double memory = 0;              // the part of the average brightness that is kept in a step
+    std::vector<double> sources, strengths, delays;             // cells, and how strong and late the waves start there
+    enum { EDGE = 12 };             // so many cells take up the light at open sides
+};
+
+// state: the electric field, both parts of the magnetic one, four helpers for the edges, and the average of the square of
+// the electric field, each with a number for each cell. Returns the number of steps.
+double run_light(Light& l, std::vector<double>& state, double steps, double budget);
+
+// Charges that act on each other and are in electric and magnetic fields.
+struct Charges {
+    std::size_t dimensions = 2;
+    std::vector<double> charges, masses, fixed;
+    double strength = 1, softening = 0, drag = 0;
+    std::vector<double> electric;   // for each body, or for all
+    std::vector<double> magnetic;   // three parts for each body, or for all
+    std::vector<double> box;        // empty without walls
+};
+
+double run_charges(const Charges& c, std::vector<double>& state, const Run& run);
+double charges_energy(const Charges& c, const std::vector<double>& state);      // of the forces between them
+// The potential at points in the plane, each with `dimensions` numbers.
+std::vector<double> charges_potential(const Charges& c, const std::vector<double>& state, const std::vector<double>& points);
+
+// Magnets in a plane that turn and move. The state has x, y and the angle of each, and then how fast these change.
+struct Magnets {
+    std::vector<double> moments, masses, turning, radii, fixed;     // fixed: 1 stays in its place, 2 doesn't turn either
+    double strength = 1, drag = 0, field_x = 0, field_y = 0;
+    std::vector<double> box;
+};
+
+double run_magnets(const Magnets& m, std::vector<double>& state, const Run& run);
+double magnets_energy(const Magnets& m, const std::vector<double>& state);
+// Both parts of the field at points in the plane.
+std::vector<double> magnets_field(const Magnets& m, const std::vector<double>& state, const std::vector<double>& points);
+
 }  // namespace ash

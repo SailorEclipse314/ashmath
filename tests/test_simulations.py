@@ -8,13 +8,13 @@ from array import array
 
 from checks import method_examples, raises, run
 
-from ashmath import (CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, PendulumSimulation,
+from ashmath import (ChargeSimulation, CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, LightSimulation, MagnetSimulation, PendulumSimulation,
                      Quantity, RandomWalkSimulation, RigidBody, Simulation, SpinSimulation, SplashSimulation, SpringSimulation, WaterSimulation)
 from ashmath.plotting.drawing import Drawer
 from ashmath.simulations import kernels
 
 CLASSES = (Simulation, ForceSimulation, GravitySimulation, PendulumSimulation, SpringSimulation, CollisionSimulation, SpinSimulation,
-           HeatSimulation, GasSimulation, RandomWalkSimulation, FlowSimulation, WaterSimulation, SplashSimulation)
+           HeatSimulation, GasSimulation, RandomWalkSimulation, FlowSimulation, WaterSimulation, SplashSimulation, LightSimulation, ChargeSimulation, MagnetSimulation)
 
 
 def near(ours, right, by):
@@ -420,6 +420,144 @@ def test_splashes():
     raises(ValueError, SplashSimulation, [[(0, 1), (0, 1)]], spacing=1e-4)
 
 
+def middle(s, where=lambda x, y: True):
+    """The middle of the energy of light, where the magnetic field counts as much as the electric one."""
+    found = [(s._index[k] ** 2 * s._state[k] ** 2, p) for k, p in enumerate(s._middles()) if where(*p)]
+    total = sum(e for e, _ in found)
+    return [sum(e * p[d] for e, p in found) / total for d in (0, 1)]
+
+
+def test_light():
+    # A flash goes 0.2998 um in a fs, and 1.5 times slower in glass.
+    for index in (1, 1.5):
+        s = LightSimulation(lambda x, y: index, size=(12, 0.15), cells=240, pulse=5, edges="around", wavelength=0.9)
+        first = middle(s.run("22 fs"))[0]
+        near((middle(s.run("10 fs"))[0] - first) / 10, 0.299792458 / index, 0.006)
+    near(s.time, 32e-15, 1e-25)
+    # A flat wave has the strength and the brightness 1.
+    s = LightSimulation(size=(6, 0.15), cells=120, edges="around", wavelength=0.9)
+    s.run("60 fs")
+    near(s.brightness(4, 0.07), 1, 0.03)
+    # Nothing gets lost between mirrors, and all of it goes through open edges.
+    s = LightSimulation(size=(3, 3), cells=50, light="point", at=(1, 1), pulse=1.5, edges="mirrors", wavelength=0.8)
+    before = s.run("12 fs").energy()
+    near(s.run("30 fs").energy() / before, 1, 0.05)
+    s = LightSimulation(size=(3, 3), cells=50, light="point", at=(1, 1), pulse=1.5, wavelength=0.8)
+    assert s.run("40 fs").energy() < 1e-4 * before
+    # The mouse draws, and it's gone after a new start.
+    s = LightSimulation(cells=240)
+    s._hold(0, [6, 4])
+    s.run("0.2 fs")
+    assert max(s._index) == 1.5 and max(s.start_again()._index) == 1
+    s.mouse = "light"
+    s._hold(0, [3, 2])
+    s.run("0.2 fs")
+    assert s._lights[0][1] == [3, 2]
+    raises(ValueError, s.run, 40)
+    raises(ValueError, LightSimulation, cells=60)
+    raises(ValueError, LightSimulation, lambda x, y: 0.5)
+    raises(ValueError, LightSimulation, light="lamp")
+    raises(ValueError, s.add_light, "beam", (20, 1))
+    raises(ValueError, s.put, lambda x, y: x > 50)
+    if not Drawer:
+        return
+    # Behind two slits it is dark where one way is half a wave longer, and bright again where it is a whole one.
+    s = LightSimulation.double_slit(2, 0.4)
+    s.run("80 fs")
+
+    def bright(longer):
+        low, high = 0.0, 3.9
+        for _ in range(40):
+            y = (low + high) / 2
+            low, high = (y, high) if math.hypot(5.85, y + 1) - math.hypot(5.85, y - 1) < longer else (low, y)
+        return s.brightness(8, 4 + low)
+    assert bright(0.3) < 0.1 * bright(0) and bright(0.6) > 5 * bright(0.3)
+    # A beam that goes into glass at 40 degrees goes on at 25.4 degrees there.
+    s = LightSimulation(lambda x, y: 1.5 if x > 4 else 1, light="beam", at=(1.2, 1.8), angle=40, width=1)
+    s.run("70 fs")
+    heights = []
+    for x in (5, 7):
+        found = [(s.brightness(x, y / 20) ** 2, y / 20) for y in range(10, 150)]
+        heights.append(sum(b * y for b, y in found) / sum(b for b, _ in found))
+    near(math.degrees(math.atan2(heights[1] - heights[0], 2)), 25.37, 1)
+    # A lens makes it brightest about where it should.
+    s = LightSimulation.lens(4)
+    s.run("90 fs")
+    assert 6.3 < max((s.brightness(x / 10, 4), x / 10) for x in range(52, 110))[1] < 7.7
+
+
+def test_charges():
+    # Two opposite charges go around each other like planets: here the period is 2*pi*sqrt(1/2).
+    s = ChargeSimulation([1, -1], [(-0.5, 0), (0.5, 0)], [(0, -math.sqrt(0.5)), (0, math.sqrt(0.5))])
+    before = s.energy()
+    s.run(2 * math.pi * math.sqrt(0.5))
+    near(s.positions[0], (-0.5, 0), 0.01)
+    near(s.energy(), before, 1e-4)
+    # In a magnetic field in space it goes along the field in a spiral.
+    s = ChargeSimulation(2, [(0, 0, 0)], [(1, 0, 0.5)], masses=3, magnetic=(0, 0, 4))
+    s.run(2 * math.pi * 3 / 8)
+    near(s.positions[0], (0, 0, 0.375 * math.pi), 1e-9)
+    s.magnetism = 0
+    s.start_again().run(1)
+    near(s.positions[0], (1, 0, 0.5), 1e-9)
+    # Two charges in a bowl rest where the push is as strong as the pull: 1/(2*a)^2 = a.
+    s = ChargeSimulation(1, [(0.5, 0.1), (-0.6, 0)], [(0, 0)] * 2, electric=lambda t, x, y: (-x, -y), drag=2, pace=4)
+    s.run(20)
+    near(math.dist(*s.positions), 2 * 0.25 ** (1 / 3), 1e-3)
+    # In a bottle it turns back where the field is 0.8^-2 times as strong, and it never gets faster.
+    s = ChargeSimulation(1, [(0.1, 0, 0)], [(0, 0.8, 0.6)], strength=0, pace=10,
+                         magnetic=lambda t, x, y, z: (-10 * x * z, -10 * y * z, 40 + 10 * z ** 2))
+    far = 0
+    for _ in range(50):
+        s.run(0.1)
+        far = max(far, s.positions[0][2])
+    near(far, 1.5, 0.05)
+    near(s.kinetic_energy(), 0.5, 1e-9)
+    # Walls, fixed ones, and a mouse that drags.
+    s = ChargeSimulation([1, 1], [(1, 1), (2, 2)], [(1, 0.3), (0, 0)], fixed=[1], box=[(0, 3), (0, 3)], potential=True)
+    s.run(10)
+    assert s.positions[1] == (2, 2) and all(0 <= v <= 3 for v in s.positions[0])
+    s._hold(0, [0.5, 0.5])
+    s.run(0.1)
+    near(s.positions[0], (0.5, 0.5), 1e-9)
+    faster = ChargeSimulation.cyclotron()
+    faster.run(6)
+    assert faster._fastest() > 2 and len(ChargeSimulation.trap(3).run(1).positions) == 3
+    raises(ValueError, ChargeSimulation, 1, [(0, 0), (0, 0)], [(0, 0)] * 2)
+    raises(ValueError, ChargeSimulation, 1, [(0, 0)], [(0, 0)], electric=lambda t, x, y: x)
+    raises(ValueError, ChargeSimulation, [1, 2], [(0, 0)], [(0, 0)])
+
+
+def test_magnets():
+    # A compass swings with the period 2*pi*sqrt(moment of inertia/(moment*field)).
+    s = MagnetSimulation([(0, 0)], 92, moments=2, radii=0.5, masses=3, fixed="all", field=(0, 5), drag=0)
+    s.run(2 * math.pi * math.sqrt(3 / 12 / 10))
+    near(s.angles[0], 92, 0.01)
+    near(MagnetSimulation([(1, 1)], 0, moments=3).field(3, 1), (6 / 8, 0), 1e-12)
+    near(MagnetSimulation([(1, 1)], 0, moments=3).field(1, 3), (-3 / 8, 0), 1e-12)
+    # The energy stays the same without drag.
+    s = MagnetSimulation([(0, 0), (1.5, 0.2), (0.3, 1.6)], [10, 100, 250], drag=0)
+    before = s.energy()
+    s.run(5)
+    near(s.energy(), before, 0.01)
+    # With it, two magnets end in one line, and touch.
+    s = MagnetSimulation([(0, 0), (1.6, 0.5)], [90, 45], drag=2)
+    s.run(60)
+    (a, b), (p, q) = s.angles, s.positions
+    along = math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))
+    near([math.cos(math.radians(a - b)), abs(math.cos(math.radians(a - along)))], [1, 1], 1e-3)
+    near(math.dist(p, q), 1, 0.02)
+    near(s.order(), 1, 1e-3)
+    s._hold(0, [0, 3])
+    s.run(2)
+    near(s.positions[0], (0, 3), 1e-6)
+    s = MagnetSimulation.chain(6)
+    s.run(1)
+    assert all(0 < v < s._box[1] for p in s.positions for v in p)
+    raises(ValueError, MagnetSimulation, [(0, 0), (0, 0)])
+    raises(ValueError, MagnetSimulation, [(0, 0)], fixed=[3])
+
+
 def test_fast_and_slow_agree():
     """The C++ core and Python take the same steps."""
     if not Drawer:
@@ -458,6 +596,24 @@ def test_fast_and_slow_agree():
     for what in range(4):
         near([v for v in kernels._numbers(kernels.flow_field(air, 12, solid.tobytes(), what)) if v == v],
              [v for v in kernels._numbers(kernels._flow_field(air, 12, solid.tobytes(), what)) if v == v], 1e-12)
+    index = array("d", [rng.choice([1, 1.5, 0]) if 300 < k < 600 else 1.0 for k in range(1020)]).tobytes()
+    lamps = [array("d", v).tobytes() for v in ([205, 610], [1, 0.5], [0, 1])]
+    jobs += [("run_light", (bytes(8 * 8160), 34, index, all_(0.02, 1020), sides, (0.7, 0.4, 0.3, 2.0, 15.0, width, 0.99), *lamps, 25, 0))
+             for sides, width in ((0, 8.0), (3, 0.0), (5, 0.0))]
+    for d in (2, 3):
+        given = d, array("d", [1, -1, 0.5, 1, -2, 1]).tobytes(), all_(1.5, 6), array("d", [0, 1, 0, 0, 0, 0]).tobytes(), 1.0, 0.3
+        jobs += [("run_charges", (some(12 * d), *given, 0.1, some(d), some(3), array("d", [-1, 1] * d).tobytes(), 1.0, 0.05, 0)),
+                 ("run_charges", (some(12 * d), *given, 0.1, some(6 * d), some(18), b"", 1.0, 0.05, 0))]
+        state, charges, (strength, soft) = some(12 * d), given[1], given[4:]
+        near(kernels.charges_energy(state, d, charges, strength, soft), kernels._charges_energy(state, d, charges, strength, soft), 1e-12)
+        near(*[list(kernels._numbers(f(state, d, charges, strength, soft, bytes(8 * d)))) for f in
+               (kernels.charges_potential, kernels._charges_potential)], 1e-12)
+    magnets = array("d", [v for k in range(6) for v in (k % 3 * 1.2 + 1, k // 3 * 1.3 + 1, rng.uniform(0, 6))]).tobytes() + some(18, 0.2)
+    given = (all_(1, 6), all_(1, 6), all_(0.1, 6), all_(0.4, 6), array("d", [0, 1, 2, 0, 0, 0]).tobytes(), (1.0, 0.1, 0.2, 0.1),
+             array("d", [0, 5, 0, 4]).tobytes())
+    jobs.append(("run_magnets", (magnets, given, 0.5, 0.05, 0)))
+    near(kernels.magnets_energy(magnets, given), kernels._magnets_energy(magnets, given), 1e-12)
+    near(*[list(kernels._numbers(f(magnets, given, all_(3.3, 2)))) for f in (kernels.magnets_field, kernels._magnets_field)], 1e-12)
     for name, given in jobs:
         fast, slow = getattr(kernels, name)(*given), getattr(kernels, "_" + name)(*given)
         near(list(kernels._numbers(fast[1])), list(kernels._numbers(slow[1])), 1e-9)
@@ -509,7 +665,9 @@ def test_in_a_browser():
     open_pages(CollisionSimulation.scattered(5, 0.5, box=[(0, 5)] * 3).plot, PendulumSimulation([120, 90]).plot,
                GravitySimulation.galaxy(50).plot, SpinSimulation.top().plot, SpringSimulation.jelly(3, 3).plot,
                HeatSimulation.heat_sink().plot, GasSimulation.mixing(20).plot, RandomWalkSimulation(5).plot,
-               FlowSimulation.wind_tunnel("wing", cells=100).plot, WaterSimulation.island(cells=40).plot, SplashSimulation.dam_break(3, 0.2).plot)
+               FlowSimulation.wind_tunnel("wing", cells=100).plot, WaterSimulation.island(cells=40).plot, SplashSimulation.dam_break(3, 0.2).plot,
+               LightSimulation.fiber().plot, ChargeSimulation.bottle(3).plot, MagnetSimulation.pair().plot,
+               ChargeSimulation([1, -1], [(0, 0), (1, 0)], [(0, 0)] * 2, potential=True, softening=0.1).plot)
 
 
 if __name__ == "__main__":

@@ -250,6 +250,131 @@ PyObject* splash(PyObject*, PyObject* args) {
     });
 }
 
+// state, columns, index, loss, sides (1: open across, 2: open up, 4: around), (step, frequency, phase, time, middle, width,
+// memory), sources, strengths, delays, steps, budget
+PyObject* light(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *index, *loss, *sources, *strengths, *delays;
+        Py_ssize_t columns;
+        int sides;
+        double steps, budget;
+        Light l;
+        if (!PyArg_ParseTuple(args, "OnOOi(ddddddd)OOOdd", &given, &columns, &index, &loss, &sides, &l.step, &l.frequency, &l.phase,
+                              &l.time, &l.middle, &l.width, &l.memory, &sources, &strengths, &delays, &steps, &budget))
+            return nullptr;
+        std::vector<double> state = from_bytes(given);
+        l.index = from_bytes(index), l.loss = from_bytes(loss);
+        l.sources = from_bytes(sources), l.strengths = from_bytes(strengths), l.delays = from_bytes(delays);
+        const std::size_t n = l.index.size();
+        need(columns > 2 && n > 0 && n % (std::size_t)columns == 0 && l.loss.size() == n && state.size() == 8 * n && steps >= 0 &&
+             std::isfinite(steps) && l.strengths.size() == l.sources.size() && l.delays.size() == l.sources.size() &&
+             std::all_of(l.sources.begin(), l.sources.end(), [&](double k) { return k >= 0 && k < (double)n; }));
+        l.columns = (std::size_t)columns, l.rows = n / l.columns;
+        l.open_across = sides & 1, l.open_up = sides & 2, l.around = sides & 4;
+        double done = run_light(l, state, steps, budget);
+        return result(done, state);
+    });
+}
+
+Charges charges_from(const std::vector<double>& state, Py_ssize_t dimensions, PyObject* charges, double strength, double softening) {
+    Charges c;
+    c.dimensions = (std::size_t)dimensions, c.charges = from_bytes(charges), c.strength = strength, c.softening = softening;
+    need((dimensions == 2 || dimensions == 3) && !c.charges.empty() && state.size() == 2 * c.charges.size() * c.dimensions);
+    return c;
+}
+
+// state, dimensions, charges, masses, fixed, strength, softening, drag, electric, magnetic, box
+PyObject* charged(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *charges, *masses, *fixed, *electric, *magnetic, *box;
+        Py_ssize_t dimensions;
+        double strength, softening, drag;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OnOOOdddOOOddd", &given, &dimensions, &charges, &masses, &fixed, &strength, &softening, &drag,
+                              &electric, &magnetic, &box, &run.duration, &run.accuracy, &run.budget))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        Charges c = charges_from(state, dimensions, charges, strength, softening);
+        c.masses = from_bytes(masses), c.fixed = from_bytes(fixed), c.drag = drag;
+        c.electric = from_bytes(electric), c.magnetic = from_bytes(magnetic), c.box = from_bytes(box);
+        const std::size_t n = c.charges.size(), d = c.dimensions;
+        need(positive(c.masses) && c.masses.size() == n && c.fixed.size() == n && (c.electric.size() == d || c.electric.size() == n * d) &&
+             (c.magnetic.size() == 3 || c.magnetic.size() == 3 * n) && (c.box.empty() || c.box.size() == 2 * d));
+        double time = run_charges(c, state, run);
+        return result(time, state);
+    });
+}
+
+PyObject* charged_energy(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *charges;
+        Py_ssize_t dimensions;
+        double strength, softening;
+        if (!PyArg_ParseTuple(args, "OnOdd", &given, &dimensions, &charges, &strength, &softening)) return nullptr;
+        std::vector<double> state = from_bytes(given);
+        return PyFloat_FromDouble(charges_energy(charges_from(state, dimensions, charges, strength, softening), state));
+    });
+}
+
+PyObject* potential(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *charges, *points;
+        Py_ssize_t dimensions;
+        double strength, softening;
+        if (!PyArg_ParseTuple(args, "OnOddO", &given, &dimensions, &charges, &strength, &softening, &points)) return nullptr;
+        std::vector<double> state = from_bytes(given), at = from_bytes(points);
+        need(at.size() % (std::size_t)std::max<Py_ssize_t>(dimensions, 1) == 0);
+        return bytes_of(charges_potential(charges_from(state, dimensions, charges, strength, softening), state, at));
+    });
+}
+
+// moments, masses, turning, radii, fixed, (strength, drag, field x, field y), box
+Magnets magnets_from(const std::vector<double>& state, PyObject* given) {
+    PyObject *moments, *masses, *turning, *radii, *fixed, *box;
+    Magnets m;
+    if (!PyArg_ParseTuple(given, "OOOOO(dddd)O", &moments, &masses, &turning, &radii, &fixed, &m.strength, &m.drag, &m.field_x,
+                          &m.field_y, &box))
+        throw PythonError();
+    m.moments = from_bytes(moments), m.masses = from_bytes(masses), m.turning = from_bytes(turning), m.radii = from_bytes(radii);
+    m.fixed = from_bytes(fixed), m.box = from_bytes(box);
+    const std::size_t n = m.moments.size();
+    need(n > 0 && state.size() == 6 * n && m.masses.size() == n && m.turning.size() == n && m.radii.size() == n && m.fixed.size() == n &&
+         positive(m.masses) && positive(m.turning) && positive(m.radii) && (m.box.empty() || m.box.size() == 4));
+    return m;
+}
+
+PyObject* magnets(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *what;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OOddd", &given, &what, &run.duration, &run.accuracy, &run.budget)) return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        double time = run_magnets(magnets_from(state, what), state, run);
+        return result(time, state);
+    });
+}
+
+PyObject* magnetic_energy(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *what;
+        if (!PyArg_ParseTuple(args, "OO", &given, &what)) return nullptr;
+        std::vector<double> state = from_bytes(given);
+        return PyFloat_FromDouble(magnets_energy(magnets_from(state, what), state));
+    });
+}
+
+PyObject* magnetic_field(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *what, *points;
+        if (!PyArg_ParseTuple(args, "OOO", &given, &what, &points)) return nullptr;
+        std::vector<double> state = from_bytes(given), at = from_bytes(points);
+        need(at.size() % 2 == 0);
+        return bytes_of(magnets_field(magnets_from(state, what), state, at));
+    });
+}
+
 // Heights in a grid, row by row, from where to where it goes, and a center and a scale for each dimension: the
 // vertices of the surface with their normals, for the page of a plot.
 PyObject* shown_surface(PyObject*, PyObject* args) {
@@ -307,6 +432,13 @@ PyMethodDef methods[] = {
     {"flow_start", flow_begin, METH_VARARGS, "The state of a flow with these velocities."},
     {"run_water", water, METH_VARARGS, "(time, state) of shallow water."},
     {"run_splash", splash, METH_VARARGS, "(time, state) of drops."},
+    {"run_light", light, METH_VARARGS, "(steps, state) of light in a plane."},
+    {"run_charges", charged, METH_VARARGS, "(time, state) of charges."},
+    {"charges_energy", charged_energy, METH_VARARGS, "The energy of the forces between charges."},
+    {"charges_potential", potential, METH_VARARGS, "The potential of charges at some points."},
+    {"run_magnets", magnets, METH_VARARGS, "(time, state) of magnets in a plane."},
+    {"magnets_energy", magnetic_energy, METH_VARARGS, "The energy of magnets."},
+    {"magnets_field", magnetic_field, METH_VARARGS, "The field of magnets at some points."},
     {"shown_surface", shown_surface, METH_VARARGS, "The vertices of a surface as a plot's page gets them."},
     {"shown_places", shown_places, METH_VARARGS, "Places as a plot's page gets them."},
     {nullptr, nullptr, 0, nullptr},
