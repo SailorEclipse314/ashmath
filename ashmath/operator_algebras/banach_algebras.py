@@ -25,7 +25,7 @@ class WienerFunction:
     --------
     LaurentOperator, ToeplitzOperator : Operators with such a symbol.
     GroupAlgebra : The same for finite groups.
-    fourier_coefficients : Finds the a_k of a function.
+    fourier_series : Finds the a_k of a function.
 
     Notes
     -----

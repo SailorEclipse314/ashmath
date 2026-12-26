@@ -421,8 +421,7 @@ def maximal_function(f, x, on=None, breaks=()):
 
     See Also
     --------
-    distribution_function : By the maximal inequality, this function is above t on a set of size 3/t times the
-        integral of ``|f|`` at most.
+    distribution_function : This function is above t on a set of size at most 3/t times the integral of ``|f|``.
 
     Examples
     --------

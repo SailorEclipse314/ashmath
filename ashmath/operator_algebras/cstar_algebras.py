@@ -517,13 +517,15 @@ class CompletelyPositiveMap:
 
     def invariant_state(self):
         """A state that it doesn't change, for a channel from matrices to matrices of the same size."""
-        from ..linear_algebra.row_reduction import null_space
         n = self._kraus[0].shape[1]
         if self._kraus[0].shape[0] != n or not self.is_trace_preserving():
             raise ValueError("this needs a channel that keeps the size and the trace")
-        for v in null_space(self.matrix() - Matrix.identity(n * n)).basis:
+        M = self.matrix() - Matrix.identity(n * n)
+        for size, v in reversed(_hermitian_eigen(M.H @ M)):
+            if size > Num(10) ** (30 - Num.precision):
+                break
             X = Matrix([list(v)[k * n:(k + 1) * n] for k in range(n)])
-            for Y in (X + X.H, (X - X.H) * I):
+            for Y in (X + X.H, -X - X.H, (X - X.H) * I, (X.H - X) * I):
                 P = _function(Y, lambda v: max(v, Num(0)))
                 size = _trace(P).real
                 if size > Num(10) ** -20 * max(_size(Y), Num(1)) and _is_zero(self(P) - P, _size(P), 35):

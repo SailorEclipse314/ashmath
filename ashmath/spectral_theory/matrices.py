@@ -187,7 +187,7 @@ def functional_calculus(A, f):
 
     See Also
     --------
-    expm, logm, sqrtm, sinm, cosm : Some functions with ways of their own.
+    expm, logm, sqrtm, powm : Some functions with ways of their own.
     SpectralDecomposition.function : For normal matrices.
 
     Examples

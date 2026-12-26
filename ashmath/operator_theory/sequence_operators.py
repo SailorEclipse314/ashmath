@@ -528,7 +528,7 @@ class LaurentOperator(_Symbol, SequenceOperator):
     --------
     laurent_operator : Makes it.
     ToeplitzOperator : On sequences from 0 on.
-    convolution : What it does to a sequence.
+    convolve : What it does to a sequence.
 
     Notes
     -----
@@ -570,7 +570,7 @@ def toeplitz_operator(coefficients):
     --------
     toeplitz_matrix : Finite ones.
     HardySpace : Where it acts.
-    fourier_coefficients : Finds the a_k of a function.
+    fourier_series : Finds the a_k of a function.
 
     Examples
     --------

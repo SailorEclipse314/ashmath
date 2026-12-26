@@ -125,7 +125,13 @@ class LebesgueSpace(InnerProductSpace):
 
     def pairing(self, f, g):
         """The integral of f*g: what g in the dual space does to f."""
-        return self.measure.integral(lambda x: _value(f, x) * _value(g, x), breaks=self.breaks)
+        def product(x):
+            return _value(f, x) * _value(g, x)
+        try:
+            return self.measure.integral(product, breaks=self.breaks)
+        except ArithmeticError:                           # a corner where one of them goes through 0
+            corners = _with_corners(lambda x: _value(f, x), self.set, self.measure, self.breaks)
+            return self.measure.integral(product, breaks=_with_corners(lambda x: _value(g, x), self.set, self.measure, corners))
 
     def dual(self):
         """The space of all bounded linear functions on it: L^q with 1/p + 1/q = 1. For L^inf it's larger than L^1, so this

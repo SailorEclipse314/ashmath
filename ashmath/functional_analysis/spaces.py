@@ -144,8 +144,7 @@ class InnerProductSpace(NormedSpace):
     See Also
     --------
     LebesgueSpace, SequenceSpace, SobolevSpace : Have all of this too if p = 2.
-    HardySpace, BergmanSpace, FockSpace, ReproducingKernelSpace : Hilbert spaces where the value at a point is an inner
-        product.
+    HardySpace, BergmanSpace, FockSpace, ReproducingKernelSpace : Here the value at a point is an inner product.
     inner, gram_schmidt, project : For Vectors.
 
     Notes

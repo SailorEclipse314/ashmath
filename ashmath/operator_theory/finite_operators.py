@@ -718,7 +718,6 @@ def geometric_mean(A, B, t="1/2"):
     See Also
     --------
     sqrtm, powm : Roots and powers.
-    geomean : For numbers.
 
     Examples
     --------
