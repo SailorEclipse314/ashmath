@@ -101,10 +101,10 @@ class LebesgueSpace(InnerProductSpace):
             where = repr(measure)[1:-1] + ("" if on is None else f" on {self.set}")
         self.name = f"L^{self.p} on {where}"
         finite = self.p is not inf
-        self.is_hilbert = finite and self.p == 2
-        self.is_reflexive = finite and self.p > 1
-        self.is_separable = finite
-        self.is_banach = not finite or self.p >= 1
+        self._is_hilbert = finite and self.p == 2
+        self._is_reflexive = finite and self.p > 1
+        self._is_separable = finite
+        self._is_banach = not finite or self.p >= 1
 
     def norm(self, f):
         """The size of f. It's inf if f isn't in the space."""
@@ -118,7 +118,7 @@ class LebesgueSpace(InnerProductSpace):
 
     def inner(self, f, g):
         """The integral of conjugate(f)*g, for L^2."""
-        if not self.is_hilbert:
+        if not self._is_hilbert:
             raise ValueError("only L^2 has an inner product")
         return self.measure.inner(lambda x: f(x) if callable(f) else Num(f), lambda x: g(x) if callable(g) else Num(g),
                                   self.breaks)
@@ -191,14 +191,14 @@ class ContinuousFunctions(NormedSpace):
     'the signed measures on [0, 1]'
     """
 
-    is_reflexive = False
+    _is_reflexive = False
 
     def __init__(self, on="[0, 1]", order=0):
         self.set, self.order = _as_set(on), order
         if not isinstance(order, int) or order < 0:
             raise ValueError("the order must be a whole number, 0 or more")
         self.name = f"C{f'^{order}' if order else ''} on {_where_text(self.set)}"
-        self.is_separable = self.set.is_compact()
+        self._is_separable = self.set.is_compact()
 
     def norm(self, f):
         """The sum of the largest values of f and its derivatives."""
@@ -293,8 +293,8 @@ class HolderSpace(NormedSpace):
     (True, False)
     """
 
-    is_reflexive = False
-    is_separable = False
+    _is_reflexive = False
+    _is_separable = False
 
     def __init__(self, alpha, on="[0, 1]"):
         self.alpha, self.set = _real(alpha, "alpha"), _as_set(on)
@@ -365,14 +365,14 @@ class SobolevSpace(InnerProductSpace):
 
     def __init__(self, k=1, p=2, on="[0, 1]", breaks=()):
         self.k, self.p, self.set, self.breaks = _real(k, "k"), _exponent(p), _as_set(on), tuple(breaks)
-        self.is_hilbert = self.p is not inf and self.p == 2
+        self._is_hilbert = self.p is not inf and self.p == 2
         self._by_fourier = not (self.k.is_integer() and self.k >= 0)
-        if self._by_fourier and not (self.is_hilbert and str(self.set) == "(-inf, inf)"):
+        if self._by_fourier and not (self._is_hilbert and str(self.set) == "(-inf, inf)"):
             raise ValueError("k must be a whole number, 0 or more, except for p = 2 on the whole line")
-        self.name = (f"H^{self.k}" if self.is_hilbert else f"W^({self.k}, {self.p})") + f" on {_where_text(self.set)}"
-        self.is_reflexive = self.p is not inf and self.p > 1
-        self.is_separable = self.p is not inf
-        self.is_banach = self.p is inf or self.p >= 1
+        self.name = (f"H^{self.k}" if self._is_hilbert else f"W^({self.k}, {self.p})") + f" on {_where_text(self.set)}"
+        self._is_reflexive = self.p is not inf and self.p > 1
+        self._is_separable = self.p is not inf
+        self._is_banach = self.p is inf or self.p >= 1
 
     def _transforms(self, f, g):
         from ..transforms.integral_transforms import fourier_transform
@@ -382,7 +382,7 @@ class SobolevSpace(InnerProductSpace):
 
     def inner(self, f, g):
         """The sum of the inner products of f and g, f' and g', and so on, for p = 2."""
-        if not self.is_hilbert:
+        if not self._is_hilbert:
             raise ValueError("only p = 2 has an inner product")
         if self._by_fourier:
             F, G = self._transforms(f, g)
@@ -432,9 +432,9 @@ class SobolevSpace(InnerProductSpace):
 
     def dual(self):
         """For p = 2 on the whole line it's H^(-k), with the integral of f*g as the pairing."""
-        if self.is_hilbert and str(self.set) == "(-inf, inf)":
+        if self._is_hilbert and str(self.set) == "(-inf, inf)":
             return SobolevSpace(-self.k, 2, self.set)
-        return super().dual() if self.is_hilbert else NormedSpace.dual(self)
+        return super().dual() if self._is_hilbert else NormedSpace.dual(self)
 
 
 class BoundedVariation(NormedSpace):
@@ -466,8 +466,8 @@ class BoundedVariation(NormedSpace):
     Num('3')
     """
 
-    is_reflexive = False
-    is_separable = False
+    _is_reflexive = False
+    _is_separable = False
 
     def __init__(self, on="[0, 1]", jumps=()):
         self.set, self.jumps = _as_set(on), tuple(jumps)
@@ -525,9 +525,9 @@ class LorentzSpace(NormedSpace):
         if self.p is inf:
             raise ValueError("p must be a number. L^inf is LebesgueSpace(inf)")
         self.name = f"L^({self.p}, {self.q}) on {_where_text(self.set)}"
-        self.is_reflexive = self.p > 1 and self.q is not inf and self.q > 1
-        self.is_separable = self.q is not inf
-        self.is_banach = self.p > 1
+        self._is_reflexive = self.p > 1 and self.q is not inf and self.q > 1
+        self._is_separable = self.q is not inf
+        self._is_banach = self.p > 1
 
     def norm(self, f):
         """The size of f. It's inf if f isn't in the space."""

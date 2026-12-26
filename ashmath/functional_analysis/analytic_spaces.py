@@ -16,7 +16,7 @@ __all__ = ["HardySpace", "BergmanSpace", "FockSpace", "ReproducingKernelSpace", 
 class _PowerSpace(InnerProductSpace):
     """Functions a_0 + a_1 z + a_2 z**2 + ... with the sum of |a_n|**2 * weight(n) as the square of the norm."""
 
-    is_separable = True
+    _is_separable = True
 
     def _square(self, n):
         """The square of the norm of z**n."""
@@ -132,10 +132,10 @@ class HardySpace(_PowerSpace):
 
     def __init__(self, p=2):
         self.p = _exponent(p)
-        self.is_hilbert = self.p is not inf and self.p == 2
-        self.is_reflexive = self.p is not inf and self.p > 1
-        self.is_separable = self.p is not inf
-        self.is_banach = self.p is inf or self.p >= 1
+        self._is_hilbert = self.p is not inf and self.p == 2
+        self._is_reflexive = self.p is not inf and self.p > 1
+        self._is_separable = self.p is not inf
+        self._is_banach = self.p is inf or self.p >= 1
         self.name = f"the Hardy space H^{self.p}"
 
     def _square(self, n):
@@ -143,13 +143,13 @@ class HardySpace(_PowerSpace):
 
     def inner(self, f, g):
         """The inner product of H^2. f and g are functions of z, or lists of Taylor coefficients."""
-        if not self.is_hilbert:
+        if not self._is_hilbert:
             raise ValueError("only H^2 has an inner product")
         return super().inner(f, g)
 
     def norm(self, f):
         """The size of f. It's inf if f isn't in the space."""
-        if self.is_hilbert:
+        if self._is_hilbert:
             return super().norm(f)
         if isinstance(f, (list, tuple)):
             c = [Num(v) for v in f]
@@ -238,10 +238,8 @@ class FockSpace(_PowerSpace):
     Num('5')
     """
 
-    name = "the Fock space"
-
     def __init__(self):
-        pass
+        self.name = "the Fock space"
 
     def _square(self, n):
         return gamma(Num(n) + 1)
@@ -330,7 +328,7 @@ class ReproducingKernelSpace(InnerProductSpace):
     False
     """
 
-    is_separable = None
+    _is_separable = None
 
     def __init__(self, kernel, name="the space of a kernel"):
         self._kernel, self.name = kernel, name

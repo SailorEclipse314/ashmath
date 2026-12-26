@@ -3,8 +3,9 @@
 Run: python tests/test_functional_analysis.py [names of tests] [--python]
 """
 
-import ashmath
 from checks import close, method_examples, raises, run
+
+import ashmath
 from ashmath import *
 
 

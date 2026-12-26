@@ -117,15 +117,15 @@ class FiniteNormedSpace(NormedSpace):
     (Num('2'), Num('3'), Num('3'))
     """
 
-    is_reflexive = True
-    is_separable = True
+    _is_reflexive = True
+    _is_separable = True
 
     def __init__(self, norm=2, n=None):
         self._p = self._G = self._corners = None
         if isinstance(norm, Matrix):
             if not norm.is_symmetric() or not norm.is_positive_definite():
                 raise ValueError("the matrix must be symmetric and positive definite")
-            self._G, self.n, self.is_hilbert = norm, norm.shape[0], True
+            self._G, self.n, self._is_hilbert = norm, norm.shape[0], True
             self.name = f"R^{self.n} with the norm of a matrix"
         elif isinstance(norm, (list, tuple)):
             self._corners = [_vector(v) for v in norm]
@@ -139,7 +139,7 @@ class FiniteNormedSpace(NormedSpace):
                 raise ValueError("this isn't a norm for p below 1")
             if not isinstance(n, int) or n < 1:
                 raise ValueError("this needs the dimension, like FiniteNormedSpace(1, 3)")
-            self.n, self.is_hilbert = n, self._p is not inf and self._p == 2
+            self.n, self._is_hilbert = n, self._p is not inf and self._p == 2
             self.name = f"R^{n} with the {self._p}-norm"
 
     def _fits(self, x):
@@ -312,7 +312,7 @@ def hahn_banach_extension(vectors, values, norm=2):
     A = Matrix([list(v) for v in vectors])
     if A.rank() < k:
         raise ValueError("these vectors depend on each other")
-    if X.is_hilbert:                                      # y = H A^T c, with H the inverse of the matrix of the norm
+    if X._is_hilbert:                                      # y = H A^T c, with H the inverse of the matrix of the norm
         AH = A if X._G is None else A @ inverse(X._G)
         y = AH.T @ solve(AH @ A.T, Vector(values))
         return y, X.dual_norm(y)

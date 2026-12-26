@@ -71,10 +71,10 @@ class NormedSpace:
     Num('1')
     """
 
-    is_hilbert = False
-    is_reflexive = None
-    is_separable = None
-    is_banach = True
+    _is_hilbert = False
+    _is_reflexive = None
+    _is_separable = None
+    _is_banach = True
 
     def __init__(self, norm, name="a normed space"):
         self._norm, self.name = norm, name
@@ -127,8 +127,8 @@ class NormedSpace:
 
     def properties(self):
         """What is known about the space, as a dict: is it complete (Banach), Hilbert, reflexive, and separable?"""
-        return {"banach": self.is_banach, "hilbert": self.is_hilbert, "reflexive": self.is_reflexive,
-                "separable": self.is_separable}
+        return {"banach": self._is_banach, "hilbert": self._is_hilbert, "reflexive": self._is_reflexive,
+                "separable": self._is_separable}
 
 
 class InnerProductSpace(NormedSpace):
@@ -166,8 +166,8 @@ class InnerProductSpace(NormedSpace):
     (Num('1.012991'), Num('0.005276'))
     """
 
-    is_hilbert = True
-    is_reflexive = True
+    _is_hilbert = True
+    _is_reflexive = True
 
     def __init__(self, inner, name="a space with an inner product"):
         self._inner, self.name = inner, name

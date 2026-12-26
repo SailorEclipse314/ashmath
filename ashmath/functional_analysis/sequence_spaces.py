@@ -65,10 +65,10 @@ class SequenceSpace(InnerProductSpace):
         self.name = {"c0": "c_0", "c": "c", "c00": "c_00"}.get(self.kind) or f"l^{self.p}"
         self.name += " with a weight" if weight else ""
         finite = self.p is not inf
-        self.is_hilbert = finite and self.p == 2
-        self.is_reflexive = finite and self.p > 1
-        self.is_separable = finite or self.kind is not None
-        self.is_banach = self.kind != "c00" and not (finite and self.p < 1)
+        self._is_hilbert = finite and self.p == 2
+        self._is_reflexive = finite and self.p > 1
+        self._is_separable = finite or self.kind is not None
+        self._is_banach = self.kind != "c00" and not (finite and self.p < 1)
 
     def _term(self, x):
         """The sequence as a function."""
@@ -128,7 +128,7 @@ class SequenceSpace(InnerProductSpace):
 
     def inner(self, x, y):
         """The sum of conjugate(x_n)*y_n, for l^2."""
-        if not self.is_hilbert:
+        if not self._is_hilbert:
             raise ValueError("only l^2 has an inner product")
         return self.pairing((lambda n: _conjugated(x(n))) if callable(x) else [Num(c).conjugate() for c in x], y)
 
