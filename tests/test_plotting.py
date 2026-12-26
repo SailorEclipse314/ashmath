@@ -980,27 +980,37 @@ def find_browser():
 
 
 def open_pages(*plots):
-    """Open these plots in Chrome, if there is one, and ask each page how it went."""
+    """Open these plots in Chrome, if there is one, and ask each page how it went.
+
+    Chrome has 3 minutes to start, because its first start can be slow on a busy computer, and then the page
+    has a minute. If that isn't enough, the error tells how far it came."""
     browser = find_browser()
     if browser is None:
         print("   (no Chrome here, so the page isn't tested)")
         return
     for p in plots:
         p.show(wait=False, browser=False)
-        folder = tempfile.mkdtemp()
+        folder, server, asked = tempfile.mkdtemp(), p._server, []      # asked: when the page wanted something
+        usual, start = server.process_request, time.monotonic()
+        server.process_request = lambda *given: (asked.append(time.monotonic() - start), usual(*given))
+        words = open(os.path.join(folder, "words.txt"), "w+b")
         chrome = subprocess.Popen(
             [browser, "--headless=new", "--no-sandbox", "--no-first-run", "--no-proxy-server",
-             "--enable-unsafe-swiftshader", "--remote-debugging-port=0", f"--user-data-dir={folder}",
-             p._server.address], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+             "--enable-logging=stderr", "--enable-unsafe-swiftshader", "--remote-debugging-port=0", f"--user-data-dir={folder}",
+             server.address], stdout=subprocess.DEVNULL, stderr=words)
         try:
-            end = time.monotonic() + 60
-            while (p._server.news is None or not p._server.open_pages) and time.monotonic() < end:
+            while (server.news is None or not server.open_pages) and time.monotonic() - start < (asked[0] + 60 if asked else 180):
                 time.sleep(0.1)
-            assert p._server.news == {"layers": len(p.layers)}, p._server.news
-            assert p._server.open_pages == 1
+            if server.news != {"layers": len(p.layers)} or server.open_pages != 1:
+                words.seek(0)
+                came = f"it asked {len(asked)} times, from {asked[0]:.1f} s to {asked[-1]:.1f} s" if asked else "it never asked for anything"
+                raise AssertionError(f"the page said {server.news} after {time.monotonic() - start:.0f} s, {server.open_pages} are open, "
+                                     f"{came}, Chrome's exit code is {chrome.poll()}, and it wrote:\n"
+                                     + words.read()[-3000:].decode("utf-8", "replace"))
         finally:
             chrome.terminate()
             chrome.wait(30)
+            words.close()
             p.close()
             shutil.rmtree(folder, ignore_errors=True)
 
