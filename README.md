@@ -70,7 +70,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     (electron_mass * speed_of_light**2).to("keV")    # 511 keV; electron_mass.value is the plain number in SI units
     Quantity("90 km/h").to("m/s")                # 25 m/s: numbers with units
     integral(0, Quantity("3 s"), lambda t: Quantity("9.8 m/s^2")*t)    # 44.1 m: derivatives and integrals too
-    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 1172 equations of physics, solved for any letter
+    physics_equation("kinetic energy")(K="9 J", m="2 kg")    # 3 m/s: 1287 equations of physics, solved for any letter
     theta = UnknownFunction("theta", "t")        # Lagrangian and Hamiltonian mechanics, from the energies
     Lagrangian(lambda t, g: derivative(theta)(t)**2/2 + g*cos(theta(t))).accelerations()    # theta'' = -g*sin(theta(t))
     RigidBody([1, 2, 3]).spin([0, 1, 0.001])     # how a tennis racket flips over
@@ -87,6 +87,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Airfoil.naca("2412").lift_coefficient(4)     # 0.739, from the pressure all around the wing
     Plasma("1e20 1/m^3", "10 keV", "5 T").debye_length   # plasma physics: lengths, waves, drifts, fusion
     TokamakEquilibrium("6.2 m", "2 m", "5.3 T", "15 MA", 1.7, 0.33).safety_factor(0.95)    # magnetohydrodynamics
+    FourVector(5, 3, 0, 0).seen_from("0.6 c")    # special relativity: boosts, moving clocks, rockets, collisions
+    kerr_spacetime().is_vacuum()                 # True: 24 spacetimes, geodesics and Einstein's field equations
+    BlackHole("4.3e6 Msun", spin="0.9").isco().to("au")    # 0.0985 au: black holes, neutron stars, the universe
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -311,6 +314,7 @@ Other coordinates and complex functions work too:
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
+| `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
 `ashmath_summary.txt` lists every function.
 
@@ -387,6 +391,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_aerodynamics.py       # the atmosphere, shocks, wings
     python tests/test_plasma_physics.py     # plasmas, waves, drifts, fusion
     python tests/test_mhd.py                # magnetohydrodynamics
+    python tests/test_relativity.py         # special and general relativity
     python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows

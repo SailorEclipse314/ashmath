@@ -215,6 +215,7 @@ _SPECIAL_SLOPES = {
     "ci": lambda x, y: _call("cos", x) / x,
     "shi": lambda x, y: _call("sinh", x) / x,
     "chi": lambda x, y: _call("cosh", x) / x,
+    "lambertw": lambda x, y: _call("exp", -y) / (1 + y),
     "gamma": lambda x, y: y * _call("digamma", x),
     "loggamma": lambda x, y: _call("digamma", x),
     "digamma": None,

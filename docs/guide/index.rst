@@ -46,6 +46,8 @@ Read :doc:`Getting started <../getting_started>` first. The
    continuum_mechanics
    plasma_physics
    magnetohydrodynamics
+   special_relativity
+   general_relativity
    proofs
    plotting
    simulations

@@ -61,6 +61,7 @@ def test_first_derivatives():
 
 
 def test_higher_and_mixed():
+    assert derivative(lambertw).text == "exp(-lambertw(x))/(1 + lambertw(x))"
     close("zeta''", slope(zeta, Num("2.5"), 2), "0.5819689270420681801408013706771554386437")
     close("erf''''", slope(erf, 1, 4), 8 / (e() * sqrt(pi())))
     assert slope(erf, 0, 2) == 0

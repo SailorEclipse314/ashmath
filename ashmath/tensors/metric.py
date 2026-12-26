@@ -529,7 +529,7 @@ class Metric:
         acceleration._names = ["s"] + [f"x{i}" for i in range(2 * n)]
         return acceleration
 
-    def geodesic(self, start, velocity, constants=(), precision=15):
+    def geodesic(self, start, velocity, constants=(), precision=15, stop=None):
         """The path that goes as straight as it can: it leaves the point `start` with
         this velocity, and never turns or speeds up.
 
@@ -539,10 +539,17 @@ class Metric:
         path(s) is the point at s, and path.state(s) lists its coordinates and then
         its velocity. If the metric has constants, give their values, like
         constants={"M": 1}. It is worked out as numbers, by solve_ode.
+
+        stop is a function of the coordinates. The path ends where that first crosses 0,
+        and path.end is the s where it does.
         """
         start, velocity = self._numbers(start, "the start"), self._numbers(velocity, "the velocity")
         constants = self._constant_values(constants)
-        return solve_ode(self._acceleration(constants), 0, start + velocity, precision)
+        if stop is not None:
+            ends, n = stop, self.dimension
+            stop = lambda s, *state: ends(*state[:n])
+            stop._names = ["s"] + [f"x{i}" for i in range(2 * n)]
+        return solve_ode(self._acceleration(constants), 0, start + velocity, precision, stop=stop)
 
     def _definite(self, x, constants):
         rows = self(*x, *constants)

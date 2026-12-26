@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 918 public names in about 133,700 lines of Python and 20,800 of C++.
-It began as one file, num.py, and is now a package of 305 Python files in
-21 folders (section 23).
+It has 969 public names in about 138,700 lines of Python and 20,800 of C++.
+It began as one file, num.py, and is now a package of 319 Python files in
+22 folders (section 23).
 
     from ashmath import *
 
@@ -575,7 +575,8 @@ With a metric g, all of these give formulas:
 
 and these give numbers, with solve_ode:
 
-    g.geodesic(start, velocity)          the straightest path
+    g.geodesic(start, velocity)          the straightest path. stop= ends it where a function of the
+                                         coordinates gets to 0
     g.parallel_transport(vector, path)   a vector carried along without turning
     g.distance(p, q)                     and g.geodesic_between(p, q), the path
     g.length(path, start, end)           and g.volume(lower, upper)
@@ -1632,6 +1633,65 @@ ParkerWind(temperature, mass)        .speed(r)  .critical_radius  .sound_speed  
     ScrewPinch("1 cm", "100 kA").field_around("1 cm")        2 T
     TokamakEquilibrium(3, 1, 3, 1e6).safety_factor(1)        6.149...
 
+Relativity (folder relativity, with c = G = 1 for plain numbers)
+
+FourVector(t, x, y, z)               a place and time, or an energy and a momentum, also with units
+    .particle(mass, velocity, momentum)  .from_velocity(v)      make one
+    .dot(w)  .interval  .kind  .proper_time  .mass  .energy  .kinetic_energy  .momentum
+    .velocity  .seen_from(velocity)
+invariant_mass(p1, p2, ...)  center_of_mass(p1, p2, ...)  mandelstam(p1, p2, p3)
+threshold_energy(beam, target, products)       two_body_decay(particle, first, second, theta, phi)
+lorentz_boost(velocity), lorentz_rotation(angle, axis), LorentzTransformation(matrix)
+    L(v)  L1*L2  .inverse()  .velocity  .gamma  .rapidity  .is_proper  .split()  .fields(E, B)
+add_velocities(u, v)                 wigner_rotation(first, second)
+WorldLine(position)                  .proper_time(start, end)  .four_velocity(t)
+    .four_acceleration(t)  .proper_acceleration(t)  .velocity(t)  .gamma(t)
+RelativisticRocket(acceleration)     .time  .distance  .speed  .gamma  .fuel, all of the time on
+    board. .at_distance(d) and .at_time(t) give that time, and .trip(d) all of a journey
+
+Spacetime(f, name)                   a Metric whose first coordinate is the time. It adds
+    .energy_momentum(Lambda)  .is_vacuum(Lambda)  .energy_density(Lambda)
+    .energy_conditions(point, constants)  .petrov_type(point, constants)
+    .geodesic_equations()  .conserved_quantities()  .tidal_tensor(velocity)
+    .free_fall(start, velocity, constants, stop)  .light_ray(start, direction, constants, stop)
+    .clock_rate()  .redshift(start, end)  .horizons  .line_element()
+    .lapse()  .shift()  .space()  .extrinsic_curvature()  .orthonormal_frame(point)
+    .with_values(M=1)  .replace(a=function)    puts in numbers or functions
+spacetimes()                         a dict of the ready-made ones. Their names end in _spacetime:
+    minkowski  rindler  de_sitter  anti_de_sitter  schwarzschild  kruskal
+    reissner_nordstrom  kerr  kerr_newman  schwarzschild_de_sitter  btz  taub_nut  vaidya
+    friedmann  kasner  godel  ellis_wormhole  morris_thorne  alcubierre  cosmic_string
+    plane_wave  gravitational_wave  weak_field  star_interior
+einstein_field_equations(g, T, Lambda)         G + Lambda*g - 8*pi*T, which is 0 if they hold
+perfect_fluid(g, density, pressure, velocity)  these are energy-momentum tensors
+electromagnetic_energy_momentum(g, F)          F is a potential or an electromagnetic_tensor(g, A)
+scalar_field_energy_momentum(g, phi, potential)
+maxwell_residual(g, F)               the currents that a field needs in curved spacetime
+to_geometric("1 Msun")               1476.6 (meters)
+from_geometric(1, "kg")              the other way
+
+BlackHole(mass, spin, charge)
+    .horizon  .inner_horizon  .ergosphere(theta)  .area  .surface_gravity  .angular_velocity
+    .temperature  .entropy  .luminosity  .lifetime  .irreducible_mass  .spacetime()
+    .photon_orbit()  .isco()  .orbital_period(r)  .orbital_frequency(r)  .orbital_energy(r)
+    .orbital_angular_momentum(r)  .efficiency()  .clock_rate(r)  .redshift(r)
+    .fall_time(start, end)  .light_deflection(impact)  .shadow_radius  .shadow(inclination)
+RelativisticStar.neutron_gas(density), .polytrope(K, gamma, density), .constant_density(density, p)
+    .mass  .radius  .compactness  .surface_redshift  .density(r)  .pressure(r)  .mass_inside(r)
+Universe(hubble, matter, dark_energy, radiation, w)      without inputs, ours
+    .age(z)  .lookback_time(z)  .scale_factor(time)  .hubble(z)  .parts(z)  .critical_density(z)
+    .comoving_distance(z)  .luminosity_distance(z)  .angular_distance(z)  .distance_modulus(z)
+    .particle_horizon(z)  .event_horizon()  .deceleration(z)  .temperature(z)
+CompactBinary(first, second, separation or period or frequency, eccentricity)
+    .chirp_mass  .power  .period_change  .frequency_change  .time_to_merger()  .after(time)
+    .strain(distance)  .waveform(distance, inclination)  .precession  .last_frequency
+
+    lorentz_boost("0.6")(FourVector(1, 0, 0, 0))             FourVector(1.25, -0.75, 0, 0)
+    kerr_spacetime().is_vacuum()                             True
+    ellis_wormhole_spacetime().energy_density()              -b**2/(8*pi()*(l**2 + b**2)**2)
+    BlackHole("10 Msun").horizon.to("km")                    29.53 km
+    Universe().age().to("Gyr")                               13.79 Gyr
+
 The equations, by topic:
 
   motion
@@ -2066,6 +2126,56 @@ The equations, by topic:
     bennett_pinch  safety_factor_of_a_tokamak  kruskal_shafranov_limit  troyon_limit
     magnetic_rayleigh_taylor  magnetorotational_growth  parker_spiral  magnetopause
     elsasser_number
+  spacetime
+    spacetime_interval  proper_time  proper_length  relativity_of_simultaneity
+    rapidity  lorentz_factor_from_rapidity  four_velocity_in_space
+    velocity_addition_across  lorentz_transformation_of_electric_field
+    lorentz_transformation_of_magnetic_field
+  light from moving things
+    relativistic_doppler_effect_at_an_angle  transverse_doppler_effect  redshift
+    redshift_from_speed  aberration_of_light  superluminal_motion  doppler_boosting
+    force_of_light_on_a_moving_mirror
+  fast particles
+    speed_from_momentum  lorentz_factor_from_energy  momentum_from_kinetic_energy
+    relativistic_force_along  relativistic_force_across  relativistic_gyroradius
+    speed_after_a_voltage  invariant_mass_of_two  energy_in_a_collider
+    energy_on_a_fixed_target  threshold_energy  two_body_decay  decay_length
+    cherenkov_angle  synchrotron_power  inverse_compton_scattering
+    thomas_precession
+  relativistic rockets
+    rocket_speed  rocket_distance  rocket_time_on_earth  rocket_time_on_board
+    relativistic_rocket_equation  rindler_horizon  unruh_temperature
+  curved spacetime
+    einstein_field_equation  trace_of_the_field_equations  newtonian_limit
+    gravitational_time_dilation  time_dilation_at_a_height
+    time_dilation_in_an_orbit  gravitational_redshift
+    gravitational_redshift_at_a_height  geodetic_precession
+    lense_thirring_precession  tidal_stretching  proper_distance_near_a_mass
+    tolman_law  tolman_oppenheimer_volkoff  buchdahl_limit
+    central_pressure_of_a_heavy_star
+  black holes
+    schwarzschild_radius  photon_sphere  innermost_stable_orbit  black_hole_shadow
+    spin_parameter  kerr_horizon  kerr_ergosphere  reissner_nordstrom_horizon
+    angular_velocity_of_a_horizon  orbital_frequency_around_a_spinning_hole
+    energy_of_a_circle  effective_potential_of_a_black_hole  hawking_temperature
+    bekenstein_hawking_entropy  hawking_luminosity  evaporation_time
+    fall_time_to_the_singularity  eddington_luminosity  accretion_power
+  light in curved space
+    light_deflection  shapiro_delay  lens_equation  einstein_radius
+    magnification_by_a_lens  deflection_by_a_galaxy
+  cosmology
+    hubble_law  friedmann_equation  friedmann_acceleration  fluid_equation
+    critical_density_of_the_universe  density_parameter  scale_factor_and_redshift
+    expansion_rate  equation_of_state  density_and_scale_factor
+    scale_factor_with_matter  scale_factor_with_radiation
+    scale_factor_with_dark_energy  age_of_a_flat_universe  deceleration_parameter
+    dark_energy_density  de_sitter_horizon  cosmic_background_temperature
+    luminosity_distance  distance_duality  angular_size_in_the_universe
+  gravitational waves
+    chirp_mass  power_of_gravitational_waves  power_with_an_eccentricity
+    time_to_merge  strain_of_a_binary  chirp  frequency_before_the_merger
+    frequency_at_the_last_orbit  change_of_a_detector
+    energy_flux_of_a_gravitational_wave  energy_lost_in_a_merger
 
 
 19. THE C++ CORE
@@ -2240,6 +2350,13 @@ installs as Python only. To see which one you have:
 - Plasma frequencies are angular ones, in rad/s, and a thermal speed is sqrt(k_B*T/m). A plain number
   in .refractive_index is in Hz.
 - In mhd_residual and grad_shafranov_residual mu_0 is 1. Give vacuum_permeability.value for SI units.
+- Spacetimes have the signs -, +, +, +, and G + Lambda*g = 8*pi*T. A FourVector that is slower than
+  light has an interval below 0.
+- In .free_fall the velocity is by the time coordinate, but the answer is by the falling clock.
+- lorentz_boost(v) gives what someone sees who moves with v. add_velocities(u, v) goes back from there.
+- The spin and charge of a BlackHole are parts of the most it can have. Its distances are the r of Boyer
+  and Lindquist.
+- In a Universe z is the redshift today, so a larger one is longer ago.
 - R.then(S) does R first. Many books write that as S after R, with R on the right.
 
 21. TESTING
@@ -2255,7 +2372,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_simulations.py (energies, periods and known ways), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2470,6 +2587,12 @@ separate scripts that are not part of the package.
   into the future takes long.
 - An Orbit has one center, and no air or other bodies. The places of the planets are right to about
   0.02 degrees seen from the sun, or 0.2 for Jupiter and Saturn. Moons have no positions.
+- einstein_field_equations gives equations and checks them, but nothing solves them for any matter.
+  RelativisticStar and Universe do that for balls and for universes that are the same everywhere.
+- Coordinates can fail where a spacetime doesn't, as on the axis of a sphere, in the very middle of an
+  alcubierre_spacetime, or at a horizon. .geodesic can't go through such places.
+- A RelativisticStar doesn't spin, and is right to about 10 digits. A Universe is to about 12.
+- CompactBinary uses Newton's orbits, so it is only right until shortly before the two touch.
 
 
 23. PACKAGE LAYOUT
@@ -2789,7 +2912,23 @@ ashmath_project/
             plasma_physics.py   equations of plasmas, their waves, drifts and fusion
             plasmas.py          Plasma, guiding_center, fusion_reactivity
             magnetohydrodynamics.py  equations of magnetohydrodynamics
+            special_relativity.py  more equations of special relativity
+            general_relativity.py  equations of curved spacetime, black holes, cosmology and waves
             mhd.py              MagnetizedFluid, mhd_residual, HartmannFlow, ScrewPinch, TokamakEquilibrium, ParkerWind
+
+        relativity/
+            __init__.py
+            geometric_units.py  to_geometric, from_geometric
+            four_vectors.py     FourVector, and particles that meet or fall apart
+            lorentz.py          LorentzTransformation, boosts, rotations, adding velocities
+            motion.py           WorldLine, RelativisticRocket
+            spacetime.py        Spacetime
+            ready_made.py       the ready-made spacetimes
+            field_equations.py  einstein_field_equations, energy-momentum tensors, Maxwell's equations
+            black_holes.py      BlackHole
+            stars.py            RelativisticStar
+            cosmology.py        Universe
+            gravitational_waves.py  CompactBinary
 
         plotting/
             __init__.py
