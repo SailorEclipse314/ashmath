@@ -21,7 +21,8 @@ class FourierSeries:
     Notes
     -----
     Print it to see it. ``S(x)`` is its value with the number of waves you chose, and ``S(x,
-    terms=20)`` with another number. S.a(n), S.b(n) and S.c(n) are the coefficients.
+    terms=20)`` with another number. S.a(n), S.b(n) and S.c(n) are the coefficients. S.smoothed()
+    doesn't overshoot at jumps, and S.energy() adds up the squares.
 
     Examples
     --------
@@ -32,6 +33,13 @@ class FourierSeries:
     Num('0.666666666666667')
     >>> S(0.5, terms=10)
     Num('0.24836426293994')
+
+    The energy goes up to the average of ``x**4``, which is 1/5:
+
+    >>> S.energy(terms=20)
+    Num('0.199996826111145')
+    >>> S.smoothed()
+    <Fourier series up to n = 2: lambda x: (1 - 8*cos(pi()*x)/pi()**2 + cos(2*pi()*x)/pi()**2)/3>
     """
 
     def __init__(self, f, lower, upper, terms, breaks, precision):
@@ -120,10 +128,67 @@ class FourierSeries:
         self._formulas[terms] = _Formula(_simplify(tree), ["x"])
         return self._formulas[terms]
 
+    def energy(self, terms=None):
+        """The sum of abs(c(n))**2 for n from -terms to terms. With more terms it goes up to the
+        average of abs(f(x))**2 over a period, by Parseval's theorem."""
+        terms = self.terms if terms is None else _terms_wanted(terms)
+        total = abs(self._coefficient(cos, 0)) ** 2 / 2
+        for n in range(1, terms + 1):
+            total += abs(self._coefficient(cos, n)) ** 2 + abs(self._coefficient(sin, n)) ** 2
+        return self._rounded(total / 2)
+
+    def smoothed(self, method="fejer", terms=None, r=None):
+        """A new series whose waves get smaller toward the last one, so that it doesn't swing past f
+        next to a jump.
+
+            S.smoothed()                  # Fejer: the average of the first sums, never past f
+            S.smoothed("lanczos")         # follows f more closely
+            S.smoothed("riesz")           # in between
+            S.smoothed("vallee poussin")  # keeps the first half of the waves as they are
+            S.smoothed("abel", r=0.9)     # wave n times r**n, as heat or a potential smooths it
+
+        With t = n/(terms + 1), wave n is multiplied by 1 - t, sin(pi*t)/(pi*t), 1 - t**2, or
+        min(1, 2 - 2*t)."""
+        if method not in _SMOOTHER and method != "abel":
+            raise ValueError(f"method must be one of {', '.join(_SMOOTHER)}, abel")
+        if (r is None) != (method != "abel"):
+            raise ValueError("abel needs r, and only abel")
+        terms = self.terms if terms is None else _terms_wanted(terms)
+        if method == "abel":
+            r = Num(r)
+            if not (r.is_real() and 0 <= r < 1):
+                raise ValueError("r must be from 0 to below 1")
+        found = {}
+        for n in range(terms + 1):
+            a, b = self._coefficient(cos, n), self._coefficient(sin, n) if n else Num(0)
+            with _working(self.precision + 5):
+                factor = 1 if not n else r ** n if method == "abel" else _SMOOTHER[method](Num(n) / (terms + 1))
+                found["cos", n], found["sin", n] = a * factor, b * factor
+        with _working(self.precision + 5):
+            return _GivenSeries(found, self.lower, self.upper, terms, self.precision)
+
     def __repr__(self):
         return f"<Fourier series up to n = {self.terms}: {self.formula()}>"
 
     __str__ = __repr__
+
+
+_SMOOTHER = {"fejer": lambda t: 1 - t,
+             "lanczos": lambda t: sin(Num.pi() * t) / (Num.pi() * t),
+             "riesz": lambda t: 1 - t * t,
+             "vallee poussin": lambda t: min(Num(1), 2 - 2 * t)}
+
+
+class _GivenSeries(FourierSeries):
+    """A Fourier series whose coefficients are known: {("cos", n): a(n), ("sin", n): b(n)}. The rest are 0."""
+
+    def __init__(self, found, lower, upper, terms, precision):
+        super().__init__(None, lower, upper, terms, [], precision)
+        self._found = found
+        self.f = self.formula()
+
+    def _coefficient(self, wave, n):
+        return self._found.get((wave.__name__, n), Num(0))
 
 
 def _terms_wanted(terms):

@@ -1505,6 +1505,68 @@ spectrum of an element of a rotation algebra:
                        p.points([(low, y), (high, y)], line=True, size=1, width=2, color="#3b6fd4")
    p.show()
 
+Fourier analysis
+----------------
+
+.. image:: _static/gallery/gibbs.png
+   :alt: A square wave, a sum of waves that swings past it at the jump, and a smoother sum that doesn't
+
+Next to a jump the sum of a Fourier series swings past the function, however many waves it has. Fejér's averages of the sums
+don't:
+
+.. code-block:: python
+
+   S = fourier_series(lambda x: 1 if x > 0 else -1, terms=15)
+   p = Plot(title="A square wave from 15 waves", x=(-3.2, 3.2), y=(-1.5, 1.5))
+   p.points([(-pi(), -1), (0, -1), (0, 1), (pi(), 1)], line=True, size=4, width=2, color="gray", label="square wave")
+   p.function(S.formula(), width=3, label="sum")
+   p.function(S.smoothed().formula(), width=3, label="Fejér's average")
+   p.show()
+
+.. image:: _static/gallery/spectrogram.png
+   :alt: A map of time and frequency with a bright line that goes up and another that waves up and down
+
+Two sounds at the same time, one that gets higher and one that goes up and down. The spectrogram shows which frequencies there are
+at each moment:
+
+.. code-block:: python
+
+   t = [Num(k)/400 for k in range(1600)]
+   data = [sin(2*pi()*(10*s + 10*s**2)) + sin(2*pi()*(140*s + 10*sin(3*s))) for s in t]
+   S = short_time_fourier_transform(data, 128, step=16, rate=400)
+   p = Plot(title="Spectrogram", x=(0, 4), y=(0, 200))
+   p.heatmap(S.powers(), x=(0, 4), y=(0, 200), colors="plasma")
+   p.show()
+
+.. image:: _static/gallery/wavelets.png
+   :alt: Two jagged curves that are 0 outside of a short stretch
+
+Daubechies' shortest smooth wavelet, and the function whose copies make the smooth part. All their copies by whole steps, and in
+all sizes by powers of 2, are orthogonal:
+
+.. code-block:: python
+
+   points = Wavelet("db2").table(8)
+   p = Plot(title="The wavelet db2", x=(-0.3, 3.3), y=(-1.6, 2.1))
+   p.points([(x, phi) for x, phi, psi in points], line=True, size=4, width=3, label="scaling function")
+   p.points([(x, psi) for x, phi, psi in points], line=True, size=4, width=3, label="wavelet")
+   p.show()
+
+.. image:: _static/gallery/denoising.png
+   :alt: Scattered points, and a clean line with four jumps through them
+
+Noise taken away with wavelets. The jumps stay sharp, which a filter for frequencies can't do:
+
+.. code-block:: python
+
+   set_seed(3)
+   true = [0]*70 + [2]*90 + [1]*150 + [3]*60 + [0.5]*142
+   data = [a + b/4 for a, b in zip(true, normal_sample(512))]
+   p = Plot(title="Noise taken away with wavelets", x=(0, 512), y=(-1, 4.5))
+   p.points(list(range(512)), data, size=3, opacity=0.5, label="data")
+   p.points(list(range(512)), wavelet_transform(data).denoised(), line=True, size=3, width=3, label="without noise")
+   p.show()
+
 Surfaces
 --------
 
