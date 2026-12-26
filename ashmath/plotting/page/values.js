@@ -83,7 +83,7 @@ function inPlane(x, y, width, height, view, layer, part, k) {
 }
 
 // In 3D this takes the corner of a surface, or the point, that is in front.
-function inSpace(x, y, width, height, view, layer, part, k, scene) {
+export function inSpace(x, y, width, height, view, layer, part, k, scene) {
   const p = part.vertices || part.points, step = part.vertices ? 6 : 3;
   if (!p || !part.scale) return null;
   const { camera: m, sides, low, high } = scene.uniforms, to = scene.toEye, near = [];

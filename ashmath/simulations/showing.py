@@ -6,9 +6,9 @@ from ..plotting.axes import ORDINARY
 from ..plotting.layers import _CURVE, _HEAT, _SURFACE, Layer
 
 try:
-    from .._native import shown_places
+    from .._native import shown_places, shown_surface
 except ImportError:            # not built, or built from older code
-    shown_places = None
+    shown_places = shown_surface = None
 
 __all__ = []
 
@@ -63,6 +63,10 @@ class _BodiesLayer(_MovingLayer):
     kind, _defaults = "bodies", _BODIES
     true_shape = True
 
+    def __init__(self, *given, brush=None, **more):
+        super().__init__(*given, **more)
+        self.brush = brush               # a box where the mouse can touch anything, not only the bodies
+
     def _set(self, style):
         style = dict(style)
         if "names" in style:
@@ -71,7 +75,7 @@ class _BodiesLayer(_MovingLayer):
 
     def about(self):
         now = self.now()
-        return dict(super().about(), paints=now.get("paints"), names=now.get("names"), sizes=now.get("sizes"), 
+        return dict(super().about(), brush=self.grab and self.brush, paints=now.get("paints"), names=now.get("names"), sizes=now.get("sizes"),
                     grab=self.grab is not None, bar=now.get("bar", True))
 
     def points(self, view, out):
@@ -103,8 +107,12 @@ class _ColorsLayer(_MovingLayer):
     kind, _defaults = "heatmap", dict({k: v for k, v in _HEAT.items() if k not in ("show", "detail")}, smooth=True)
     true_shape = True
 
+    def __init__(self, *given, bar=True, **more):
+        super().__init__(*given, **more)
+        self.bar = bar                   # whether a color bar tells what the colors are
+
     def about(self):
-        return dict(super().about(), grab=self.grab is not None, brush=self.grab and [list(b) for b in self.now()["box"]])
+        return dict(super().about(), grab=self.grab is not None, brush=self.grab and [list(b) for b in self.now()["box"]], bar=self.bar)
 
     def points(self, view, out):
         now, axes = self.now(), view.get("axes", ORDINARY)
@@ -115,6 +123,40 @@ class _ColorsLayer(_MovingLayer):
 
     def some_points(self, ranges, axes):
         return [list(ends) for ends in self.now()["box"]]
+
+
+class _GroundLayer(_MovingLayer):
+    """A surface over a grid. now() gives "heights", row by row, "columns", and "box": from where to where both ways. With a
+    grab, the mouse can touch it."""
+
+    kind, _defaults = "surface", _SURFACE
+    corners = lines = b""
+
+    def about(self):
+        return dict(super().about(), grab=self.grab is not None, brush=self.grab is not None)
+
+    def points(self, view, out):
+        now = self.now()
+        center = [(a + b) / 2 for a, b in view["ranges"]]
+        scale = [2 / (b - a) for a, b in view["ranges"]]
+        heights, nx = now["heights"], now["columns"]
+        if not self.corners:                  # they stay the same
+            many = len(heights) - nx
+            corners, lines = array("I"), array("I")
+            for k in range(many):
+                if (k + 1) % nx:
+                    corners.extend((k, k + 1, k + nx, k + 1, k + nx + 1, k + nx))
+            for j in range(0, len(heights) // nx, max(1, len(heights) // nx // 20)):
+                lines.extend(v for i in range(nx - 1) for v in (j * nx + i, j * nx + i + 1))
+            for i in range(0, nx, max(1, nx // 20)):
+                lines.extend(v for k in range(i, many, nx) for v in (k, k + nx))
+            self.corners, self.lines = corners.tobytes(), lines.tobytes()
+        return {"center": center, "scale": scale, "label": self.text(), "corners": out.add(self.corners), "lines": out.add(self.lines),
+                "vertices": out.add(shown_surface(heights.tobytes(), nx, tuple(v for ends in now["box"] for v in ends), center, scale))}
+
+    def some_points(self, ranges, axes):
+        now = self.now()
+        return [list(ends) for ends in now["box"]] + [[min(now["heights"]), max(now["heights"])]]
 
 
 class _TouchedLine(_LinesLayer):

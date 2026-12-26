@@ -280,8 +280,8 @@ class Plot:
         In 3D, color_by=g colors the surface by g(x, y) instead of its height.
 
         Styles: color, width, opacity, dash ("solid", "dashed" or "dotted"), dots (at jumps),
-        label, visible. For a surface: color, colors ("viridis", "plasma", "turbo", "coolwarm"
-        or "gray"), limits (the values for the first and last color), opacity, mesh (how many
+        label, visible. For a surface: color, colors ("viridis", "plasma", "turbo", "coolwarm",
+        "gray" or "water"), limits (the values for the first and last color), opacity, mesh (how many
         lines), light, detail, label, visible."""
         self._function_check(f)
         n = len(_names_of(f))
@@ -739,7 +739,7 @@ class Plot:
         flat at the height `at`. With coordinates="polar" or another system, f is a function of
         those coordinates.
 
-        Styles: colors ("viridis", "plasma", "turbo", "coolwarm" or "gray"), limits (the
+        Styles: colors ("viridis", "plasma", "turbo", "coolwarm", "gray" or "water"), limits (the
         values for the first and last color, or else the plot chooses), scale ("normal" or
         "log"), opacity, smooth (blend between data?), detail, label, visible."""
         system, whole = self._find_in(coordinates, f)

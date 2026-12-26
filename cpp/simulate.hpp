@@ -77,4 +77,48 @@ struct Heat {
 
 double run_heat(const Heat& h, std::vector<double>& temperatures, const Run& run);
 
+// Air or water that flows in square cells, by the lattice Boltzmann method. Lengths are in cells and times in steps.
+// It carries something along: smoke, or heat.
+struct Flow {
+    std::size_t columns = 0, rows = 0;
+    std::vector<double> solid;      // for each cell: not 0 if nothing flows there
+    std::vector<double> keeps;      // the amount of smoke that a cell keeps, or NaN
+    enum Sides { WALLS = 0, OPEN = 1, AROUND = 2 };
+    int across = WALLS;             // left and right. OPEN: wind comes from the left and leaves on the right
+    int up = WALLS;                 // bottom and top. OPEN: it slides along them freely
+    double viscosity = 0.02, turbulence = 0;    // turbulence: Smagorinsky's constant
+    double wind = 0;
+    double push_x = 0, push_y = 0;  // an acceleration
+    double lift = 0, usual = 0;     // the acceleration up for each unit of smoke above the usual
+    double spread = 0, fade = 0;    // of the smoke: how it diffuses, and the part that is lost in a step
+    double force_x = 0, force_y = 0;    // on what is solid inside, on average
+};
+
+// state: nine numbers for each cell, then the smoke. Returns the number of steps.
+double run_flow(Flow& f, std::vector<double>& state, double steps, double budget);
+// The density, both parts of the velocity, or the curl (0 to 3) in each cell. NaN in solid ones.
+std::vector<double> flow_field(const Flow& f, const std::vector<double>& state, int what);
+std::vector<double> flow_start(const std::vector<double>& u, const std::vector<double>& v);
+
+// Shallow water over an uneven ground. The state has the depths, and then the flows depth*velocity both ways.
+struct Water {
+    std::size_t columns = 0, rows = 0;
+    double dx = 1, dy = 1, gravity = 9.8, friction = 0;
+    int open = 0;                   // not 0: waves leave at the edges
+    std::vector<double> ground;
+};
+
+double run_water(const Water& w, std::vector<double>& state, const Run& run);
+
+// Drops of water that keep their distance, after Macklin and Mueller's "Position based fluids".
+struct Splash {
+    std::size_t dimensions = 2;
+    double spacing = 0.1;           // between neighbors at rest
+    double stickiness = 0;          // how much neighbors move alike
+    std::vector<double> gravity, box;
+};
+
+// Here the accuracy is the longest step, as a time.
+double run_splash(const Splash& s, std::vector<double>& state, const Run& run);
+
 }  // namespace ash

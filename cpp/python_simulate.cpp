@@ -155,6 +155,128 @@ PyObject* heat(PyObject*, PyObject* args) {
     });
 }
 
+// columns, solid, keeps, and the sides
+Flow flow_from(Py_ssize_t columns, PyObject* solid, PyObject* keeps, int across, int up) {
+    Flow f;
+    f.solid = from_bytes(solid), f.keeps = from_bytes(keeps), f.across = across, f.up = up;
+    need(columns > 0 && !f.solid.empty() && f.solid.size() % (std::size_t)columns == 0 && f.keeps.size() == f.solid.size() &&
+         across >= 0 && across <= 2 && up >= 0 && up <= 2);
+    f.columns = (std::size_t)columns, f.rows = f.solid.size() / f.columns;
+    return f;
+}
+
+// state, columns, solid, keeps, across, up, (viscosity, turbulence, wind, push x, push y, lift, usual, spread, fade), steps, budget
+PyObject* flow(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *solid, *keeps;
+        Py_ssize_t columns;
+        int across, up;
+        double viscosity, turbulence, wind, px, py, lift, usual, spread, fade, steps, budget;
+        if (!PyArg_ParseTuple(args, "OnOOii(ddddddddd)dd", &given, &columns, &solid, &keeps, &across, &up, &viscosity, &turbulence,
+                              &wind, &px, &py, &lift, &usual, &spread, &fade, &steps, &budget))
+            return nullptr;
+        Flow f = flow_from(columns, solid, keeps, across, up);
+        std::vector<double> state = from_bytes(given);
+        need(state.size() == 10 * f.solid.size() && steps >= 0 && std::isfinite(steps) && viscosity > 0);
+        f.viscosity = viscosity, f.turbulence = turbulence, f.wind = wind, f.push_x = px, f.push_y = py;
+        f.lift = lift, f.usual = usual, f.spread = spread, f.fade = fade;
+        double done = run_flow(f, state, steps, budget);
+        Ref all(bytes_of(state));
+        return Py_BuildValue("dOdd", done, all.get(), f.force_x, f.force_y);
+    });
+}
+
+PyObject* flow_numbers(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *solid;
+        Py_ssize_t columns;
+        int what;
+        if (!PyArg_ParseTuple(args, "OnOi", &given, &columns, &solid, &what)) return nullptr;
+        Flow f = flow_from(columns, solid, solid, 0, 0);
+        std::vector<double> state = from_bytes(given);
+        need(state.size() == 10 * f.solid.size());
+        return bytes_of(flow_field(f, state, what));
+    });
+}
+
+PyObject* flow_begin(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *u, *v;
+        if (!PyArg_ParseTuple(args, "OO", &u, &v)) return nullptr;
+        std::vector<double> a = from_bytes(u), b = from_bytes(v);
+        need(a.size() == b.size());
+        return bytes_of(flow_start(a, b));
+    });
+}
+
+// state, columns, ground, dx, dy, gravity, friction, open
+PyObject* water(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *ground;
+        Py_ssize_t columns;
+        Water w;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OnOddddiddd", &given, &columns, &ground, &w.dx, &w.dy, &w.gravity, &w.friction, &w.open,
+                              &run.duration, &run.accuracy, &run.budget))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        w.ground = from_bytes(ground);
+        const std::size_t n = w.ground.size();
+        need(columns > 1 && n > 0 && n % (std::size_t)columns == 0 && state.size() == 3 * n && w.dx > 0 && w.dy > 0 && w.gravity >= 0);
+        w.columns = (std::size_t)columns, w.rows = n / w.columns;
+        double time = run_water(w, state, run);
+        return result(time, state);
+    });
+}
+
+// state, dimensions, spacing, stickiness, gravity, box
+PyObject* splash(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *down, *box;
+        Py_ssize_t dimensions;
+        Splash s;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OnddOOddd", &given, &dimensions, &s.spacing, &s.stickiness, &down, &box, &run.duration,
+                              &run.accuracy, &run.budget))
+            return nullptr;
+        check_run(run);
+        std::vector<double> state = from_bytes(given);
+        s.dimensions = (std::size_t)dimensions, s.gravity = from_bytes(down), s.box = from_bytes(box);
+        need((dimensions == 2 || dimensions == 3) && !state.empty() && state.size() % (2 * s.dimensions) == 0 && s.spacing > 0 &&
+             state.size() < 40000000 && s.gravity.size() == s.dimensions && s.box.size() == 2 * s.dimensions);
+        double time = run_splash(s, state, run);
+        return result(time, state);
+    });
+}
+
+// Heights in a grid, row by row, from where to where it goes, and a center and a scale for each dimension: the
+// vertices of the surface with their normals, for the page of a plot.
+PyObject* shown_surface(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *centers, *scales;
+        Py_ssize_t columns;
+        double x0, x1, y0, y1;
+        if (!PyArg_ParseTuple(args, "On(dddd)OO", &given, &columns, &x0, &x1, &y0, &y1, &centers, &scales)) return nullptr;
+        std::vector<double> z = from_bytes(given), center = doubles(centers), scale = doubles(scales);
+        need(columns > 1 && z.size() % (std::size_t)columns == 0 && center.size() == 3 && scale.size() == 3);
+        const std::size_t nx = (std::size_t)columns, ny = z.size() / nx;
+        need(ny > 1);
+        const double dx = (x1 - x0) / (double)(nx - 1), dy = (y1 - y0) / (double)(ny - 1);
+        std::vector<float> out(6 * z.size());
+        for (std::size_t j = 0, i = 0; j < ny; j++)
+            for (std::size_t c = 0; c < nx; c++, i++) {
+                const std::size_t l = c ? i - 1 : i, r = c + 1 < nx ? i + 1 : i, d = j ? i - nx : i, u = j + 1 < ny ? i + nx : i;
+                float* p = &out[6 * i];
+                p[0] = (float)((x0 + (double)c * dx - center[0]) * scale[0]), p[1] = (float)((y0 + (double)j * dy - center[1]) * scale[1]);
+                p[2] = (float)((z[i] - center[2]) * scale[2]);
+                p[3] = (float)(-(z[r] - z[l]) / ((double)(r - l) * dx) * scale[2] / scale[0]);
+                p[4] = (float)(-(z[u] - z[d]) / ((double)((u - d) / nx) * dy) * scale[2] / scale[1]), p[5] = 1;
+            }
+        return bytes_of(out);
+    });
+}
+
 // Places as bytes of floats, and a center and a scale for each dimension: (place - center)*scale as
 // bytes of 32-bit floats, for the page of a plot.
 PyObject* shown_places(PyObject*, PyObject* args) {
@@ -180,6 +302,12 @@ PyMethodDef methods[] = {
     {"run_balls", balls, METH_VARARGS, "(time, state, hits, push on the walls) of balls that bounce."},
     {"run_pendulums", pendulums, METH_VARARGS, "(time, state) of pendulums."},
     {"run_heat", heat, METH_VARARGS, "(time, temperatures) of cells that exchange heat."},
+    {"run_flow", flow, METH_VARARGS, "(steps, state, force x, force y) of a flow in cells."},
+    {"flow_field", flow_numbers, METH_VARARGS, "The density, a part of the velocity or the curl of a flow."},
+    {"flow_start", flow_begin, METH_VARARGS, "The state of a flow with these velocities."},
+    {"run_water", water, METH_VARARGS, "(time, state) of shallow water."},
+    {"run_splash", splash, METH_VARARGS, "(time, state) of drops."},
+    {"shown_surface", shown_surface, METH_VARARGS, "The vertices of a surface as a plot's page gets them."},
     {"shown_places", shown_places, METH_VARARGS, "Places as a plot's page gets them."},
     {nullptr, nullptr, 0, nullptr},
 };

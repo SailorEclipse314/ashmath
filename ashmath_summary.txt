@@ -10,8 +10,8 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 907 public names in about 125,100 lines of Python and 18,500 of C++.
-It began as one file, num.py, and is now a package of 292 Python files in
+It has 910 public names in about 126,700 lines of Python and 19,200 of C++.
+It began as one file, num.py, and is now a package of 295 Python files in
 21 folders (section 23).
 
     from ashmath import *
@@ -1190,6 +1190,19 @@ GasSimulation(n, temperature, mass, radius, box, within, gravity)     lists for 
                                   .atmosphere(). Sliders width (a piston) and heating
 RandomWalkSimulation(n, diffusion, drift, start, step, box, dimensions)
                                   .square_distance(), .expected(), .distance()
+FlowSimulation(things, size, cells, wind, viscosity, edges, start, push, smoke, buoyancy, show, mouse)
+                                  air in a plane. things(x, y) is True where it's solid. edges
+                                  "tunnel", "box", "pipe" or "around". show "curl", "speed",
+                                  "pressure" or "smoke". .put(where, solid, smoke, keep). .at(x, y),
+                                  .field(what), .drag(), .lift(), .drag_coefficient(), .reynolds().
+                                  .wind_tunnel("wing", angle), .rising_smoke(), .convection(),
+                                  .shear(). The mouse draws walls, erases them or pushes
+WaterSimulation(level, ground, size, cells, waves, friction, open, gravity, mouse)
+                                  waves on shallow water, in a basin, or in a channel if size is one
+                                  number. .levels, .depths, .at(x, y), .velocity(x, y), .volume().
+                                  .drop(), .dam_break(), .beach(), .island(). The mouse presses on it
+SplashSimulation(blocks, box, spacing, speeds, stickiness, gravity)     water as drops, 2D or 3D.
+                                  .level(). .dam_break(dimensions), .falling(). Slider tilt
 Simulation(rates, start, draw, names, pace, **sliders)     your own rules
 .run(duration) .start_again() .show() .close() .chart("energy", ...) .record(duration, steps)
 .time .plot .positions .velocities
@@ -2033,7 +2046,8 @@ same answers as the Python version and is used for:
     algebra        factoring polynomials modulo a prime, Groebner bases, finding
                    all subgroups, groups given by relations, and the gcd of
                    large numbers
-    simulations    the steps of gravity, springs, balls, pendulums and heat, with ordinary floats
+    simulations    the steps of gravity, springs, balls, pendulums, heat, air, waves and drops,
+                   with ordinary floats
     plots          the points and triangles, and solving differential equations
                    for them, with ordinary floats
 
@@ -2208,7 +2222,9 @@ separate scripts that are not part of the package.
 
 - Simulations use floats, so small errors grow with time, and faster in chaotic ones. Those with friction
   between things, or with bodies other than balls that bounce, aren't there yet. A simulation can't be
-  saved as a Python program. In a HeatSimulation nothing melts, and air and water don't flow. The
+  saved as a Python program. In a HeatSimulation nothing melts, and air and water don't flow. A
+  FlowSimulation is in a plane, and whirls smaller than its cells count as more viscosity. A
+  WaterSimulation has the same speed at all depths, and a SplashSimulation loses energy too fast. The
   entropy of a GasSimulation counts cells of the box, so with few balls it's only about right.
 - Proposition.solve can take very long for hard statements, as every known method
   does. Truth tables stop at 20 variables, and cnf and dnf at 10,000 parts.
@@ -2384,8 +2400,8 @@ separate scripts that are not part of the package.
 - from_equation_of_state needs a sum of products like f(T)*g(V).
 - EnergyLevels without an end must grow past every limit, and at most 100,000 are added up.
 - IsingModel.levels stops at 22 spins. .simulate changes slowly near the critical temperature.
-- navier_stokes_residual checks a flow that you give, but nothing solves the Navier-Stokes
-  equations in 2D or 3D. BoundaryLayer needs m from 0 to 100.
+- navier_stokes_residual checks a flow that you give, and FlowSimulation solves the Navier-Stokes
+  equations in 2D with about 3 right digits. Nothing solves them in 3D. BoundaryLayer needs m from 0 to 100.
 - Stress, ElasticMaterial and Beam are for small deformations and materials that are the same in all
   directions. A Beam has the same E and I all along.
 - A Quantity doesn't work in plots, find_root, matrices or differential equations. Use plain numbers there.
@@ -2754,6 +2770,9 @@ ashmath_project/
             heat.py             HeatSimulation
             gases.py            GasSimulation
             random_walks.py     RandomWalkSimulation
+            flow.py             FlowSimulation
+            water.py            WaterSimulation
+            splashing.py        SplashSimulation
 
 
 24. IDEAS NOT DONE YET

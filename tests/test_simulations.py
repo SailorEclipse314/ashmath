@@ -8,13 +8,13 @@ from array import array
 
 from checks import method_examples, raises, run
 
-from ashmath import (CollisionSimulation, cos, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, PendulumSimulation,
-                     Quantity, RandomWalkSimulation, RigidBody, Simulation, SpinSimulation, SpringSimulation)
+from ashmath import (CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, PendulumSimulation,
+                     Quantity, RandomWalkSimulation, RigidBody, Simulation, SpinSimulation, SplashSimulation, SpringSimulation, WaterSimulation)
 from ashmath.plotting.drawing import Drawer
 from ashmath.simulations import kernels
 
 CLASSES = (Simulation, ForceSimulation, GravitySimulation, PendulumSimulation, SpringSimulation, CollisionSimulation, SpinSimulation,
-           HeatSimulation, GasSimulation, RandomWalkSimulation)
+           HeatSimulation, GasSimulation, RandomWalkSimulation, FlowSimulation, WaterSimulation, SplashSimulation)
 
 
 def near(ours, right, by):
@@ -295,6 +295,131 @@ def test_random_walks():
     raises(ValueError, RandomWalkSimulation, start=(5, 5), box=[(0, 1), (0, 1)])
 
 
+def test_flow():
+    # Whirls beside each other lose their energy by exp(-4*viscosity*k^2*t).
+    k = 2 * math.pi
+    s = FlowSimulation(size=(1, 1), cells=24, edges="around", viscosity=0.01,
+                       start=lambda x, y: (-math.cos(k * x) * math.sin(k * y), math.sin(k * x) * math.cos(k * y)))
+    before = s.energy()
+    near(before, 1.2 / 4, 1e-6)
+    s.run(0.5)
+    near(s.energy() / before, math.exp(-4 * 0.01 * k * k * 0.5), 0.012)
+    near(s.time, 0.5, 1e-12)
+    # In a closed box no smoke gets lost, and it doesn't get more than 1 anywhere.
+    s = FlowSimulation(size=(1, 1), cells=16, edges="box", smoke=lambda x, y: 1 if y < 0.3 + 0.3 * x else 0, buoyancy=1)
+    before = s._all_smoke()
+    s.run(3)
+    near(s._all_smoke() / before, 1, 0.01)
+    assert s._fastest_now() > 0.1 and -1e-9 < min(map(min, s.field("smoke"))) and max(map(max, s.field("smoke"))) < 1.001
+    # The mouse draws walls, and they are gone when it starts again.
+    s = FlowSimulation(cells=30)
+    s._hold(0, [1.5, 0.5])
+    s.run(0.05)
+    assert s.at(1.55, 0.55) == (0, 0) and s.reynolds() > 0
+    s.start_again()
+    assert not any(s._solid) and s.at(1.55, 0.55)[0] > 0.99
+    raises(ValueError, s.drag_coefficient)
+    raises(ValueError, s.field, "color")
+    raises(ValueError, FlowSimulation, edges="round")
+    raises(ValueError, FlowSimulation, edges="box", wind=1)
+    raises(ValueError, FlowSimulation.wind_tunnel, "elephant")
+    if not Drawer:
+        return
+    # Behind a cylinder at a Reynolds number of 100 whirls leave about 0.17*wind/width times a second.
+    s = FlowSimulation(lambda x, y: (x - 6) ** 2 + (y - 4.03) ** 2 < 0.25, (20, 8), 240, viscosity=0.01, pace=30)
+    near(s.reynolds(), 100, 5)
+    s.run(60)
+    s.pace, lift, drag = 1, [], []
+    for _ in range(300):
+        s._go(0.1)
+        lift.append(s.lift())
+        drag.append(s.drag_coefficient())
+    ups = [k for k in range(1, 300) if lift[k - 1] < 0 <= lift[k]]
+    near((len(ups) - 1) / (ups[-1] - ups[0]) * 10, 0.175, 0.015)
+    near(sum(drag) / 300, 1.5, 0.2)
+    # Heat from below makes a liquid roll only if buoyancy*height^3/(viscosity*spread) is above 1708.
+    for buoyancy, rolls in ((0.12, False), (0.25, True)):
+        s = FlowSimulation(size=(2, 1), cells=32, edges="pipe", viscosity=0.01, buoyancy=buoyancy, fastest=0.1,
+                           smoke=lambda x, y: 1 - y + 0.05 * math.sin(math.pi * x) * math.sin(math.pi * y))
+        s._usual_smoke = 0.5
+        s.put(lambda x, y: y < 1 / 16, smoke=1, keep=True).put(lambda x, y: y > 15 / 16, smoke=0, keep=True)
+        first = s.run(20)._fastest_now()
+        assert (s.run(60)._fastest_now() > first) == rolls
+
+
+def test_water():
+    g = 9.80665
+    # A dam breaks: at its place the water is 4/9 as deep, and the front is 2*sqrt(g) fast.
+    s = WaterSimulation(lambda x: 1 if x < 5 else 0, 0, 10, 200)
+    s.run(0.6)
+    near(s.at(5), 4 / 9, 0.01)
+    for x in (3.5, 6, 7):
+        near(s.at(x + 0.025), (2 * math.sqrt(g) - (x + 0.05 - 5) / 0.6) ** 2 / 9 / g, 0.01)
+    near(s.velocity(5), 2 / 3 * math.sqrt(g), 0.05)
+    near(s.volume(), 5, 1e-12)
+    # Water swings from side to side in 2*length/sqrt(g*depth).
+    s = WaterSimulation(lambda x: 0.001 * math.cos(math.pi * x / 10), size=10, cells=50)
+    before = s.at(0)
+    s.run(20 / math.sqrt(g))
+    near(s.at(0) / before, 1, 0.02)
+    # A lake around an island stays at rest.
+    s = WaterSimulation(0, lambda x, y: -1 + 1.5 * math.exp(-(x - 5) ** 2 - (y - 5) ** 2), cells=20)
+    before = s.levels
+    s.run(2)
+    near([v for row in s.levels for v in row], [v for row in before for v in row], 1e-12)
+    # The mouse only moves water, and then waves run. They lose no energy to nothing, and gain none.
+    s._hold(0, [2, 5])
+    volume = s.volume()
+    s.run(0.2)
+    s._hold(0, None)
+    near(s.volume(), volume, 1e-9)
+    assert s.at(2, 5) < -0.1 and s.velocity(3.5, 5)[0] != 0
+    energy = s.energy()
+    s.run(2)
+    assert s.energy() < energy
+    near(s.volume(), volume, 1e-9)
+    # Waves leave through open edges.
+    s = WaterSimulation(lambda x: 0.1 * math.exp(-(x - 5) ** 2), size=10, cells=50, open=True)
+    s.run(8)
+    assert max(map(abs, s.levels)) < 2e-3
+    s = WaterSimulation.beach(cells=70)
+    s.run(12)
+    assert 0.05 < s._highest() < 0.6
+    raises(ValueError, WaterSimulation, -2)
+    raises(ValueError, WaterSimulation, 0, -1, 10, 3)
+    raises(ValueError, s.at, 1, 2)
+
+
+def test_splashes():
+    # In free fall it moves like anything else, and it loses energy only when it hits something.
+    s = SplashSimulation([[(1, 1.5), (3, 3.5)]], [(0, 3), (0, 4)], 0.1, [(1, 0)])
+    start, energy = s.level(), s.energy()
+    s.run(0.5)
+    near((start - s.level()) / 2, 9.80665 * 0.125, 0.03)
+    near(sum(x for x, _ in s.positions) / 25, 1.75, 0.01)
+    near(s.energy() / energy, 1, 0.02)
+    s.run(2)
+    assert s.energy() < 0.5 * energy and all(0 < x < 3 and 0 < y < 4 for x, y in s.positions)
+    # At rest it is as high as it should be, and in a tilted box it goes to one side.
+    s = SplashSimulation([[(0, 1), (0, 0.5)]], [(0, 1), (0, 1)], 0.1)
+    s.run(4)
+    near(s.level(), 0.5, 0.06)
+    s.tilt = 40
+    s.run(4)
+    assert sum(x for x, _ in s.positions) / 50 > 0.55
+    s.tilt = 0
+    s._hold(0, [0.5, 0.2])
+    s.run(0.1)
+    s._hold(0, [0.6, 0.2])
+    s.run(0.02)
+    assert max(v[0] for v in s.velocities) > 0.5
+    s = SplashSimulation([[(0, 0.4), (0, 0.4), (0, 0.8)]], [(0, 0.8), (0, 0.4), (0, 1)], 0.1, stickiness=5)
+    s.run(1.5)
+    near(s.level(), 0.4, 0.1)
+    raises(ValueError, SplashSimulation, [[(0, 5), (0, 1)]])
+    raises(ValueError, SplashSimulation, [[(0, 1), (0, 1)]], spacing=1e-4)
+
+
 def test_fast_and_slow_agree():
     """The C++ core and Python take the same steps."""
     if not Drawer:
@@ -316,6 +441,23 @@ def test_fast_and_slow_agree():
                               array("d", [k % 7 for k in range(60)]).tobytes(), some(60), all_(0.1, 60), 3.0, 40.0, 1.0, 0)))
     jobs += [("run_balls", (balls.tobytes(), 2, all_(1, 10), all_(0.6, 10), all_(0, 10), array("d", [0, g]).tobytes(), box, all_(0.1, 4), bounce,
                             2.0, 0.2, 0)) for g, bounce in ((0.0, 1.0), (-9.8, 1.0), (-9.8, 0.4))]
+    solid = array("d", [1.0 if (k % 12 - 4) ** 2 + (k // 12 - 4) ** 2 < 5 else 0.0 for k in range(120)])
+    keeps = array("d", [1.0 if k == 26 else math.nan for k in range(120)]).tobytes()
+    air = kernels.flow_start(some(120, 0.05), some(120, 0.05)) + array("d", [0.0 if v else rng.random() for v in solid]).tobytes()
+    jobs += [("run_flow", (air, 12, solid.tobytes(), keeps, across, up, (0.01, 0.1, 0.07, 1e-5, 0, 1e-4, 0.5, 0.01, 0.001), 20, 0))
+             for across in range(3) for up in range(3)]
+    ground = array("d", [0.02 * (k % 10) + 0.1 * rng.random() for k in range(80)])
+    water = array("d", [max(0.0, 0.3 * rng.random() - 0.02 * (k % 10)) for k in range(80)] + [0.0] * 160).tobytes()
+    jobs += [("run_water", (water, 10, ground.tobytes(), 0.1, 0.12, 9.8, 0.1, edge, 0.4, 0.45, 0)) for edge in (0, 1)]
+    for d in (2, 3):
+        wide = 6 if d == 2 else 4
+        drops = array("d", [(v + 0.5 + 0.01 * rng.random()) * 0.1 for k in range(48)
+                            for v in ((k % wide, k // wide) if d == 2 else (k % wide, k // wide % wide, k // wide ** 2))])
+        jobs.append(("run_splash", (drops.tobytes() + bytes(8 * len(drops)), d, 0.1, 2.0, array("d", [0.0] * (d - 1) + [-9.8]).tobytes(),
+                                    array("d", [0, 1.2] * d).tobytes(), 0.2, 0.008, 0)))
+    for what in range(4):
+        near([v for v in kernels._numbers(kernels.flow_field(air, 12, solid.tobytes(), what)) if v == v],
+             [v for v in kernels._numbers(kernels._flow_field(air, 12, solid.tobytes(), what)) if v == v], 1e-12)
     for name, given in jobs:
         fast, slow = getattr(kernels, name)(*given), getattr(kernels, "_" + name)(*given)
         near(list(kernels._numbers(fast[1])), list(kernels._numbers(slow[1])), 1e-9)
@@ -366,7 +508,8 @@ def test_in_a_browser():
     from test_plotting import open_pages
     open_pages(CollisionSimulation.scattered(5, 0.5, box=[(0, 5)] * 3).plot, PendulumSimulation([120, 90]).plot,
                GravitySimulation.galaxy(50).plot, SpinSimulation.top().plot, SpringSimulation.jelly(3, 3).plot,
-               HeatSimulation.heat_sink().plot, GasSimulation.mixing(20).plot, RandomWalkSimulation(5).plot)
+               HeatSimulation.heat_sink().plot, GasSimulation.mixing(20).plot, RandomWalkSimulation(5).plot,
+               FlowSimulation.wind_tunnel("wing", cells=100).plot, WaterSimulation.island(cells=40).plot, SplashSimulation.dam_break(3, 0.2).plot)
 
 
 if __name__ == "__main__":

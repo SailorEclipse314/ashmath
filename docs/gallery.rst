@@ -85,6 +85,51 @@ Small balls push a big one around:
 
    GasSimulation.brownian().run(30).show()
 
+.. image:: _static/gallery/wake.png
+   :alt: Red and blue whirls that leave a cylinder in turns
+
+Wind around a cylinder. Blue whirls turn to the right, and red ones to the left:
+
+.. code-block:: python
+
+   FlowSimulation.wind_tunnel().run(14).show()
+
+.. image:: _static/gallery/rising_smoke.png
+   :alt: A thin column of smoke that spreads under a ceiling and curls down on both sides
+
+Smoke that rises in a closed room. Push it with the mouse:
+
+.. code-block:: python
+
+   FlowSimulation.rising_smoke().run(6).show()
+
+.. image:: _static/gallery/convection.png
+   :alt: Warm streams that rise from the floor, between rolls of a liquid
+
+A liquid that is heated from below:
+
+.. code-block:: python
+
+   FlowSimulation.convection().run(25).show()
+
+.. image:: _static/gallery/broken_dam.png
+   :alt: Water that runs through a gap between two walls and spreads out behind them
+
+A dam breaks:
+
+.. code-block:: python
+
+   WaterSimulation.dam_break().run(1.5).show()
+
+.. image:: _static/gallery/splash.png
+   :alt: Many blue drops that run through a box as a wave
+
+Water made of drops, that runs from wall to wall:
+
+.. code-block:: python
+
+   SplashSimulation.dam_break(spacing=0.03).run(0.9).show()
+
 .. image:: _static/gallery/jelly.png
    :alt: A block of small balls and springs that leans while it bounces
 

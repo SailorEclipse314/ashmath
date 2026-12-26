@@ -9,7 +9,7 @@ import { valueAt } from "./heat.js";
 import { copyAt, stepsAt } from "./fractal.js";
 import { Space } from "./space.js";
 import { ticks, write } from "./ticks.js";
-import { bodyAt, nearest } from "./values.js";
+import { bodyAt, inSpace, nearest } from "./values.js";
 
 const $ = id => document.getElementById(id);
 const stage = $("stage"), flat = $("flat");
@@ -526,7 +526,12 @@ function grabbed([x, y, width, height], room) {
   for (let k = plot.layers.length - 1; k >= 0; k--) {
     const layer = plot.layers[k];
     if (layer.grab && paused) continue;
-    if (layer.brush && !space && layer.style.visible) {       // it can be touched anywhere
+    if (layer.brush && space) {                               // a surface that can be touched, where nothing is in front
+      const own = layer.style.visible && data[k] && inSpace(x, y, width, height, view, layer, data[k], k, scene), first = own && pick([x, y, width, height]);
+      if (own && (first.k === k || first.place[2] <= own.place[2])) return { k, n: 0, place: own.place, brush: true };
+      continue;
+    }
+    if (layer.brush && layer.style.visible) {       // it can be touched anywhere
       const place = [x / width, 1 - y / height].map((part, d) => view.ranges[d][0] + (view.ranges[d][1] - view.ranges[d][0]) * part);
       if (place.every((v, d) => v >= layer.brush[d][0] && v <= layer.brush[d][1])) return { k, n: 0, place, brush: true };
       continue;
@@ -548,7 +553,10 @@ function grabbed([x, y, width, height], room) {
 
 function dragTo([x, y, width, height], dx, dy) {
   const { k, place } = dragged;
-  if (space) {                      // across the screen
+  if (space && dragged.brush) {     // where the surface is under the mouse
+    const now = inSpace(x, y, width, height, view, plot.layers[k], data[k], k, scene);
+    if (now) dragged.place = now.place;
+  } else if (space) {               // across the screen
     const across = dx / scene.zoom, up = -dy / scene.zoom;
     dragged.place = place.map((v, d) => {
       const [a, b] = view.ranges[d];
