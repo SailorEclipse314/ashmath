@@ -35,12 +35,18 @@ whole length:
 >>> [k for k in range(16) if sizes[k] > 1]
 [3, 13]
 
-3 and also 16 - 3, which is always so for real numbers.
+3 and also 16 - 3, which is always so for real numbers. `power_spectrum` does all this for you, and
+:doc:`Fourier analysis <fourier_analysis>` has much more for data, also windows, filters and wavelets.
 
 Convolution of two lists is what multiplying polynomials does: (1 + 2x)(3 + 4x).
 
 >>> convolve([1, 2], [3, 4])
 [Num('3'), Num('10'), Num('8')]
+
+A wave such as cos(t) doesn't die away, so its transform is made of spikes. `GeneralizedFunction` has them:
+
+>>> fourier_transform(GeneralizedFunction(cos))
+<generalized function of w: pi()*delta(w - 1) + pi()*delta(w + 1)>
 
 Laplace
 -------

@@ -87,6 +87,7 @@ def fourier_transform(f, w=None, breaks=(), precision=None):
     inverse_fourier_transform : Goes back.
     fourier_series : For functions that repeat.
     fft : For a list of numbers.
+    GeneralizedFunction : For waves, steps and spikes, like cos(t) or 1. They go in here too.
 
     Notes
     -----
@@ -116,6 +117,9 @@ def fourier_transform(f, w=None, breaks=(), precision=None):
     >>> fourier_transform(lambda t: 1 if abs(t) < 1 else 0, 2, breaks=[-1, 1])
     Num('0.909297426825682')
     """
+    if hasattr(f, "fourier_transform"):             # a GeneralizedFunction
+        found = f.fourier_transform()
+        return found if w is None else found(w)
     breaks = _checked_breaks(breaks)
 
     def value(w):
@@ -158,6 +162,7 @@ def inverse_fourier_transform(F, t=None, breaks=(), precision=None):
     See Also
     --------
     fourier_transform : The transform itself.
+    GeneralizedFunction : For waves, steps and spikes, like cos(t) or 1. They go in here too.
 
     Notes
     -----
@@ -171,6 +176,9 @@ def inverse_fourier_transform(F, t=None, breaks=(), precision=None):
     >>> inverse_fourier_transform(lambda w: 2/(1 + w**2))
     lambda t: exp(-abs(t))
     """
+    if hasattr(F, "inverse_fourier_transform"):             # a GeneralizedFunction
+        found = F.inverse_fourier_transform()
+        return found if t is None else found(t)
     breaks = _checked_breaks(breaks)
 
     def value(t):

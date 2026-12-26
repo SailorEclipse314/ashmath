@@ -38,6 +38,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    operator_theory
    spectral_theory
    operator_algebras
+   fourier_analysis
    physics
    analytical_mechanics
    celestial_mechanics
