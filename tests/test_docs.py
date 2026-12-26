@@ -7,7 +7,7 @@ import re
 import sys
 from inspect import Parameter, getdoc, isclass, isroutine, signature
 
-from checks import run
+from checks import my_part, run
 import ashmath
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
@@ -72,7 +72,7 @@ def run_examples(text, name):
 
 
 def test_examples():
-    for name, obj in functions_and_classes():
+    for name, obj in my_part(functions_and_classes()):
         text = getdoc(obj) or ""
         if "--python" not in sys.argv or "Without the C++ core" not in text:
             run_examples(text, name)
@@ -80,7 +80,7 @@ def test_examples():
 
 def test_pages():
     guide = ["guide/" + page for page in sorted(os.listdir(os.path.join(DOCS, "guide")))]
-    for page in ["index.rst", "getting_started.rst"] + guide:
+    for page in my_part(["index.rst", "getting_started.rst"] + guide):
         with open(os.path.join(DOCS, page), encoding="utf-8") as file:
             run_examples(file.read(), page)
 
@@ -95,11 +95,11 @@ def test_gallery():
         pictures = file.read().count(".. image::")
     found = examples()
     assert len(found) == pictures > 0
-    for name, code in found:
+    for name, code in my_part(found):
         assert plot_of(code).layers, f"{name} shows nothing"
         assert os.path.exists(os.path.join(DOCS, "_static", "gallery", name + ".png")), \
             f"{name} has no picture: python docs/make_pictures.py {name}"
 
 
 if __name__ == "__main__":
-    run(globals())
+    run(globals(), split=False)

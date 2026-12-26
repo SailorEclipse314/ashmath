@@ -335,6 +335,8 @@ Everything, several files at a time (GitHub runs this too, and it finds new test
 
     python tests/run_all.py
 
+With `--part=2/3` it does only the second third of them. GitHub shares the work between three computers this way.
+
 Or one at a time. Quick checks, then one file for each folder:
 
     python tests/test_ashmath.py

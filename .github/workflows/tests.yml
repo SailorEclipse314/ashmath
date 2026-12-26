@@ -15,20 +15,21 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-24.04]   # newer Ubuntu has no Python 3.9
         python: ["3.9", "3.14"]
+        part: [1, 2, 3]                      # each does a third of the tests
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60   # normally well under 20; stops a run that hangs
+    timeout-minutes: 60   # normally about 20; stops a run that hangs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -v -e .
-      - run: python tests/run_all.py
+      - run: python tests/run_all.py --part=${{ matrix.part }}/3
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist
-        if: matrix.python == '3.14'
+        if: matrix.python == '3.14' && matrix.part == 1
       - uses: actions/upload-artifact@v4
-        if: matrix.python == '3.14'
+        if: matrix.python == '3.14' && matrix.part == 1
         with:
           name: ashmath-${{ matrix.os }}
           path: dist/*.whl

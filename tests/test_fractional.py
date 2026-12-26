@@ -133,6 +133,7 @@ def test_together():
     def f(x):
         return 1 / (1 + x**2)
     close(D(J(f, 0.5), 1)(1), D(f, 0.5)(1), 12)
+    assert "because it has no formula itself" in str(derivative(J(f, 0.5)))
     close(J(f, 1)(1), pi() / 4, 14)
     close(D(f, -0.5)(1), J(f, 0.5)(1), 14)
     close(D(f, 0)(1), HALF)
