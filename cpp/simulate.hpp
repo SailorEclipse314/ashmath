@@ -166,4 +166,22 @@ double magnets_energy(const Magnets& m, const std::vector<double>& state);
 // Both parts of the field at points in the plane.
 std::vector<double> magnets_field(const Magnets& m, const std::vector<double>& state, const std::vector<double>& points);
 
+// A circuit. Each part has PART numbers: its kind, three nodes (-1 is the one at 0 volts), six values, and which branch
+// has its current, or -1. The kinds are in _Circuit in kernels.py too:
+//   0 resistor (resistance)         1 capacitor (capacitance)      2 coil (inductance, shared inductance; third node: the other coil)
+//   3 voltage source and 4 current source (middle, size, frequency, phase in turns, shape, resistance)
+//   5 diode (small current, voltage, where it breaks through)     6 transistor (sign, small current, both gains)
+//   7 field effect transistor (sign, strength, where it starts)   8 amplifier (how quick, most per second, highest voltage)
+//   9 switch (closed)
+struct Circuit {
+    enum { PART = 11 };
+    std::vector<double> parts;
+    std::size_t nodes = 0, branches = 0;
+    double start = 0, longest = 0;  // the time now, and the longest step
+};
+
+// state: the voltages of all nodes, the currents of all branches, what each part keeps, two currents for each part, and the
+// length of the last step. The accuracy is that of one step.
+double run_circuit(const Circuit& c, std::vector<double>& state, const Run& run);
+
 }  // namespace ash

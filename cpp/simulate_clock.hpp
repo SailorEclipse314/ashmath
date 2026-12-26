@@ -28,7 +28,8 @@ public:
         last_ = most >= left;
         return last_ ? left : most < left / 2 ? most : left / 2;   // no tiny step at the end
     }
-    void took(double step) { done_ = last_ ? run_.duration : done_ + step; }
+    // shorter: it had to take less than that.
+    void took(double step, bool shorter = false) { done_ = last_ && !shorter ? run_.duration : done_ + step; }
     double done() const { return done_; }
 
 private:

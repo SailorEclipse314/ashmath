@@ -166,6 +166,25 @@ Compasses around a magnet. Drag it, and they follow:
 
    MagnetSimulation.compasses().run(4).show()
 
+.. image:: _static/gallery/lamps.png
+   :alt: A battery with three branches of lamps and switches, where dots show the current
+
+Lamps in a row share the voltage, and those side by side don't. Click on the switches:
+
+.. code-block:: python
+
+   CircuitSimulation.lamps().run(1).show()
+
+.. image:: _static/gallery/blinker.png
+   :alt: A circuit of two transistors, two capacitors and two lights, one of which is on
+
+Two transistors that turn each other off, so that the lights blink:
+
+.. code-block:: python
+
+   c = CircuitSimulation.blinker()
+   c.run(4).show()
+
 .. image:: _static/gallery/jelly.png
    :alt: A block of small balls and springs that leans while it bounces
 
