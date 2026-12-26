@@ -1,5 +1,5 @@
 """Simulations that run live in the browser: gravity and orbits, pendulums, springs, collisions, spinning bodies,
-heat, gases, random walks, flowing air, water, light, charges, magnets, circuits, and your own rules."""
+heat, gases, random walks, flowing air, water, light, charges, magnets, circuits, solids, cloth, atoms, and your own rules."""
 
 from .engine import Simulation
 from .forces import ForceSimulation
@@ -18,8 +18,12 @@ from .light import LightSimulation
 from .charges import ChargeSimulation
 from .magnets import MagnetSimulation
 from .circuits import CircuitSimulation
+from .breaking import SolidSimulation
+from .cloth import ClothSimulation
+from .atoms import AtomSimulation
 
 __all__ = ["Simulation", "ForceSimulation", "GravitySimulation", "PendulumSimulation", "SpringSimulation",
            "CollisionSimulation", "SpinSimulation", "HeatSimulation", "GasSimulation", "RandomWalkSimulation",
            "FlowSimulation", "WaterSimulation", "SplashSimulation",
-           "LightSimulation", "ChargeSimulation", "MagnetSimulation", "CircuitSimulation"]
+           "LightSimulation", "ChargeSimulation", "MagnetSimulation", "CircuitSimulation",
+           "SolidSimulation", "ClothSimulation", "AtomSimulation"]

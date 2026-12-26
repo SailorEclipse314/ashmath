@@ -185,6 +185,33 @@ Two transistors that turn each other off, so that the lights blink:
    c = CircuitSimulation.blinker()
    c.run(4).show()
 
+.. image:: _static/gallery/crack.png
+   :alt: A plate where a crack grows from the end of a cut, with the highest stress at its tip
+
+A plate with a cut, which is pulled up and down. The stress is highest where the cut ends, so a crack grows from there:
+
+.. code-block:: python
+
+   SolidSimulation.crack().run(0.82).show(play=False)
+
+.. image:: _static/gallery/tablecloth.png
+   :alt: A square cloth with folds that lies over a ball
+
+A cloth that fell over a ball:
+
+.. code-block:: python
+
+   ClothSimulation.tablecloth().run(2).show()
+
+.. image:: _static/gallery/freezing.png
+   :alt: Many round atoms in patches of different colors, one for each crystal
+
+Atoms of a liquid that was cooled down. Each color is a crystal that is turned in its own way:
+
+.. code-block:: python
+
+   AtomSimulation.freezing().run(150).show()
+
 .. image:: _static/gallery/jelly.png
    :alt: A block of small balls and springs that leans while it bounces
 

@@ -11,7 +11,7 @@ from array import array
 
 try:
     from .. import _native
-    _native.run_circuit
+    _native.run_atoms
 except (ImportError, AttributeError):          # not built, or built from older code
     _native = None
 
@@ -1371,6 +1371,299 @@ def _run_circuit(state, parts, nodes, branches, start, duration, longest, accura
             level -= 1
     return clock.done, array("d", z + old + currents + [longest * 0.5 ** level]).tobytes()
 
+# ---------------------------------------------------------------------------
+# Solids
+# ---------------------------------------------------------------------------
+
+def _close_pairs(x, dims, reach):
+    """All pairs that are closer than reach, in order."""
+    cells, found = {}, []
+    for i in range(len(x) // dims):
+        cells.setdefault(tuple(math.floor(a / reach) for a in x[i * dims:i * dims + dims]), []).append(i)
+    around = [(a, b, c)[:dims] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in ((-1, 0, 1) if dims == 3 else (0,))]
+    for home, mine in cells.items():
+        others = [j for step in around for j in cells.get(tuple(a + b for a, b in zip(home, step)), ())]
+        for i in mine:
+            for j in others:
+                if i < j and sum((x[i * dims + d] - x[j * dims + d]) ** 2 for d in range(dims)) < reach * reach:
+                    found.append((i, j))
+    return sorted(found)
+
+
+def _neighbors(dims, reach, room):
+    """A function that gives the pairs, and looks for them again once something moved further than room/2."""
+    then, pairs = [], []
+
+    def of(x):
+        if not then or max(sum((x[i + d] - then[i + d]) ** 2 for d in range(dims)) for i in range(0, len(x), dims)) > room * room / 4:
+            then[:], pairs[:] = x, _close_pairs(x, dims, reach + room)
+        return pairs
+    return of
+
+
+def _solid(given):
+    masses, fixed, bonds, numbers = given
+    bonds = _numbers(bonds).tolist()
+    return _numbers(masses).tolist(), _numbers(fixed).tolist(), [bonds[k:k + 5] for k in range(0, len(bonds), 5)], numbers
+
+
+def _run_solid(state, given, duration, accuracy, budget):
+    """Points in a plane with bonds: two points, the length at rest now, that at the start, and the stiffness, 0 once it broke."""
+    masses, fixed, bonds, (damping, yields, breaks, gravity, drag, floor, friction, spacing, hard, loose) = _solid(given)
+    n, state = len(masses), _numbers(state).tolist()
+    x, v, hold, stiffest = state[:2 * n], state[2 * n:], [0.0] * n, hard
+    for i, j, _, _, k in bonds:
+        hold[int(i)] += k
+        hold[int(j)] += k
+        stiffest = max(stiffest, k)
+    loose = bool(loose) or any(not b[4] for b in bonds)       # can parts touch each other?
+    quick = max((((hold[i] + (3 * stiffest if loose else 0)) / masses[i]) for i in range(n) if not fixed[i]), default=0)
+    most = accuracy / math.sqrt(quick) if quick else INFINITE
+    if damping and quick:
+        most = min(most, 0.4 / (damping * quick))
+    touch = 0.9 * spacing
+    near = _neighbors(2, touch, 0.3 * spacing)
+
+    def pull():
+        nonlocal loose
+        f = [0.0] * (2 * n)
+
+        def push(i, j, a, dx, dy):
+            f[i] += a * dx
+            f[i + 1] += a * dy
+            f[j] -= a * dx
+            f[j + 1] -= a * dy
+        for b in bonds:
+            if not b[4]:
+                continue
+            i, j = 2 * int(b[0]), 2 * int(b[1])
+            dx, dy = x[j] - x[i], x[j + 1] - x[i + 1]
+            r = math.sqrt(dx * dx + dy * dy)
+            if r > (1 + breaks) * b[3]:
+                b[4], loose = 0.0, True
+                continue
+            bent = (r - b[2]) / b[3]
+            if abs(bent) > yields:                # it stays like that
+                b[2] += (bent - yields if bent > 0 else bent + yields) * b[3]
+                b[2] = max(b[2], 0.3 * b[3])
+            rate = (dx * (v[j] - v[i]) + dy * (v[j + 1] - v[i + 1])) / r
+            push(i, j, b[4] * (r - b[2] + damping * rate) / r, dx, dy)
+        for i, j in near(x) if loose else ():
+            i, j = 2 * i, 2 * j
+            dx, dy = x[j] - x[i], x[j + 1] - x[i + 1]
+            r2 = dx * dx + dy * dy
+            if 0 < r2 < touch * touch:
+                r = math.sqrt(r2)
+                rate = (dx * (v[j] - v[i]) + dy * (v[j + 1] - v[i + 1])) / r
+                push(i, j, min(0.0, stiffest * (r - touch) + 0.3 * math.sqrt(stiffest * masses[i // 2]) * rate) / r, dx, dy)
+        return f
+
+    def kick(h):
+        for i in range(n):
+            if not fixed[i]:
+                v[2 * i] += h * f[2 * i] / masses[i]
+                v[2 * i + 1] += h * (f[2 * i + 1] / masses[i] - gravity)
+    f, clock = pull(), _Clock(duration, budget)
+    while True:
+        h = clock.step(most)
+        if not h:
+            break
+        kick(h / 2)
+        kept = math.exp(-drag * h)
+        for i in range(n):
+            a, b = 2 * i, 2 * i + 1
+            if not fixed[i]:
+                v[a] *= kept
+                v[b] *= kept
+            x[a] += h * v[a]
+            x[b] += h * v[b]
+            if not fixed[i] and x[b] < floor:
+                x[b] = floor
+                if v[b] < 0:
+                    down, across = -v[b], abs(v[a])
+                    v[b] = 0.0
+                    v[a] *= max(0.0, 1 - friction * down / across) if across else 0
+        f = pull()
+        kick(h / 2)
+        clock.took(h)
+    return clock.done, array("d", x + v).tobytes(), array("d", [a for b in bonds for a in b]).tobytes()
+
+
+def _solid_stress(state, given, density):
+    """The strongest pull at each point, or push if that is below 0."""
+    masses, _, bonds, _ = _solid(given)
+    x, n = _numbers(state), len(masses)
+    all_, out = [[0.0, 0.0, 0.0] for _ in range(n)], array("d")
+    for i, j, rest, _, k in bonds:
+        i, j = int(i), int(j)
+        dx, dy = x[2 * j] - x[2 * i], x[2 * j + 1] - x[2 * i + 1]
+        r = math.sqrt(dx * dx + dy * dy)
+        a = k * (r - rest) / r / 2
+        for e in (all_[i], all_[j]):
+            e[0] += a * dx * dx
+            e[1] += a * dx * dy
+            e[2] += a * dy * dy
+    for (xx, xy, yy), m in zip(all_, masses):
+        middle, half = (xx + yy) / 2, math.hypot((xx - yy) / 2, xy)
+        out.append((middle + half if middle >= 0 else middle - half) * density / m)
+    return out.tobytes()
+
+
+# ---------------------------------------------------------------------------
+# Cloth
+# ---------------------------------------------------------------------------
+
+def _run_cloth(state, masses, fixed, links, faces, wind, numbers, balls, duration, accuracy, budget):
+    """Points in space with links: two points, the length (below 0 once it tore), how soft it is, and 1 if it can tear. After Macklin,
+    Mueller and Chentanez, "XPBD", with many short steps. A ball is its center, its radius and its velocity. Here accuracy is the longest step, as a time."""
+    air, drag, gravity, floor, tears, friction = numbers
+    state, masses, fixed, links, faces, balls = (_numbers(v).tolist() for v in (state, masses, fixed, links, faces, balls))
+    n, links = len(masses), [links[k:k + 5] for k in range(0, len(links), 5)]
+    faces = [[3 * int(p) for p in faces[k:k + 3]] for k in range(0, len(faces), 3)]
+    x, v, light = state[:3 * n], state[3 * n:], [0.0 if f else 1 / m for m, f in zip(masses, fixed)]
+    clock = _Clock(duration, budget)
+    while True:
+        h = clock.step(accuracy)
+        if not h:
+            break
+        f = [0.0] * (3 * n)
+        for p in faces if air > 0 else ():        # the air pushes on each triangle across it, by how fast it comes
+            a, b = ([x[p[k] + d] - x[p[0] + d] for d in range(3)] for k in (1, 2))
+            rel = [wind[d] - (v[p[0] + d] + v[p[1] + d] + v[p[2] + d]) / 3 for d in range(3)]
+            across = a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
+            twice = math.sqrt(sum(c * c for c in across))     # of the area
+            if twice:
+                come = sum(r * c for r, c in zip(rel, across)) / twice
+                push = air / 2 * come * abs(come) / 2 / 3
+                for q in p:
+                    for d in range(3):
+                        f[q + d] += push * across[d]
+        kept = math.exp(-drag * h)
+        for k in range(3 * n):
+            if light[k // 3]:
+                v[k] = (v[k] + h * (f[k] * light[k // 3] - (gravity if k % 3 == 2 else 0))) * kept
+        to = [a + h * b for a, b in zip(x, v)]
+        for link in links:
+            i, j, rest, soft, can = link
+            i, j = int(i), int(j)
+            w = light[i] + light[j]
+            if rest <= 0 or not w:
+                continue
+            way = [to[3 * j + d] - to[3 * i + d] for d in range(3)]
+            r = math.sqrt(sum(a * a for a in way))
+            if not r:
+                continue
+            if can and r > (1 + tears) * rest:
+                link[2] = -rest
+                continue
+            g = (r - rest) / (w + soft / (h * h)) / r
+            for d in range(3):
+                to[3 * i + d] += g * light[i] * way[d]
+                to[3 * j + d] -= g * light[j] * way[d]
+        for k in range(0, len(balls), 7):
+            balls[k:k + 3] = [a + h * b for a, b in zip(balls[k:k + 3], balls[k + 4:k + 7])]
+        for i in range(n):
+            if not light[i]:
+                continue
+            p, start = to[3 * i:3 * i + 3], x[3 * i:3 * i + 3]
+
+            def stop(out, deep, speed):
+                """Out of what is in the way, and slower along it."""
+                moved = [a + deep * b for a, b in zip(p, out)]
+                go = [a - b - h * c for a, b, c in zip(moved, start, speed)]
+                up = sum(a * b for a, b in zip(go, out))
+                go = [a - up * b for a, b in zip(go, out)]
+                along = math.sqrt(sum(a * a for a in go))
+                back = min(1.0, friction * deep / along) if along else 0
+                return [a - back * b for a, b in zip(moved, go)]
+            for k in range(0, len(balls), 7):
+                way = [a - b for a, b in zip(p, balls[k:k + 3])]
+                r = math.sqrt(sum(a * a for a in way))
+                if 0 < r < balls[k + 3]:
+                    p = stop([a / r for a in way], balls[k + 3] - r, balls[k + 4:k + 7])
+            if p[2] < floor:
+                p = stop([0.0, 0.0, 1.0], floor - p[2], (0.0, 0.0, 0.0))
+            to[3 * i:3 * i + 3] = p
+        v = [(a - b) / h if light[k // 3] else c for k, (a, b, c) in enumerate(zip(to, x, v))]
+        x = to
+        clock.took(h)
+    return clock.done, array("d", x + v).tobytes(), array("d", [a for link in links for a in link]).tobytes()
+
+
+# ---------------------------------------------------------------------------
+# Atoms
+# ---------------------------------------------------------------------------
+
+_FAR = 2.5                         # where the force ends
+_END = 24 * (2 * _FAR ** -12 - _FAR ** -6) / _FAR
+_LEAST = 4 * (_FAR ** -12 - _FAR ** -6)
+
+
+def _between(r2):
+    """(the force for each unit of distance, the energy) of two atoms: Lennard-Jones, changed a little so that both go to 0 at _FAR."""
+    near = max(r2, 0.5)
+    r, t = math.sqrt(near), 1 / near ** 3
+    return (24 * (2 * t * t - t) / r - _END) / r, 4 * (t * t - t) - _LEAST + (r - _FAR) * _END
+
+
+def _run_atoms(state, dims, box, gravity, temperature, bath, held, duration, accuracy, budget):
+    """All masses, sizes and energies are 1. Here accuracy is the longest step, as a time."""
+    state, box = _numbers(state).tolist(), _numbers(box)
+    half = len(state) // 2
+    x, v, near = state[:half], state[half:], _neighbors(dims, _FAR, 0.4)
+    free = [held < 0 or k // dims != held for k in range(half)]
+
+    def pull():
+        f = [-gravity if k % dims == dims - 1 else 0.0 for k in range(half)]
+        for i, j in near(x):
+            way = [x[i * dims + d] - x[j * dims + d] for d in range(dims)]
+            r2 = sum(a * a for a in way)
+            if r2 < _FAR * _FAR:
+                push = _between(r2)[0]
+                for d in range(dims):
+                    f[i * dims + d] += push * way[d]
+                    f[j * dims + d] -= push * way[d]
+        return f
+    f, clock = pull(), _Clock(duration, budget)
+    while True:
+        h = clock.step(accuracy)
+        if not h:
+            break
+        for k in range(half):
+            if free[k]:
+                v[k] += h / 2 * f[k]
+            x[k] += h * v[k]
+            low, high = box[2 * (k % dims)] + 0.5, box[2 * (k % dims) + 1] - 0.5
+            if x[k] < low:
+                x[k], v[k] = min(2 * low - x[k], high), abs(v[k])
+            if x[k] > high:
+                x[k], v[k] = max(2 * high - x[k], low), -abs(v[k])
+        f = pull()
+        v = [a + h / 2 * b if go else a for a, b, go in zip(v, f, free)]
+        twice = sum(a * a for a in v)
+        if bath > 0 and twice > 0:                # it gets closer to the temperature around it, as in Berendsen's method
+            by = math.sqrt(max(0.25, min(4.0, 1 + h * bath * (temperature / (twice / half) - 1))))
+            v = [a * by if go else a for a, go in zip(v, free)]
+        clock.took(h)
+    return clock.done, array("d", x + v).tobytes()
+
+
+def _atoms_around(state, dims):
+    """For each atom its energy, how many are next to it, and the sum of exp(6i*angle) for those."""
+    x = _numbers(state)
+    out = array("d", [0.0]) * (4 * (len(x) // 2 // dims))
+    for i, j in _close_pairs(x[:len(x) // 2], dims, _FAR):
+        way = [x[j * dims + d] - x[i * dims + d] for d in range(dims)]
+        r2 = sum(a * a for a in way)
+        half, turn = _between(r2)[1] / 2, 6 * math.atan2(way[1], way[0])
+        for k in (4 * i, 4 * j):
+            out[k] += half
+            if r2 < 1.5 ** 2:
+                out[k + 1] += 1
+                out[k + 2] += math.cos(turn)
+                out[k + 3] += math.sin(turn)
+    return out.tobytes()
+
 
 run_gravity = _native.run_gravity if _native else _run_gravity
 gravity_energy = _native.gravity_energy if _native else _gravity_energy
@@ -1391,3 +1684,8 @@ run_magnets = _native.run_magnets if _native else _run_magnets
 magnets_energy = _native.magnets_energy if _native else _magnets_energy
 magnets_field = _native.magnets_field if _native else _magnets_field
 run_circuit = _native.run_circuit if _native else _run_circuit
+run_solid = _native.run_solid if _native else _run_solid
+solid_stress = _native.solid_stress if _native else _solid_stress
+run_cloth = _native.run_cloth if _native else _run_cloth
+run_atoms = _native.run_atoms if _native else _run_atoms
+atoms_around = _native.atoms_around if _native else _atoms_around
