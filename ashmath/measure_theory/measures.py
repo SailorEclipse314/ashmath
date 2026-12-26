@@ -301,7 +301,7 @@ class Measure:
             rest = Measure._of(atoms=self._atoms, series=self._series, cantor=self._cantor).measure(RealSet.interval(-inf, x, "(]"))
         if not self._densities:
             return rest
-        k = bisect_left(self._cdfs, x, key=lambda p: p[0])
+        k = bisect_left([p[0] for p in self._cdfs], x)
         near = [p for p in self._cdfs[max(k - 1, 0):k + 1]]
         p, value = min(near, key=lambda p: abs(p[0] - x)) if near else (None, None)
         smooth = Measure._of(self._densities)

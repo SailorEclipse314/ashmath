@@ -1,7 +1,6 @@
 """Jacobi operators, their spectral measures, and the orthogonal polynomials that belong to a measure."""
 
 from ..core.functions import ln, pi, sqrt
-from ..core.matrix import Matrix
 from ..core.num import I, Num
 from ..functional_analysis.spaces import _clean, _tidy
 from ..linear_algebra.schur import _schur_rows

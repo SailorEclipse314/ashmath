@@ -18,7 +18,8 @@ from ashmath.physics.equations import _TOPICS
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "physics", "relativity", "plotting", "simulations", "constants"]
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "measure_theory", "functional_analysis",
+            "operator_theory", "spectral_theory", "operator_algebras", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -43,6 +44,14 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "converting": "From one notation to another",
           "logic": "Logic and sets", "sets": "Finite sets", "first_order": "For all and there exists", "structures": "Structures", "models": "Finding structures",
           "dense_orders": "An endless order", "set_theory": "The axioms of set theory", "orders": "Partial orders", "solver": "The SAT solver", "propositions": "Statements",
+          "sigma_algebras": "Sigma-algebras", "finite_measures": "Measures on finitely many points", "lebesgue": "Lebesgue's integral",
+          "analytic_spaces": "Spaces of analytic functions", "finite_dimensions": "Hahn-Banach and convex sets",
+          "solving": "Fixed points, Lax-Milgram and frames", "theorems": "Theorems",
+          "finite_operators": "Matrices as operators", "sequence_operators": "Shifts and Toeplitz operators",
+          "function_operators": "Operators on functions", "differential_operators": "Sturm-Liouville and Schrödinger operators",
+          "matrices": "Spectra of matrices", "jacobi_operators": "Jacobi operators and orthogonal polynomials", "bands": "Bands and determinants",
+          "operator_algebras": "Banach algebras and C*-algebras", "cstar_algebras": "C*-algebras, states and positive maps",
+          "banach_algebras": "Banach algebras", "universal_algebras": "Cuntz, rotation and AF algebras",
           "quantities": "Numbers with units", "equations": "Equations",
           "lagrangian": "Lagrangian mechanics", "hamiltonian": "Hamiltonian mechanics",
           "rigid_body": "Rigid bodies", "many_bodies": "Three and more bodies",

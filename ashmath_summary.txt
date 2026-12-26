@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 969 public names in about 138,700 lines of Python and 20,800 of C++.
-It began as one file, num.py, and is now a package of 319 Python files in
-22 folders (section 23).
+It has 1114 public names in about 151,000 lines of Python and 20,800 of C++.
+It began as one file, num.py, and is now a package of 350 Python files in
+27 folders (section 23).
 
     from ashmath import *
 
@@ -1345,6 +1345,117 @@ and Higgs bosons from the Particle Data Group (2026):
     electron_mass.unit                'kg'. Also .symbol  .uncertainty()  .is_exact
     physical_constants("magnetic")    those with this in their name or description
 
+Measure theory (folder measure_theory)
+
+SigmaAlgebra(points, sets)           .power_set  .from_partition  .from_function  .borel  .atoms()  .sets()
+    .is_measurable(f)  .hull(A)  .kernel(A)  .product(other)
+is_sigma_algebra(points, sets)  is_pi_system(sets)  is_dynkin_system(points, sets)  dynkin_system(points, sets)
+FiniteMeasure(weights, algebra)      on finitely many points, exact: .integral(f)  .hahn_decomposition()
+    .jordan_decomposition()  .lebesgue_decomposition(other)  .radon_nikodym(other)  .pushforward(f)  .product(other)
+    .conditional(A)  .conditional_expectation(f, algebra)  .martingale(f, filtration)  .is_independent(A, B)  .entropy()
+OuterMeasure(points, values)         .from_cover(points, costs)  .measurable_sets()  .measure()
+Measure(density, on, atoms, breaks)  on the real numbers. mu(S) is the measure of a set, and mu + nu, 3*mu work
+    .discrete(weight, start, end)  .integral(f, over)  .norm(f, p)  .inner(f, g)  .cdf(x)  .quantile(p)  .moment(n)
+    .mean()  .variance()  .entropy()  .characteristic_function(t)  .stieltjes_transform(z)  .lebesgue_decomposition()
+    .radon_nikodym(other)  .hahn_decomposition()  .jordan_decomposition()  .total_variation()  .restrict(S)
+    .with_density(f)  .pushforward(f, inverse)  .convolve(other)
+lebesgue_measure  dirac_measure  counting_measure  cantor_measure  gaussian_measure  stieltjes_measure
+ProductMeasure(mu, nu, ...)          .measure(A, B)  .integral(f)
+lebesgue_integral(f, on, measure)    also if f goes to infinity
+SimpleFunction  simple_approximation  level_set  distribution_function  decreasing_rearrangement
+essential_supremum  maximal_function
+CantorSet(...)  cantor_function(x)  similarity_dimension(ratios)
+measure_distance(mu, nu, kind)       "total variation", "hellinger", "kolmogorov" or "wasserstein"
+relative_entropy(mu, nu)  transfer_operator(branches)  birkhoff_average(step, f, start, n)
+
+    cantor_measure().cdf(0.25)                               0.333333333333333
+    lebesgue_integral(lambda x: 1/sqrt(x), "(0, 1]")         2
+
+Functional analysis (folder functional_analysis)
+
+NormedSpace(norm), InnerProductSpace(inner)        your own. Both, and all spaces below, have .norm  .distance
+    .unit  .dual()  .properties()  and x in space. With an inner product also .inner  .angle  .gram_matrix
+    .gram_schmidt  .coefficients  .project  .riesz_representer  .polarization
+SequenceSpace(p, weight)             l^p, and "c0", "c", "c00"
+LebesgueSpace(p, on, breaks)         .pairing(f, g)  .norming_function(f)
+ContinuousFunctions(on, k)  HolderSpace  SobolevSpace(k, p, on)  BoundedVariation  LorentzSpace  OrliczSpace
+SchwartzSpace
+HardySpace  BergmanSpace  FockSpace  ReproducingKernelSpace(kernel)       KernelFunction
+FiniteNormedSpace(norm, n)           l^p, from a matrix, or from the corners of the unit ball
+hahn_banach_extension(vectors, values, norm)       separating_hyperplane(first, second)
+minkowski_functional(points, x)      extreme_points(points)
+fixed_point(f, start)                Banach's fixed point theorem
+lax_milgram(form, load, basis)       Frame(vectors): .bounds()  .dual()  .analyze(x)  .synthesize(numbers)
+norm_inequality(name, f, g, p, q, on)              both sides of 16 inequalities, as a NormInequality
+analysis_theorem(name), analysis_theorems(topic)   110 theorems in words, as AnalysisTheorem
+
+Operator theory (folder operator_theory)
+
+singular_values(A)  operator_norm(A, p, q)  schatten_norm(A, p)  spectral_radius(A)
+numerical_range(A)                   a NumericalRange: .boundary()  .radius()  .crawford_number()  .support(angle)
+operator_properties(A)  polar_decomposition(A)  unitary_dilation(A, powers)  cayley_transform(A)
+drazin_inverse(A)  commutant(A, B, ...)  fredholm_index(A)  solve_sylvester(A, B, C)  geometric_mean(A, B, t)
+deficiency_indices(coefficients, on)
+SequenceOperator(bands)              T(x)  S*T  S + T  T**n  T.H  .entry(m, n)  .matrix(size)  .norm()  .norm_bound()
+    .hilbert_schmidt_norm()  .agrees_with(other)  .is_self_adjoint()  .is_normal()
+shift_operator  weighted_shift  diagonal_operator  annihilation_operator
+toeplitz_operator({k: a_k})          a ToeplitzOperator: .symbol(z)  .curve()  .index()  .winding_number()
+    .in_spectrum(z)  .is_invertible()  .determinant(n)  .szego_limit()
+laurent_operator({k: a_k})           a LaurentOperator, over all whole numbers
+toeplitz_matrix(column, row)  hankel_matrix(numbers, size)
+FunctionOperator(rule, name, adjoint)              A(f)  A*B  A + B  A.H  .matrix_in(basis, space)  .eigenvalue_of(f)
+multiplication_operator  derivative_operator  position_operator  momentum_operator  composition_operator
+translation_operator  modulation_operator  dilation_operator  parity_operator  volterra_operator  averaging_operator
+IntegralOperator(kernel, on, volterra)             K(f)  .eigenvalues(n)  .eigenfunctions(n)  .singular_values(n)
+    .norm()  .hilbert_schmidt_norm()  .schatten_norm(p)  .trace()  .determinant(z)  .solve(g, z)  .mercer(n)
+SturmLiouvilleOperator(p, q, w, on, left, right, periodic)      .eigenvalues(n)  .eigenfunctions(n)
+    .solve(f, value)  .green_function(value)  .weyl_count(value)  .rayleigh_quotient(u)
+SchrodingerOperator(V, on, kinetic)                .eigenvalues(n)  .eigenfunctions(n)  .threshold  .weyl_count(E)
+
+    commutator(annihilation_operator(), annihilation_operator().H).agrees_with(1)       True
+    SchrodingerOperator(lambda x: x**4).eigenvalues(1)       [1.060362090484]
+
+Spectral theory (folder spectral_theory)
+
+spectral_decomposition(A)            a SpectralDecomposition: .values  .projections  .function(f)
+    .projection(set)  .measure(x)  .is_cyclic(x)
+functional_calculus(A, f)            f(A) for any square matrix
+resolvent(A, z)  resolvent_norm(A, z)              riesz_projection(A, center, radius)
+pseudospectrum(A, epsilon)           a Pseudospectrum: z in P, .abscissa()
+gershgorin_disks(A)  rayleigh_quotient(A, x)  joint_spectrum(A, B, ...)  lanczos(A, start)
+perturbation_series(A, B, order)  spectral_distance(A, B)
+JacobiOperator(a, b)                 .from_measure(mu, n)  .moments(n)  .polynomial(n, x)  .gauss_rule(n)  .measure(n)
+    .m_function(z)  .density(x)  .essential_spectrum()  .bound_states()  .integrated_density(x)
+    .lyapunov_exponent(x)
+orthogonal_polynomials(measure, n)   stieltjes_inversion(transform, x)
+band_spectrum(b, a)  hill_bands(q, period, count)  hill_discriminant(q, period, energy)
+heat_trace(operator, t)  functional_determinant(q, on)
+
+Banach algebras and C*-algebras (folder operator_algebras)
+
+WienerFunction({k: a_k})             f(z)  f*g  f.H  .norm()  .spectral_radius()  .in_spectrum(v)  .inverse()
+    .function(f)  .winding_number()
+GroupAlgebra(G)                      A[g], A({g: number}) make a GroupAlgebraElement. .blocks()
+    .central_projections()
+MatrixAlgebra(A, B, ...)             .dimension  .basis()  .radical()  .is_semisimple()  .center()  .commutant()
+    .characters()  .gelfand_transform(A)
+neumann_series(A, terms)
+CStarAlgebra(A, B, ...)              .from_blocks(sizes, multiplicities)  .blocks()  .describe()  .is_factor()
+    .bicommutant()  .central_projections()  .k_theory()  .rank_vector(p)  .conditional_expectation(X)
+State(density or vector)             s(A)  .is_pure()  .is_faithful()  .is_tracial()  .entropy()  .relative_entropy(t)
+    .distance(t)  .fidelity(t)  .variance(A)  .modular_flow(A, t)  .reduced(dims, keep)
+    .gns(algebra)                    a GNSRepresentation: pi(A)  .cyclic_vector  .is_irreducible()
+gibbs_state(H, beta)
+CompletelyPositiveMap(kraus)         .from_choi  .from_function  f(X)  f @ g  f.H  .choi()  .choi_rank()
+    .stinespring()  .is_trace_preserving()  .is_unital()  .invariant_state()
+depolarizing_map(p, n)  dephasing_map(p, n)  amplitude_damping_map(p)
+choi_matrix(f, size)  partial_trace(A, dims, keep)  projection_equivalence(p, q, algebra)
+CuntzAlgebra(n)                      .generators()  .k_theory(). A CuntzElement has .H  .state()  .core_part()  .gauge(t)
+RotationAlgebra("1/3")               .generators()  .harper(coupling)  .bands(coupling)  .projection_traces()
+    A RotationElement has .H  .trace()  .matrix(s, t)  .norm()  .derivative(k)
+BratteliDiagram(steps, start)        .sizes(n)  .algebra(n)  .is_simple()  .growth()  .trace(n)
+car_algebra(n)
+
 Physics (folder physics)
 
 Quantity("5 m/s"), Quantity(5, "m/s")
@@ -2350,6 +2461,9 @@ installs as Python only. To see which one you have:
 - Plasma frequencies are angular ones, in rad/s, and a thermal speed is sqrt(k_B*T/m). A plain number
   in .refractive_index is in Hz.
 - In mhd_residual and grad_shafranov_residual mu_0 is 1. Give vacuum_permeability.value for SI units.
+- For operators A*B is first B and then A, and .H is the adjoint. Integrals of measures have about 15 digits.
+- shift_operator() takes e_n to e_(n+1). Its symbol is z, and its index is -1.
+- SchrodingerOperator is -kinetic*u'' + V*u with kinetic = 1, so the oscillator x**2 has the energies 1, 3, 5.
 - Spacetimes have the signs -, +, +, +, and G + Lambda*g = 8*pi*T. A FourVector that is slower than
   light has an interval below 0.
 - In .free_fall the velocity is by the time coordinate, but the answer is by the falling clock.
@@ -2372,7 +2486,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2588,6 +2702,9 @@ separate scripts that are not part of the package.
   into the future takes long.
 - An Orbit has one center, and no air or other bodies. The places of the planets are right to about
   0.02 degrees seen from the sun, or 0.2 for Jupiter and Saturn. Moons have no positions.
+- The norm of a SequenceOperator with several diagonals is that of a finite part, so it's a bit too small.
+- IntegralOperator, SturmLiouvilleOperator and SchrodingerOperator need smooth functions, and give at most 15 digits.
+- MatrixAlgebra.characters works for commutative algebras, RotationAlgebra.bands and .norm for fractions.
 - einstein_field_equations gives equations and checks them, but nothing solves them for any matter.
   RelativisticStar and Universe do that for balls and for universes that are the same everywhere.
 - Coordinates can fail where a spacetime doesn't, as on the axis of a sphere, in the very middle of an
@@ -2916,6 +3033,47 @@ ashmath_project/
             special_relativity.py  more equations of special relativity
             general_relativity.py  equations of curved spacetime, black holes, cosmology and waves
             mhd.py              MagnetizedFluid, mhd_residual, HartmannFlow, ScrewPinch, TokamakEquilibrium, ParkerWind
+
+        measure_theory/
+            __init__.py
+            integrating.py      how all integrals over sets are worked out
+            sigma_algebras.py   SigmaAlgebra, pi-systems and Dynkin systems
+            finite_measures.py  FiniteMeasure, OuterMeasure
+            measures.py         Measure, ProductMeasure and ready-made measures
+            lebesgue.py         lebesgue_integral, simple functions, level sets, maximal_function
+            cantor_sets.py      CantorSet, cantor_function, similarity_dimension
+            distances_and_maps.py  measure_distance, relative_entropy, transfer_operator, birkhoff_average
+
+        functional_analysis/
+            __init__.py
+            spaces.py           NormedSpace, InnerProductSpace
+            sequence_spaces.py  SequenceSpace
+            function_spaces.py  L^p, C^k, Holder, Sobolev, bounded variation, Lorentz, Orlicz, Schwartz
+            analytic_spaces.py  Hardy, Bergman and Fock spaces, reproducing kernels
+            finite_dimensions.py  FiniteNormedSpace, Hahn-Banach, extreme_points
+            solving.py          fixed_point, lax_milgram, Frame
+            inequalities.py     norm_inequality
+            theorems.py         analysis_theorem
+
+        operator_theory/
+            __init__.py
+            finite_operators.py  norms, numerical range and parts of matrices
+            sequence_operators.py  SequenceOperator, shifts, Toeplitz and Laurent operators
+            function_operators.py  FunctionOperator and ready-made ones
+            integral_operators.py  IntegralOperator
+            differential_operators.py  SturmLiouvilleOperator, SchrodingerOperator
+
+        spectral_theory/
+            __init__.py
+            matrices.py         spectral_decomposition, functional_calculus, resolvents, pseudospectra
+            jacobi_operators.py  JacobiOperator, orthogonal_polynomials, stieltjes_inversion
+            bands.py            band_spectrum, hill_bands, heat_trace, functional_determinant
+
+        operator_algebras/
+            __init__.py
+            banach_algebras.py  WienerFunction, GroupAlgebra, MatrixAlgebra
+            cstar_algebras.py   CStarAlgebra, State, CompletelyPositiveMap
+            universal_algebras.py  CuntzAlgebra, RotationAlgebra, BratteliDiagram
 
         relativity/
             __init__.py

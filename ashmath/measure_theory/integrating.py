@@ -56,20 +56,8 @@ def _ends(S):
             yield low, high
 
 
-def _points_of(S):
-    """The single points of a RealSet."""
-    return [a[1] for a, b in S._pairs() if not a[0] and not b[0] and a[1] == b[1]]
-
-
 def _is_unbounded(value):
     return bool(_infinite(value))
-
-
-def _larger(a, b):
-    """The larger of two numbers that can be inf."""
-    if _is_unbounded(a) or _is_unbounded(b):
-        return inf
-    return max(a, b)
 
 
 def _tail(f, end, side):

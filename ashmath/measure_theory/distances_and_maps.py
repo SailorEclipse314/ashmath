@@ -7,7 +7,7 @@ from ..core.functions import ln, sqrt
 from ..core.num import Num
 from ..topology.real_sets import RealSet
 from .finite_measures import FiniteMeasure
-from .integrating import _as_set, _ends, _integrate, _more_digits, _of_numbers, _real, _rounded, _where_positive
+from .integrating import _ends, _integrate, _more_digits, _of_numbers, _real, _rounded, _where_positive
 from .measures import _call, Measure
 
 __all__ = ["measure_distance", "relative_entropy", "transfer_operator", "birkhoff_average"]

@@ -90,6 +90,11 @@ Arbitrary-precision math in pure Python, with no dependencies.
     FourVector(5, 3, 0, 0).seen_from("0.6 c")    # special relativity: boosts, moving clocks, rockets, collisions
     kerr_spacetime().is_vacuum()                 # True: 24 spacetimes, geodesics and Einstein's field equations
     BlackHole("4.3e6 Msun", spin="0.9").isco().to("au")    # 0.0985 au: black holes, neutron stars, the universe
+    cantor_measure().cdf(0.25)                   # 0.333333333333333: measures, Lebesgue's integral, fractals
+    LebesgueSpace(3, "[0, 1]").norm(sin)         # functional analysis: L^p, Sobolev, Hardy and other spaces, 110 theorems
+    toeplitz_operator({1: 1, -1: 2}).norm()      # 3: shifts, integral and differential operators
+    SchrodingerOperator(lambda x: x**4).eigenvalues(1)   # [1.060362090484]: spectral theory
+    CuntzAlgebra(2).generators()                 # Banach algebras and C*-algebras
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -313,6 +318,11 @@ Other coordinates and complex functions work too:
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
+| `measure_theory` | sigma-algebras, measures with densities, points and Cantor parts, Lebesgue's integral, decompositions, conditional expectation, distances between measures, fractal dimension, ergodic means |
+| `functional_analysis` | sequence spaces, L^p, Sobolev, Holder, Lorentz, Orlicz, Hardy, Bergman, Fock and kernel spaces, duals, Hahn-Banach, Lax-Milgram, frames, 16 inequalities with both sides worked out, and 110 theorems in words |
+| `operator_theory` | norms, numerical range, dilations and other tools for matrices; shifts, Toeplitz operators, operators on functions, integral operators and Fredholm determinants, Sturm-Liouville and Schrödinger operators |
+| `spectral_theory` | the spectral theorem, functions of matrices, resolvents, pseudospectra, Riesz projections, perturbation theory, Jacobi operators, orthogonal polynomials, band spectra, heat traces |
+| `operator_algebras` | Wiener's algebra, group algebras, matrix algebras and their radicals and characters; C*-algebras, states, the GNS construction, completely positive maps, Cuntz and rotation algebras, AF algebras |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
@@ -382,6 +392,11 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_model_theory.py       # finding and comparing structures
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
+    python tests/test_measure_theory.py     # measures and integrals
+    python tests/test_functional_analysis.py    # spaces, inequalities, theorems
+    python tests/test_operator_theory.py    # shifts, Toeplitz, integral and differential operators
+    python tests/test_spectral_theory.py    # spectra, resolvents, Jacobi operators, bands
+    python tests/test_operator_algebras.py  # Banach algebras, C*-algebras, states, positive maps
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

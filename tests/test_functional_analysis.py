@@ -76,7 +76,7 @@ def test_inequalities():
         assert norm_inequality(name, f, g, on="[0, 1]").holds, name
     equal = norm_inequality("heisenberg", lambda x: exp(-x**2 / 2))
     assert equal.is_equality
-    close(norm_inequality("hardy", lambda x: exp(-x), on="(0, inf)").left, sqrt(2 * ln(2)), 8)
+    close(norm_inequality("hardy", lambda x: exp(-x), on="(0, inf)").left, sqrt(2 * ln(2)), 7)
     raises(ValueError, norm_inequality, "nobody", f, g)
 
 

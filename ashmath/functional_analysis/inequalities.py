@@ -230,10 +230,10 @@ def _hardy(c):
     below = Measure(lambda t: abs(_value(c.f, t)), (a, b))
     mean = _of_numbers(lambda x: below._cdf(x) / x if x else Num(0))
     if _infinite(b):
-        left = _rounded(_from_zero_on(lambda x, whole: abs(whole / x) ** p, lambda t: abs(_value(c.f, t))), 8)
+        left = _rounded(_power(_from_zero_on(lambda x, whole: abs(whole / x) ** p, lambda t: abs(_value(c.f, t))), 1 / p), 8)
     else:
-        left = _integrate(lambda x: mean(x) ** p, _as_set((a, b)), (), 10, True)
-    return _power(left, 1 / p), _times(front, c.norm(c.f, p)), "|F(x)/x|_p <= p/(p - 1) * |f|_p, F(x) = integral of |f| from 0 to x"
+        left = _power(_integrate(lambda x: mean(x) ** p, _as_set((a, b)), (), 10, True), 1 / p)
+    return left, _times(front, c.norm(c.f, p)), "|F(x)/x|_p <= p/(p - 1) * |f|_p, F(x) = integral of |f| from 0 to x"
 
 
 def _hilbert(c):

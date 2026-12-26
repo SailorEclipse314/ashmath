@@ -33,6 +33,11 @@ Read :doc:`Getting started <../getting_started>` first. The
    orders
    set_theory
    graph_theory
+   measure_theory
+   functional_analysis
+   operator_theory
+   spectral_theory
+   operator_algebras
    physics
    analytical_mechanics
    celestial_mechanics
