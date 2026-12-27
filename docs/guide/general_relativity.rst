@@ -178,3 +178,5 @@ What to watch out for
   `kerr_newman_spacetime`.
 - `CompactBinary` is only right until shortly before the two touch.
 - Without gravity, see :doc:`special_relativity`.
+- To watch things and light move around a black hole, and see what one looks like, see `BlackHoleSimulation` and
+  `AccretionDiskSimulation` in :doc:`simulations`.

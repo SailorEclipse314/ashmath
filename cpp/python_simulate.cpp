@@ -519,6 +519,84 @@ PyObject* values_of_rules(PyObject*, PyObject* args) {
     });
 }
 
+bool good_hole(const Hole& h) {
+    return h.mass > 0 && std::isfinite(h.mass) && h.spin * h.spin + h.charge * h.charge <= h.mass * h.mass * (1 + 1e-12);
+}
+
+// (mass, spin, charge), place, velocity, mass of the body
+PyObject* momentum_at_hole(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *place, *velocity;
+        Hole h;
+        double mass;
+        if (!PyArg_ParseTuple(args, "(ddd)OOd", &h.mass, &h.spin, &h.charge, &place, &velocity, &mass)) return nullptr;
+        const std::vector<double> x = from_bytes(place), v = from_bytes(velocity);
+        need(good_hole(h) && x.size() == 3 && v.size() == 3);
+        std::vector<double> out(4);
+        hole_momentum(h, x.data(), v.data(), mass, out.data());
+        return bytes_of(out);
+    });
+}
+
+PyObject* hole(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject* given;
+        Hole h;
+        Run run;
+        if (!PyArg_ParseTuple(args, "(ddd)Odd", &h.mass, &h.spin, &h.charge, &given, &run.duration, &run.accuracy)) return nullptr;
+        std::vector<double> state = from_bytes(given);
+        check_run(run);
+        need(good_hole(h) && state.size() % HOLE_NUMBERS == 0);
+        run_hole(h, state, run);
+        return bytes_of(state);
+    });
+}
+
+// (spin, inclination, distance, pixel, columns, rows, inner, outer, accuracy), first row, last row
+PyObject* disk_seen(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        DiskView view;
+        Py_ssize_t columns, rows, first, last;
+        if (!PyArg_ParseTuple(args, "(ddddnnddd)nn", &view.spin, &view.inclination, &view.distance, &view.pixel, &columns, &rows, &view.inner,
+                              &view.outer, &view.accuracy, &first, &last))
+            return nullptr;
+        need(columns > 0 && rows > 0 && columns <= 4000 && 0 <= first && first <= last && last <= rows && std::fabs(view.spin) <= 1 &&
+             view.distance > 10 && view.pixel > 0 && view.inner >= 1 && view.accuracy > 0);
+        view.columns = (std::size_t)columns, view.rows = (std::size_t)rows;
+        return bytes_of(see_disk(view, (std::size_t)first, (std::size_t)last));
+    });
+}
+
+// seen, spin, inner, time, spots, sky
+PyObject* light_of_disk(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *seen, *spots;
+        double spin, inner, time, sky;
+        if (!PyArg_ParseTuple(args, "OdddOd", &seen, &spin, &inner, &time, &spots, &sky)) return nullptr;
+        const std::vector<double> all = from_bytes(seen), bright = from_bytes(spots);
+        need(all.size() % 4 == 0 && bright.size() % 4 == 0);
+        return bytes_of(disk_light(all, spin, inner, time, bright, sky));
+    });
+}
+
+// state, columns, potential, loss, speed, step, steps, budget
+PyObject* quantum(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *given, *potential, *loss;
+        Py_ssize_t columns;
+        Quantum q;
+        Run run;
+        if (!PyArg_ParseTuple(args, "OnOOdddd", &given, &columns, &potential, &loss, &q.speed, &q.step, &run.duration, &run.budget)) return nullptr;
+        std::vector<double> state = from_bytes(given);
+        q.potential = from_bytes(potential), q.loss = from_bytes(loss);
+        const std::size_t n = q.potential.size();
+        need(columns > 0 && n > 0 && n % (std::size_t)columns == 0 && q.loss.size() == n && state.size() == 2 * n && q.speed > 0 &&
+             std::isfinite(q.step) && run.duration >= 0 && std::isfinite(run.duration));
+        q.columns = (std::size_t)columns;
+        return result(run_quantum(q, state, run), state);
+    });
+}
+
 PyObject* atoms(PyObject*, PyObject* args) {
     return guard([&]() -> PyObject* {
         PyObject *given, *box;
@@ -649,6 +727,11 @@ PyMethodDef methods[] = {
     {"atoms_around", around, METH_VARARGS, "What is around each atom."},
     {"run_rules", rules, METH_VARARGS, "(time, state, flags, event) of equations. The time is below 0 if they can't go on."},
     {"rule_values", values_of_rules, METH_VARARGS, "What equations give at one moment."},
+    {"hole_momentum", momentum_at_hole, METH_VARARGS, "The momentum and energy of something near a black hole."},
+    {"run_hole", hole, METH_VARARGS, "The state of bodies and light around a black hole."},
+    {"see_disk", disk_seen, METH_VARARGS, "Where the light in a picture of a black hole comes from."},
+    {"disk_light", light_of_disk, METH_VARARGS, "How bright each pixel of that picture is."},
+    {"run_quantum", quantum, METH_VARARGS, "(steps, state) of a quantum wave."},
     {"shown_mesh", shown_mesh, METH_VARARGS, "The vertices of a mesh as a plot's page gets them."},
     {"shown_surface", shown_surface, METH_VARARGS, "The vertices of a surface as a plot's page gets them."},
     {"shown_places", shown_places, METH_VARARGS, "Places as a plot's page gets them."},

@@ -86,6 +86,8 @@ class _BodiesLayer(_MovingLayer):
             found["radii"] = out.add(array("f", [r * found["scale"][0] for r in now["radii"]]).tobytes())
         if now.get("values"):
             found["values"] = out.add(array("f", now["values"]).tobytes())
+        if now.get("names"):                # they may change, such as the time on a clock
+            found["called"] = now["names"]
         return found
 
     def some_points(self, ranges, axes):

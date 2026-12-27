@@ -20,6 +20,7 @@ const MAPS = {
   coolwarm: ["#3b4cc0", "#6788ee", "#9abbff", "#c9d7f0", "#edd1c2", "#f7a889", "#e26952", "#b40426"],
   gray: ["#202020", "#f0f0f0"],
   glow: ["#4a5058", "#8a6a2c", "#e0a020", "#ffd23c", "#fff2b0"],
+  hot: ["#000000", "#5a1002", "#c23b06", "#f79a1c", "#ffe28a", "#ffffff"],
   water: ["#0b3a78", "#1560b0", "#2f8fd8", "#7cc4f0", "#e4f6ff"],
   // One for each root in a fractal, and then again from the first.
   roots: ["#d55e00", "#0072b2", "#009e73", "#cc79a7", "#e0b000", "#56b4e9", "#7a52b3", "#c0392b"],

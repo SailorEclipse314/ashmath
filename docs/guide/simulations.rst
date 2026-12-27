@@ -32,6 +32,10 @@ These are the ones there are so far:
 `SolidSimulation`                solids that bend, stay bent, crack and shatter
 `ClothSimulation`                cloth that hangs, falls over things, waves in the wind and tears
 `AtomSimulation`                 atoms that become a crystal, a liquid or a gas
+`BlackHoleSimulation`            planets and light around a black hole, and clocks that run slower there
+`AccretionDiskSimulation`        what a black hole with glowing gas around it looks like
+`RelativitySimulation`           clocks, trains and ladders near the speed of light
+`QuantumSimulation`              an electron as a wave: walls, slits, traps, atoms
 `SpinSimulation`                 solid bodies that spin, such as a racket or a top
 `ForceSimulation`                bodies under any force that you write down, such as things that are thrown
 `CustomSimulation`               your own equations of physics, as text, with units, sliders and switches
@@ -465,6 +469,100 @@ True
    AtomSimulation.collision().show()         # two crystals that meet
 
 The numbers have no units. For argon a temperature of 1 is 120 K, and a length of 1 is 0.34 nm.
+
+Black holes
+-----------
+
+In a `BlackHoleSimulation` bodies and light move around a black hole, by general relativity. Without a velocity, a body starts on a circle. Lengths are
+in GM/c\ :sup:`2` and times in GM/c\ :sup:`3`, so the speed of light is 1, and a hole without spin has its horizon at 2. A clock near the hole runs slower
+than one far away:
+
+>>> s = BlackHoleSimulation([(6, 0), (20, 0)])
+>>> s.run(100)
+<BlackHoleSimulation: 2 bodies at t = 100>
+>>> [round(v, 1) for v in s.clocks]
+[70.7, 92.2]
+
+Closer than 6, a small push is enough and a body falls in. Light can go around at 3:
+
+.. code-block:: python
+
+   BlackHoleSimulation.precession().show()           # an orbit that turns, like that of Mercury, but much more
+   BlackHoleSimulation.light_rays().show()           # light that is bent, or falls in
+   BlackHoleSimulation.clocks_at_heights().show()
+   BlackHoleSimulation.dragging().show()             # a hole that spins takes everything along
+   BlackHoleSimulation.photon_ring().show()
+
+``mass="10 Msun"`` gives real lengths and times. The slider changes the ``spin``, and you can throw the bodies with the mouse.
+
+An `AccretionDiskSimulation` follows light back from your eyes to the glowing gas around the hole. You see the back of the disk above
+the hole, since light from there is bent over it. The side that comes towards you is brighter:
+
+.. code-block:: python
+
+   AccretionDiskSimulation().show()
+   AccretionDiskSimulation(show="shift", inclination=60).show()       # where the light gets redder or bluer
+
+Exact answers and other spacetimes are in :doc:`general_relativity`.
+
+Near the speed of light
+-----------------------
+
+A `RelativitySimulation` has clocks, shapes and flashes of light, in units where the speed of light is 1: years and light years, or seconds and light
+seconds. The slider ``frame`` is your own velocity, and changing it shows the same events as someone else sees them. A ladder of 5 fits in a barn of 4, but
+not for someone on the ladder:
+
+>>> s = RelativitySimulation.barn(0.8)
+>>> round(s.length("ladder"), 6), round(s.length("barn"), 6)
+(3.0, 4.0)
+>>> s.frame = 0.8
+>>> round(s.length("ladder"), 6), round(s.length("barn"), 6)
+(5.0, 2.4)
+
+.. code-block:: python
+
+   RelativitySimulation.twins().show()               # one travels, and comes back younger
+   RelativitySimulation.light_clock().show()         # why a clock that moves is slower
+   RelativitySimulation.train().show()               # what happens at the same time depends on who you ask
+   RelativitySimulation.passing().show()             # how it really looks, since light takes time to reach your eye
+
+Build your own with ``add_clock``, ``add_rod``, ``add_shape``, ``add_flash`` and ``add_light``. ``diagram=True`` draws places and times beside it:
+
+>>> s = RelativitySimulation(diagram=True)
+>>> s.add_clock(0, 0.6, name="ship").add_flash(1, 0, "lamp").run(5)
+<RelativitySimulation: ship shows 4 at t = 5>
+
+See :doc:`special_relativity` for the formulas.
+
+Quantum waves
+-------------
+
+A `QuantumSimulation` solves the Schrödinger equation for one particle, an electron unless you give a ``mass``. Lengths are in nm, energies in eV and times
+in fs. The ``potential`` is a function of the place, and with two sizes it is in a plane. Here a part of the wave gets through a wall that is
+higher than its energy:
+
+>>> s = QuantumSimulation(lambda x: 1.5 if abs(x) < 0.15 else 0, size=40, at=-8, width=1.5, energy=1)
+>>> s.run("25 fs")
+<QuantumSimulation: x = -2.552 nm, spread = 6.464 nm at t = 25 fs>
+>>> round(s.probability(lambda x: x > 0), 2)
+0.3
+
+``levels`` gives the energies that are possible in a potential, and ``measure`` finds the particle somewhere, so its wave gets narrow there:
+
+>>> [round(e, 3) for e in QuantumSimulation(size=2).levels(3)]           # between two walls
+[0.094, 0.376, 0.846]
+
+.. code-block:: python
+
+   QuantumSimulation.tunneling().show()
+   QuantumSimulation.two_wells().show()              # it goes from one well to the other and back
+   QuantumSimulation.trap().show()
+   QuantumSimulation.double_slit().show()            # one electron goes through both slits
+   QuantumSimulation.scattering().show()
+   QuantumSimulation.atom().show()                   # an electron that goes around in an atom
+
+The slider ``strength`` makes the potential stronger or weaker, and you can take the wave and throw it. With ``edges="open"`` it can leave.
+`SchrodingerOperator` finds energy levels with every digit.
 
 Your own equations
 ------------------
