@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
 Banach and C*-algebras, Fourier analysis with wavelets, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
@@ -234,10 +234,12 @@ from .physics import *
 from .relativity import *
 from .plotting import *
 from .simulations import *
+from .knowledge import *
+from .conjectures import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
 
 for _module in (
     core.integers,
@@ -438,7 +440,7 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
-for _folder in (automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
+for _folder in (automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
 for _name in relativity.__all__:

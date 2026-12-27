@@ -155,3 +155,5 @@ True
 
    This is first-order logic, so there are no "for all sets of numbers" or "for all functions" in the theory of whole numbers. A theorem about any map f or any property P is possible, as in
    "homomorphism keeps e" and "strong induction". For analysis there are theorems in words, without proofs: see `analysis_theorem`.
+
+:doc:`knowledge` shows how all theorems hang together, and :doc:`conjectures` how to guess new ones.

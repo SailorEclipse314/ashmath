@@ -511,6 +511,8 @@ def formal_library():
     formal_theorem : One theorem.
     formal_theorems : Looks for theorems.
     analysis_theorems : Theorems of analysis in words, without proofs.
+    knowledge_graph : This and everything else that ashmath knows, with what depends on what.
+    conjecture_laws : Guesses laws of a theory, and says which ones are here.
 
     Examples
     --------

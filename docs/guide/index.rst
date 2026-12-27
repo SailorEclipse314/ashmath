@@ -39,6 +39,8 @@ Read :doc:`Getting started <../getting_started>` first. The
    type_theory
    interactive_proofs
    formal_mathematics
+   knowledge
+   conjectures
    graph_theory
    automata
    computability
