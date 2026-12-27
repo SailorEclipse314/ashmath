@@ -5,7 +5,7 @@ Answers that are proven
 
 Most functions here, as in any numerical library, give an answer that is almost surely right to
 all its digits. The functions on this page give one that is proven. They work with an `Interval`,
-which always holds the true value.
+which always holds the true value. To prove theorems from axioms, see :doc:`proof_system`.
 
 Why it matters
 --------------

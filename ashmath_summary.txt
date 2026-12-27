@@ -1,5 +1,5 @@
 ASHMATH - PROJECT SUMMARY
-As of December 26, 2026
+As of December 27, 2026
 
 
 1. WHAT IT IS
@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1163 public names in about 156,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 360 Python files in
-28 folders (section 23).
+It has 1166 public names in about 159,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 366 Python files in
+29 folders (section 23).
 
     from ashmath import *
 
@@ -1027,6 +1027,40 @@ Plot().draw(G) draws it, without crossings if that is possible.
     Graph.petersen().chromatic_number()                 3
     Graph.complete(5).is_planar()                       False
     Graph.solid("cube").automorphism_group().order()    48
+
+Proofs from axioms (folder proof_system). help(Theory) shows how to write proofs.
+
+Theory(name, axioms, constants, schemas)
+                          axioms as formulas, and theorems that follow from them.
+                          schemas are axioms with a relation P for any formula
+    ready-made            groups  rings  orders  peano  zfc
+    adding                prove(name, statement, proof)
+                          assume(name, statement)    without a proof. Prove it
+                          later under the same name
+                          define(name, definition)
+                          define_unique(sign, theorem)    a name for the one
+                          thing that a theorem says exists
+                          extend(name, axioms)    a new theory with more axioms
+    asking                follows  counterexample  model  consequences  graph
+                          axioms  definitions  assumptions  theorems
+Theorem                   statement  rests_on  uses  assumptions  definitions
+                          is_proven  check  formal_proof
+ProofError                says which line doesn't work: line  counterexample
+
+A proof has a step in each line: a formula, with or without "by" and reasons, or
+take, suppose, obtain, use, show, case, by, contradiction. ashmath fills in the
+small steps. Without a proof it looks for one.
+
+    N = Theory.peano()
+    N.prove("zero plus", "forall n: 0 + n = n", "by induction, add zero, add next")
+    N["zero plus"].rests_on              ('add zero', 'add next', 'induction')
+
+How it works: a theorem is a Sequent, "from these assumptions follows this", which
+only the rules in kernel.py can make. Axioms are assumptions like any other, so what
+a theorem rests on is always known. search.py looks for the small steps: it assumes the
+opposite, keeps groups of equal terms, uses each "for all" on terms that look like
+a part of it, and tries both cases of what is left. Everything it finds goes through
+the rules, so a mistake in it can't make a wrong theorem.
 
 
 17. PLOTS AND SIMULATIONS
@@ -2535,7 +2569,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2574,8 +2608,11 @@ separate scripts that are not part of the package.
 - A Structure goes through every case, so k variables inside each other take n**k steps.
 - find_model is only certain about the sizes it tried. all_models goes through all ways to rename
   the things, so it is for sizes up to about 7.
-- No finite structure has all axioms of ZFC, so they can't be checked together, and there is no proof
-  system to prove theorems from them.
+- No finite structure has all axioms of ZFC, so they can't be checked together. Theory.zfc() proves
+  theorems from them.
+- The search of a Theory only fills in small steps, and gives up after a few seconds. A step that it
+  doesn't find can still be right. The logic is classical first-order logic: no types, and no
+  "for all" about functions or relations except with schemas.
 - Poset.count_linear_extensions raises an error if the order is too wide, from about 18 things
   that can't be compared. isomorphism can be slow for large, very regular orders.
 - For cliques, colors, Hamilton cycles and tours of a Graph no quick method is known, so large graphs
@@ -3027,6 +3064,14 @@ ashmath_project/
             symmetries.py       isomorphisms and automorphisms
             spectra.py          exact polynomials and eigenvalues of matrices
             layouts.py          where the vertices go in a picture
+
+        proof_system/
+            __init__.py
+            kernel.py           the rules of logic, which everything rests on
+            shortcuts.py        longer steps made of the rules
+            search.py           finds the small steps
+            script.py           reads proofs, ProofError
+            theories.py         Theory, Theorem
 
         physics/
             __init__.py

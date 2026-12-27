@@ -73,7 +73,8 @@ Pairing fails because some pairs would only come in the next step:
 .. note::
 
    No finite world has all the axioms, because the axiom of infinity needs infinitely many sets. So ashmath can show
-   what the axioms say, but it can't show that ZFC holds somewhere or prove theorems from it.
+   what the axioms say, but it can't show that ZFC holds somewhere. To prove theorems from the axioms, use
+   ``Theory.zfc()``: see :doc:`proof_system`.
 
 Russell's paradox
 -----------------
