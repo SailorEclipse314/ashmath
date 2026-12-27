@@ -691,7 +691,6 @@ def conjecture_laws(theory, signs=None, size=5, variables=3, conditions=0, examp
     for value, name, least, most in ((size, "size", 1, 15), (variables, "variables", 1, 6), (conditions, "conditions", 0, 2)):
         if isinstance(value, bool) or not isinstance(value, int) or not least <= value <= most:
             raise ValueError(f"{name} must be a whole number from {least} to {most}")
-    end = monotonic() + seconds
     used = _chosen(theory, signs)
     letters = tuple(x for x in _LETTERS if x not in theory._constants)[:variables]
     has_induction = bool(theory._schemas())
@@ -703,11 +702,12 @@ def conjecture_laws(theory, signs=None, size=5, variables=3, conditions=0, examp
     else:
         if meaning:
             raise ValueError("meaning is for a theory with induction, so give examples")
-        for S in _small_models(theory, end) if examples is None else examples:
+        for S in _small_models(theory) if examples is None else examples:
             _add_structure(table, S, theory)
     if not table.parts:
         raise ValueError(f"there is no small example of {theory.name}, so give some")
-    known, work, sure, no = _known(theory), theory.extend(theory.name), {}, set()
+    known, work, sure, no, slow = _known(theory), theory.extend(theory.name), {}, set(), set()
+    end = monotonic() + seconds                       # reading the library doesn't count
     while True:
         guesser = _Guesser(used, letters, size, conditions, table, max(end, monotonic() + max(seconds, 5)))
         laws = [((), ("=", a, b)) for a, b in guesser.equations()] + guesser.statements()
@@ -716,7 +716,7 @@ def conjecture_laws(theory, signs=None, size=5, variables=3, conditions=0, examp
             tree, names = _tidy(_law(given, then), theory._constants)
             form = _forms(tree, theory._constants)[0]
             if form not in sure:
-                sure[form] = _proven(work, known, form, _closed(tree, names), len(table), end, seconds / 8)
+                sure[form] = _proven(work, known, form, _closed(tree, names), len(table), end, seconds / 40)
             c = sure[form]
             if form in seen:
                 continue
@@ -724,12 +724,16 @@ def conjecture_laws(theory, signs=None, size=5, variables=3, conditions=0, examp
             if c is None:
                 if not has_induction and form not in no:
                     no.add(form)
-                    S = _larger_model(theory, _closed(tree, names), end)
+                    S = _larger_model(theory, _closed(tree, names), end, seconds / 10)
                     if S is not None:
                         _add_structure(table, S, theory)
                         sure = {key: value for key, value in sure.items() if value is not None}
                         again = True
                         break
+                if form not in slow:                  # it seems to be true, so look for a proof for longer
+                    slow.add(form)
+                    c = sure[form] = _proven(work, known, form, _closed(tree, names), len(table), end, seconds / 8)
+            if c is None:
                 formula = FirstOrderFormula._of(_closed(tree, names))
                 c = Conjecture._make(str(formula), _holds_in(formula), len(table.parts) if not has_induction else len(table))
             found.append(c)
@@ -756,11 +760,15 @@ def _chosen(theory, signs):
     return found
 
 
-def _small_models(theory, end):
+def _small_models(theory):
     """Finite structures with the axioms, as many small ones as there are in a short time."""
     axioms = [t.statement for t in theory._entries.values() if t.kind != "theorem"]
     for S in _ready_made(theory):
-        if all(S.holds(axiom) for axiom in axioms):
+        try:
+            fits = all(S.holds(axiom) for axiom in axioms)
+        except ValueError:                            # a sign has no meaning in it
+            continue
+        if fits:
             yield S
     start = monotonic()
     for n in range(1, 5):
@@ -772,21 +780,34 @@ def _small_models(theory, end):
             return
 
 
+def _with_definitions(theory, items, meaning):
+    """A structure that also has the relations that the theory defines with "for all x, y: R(x, y) <-> ..."."""
+    for name in theory.definitions:
+        tree, S = theory[name]._tree, Structure(items, meaning)
+        while tree[0] == "forall":
+            tree = tree[3]
+        if tree[0] != "<->":
+            continue
+        head, says = basic(tree[1]), FirstOrderFormula._of(tree[2])
+        inputs = [t[1] for t in head[2:]]
+        meaning = {**meaning, head[1]: {now for now in product(items, repeat=len(inputs)) if S.holds(says, dict(zip(inputs, now)))}}
+    return Structure(items, meaning)
+
+
 def _ready_made(theory):
     """Two well-known structures that are too large to find quickly, if they fit: the ways to move three things, and small matrices."""
-    signs = {sign for t in theory._entries.values() if t.kind != "theorem" for sign in _signs(t._tree)}
-    names = {name for _, name, _ in signs}
+    names = {name for t in theory._entries.values() if t.kind in ("axiom", "assumed") for _, name, _ in _signs(t._tree)}
     if names <= {"*", "e", "inv"}:
         moves = list(permutations(range(3)))
-        yield Structure(moves, {"*": lambda a, b: tuple(a[k] for k in b), "e": (0, 1, 2), "inv": lambda a: tuple(a.index(k) for k in range(3))})
+        yield _with_definitions(theory, moves, {"*": lambda a, b: tuple(a[k] for k in b), "e": (0, 1, 2), "inv": lambda a: tuple(a.index(k) for k in range(3))})
     if names <= {"+", "*", "-", "0", "1"}:            # (a, b, d) is the matrix with a b above 0 d
-        yield Structure(list(product(range(3), repeat=3)), {
+        yield _with_definitions(theory, list(product(range(3), repeat=3)), {
             "+": lambda p, q: tuple((a + b) % 3 for a, b in zip(p, q)), "-": lambda p: tuple(-a % 3 for a in p), "0": (0, 0, 0), "1": (1, 0, 1),
             "*": lambda p, q: (p[0]*q[0] % 3, (p[0]*q[1] + p[1]*q[2]) % 3, p[2]*q[2] % 3)})
 
 
-def _larger_model(theory, tree, end):
-    """A structure where the axioms hold and this doesn't, as far as it goes quickly."""
+def _larger_model(theory, tree, end, most):
+    """A structure where the axioms hold and this doesn't. If one size takes more than so many seconds, it stops, because the next one takes about ten times longer."""
     statement = FirstOrderFormula._of(tree)
     for n in range(1, 9):
         start = monotonic()
@@ -795,7 +816,7 @@ def _larger_model(theory, tree, end):
         S = theory.counterexample(statement, n)
         if S is not None:
             return S
-        if monotonic() - start > (end - monotonic()) / 10:      # the next size takes about ten times longer
+        if monotonic() - start > most:
             return None
     return None
 

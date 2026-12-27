@@ -66,8 +66,9 @@ def test_conditions():
     assert [c.known_as for c in found] == ["reflexive", "transitive", "antisymmetric"]
     found = conjecture_laws("groups", "* e inv", conditions=1)
     assert "left cancellation" in [c.known_as for c in found] and "forall x, y: x*y = e -> y*x = e" in said(found)
-    for c in found:                                            # none is about a condition that is never true
-        assert c.status == "proven"
+    assert all(c.status == "proven" for c in found)
+    # Also with little time, the definitions in the library don't keep it from finding a group that isn't commutative.
+    assert "forall x, y: x*y = y*x" not in said(conjecture_laws("groups", "* e", conditions=1, seconds=1))
 
 
 def test_guesses_hold():
