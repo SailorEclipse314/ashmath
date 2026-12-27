@@ -1,9 +1,10 @@
 """Linear transformations."""
 
-from ..core.num import Num
+from ..core.num import I, Num
 from ..core.vector import Vector
-from ..core.matrix import inverse, Matrix, solve
+from ..core.matrix import det, inverse, Matrix, solve
 from .row_reduction import column_space, null_space, nullity, rank, _as_matrix, _vectors
+from .subspaces import Subspace
 
 __all__ = ["LinearMap"]
 
@@ -26,6 +27,7 @@ class LinearMap:
     See Also
     --------
     Matrix : Has the same information, as a table.
+    AntilinearMap : Takes i to -i, like a conjugate.
     rref, eigenvalues, det : These and other functions for matrices take a LinearMap too.
 
     Notes
@@ -49,6 +51,14 @@ class LinearMap:
             [ 0, -1]])
     >>> R.is_bijective()
     True
+
+    Complex numbers work everywhere:
+
+    >>> S = LinearMap([[0, 1 - I], [1 + I, 0]])
+    >>> S.is_self_adjoint(), S.is_unitary()
+    (True, False)
+    >>> S.eigenspaces()[0]
+    (Num('-1.4142135623730950488016887242096980785696718753769'), <1-dimensional subspace of 2-space, spanned by Vector(-0.70710678118654752440084436210484903928483593768847 + 0.70710678118654752440084436210484903928483593768847i, 1)>)
     """
 
     def __init__(self, f, n=None):
@@ -68,12 +78,17 @@ class LinearMap:
             # check that f really is linear, on a couple of vectors
             u = Vector([Num(j + 2) / 3 for j in range(n)])
             w = Vector([Num(5 - j) / 7 for j in range(n)])
-            out = f(2 * u - w)
-            expect = 2 * (self.matrix @ u) - self.matrix @ w
-            out = out if isinstance(out, Vector) else Vector([out])
-            if any(abs(a - b) > Num(10) ** -(Num.precision - 5) * (1 + abs(b))
-                   for a, b in zip(out, expect)):
+
+            def fits(v, expect):
+                out = f(v)
+                out = out if isinstance(out, Vector) else Vector([out])
+                return all(abs(a - b) <= Num(10) ** -(Num.precision - 5) * (1 + abs(b))
+                           for a, b in zip(out, expect))
+            if not fits(2 * u - w, 2 * (self.matrix @ u) - self.matrix @ w):
                 raise ValueError("that function isn't linear")
+            if not fits(u + I * w, self.matrix @ u + I * (self.matrix @ w)):
+                raise ValueError("that function is only linear for real numbers: it does something else to I times "
+                                 "a vector. If it takes conjugates, use AntilinearMap")
         else:
             self.matrix = _as_matrix(f)
 
@@ -123,7 +138,63 @@ class LinearMap:
         """The LinearMap that undoes this one. A ZeroDivisionError if there is none."""
         return LinearMap(inverse(self.matrix))
 
+    def adjoint(self, output_form=None, input_form=None):
+        """The adjoint T*: the LinearMap with inner(T* w, v) = inner(w, T v). Its matrix is the conjugate transpose.
+
+        For other inner products, give the SesquilinearForm of the output, and that of the input if it is another
+        one."""
+        if output_form is None and input_form is None:
+            return LinearMap(self.matrix.H)
+        from .forms import SesquilinearForm
+        if input_form is None and self.shape[0] == self.shape[1]:
+            input_form = output_form
+        G, K = (SesquilinearForm(Matrix.identity(n) if form is None else form)
+                for form, n in zip((output_form, input_form), self.shape))
+        return LinearMap(solve(K.matrix.H, self.matrix.H @ G.matrix.H))
+
+    def conjugate(self):
+        """The map whose matrix has the conjugate of each number."""
+        return LinearMap(self.matrix.conjugate())
+
+    def trace(self):
+        """The sum of the diagonal, which is the same in every basis. Also the sum of all eigenvalues."""
+        return self.matrix.trace()
+
+    def determinant(self):
+        """How many times larger the map makes volumes. For complex numbers, volumes grow by ``|det|**2``."""
+        return det(self.matrix)
+
+    def is_self_adjoint(self):
+        """Is it its own adjoint? Then all eigenvalues are real."""
+        return self.matrix.is_hermitian()
+
+    def is_unitary(self):
+        """Does it keep all lengths, and have an inverse? Then the adjoint is the inverse."""
+        return self.matrix.is_unitary()
+
+    def is_normal(self):
+        """Does it commute with its adjoint? Exactly then there is an orthonormal basis of eigenvectors."""
+        A = self.matrix
+        return A.is_square() and (A @ A.H)._close(A.H @ A)
+
+    def eigenspaces(self):
+        """A list of each eigenvalue with its Subspace of eigenvectors, also for complex eigenvalues."""
+        from .eigen import eigenvectors
+        return [(value, Subspace(vectors)) for value, _, vectors in eigenvectors(self.matrix)]
+
+    def is_invariant(self, S):
+        """Does the map keep every vector of a Subspace inside it?"""
+        return all(self(v) in S for v in S.basis)
+
+    def __eq__(self, other):
+        return self.matrix == other.matrix if isinstance(other, LinearMap) else NotImplemented
+
+    __hash__ = None
+
     def __matmul__(self, other):
+        from .complex_structures import AntilinearMap
+        if isinstance(other, AntilinearMap):
+            return NotImplemented
         other = other if isinstance(other, LinearMap) else LinearMap(other)
         return LinearMap(self.matrix @ other.matrix)
 

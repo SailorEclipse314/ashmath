@@ -28,6 +28,10 @@ Arbitrary-precision math in pure Python, with no dependencies.
     q_binomial(4, 2)                             # q**4 + q**3 + 2*q**2 + q + 1
     find_congruences(partition_series())         # [(5, 4, 5), (7, 5, 7), (11, 6, 11)]: 5 divides p(5n + 4), ...
     t_test(xs, ys).p_value                       # hypothesis tests
+    X, Y = RandomVariable.normal(0, 3), RandomVariable.exponential(2)    # random variables to calculate with
+    probability(X + Y > 6, given=X > 1)          # 0.29809..., and X.given(X + Y == 1).mean()
+    posterior(RandomVariable.uniform(), [1, 1, 0, 1], "coin")            # beta(4, 2): Bayes's theorem
+    SesquilinearForm([[1, 2*I], [-2*I, 1]]).signature()                  # (1, 1, 0): complex linear algebra
     curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])    # the best a and b
     laplace_transform(sin)                       # lambda s: 1/(s**2 + 1)
     nsum(lambda n: 1/n**2, 1, inf)               # pi**2/6
@@ -316,7 +320,7 @@ Other coordinates and complex functions work too:
 | Folder | Contents |
 |---|---|
 | `core` | Num, Interval, ComplexInterval, elementary functions, formulas, Vector, Matrix, Polynomial |
-| `linear_algebra` | rank, spans, eigenvalues, decompositions |
+| `linear_algebra` | rank, spans, eigenvalues, decompositions, linear maps; Hermitian and other sesquilinear forms with their signature, complex structures, antilinear maps |
 | `calculus` | derivatives, also of unknown functions, definite and indefinite integrals, exact power series, continued fractions of functions, roots, systems of equations, minimum and maximum (also with constraints), Taylor polynomials, vector calculus, sums, sums as formulas, finite differences, umbral calculus (Sheffer and Appell sequences), fractional derivatives and integrals, limits |
 | `differential_equations` | ODEs, fractional differential equations, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
@@ -324,7 +328,8 @@ Other coordinates and complex functions work too:
 | `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
 | `ordinal_theory` | ordinals up to the small Veblen ordinal with all their arithmetic, epsilon numbers, infinite cardinals and what the axioms of set theory say about them, Goodstein's sequences, the Hydra, the Hardy and slow-growing hierarchies |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants with their units |
-| `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
+| `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests (t, F, chi-square, exact and rank tests), linear regression |
+| `probability_theory` | random variables that you can add, multiply and compare; conditional probability, joint distributions, moments and generating functions, Bayes; confidence intervals, maximum likelihood, bootstrap, Fisher information |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
 | `transforms` | Fourier series, FFT; Fourier, Laplace, Mellin, Hankel and Hilbert transforms |
 | `tensors` | Tensor, multilinear algebra (exterior and symmetric powers, tensor rank, CP and Tucker decompositions), tensor fields; metrics, covariant derivatives, curvature, geodesics, distances, Killing fields |
@@ -399,7 +404,10 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_power_series.py
     python tests/test_special_functions.py
     python tests/test_slopes.py             # derivatives and roots of special functions
+    python tests/test_complex_linear_algebra.py     # forms, complex structures, antilinear maps
     python tests/test_statistics.py
+    python tests/test_hypothesis_tests.py
+    python tests/test_probability_theory.py # random variables, joint distributions, Bayes, estimators
     python tests/test_fitting.py
     python tests/test_differential_equations.py
     python tests/test_transforms.py

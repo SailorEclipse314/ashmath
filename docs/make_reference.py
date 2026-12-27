@@ -17,7 +17,7 @@ from ashmath.physics.equations import _TOPICS
 
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
-            "differential_equations", "variations", "statistics", "fitting", "transforms",
+            "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
             "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "physics", "relativity", "plotting", "simulations", "constants"]
 
@@ -27,7 +27,10 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "num": "Num", "bvp": "Boundary value problems", "fft": "The FFT",
           "ode": "Ordinary differential equations", "fde": "Fractional differential equations",
           "fractional": "Fractional calculus", "mittag": "The Mittag-Leffler function", "pde": "Partial differential equations",
-          "eigen": "Eigenvalues", "functions": "Elementary functions",
+          "eigen": "Eigenvalues", "forms": "Hermitian and sesquilinear forms", "linear_maps": "Linear maps",
+          "complex_structures": "Complex structures and antilinear maps",
+          "probability_theory": "Probability", "joint": "Joint distributions", "bayesian": "Bayes",
+          "hypothesis": "Hypothesis tests", "rank_tests": "Tests for data of any shape", "functions": "Elementary functions",
           "lambert_agm": "Lambert W and the AGM", "pade": "Padé approximants",
           "gamma_family": "Gamma and beta", "zeta_family": "Zeta and its relatives",
           "euler_lagrange": "Euler-Lagrange equations", "galois": "Galois groups",

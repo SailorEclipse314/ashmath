@@ -147,6 +147,10 @@ class Matrix:
             return Matrix._of_floats(self._floats.conjugate_transpose())
         return Matrix([[c.conjugate() for c in r] for r in zip(*self.entries)])
 
+    def conjugate(self):
+        """The matrix of the conjugates of its numbers, without turning it over as .H does."""
+        return self.H.T
+
     def _close(self, other):
         size = max([abs(c) for r in self.entries for c in r] + [Num(1)])
         digits = min(Num.precision, 16) if self.is_fast or other.is_fast else Num.precision

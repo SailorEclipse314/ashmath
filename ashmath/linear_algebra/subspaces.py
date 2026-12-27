@@ -51,6 +51,14 @@ class Subspace:
     True
     >>> S & span(Vector(1, 0, 0), Vector(0, 1, 0))
     <1-dimensional subspace of 3-space, spanned by Vector(-1, 1, 0)>
+
+    Vectors can be complex. This one spans a line that has no real vector but 0:
+
+    >>> L = span(Vector(1, I))
+    >>> Vector(I, -1) in L, L.is_real()
+    (True, False)
+    >>> L.complement()
+    <1-dimensional subspace of 2-space, spanned by Vector(i, 1)>
     """
 
     def __init__(self, vectors, n=None, _ready=False):
@@ -116,6 +124,14 @@ class Subspace:
         """The orthogonal complement: everything perpendicular to the subspace."""
         from .orthogonality import orthogonal_complement
         return orthogonal_complement(self)
+
+    def conjugate(self):
+        """The subspace of the conjugates of all vectors. It is the same one if there is a basis of real vectors."""
+        return Subspace([v.conjugate() for v in self.basis], self.n, _ready=True)
+
+    def is_real(self):
+        """Does it have a basis of real vectors? Then it stays the same when you take conjugates."""
+        return self == self.conjugate()
 
     def __add__(self, other):
         return Subspace(self.basis + other.basis, self.n) if (self.basis or other.basis) \

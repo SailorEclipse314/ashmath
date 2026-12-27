@@ -6,6 +6,8 @@ from .subspaces import (
     basis, change_of_basis, coordinates, dimension, is_independent, linear_combination, span,
     Subspace)
 from .linear_maps import LinearMap
+from .forms import SesquilinearForm, takagi
+from .complex_structures import AntilinearMap, ComplexStructure, complexify, realify
 from .eigen import (
     characteristic_polynomial, diagonalize, eigenvalues, eigenvectors, is_diagonalizable,
     jordan_form)
@@ -20,6 +22,7 @@ from .matrix_functions import logm, powm, sqrtm
 __all__ = ["rref", "rank", "nullity", "null_space", "column_space", "row_space",
            "left_null_space", "Subspace", "span", "basis", "dimension", "is_independent",
            "linear_combination", "coordinates", "change_of_basis", "LinearMap",
+           "AntilinearMap", "SesquilinearForm", "ComplexStructure", "realify", "complexify", "takagi",
            "characteristic_polynomial", "eigenvalues", "eigenvectors", "is_diagonalizable",
            "diagonalize", "jordan_form", "inner", "norm", "angle", "project", "gram_schmidt",
            "orthogonal_complement", "is_orthogonal_set", "is_orthonormal_set", "lu", "qr",

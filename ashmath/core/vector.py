@@ -172,6 +172,10 @@ class Vector:
         """The cross product with another vector, for 3 or 7 parts. The same as cross(v, w)."""
         return cross(self, other)
 
+    def conjugate(self):
+        """The Vector of the conjugates of its parts."""
+        return Vector([c.conjugate() for c in self.parts])
+
     def __abs__(self):
         """The length (complex parts count by their size)."""
         if all(isinstance(c, Num) for c in self):

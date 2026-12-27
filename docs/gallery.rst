@@ -404,6 +404,22 @@ The sliders m and n change how often it goes up and across:
    p.parametric(lambda t: [cos(m*t), sin(n*t)], width=3)
    p.show()
 
+.. image:: _static/gallery/hermitian_circles.png
+   :alt: Circles inside each other, and a straight line between them
+
+A Hermitian form B on pairs of complex numbers gives a real number for each vector (z, 1). Where it is 0,
+z runs through a circle or a line. Here are those of B - c*C for several c:
+
+.. code-block:: python
+
+   B = SesquilinearForm([[1, -1 - I], [-1 + I, 1]])
+   C = SesquilinearForm([[1, 1 + I], [1 - I, 1]])
+   p = Plot(title="Circles from Hermitian forms", x=(-5, 5), y=(-5, 5), equal=True)
+   height = lambda form: lambda x, y: real(form(Vector(x + I*y, 1), Vector(x + I*y, 1)))
+   for c in (0, 0.3, 0.6, 1, 2, 5):
+       p.implicit(height(B - c*C), 0, label=f"c = {c}", width=3)
+   p.show()
+
 .. image:: _static/gallery/heatmap.png
    :alt: A heat map with contour lines and a white circle
 
@@ -977,6 +993,36 @@ Box plots of three samples:
    samples = [normal_sample(200, 10, 2), exponential_sample(200, 4), uniform_sample(200, 0, 20)]
    p = Plot()
    p.box(samples, names=["normal", "exponential", "uniform"])
+   p.show()
+
+.. image:: _static/gallery/uniform_sums.png
+   :alt: A box, a triangle and two smooth bells that get lower and wider
+
+Add up random numbers from -1 to 1, and the sum looks more and more like a normal variable. That is the
+central limit theorem. For 6 of them they are already very close:
+
+.. code-block:: python
+
+   p = Plot(title="Sums of n random numbers from -1 to 1", x=(-5, 5), y=(-0.05, 0.65))
+   for n in (1, 2, 3, 6):
+       S = sum(RandomVariable.uniform(-1, 1).copies(n))
+       p.function(S.pdf, (-5, 5), label=f"n = {n}", width=3)
+   p.function(RandomVariable.normal(0, S.standard_deviation()).pdf, (-5, 5),
+              label="normal", color="black", dash="dashed")
+   p.show()
+
+.. image:: _static/gallery/learning.png
+   :alt: Four hills that get higher and narrower around 0.7
+
+What you know about a coin after more and more throws, by Bayes's theorem. At first every chance of heads is
+equally likely:
+
+.. code-block:: python
+
+   p = Plot(title="The chance of heads", x=(0, 1), y=(-0.5, 9.5))
+   for heads, tails in ((0, 0), (3, 1), (14, 6), (70, 30)):
+       known = posterior(RandomVariable.uniform(), [1]*heads + [0]*tails, "coin")
+       p.function(known.pdf, (0, 1), label=f"{heads} of {heads + tails}", width=3)
    p.show()
 
 Partial differential equations

@@ -3,7 +3,7 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
-large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
+large numbers, statistics, probability, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
 Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
 Banach and C*-algebras, Fourier analysis with wavelets, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
@@ -62,6 +62,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     lambda x: 2*(y(x) - derivative(y, 2)(x))
     >>> eigenvectors(Matrix([[2, 1], [1, 2]]))         # linear algebra
     [(Num('1'), 1, [Vector(-1, 1)]), (Num('3'), 1, [Vector(1, 1)])]
+    >>> SesquilinearForm([[1, 2*I], [-2*I, 1]]).signature()      # with complex numbers
+    (1, 1, 0)
     >>> factorint(360), isprime(2**61 - 1), primepi(10**9)   # primes
     ({2: 3, 3: 2, 5: 1}, True, 50847534)
     >>> continued_fraction(tan)                             # continued fractions, partitions
@@ -91,6 +93,9 @@ Written from scratch on top of Python's built-in int. No outside packages.
     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     >>> t_test([5, 6, 7, 9], mean=4).p_value               # statistics
     Num('0.048566856559801038684899754819433772876404414901101')
+    >>> X, Y = RandomVariable.normal(0, 3), RandomVariable.normal(1, 4)      # probability
+    >>> probability(X + Y > 6)
+    Num('0.15865525393145705141476745436796207752208703327395')
     >>> interpolate([0, 1, 2], [1, 3, 7])                 # the curve through points
     x**2 + x + 1
     >>> pade(exp, 2, 2)                                   # Pade approximants
@@ -197,7 +202,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, physics, relativity, plotting, simulations
+from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, probability_theory, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, physics, relativity, plotting, simulations
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -208,6 +213,7 @@ from .large_numbers import *
 from .constants import *
 from .differential_equations import *
 from .statistics import *
+from .probability_theory import *
 from .fitting import *
 from .transforms import *
 from .tensors import *
@@ -239,7 +245,7 @@ from .conjectures import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + probability_theory.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
 
 for _module in (
     core.integers,
@@ -273,6 +279,8 @@ for _module in (
     linear_algebra.row_reduction,
     linear_algebra.subspaces,
     linear_algebra.linear_maps,
+    linear_algebra.forms,
+    linear_algebra.complex_structures,
     linear_algebra.eigen,
     linear_algebra.orthogonality,
     linear_algebra.decompositions,
@@ -335,6 +343,7 @@ for _module in (
     statistics.distributions,
     statistics.samples,
     statistics.hypothesis,
+    statistics.rank_tests,
     statistics.regression,
     fitting.interpolation,
     fitting.curves,
@@ -440,7 +449,7 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
-for _folder in (automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
+for _folder in (probability_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
 for _name in relativity.__all__:
