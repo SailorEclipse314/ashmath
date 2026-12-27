@@ -60,6 +60,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas
     Theory.groups().prove("t", "forall x: inv(x)*(x*x) = x")    # theorems with proofs that are checked, from axioms such as ZFC or your own
+    Theory.peano().prove("c", "forall m, n: m + n = n + m")    # ashmath finds the proof, with the inductions that it needs
+    RewriteSystem(Theory.groups()).complete().same("inv(x*y)", "inv(y)*inv(x)")    # True: decides what is equal in all groups
+    solve_conditions("x + y = 7 and x - y > 2 and y > 1", integers=True)    # {'x': 5, 'y': 2}, or None if there are none
     p = Plot(); p.function(sin); p.show()        # a plot in your browser, in 2D or 3D, with sliders
     GravitySimulation.solar_system().show()      # a simulation in your browser: planets, wind, water, light, circuits, cloth, cracks
     CustomSimulation(["m*x'' = -k*x"], {"x": "1 m"}, m="2 kg", k=("8 N/m", 0, 20)).show()      # your own equations, with units
@@ -319,9 +322,9 @@ Other coordinates and complex functions work too:
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, graphs, points and sliders |
 | `simulations` | simulations that run in the browser, with sliders and things to drag: gravity from orbits to galaxies, pendulums, springs, collisions, spinning bodies, thrown things, heat in plates of any material, gases with pressure and entropy, random walks, wind tunnels with drag and lift, smoke, waves on water, splashing drops, light in lenses and slits, charges in fields, magnets, circuits with switches and transistors, solids that bend and crack, cloth in the wind, atoms that freeze and melt, black holes and what they look like, things near the speed of light, quantum waves, your own forces and rules, and your own equations as text, with units, sliders, and switches from one formula to another |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
-| `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
+| `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
-| `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
+| `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; proofs that ashmath finds by itself, also inductions; rewriting systems that decide what is equal; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
 | `measure_theory` | sigma-algebras, measures with densities, points and Cantor parts, Lebesgue's integral, decompositions, conditional expectation, distances between measures, fractal dimension, ergodic means |
 | `functional_analysis` | sequence spaces, L^p, Sobolev, Holder, Lorentz, Orlicz, Hardy, Bergman, Fock and kernel spaces, duals, Hahn-Banach, Lax-Milgram, frames, 16 inequalities with both sides worked out, and 110 theorems in words |
 | `operator_theory` | norms, numerical range, dilations and other tools for matrices; shifts, Toeplitz operators, operators on functions, integral operators and Fredholm determinants, Sturm-Liouville and Schrödinger operators |
@@ -398,6 +401,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_proof_system.py       # proofs from axioms, and that nothing false can be proven
+    python tests/test_theorem_proving.py    # proofs that ashmath finds, rewriting, conditions about numbers
     python tests/test_measure_theory.py     # measures and integrals
     python tests/test_functional_analysis.py    # spaces, inequalities, theorems
     python tests/test_operator_theory.py    # shifts, Toeplitz, integral and differential operators

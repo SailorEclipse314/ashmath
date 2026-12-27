@@ -118,6 +118,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     3
     >>> Theory.groups().prove("e", "forall x: inv(x)*(x*x) = x")      # proofs, checked step by step
     <theorem e: ∀x: inv(x)*(x*x) = x>
+    >>> solve_conditions("x + y = 7 and x - y > 2 and y > 1", integers="x, y")      # conditions about numbers
+    {'x': 5, 'y': 2}
     >>> cantor_measure()((0, Num(1)/3))                    # measure theory
     Num('0.5')
     >>> LebesgueSpace(4, "[0, 16]").norm(lambda x: 1)      # functional analysis
@@ -371,6 +373,7 @@ for _module in (
     logic.structures,
     logic.models,
     logic.dense_orders,
+    logic.conditions,
     logic.set_theory,
     graph_theory.networks,
     graph_theory.graphs,

@@ -116,6 +116,26 @@ the opposite of 3, and each list needs at least one that is true:
 >>> solve_clauses([[1, 2], [-1, 2], [-2, 3]])
 [-1, 2, 3]
 
+Conditions about numbers
+------------------------
+
+`solve_conditions` does the same when the statements are about numbers. It finds numbers for which everything holds, or None if
+it is certain that there are none:
+
+>>> solve_conditions("x + 2*y = 7 and (x > 4 or y > 3) and x > y")
+{'x': 7, 'y': 0}
+>>> print(solve_conditions("x < y and y < x + 1", integers="x, y"))
+None
+
+A number that isn't whole comes as an exact fraction. It can also use functions that it knows nothing about. If f(x) is always the
+same for the same x, can f(f(x)) = x and f(f(f(x))) = x hold when f(x) isn't x?
+
+>>> print(solve_conditions(["f(f(x)) = x", "f(f(f(x))) = x", "f(x) != x"]))
+None
+
+So to show that something always follows, ask for a case where it doesn't. Only sums and multiples such as ``3*x`` work here, not x*y. For
+"for all" and "there exists", see :doc:`automatic_proofs`.
+
 Other forms
 -----------
 

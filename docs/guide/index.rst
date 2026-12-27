@@ -33,6 +33,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    orders
    set_theory
    proof_system
+   automatic_proofs
    graph_theory
    measure_theory
    functional_analysis

@@ -579,9 +579,8 @@ class _State:
             search.compared += len(found) * len(places)
             if search.compared > _MOST_COMPARED:
                 raise _Enough
-            found = [(max(age, here), more) for age, given in found for patterns, inputs, here in places
-                     for more in self.match_all(patterns, inputs, given)]
-            del found[2000:]
+            found = list(islice(((max(age, here), more) for age, given in found for patterns, inputs, here in places
+                                 for more in self.match_all(patterns, inputs, given)), 2000))
         return found
 
     def shaped(self, rule):

@@ -888,11 +888,16 @@ questions                 is_tautology  is_contradiction  is_satisfiable
 solve  solutions          values that make it true, one or all
 other forms               simplify  cnf  dnf  symbols
 solve_clauses(clauses)    the SAT solver alone, with numbers for variables
+solve_conditions(conditions, integers)
+                          numbers for which conditions such as "x + 2*y < 5 and
+                          (x > y or f(x) = 3)" hold, or None if there are none.
+                          Only sums and multiples, not x*y
 
     Proposition("p -> q").is_equivalent("not q -> not p")       True
     Proposition("(p and q) or (p and not q)").simplify()        p
     Proposition("p and q -> r").symbols()                       p ∧ q → r
     solve_clauses([[1, 2], [-1, 2], [-2, 3]])                   [-1, 2, 3]
+    solve_conditions("x + y = 10 and x - y = 3")                x = 13/2, y = 7/2
 
 "For all" and "there exists" (also in logic):
 
@@ -1034,7 +1039,8 @@ Theory(name, axioms, constants, schemas)
                           axioms as formulas, and theorems that follow from them.
                           schemas are axioms with a relation P for any formula
     ready-made            groups  rings  orders  peano  zfc
-    adding                prove(name, statement, proof)
+    adding                prove(name, statement, proof, seconds)
+                          without a proof, ashmath looks for one
                           assume(name, statement)    without a proof. Prove it
                           later under the same name
                           define(name, definition)
@@ -1044,16 +1050,22 @@ Theory(name, axioms, constants, schemas)
     asking                follows  counterexample  model  consequences  graph
                           axioms  definitions  assumptions  theorems
 Theorem                   statement  rests_on  uses  assumptions  definitions
-                          is_proven  check  formal_proof
+                          is_proven  check  outline  formal_proof
+RewriteSystem(equations, constants, order, signs)
+                          equations as rules that make terms simpler
+                          complete  same  simplify  steps  rules  equations
+                          critical_pairs  is_complete
 ProofError                says which line doesn't work: line  counterexample
 
 A proof has a step in each line: a formula, with or without "by" and reasons, or
 take, suppose, obtain, use, show, case, by, contradiction. ashmath fills in the
-small steps. Without a proof it looks for one.
+small steps. Without a proof it looks for one, for 10 seconds or as many as you say.
 
     N = Theory.peano()
     N.prove("zero plus", "forall n: 0 + n = n", "by induction, add zero, add next")
     N["zero plus"].rests_on              ('add zero', 'add next', 'induction')
+    print(N.prove("commutative", "forall m, n: m + n = n + m"))      finds the proof itself
+    RewriteSystem(Theory.groups()).complete().same("inv(x*y)", "inv(y)*inv(x)")         True
 
 How it works: a theorem is a Sequent, "from these assumptions follows this", which
 only the rules in kernel.py can make. Axioms are assumptions like any other, so what
@@ -1061,6 +1073,15 @@ a theorem rests on is always known. search.py looks for the small steps: it assu
 opposite, keeps groups of equal terms, uses each "for all" on terms that look like
 a part of it, and tries both cases of what is left. Everything it finds goes through
 the rules, so a mistake in it can't make a wrong theorem.
+
+For harder theorems, clauses.py writes everything as clauses, and superposition.py looks for a
+contradiction in them, by resolution with equations and an order of terms. automatic.py turns
+the clauses that led to it into steps for the rules. For what exists for each x it needs a new
+function, which the rule "call it a function" allows. induction.py looks at where an induction
+gets stuck, to find the smaller theorems that it needs, and planning.py decides what to try and
+for how long. A proof that was found is kept with the theory, so pickle and copy don't look
+for it again. RewriteSystem uses the same terms and orders (terms.py) and the method of Knuth and
+Bendix. solve_conditions is the SAT solver together with the simplex method in exact fractions.
 
 
 17. PLOTS AND SIMULATIONS
@@ -2569,7 +2590,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2610,9 +2631,12 @@ separate scripts that are not part of the package.
   the things, so it is for sizes up to about 7.
 - No finite structure has all axioms of ZFC, so they can't be checked together. Theory.zfc() proves
   theorems from them.
-- The search of a Theory only fills in small steps, and gives up after a few seconds. A step that it
-  doesn't find can still be right. The logic is classical first-order logic: no types, and no
+- A Theory finds many proofs of about a page in a book, and rarely longer ones. What it doesn't find
+  can still be right. It is weaker with many axioms, as in ZFC. The logic is classical first-order logic: no types, and no
   "for all" about functions or relations except with schemas.
+- RewriteSystem.complete can go on forever or meet an equation without a simpler side, and then
+  raises an ArithmeticError. solve_conditions can't use x*y, and can take long if there are many
+  cases. With whole numbers that have no bounds it can also fail to decide, with an ArithmeticError.
 - Poset.count_linear_extensions raises an error if the order is too wide, from about 18 things
   that can't be compared. isomorphism can be slow for large, very regular orders.
 - For cliques, colors, Hamilton cycles and tours of a Graph no quick method is known, so large graphs
@@ -3050,6 +3074,7 @@ ashmath_project/
             comparing.py        isomorphisms and games between structures
             models.py           find_model, all_models
             dense_orders.py     eliminate_quantifiers
+            conditions.py       solve_conditions
             set_theory.py       zfc_axiom, PureSet, von_neumann_universe
 
         graph_theory/
@@ -3072,6 +3097,13 @@ ashmath_project/
             search.py           finds the small steps
             script.py           reads proofs, ProofError
             theories.py         Theory, Theorem
+            terms.py            terms with variables, and orders of them
+            clauses.py          formulas as clauses
+            superposition.py    the search for harder proofs
+            automatic.py        turns what it finds into steps of logic
+            induction.py        finds smaller theorems for inductions
+            planning.py         what to try, and for how long
+            rewriting.py        RewriteSystem
 
         physics/
             __init__.py

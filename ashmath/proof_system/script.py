@@ -5,12 +5,15 @@ import re
 from ..logic.first_order import _free, _put, _Reader, _write, _write_term, FirstOrderFormula
 from ..logic.models import find_model
 from ..logic.reading import _joined
+from .automatic import search_proof
 from .kernel import basic, derive, FALSE, same_form
+from .planning import DoesNotFollow, Planner
 from .search import find_proof
 from .shortcuts import assume, chained, swapped, turned
 
 __all__ = ["ProofError"]
 
+_MOST_FOR_A_STEP = 4000      # how many clauses to try for one step, which is the same on every computer
 _WORDS = ("take", "suppose", "obtain", "use", "case", "show", "by", "contradiction")
 _CHAIN = re.compile(r"(=|<|<=|>|>=|≤|≥)(?![=><-])")
 _JOIN = re.compile(r"(and|or|xor|∧|∨|⊕|->|→|<->|↔)(?!\w)")
@@ -161,31 +164,31 @@ class _Script:
     def prove(self, goal, text):
         return self.block(_read_lines(text), goal, [], frozenset())
 
-    def on_its_own(self, goal, theorems):
-        """The same without a text: look for a proof with all of these theorems."""
-        plain, endless = [], []
-        for t in theorems:
-            if t.kind != "schema":
-                plain.append(t._sequent)
-                self.cite(t._sequent, t.name)
-            if t.kind == "schema" or self.theory._letters(t):
-                endless.append(t)
-        ways = [(plain, goal, lambda p: p)]
-        for t in endless:                             # such as induction, for each variable in turn
-            for names, part, k in _each_first(goal, self.theory._constants):
-                form = self.theory._fitting(t, part)
-                if form:
-                    p = self.theory._for_formula(t, *form)
-                    for name in sorted(names):
-                        p = self.about(p, name)
-                    self.cite(p, t.name)
-                    ways.append((plain + [p], part, lambda q, names=names, k=k: _in_order(q, names, k, goal)))
-        for effort in (1, 2, 4):
-            for given, part, ending in ways:
-                found = find_proof(given, part, effort)
-                if found is not None:
-                    return ending(found)
-        raise ProofError(f"found no proof of {_shown(goal)}. Write one, with the larger steps")
+    def on_its_own(self, goal, theorems, seconds):
+        """The same without a text: look for a proof with all of these theorems. Gives a Plan too, or None for that if
+        only small steps are needed."""
+        planner = Planner(self, theorems)
+        found = planner.small(goal)
+        if found is not None:
+            return found, None
+        if not planner.endless:                       # it can be false, so don't look for long
+            world = self.world([t._tree for t in theorems] + [("not", goal)])
+            if world is not None:
+                raise ProofError(f"{_shown(goal)} doesn't follow, because there is a small structure where it's false", None, world)
+        try:
+            found = planner.show(goal, seconds)
+        except DoesNotFollow:
+            raise ProofError(f"{_shown(goal)} doesn't follow. The search tried everything, and found no contradiction in its opposite") from None
+        if found is None:
+            raise ProofError(f"found no proof of {_shown(goal)} in {seconds:g} seconds. Give it more time, or write one with the "
+                             "larger steps")
+        return found, planner.plan()
+
+    def again(self, saved):
+        """Make a proof again that was found before."""
+        names, parts = saved
+        planner = Planner(self, [self.theory[name] for name in names])
+        return planner.again(parts), planner.plan()
 
     # ----- reading -----
 
@@ -319,9 +322,9 @@ class _Script:
         before = [p for _, p in facts]
         near = given + before[:-3:-1]
         everything = given + before[::-1]
-        found = find_proof(near, goal, 2 if len(near) < len(everything) else 4)
+        found = find_proof(near, goal, 2)
         if found is None and len(near) < len(everything):
-            found = find_proof(everything, goal)
+            found = find_proof(everything, goal, 2)
         if found is not None:
             return found
         if goal == FALSE:
@@ -337,6 +340,13 @@ class _Script:
             if not here:
                 raise self.problem(f"{_shown(goal)} can be false, because no reasons are given", world)
             raise self.problem(f"{_shown(goal)} doesn't follow from {_listed(here)}. It can still be false", world)
+        found = search_proof(everything, goal, most=_MOST_FOR_A_STEP)
+        if found:
+            return found.sequent
+        if found is None:                             # for False it is certain that there is no proof
+            found = find_proof(everything, goal)
+            if found is not None:
+                return found
         raise self.problem(f"{claim}. Give more reasons, or smaller steps in between")
 
     @staticmethod
