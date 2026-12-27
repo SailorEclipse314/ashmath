@@ -98,6 +98,8 @@ The integral for the Fourier transform of cos(t) doesn't settle. As a `Generaliz
 >>> unit_step().fourier_transform()
 <generalized function of w: -I/w + pi()*delta(w)>
 
+:doc:`Distribution theory <distribution_theory>` goes on from here, with several variables, products and equations.
+
 Everything here is exact, as nothing is integrated. You can add and multiply them, also with ordinary functions made of powers and
 waves, and take derivatives, where a jump becomes a spike:
 

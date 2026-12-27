@@ -6,7 +6,7 @@ IDEAS TODO
 - scientific computing
 - Geometry
 - Stochastic processes
-- combinatorics
+- combinatorics (recurrences, generating functions, inclusion-exclusion and counting are done)
 - optimization
 - plotting
 - backends
@@ -16,6 +16,5 @@ IDEAS TODO
 - Category theory
 - Algebraic topology
 - Euclidean and analytic geometry
-- Discrete mathematics
-- Numerical analysis
+- Numerical analysis (numerical algebra is done)
 - Symbolic calculus

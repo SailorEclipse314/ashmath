@@ -153,4 +153,5 @@ True
 Large matrices
 --------------
 
-If 15 digits are enough, ``Matrix(rows, fast=True)`` uses ordinary floats, which is far faster.
+If 15 digits are enough, ``Matrix(rows, fast=True)`` uses ordinary floats, which is far faster. For matrices
+that are mostly 0, for systems too large for elimination, and for error bounds, see :doc:`numerical algebra <numerical_algebra>`.
