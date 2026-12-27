@@ -30,6 +30,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    tensors
    geometry
    abstract_algebra
+   matrix_groups
+   lie_theory
+   grassmann_algebra
    topology
    logic
    first_order

@@ -48,6 +48,10 @@ Arbitrary-precision math in pure Python, with no dependencies.
     galois_group(lambda x: x**4 - 2)             # D4
     factor(lambda x: x**4 + 1, GF(5))            # (x**2 + 2)*(x**2 + 3), modulo 5
     simple_lie_algebra("G2").killing_form()      # Lie algebras, root systems, octonions, ...
+    MatrixGroup("SO(3)").random()                # a random rotation; also SU(n), Sp(n), Lorentz transformations, averages
+    highest_weight_representation("G2", 1, 0)    # matrices of representations; branching, products of exponentials
+    branching_rule("A4", (0, 1, 0, 0), remove=3) # <A2 x A1 x U(1): (3, 2)[-1] + (3*, 1)[4] + (1, 1)[-6]>
+    a, b = GrassmannAlgebra("a b").generators()  # b*a is -a*b: functions, derivatives and integrals of such numbers
     split_complex(1, 2) * split_complex(3, 4)    # 11 + 10j, and dual, bicomplex or your own hypercomplex numbers
     NumberSystem(max, min, range(4)).describe()  # commutative semiring: your own rules for + and *, and their laws
     Base(3, {"T": -1, "0": 0, "1": 1}).write(5)  # 1TT: any base, with your own digits
@@ -371,6 +375,9 @@ Other coordinates and complex functions work too:
 | `discrete_mathematics` | formulas for recurrences, the master theorem, generating functions, inclusion and exclusion, surjections, rook numbers, compositions, whole-number solutions, Gray codes, de Bruijn sequences, stable matchings |
 | `asymptotic_analysis` | series for large x or close to a point, which function grows faster; Laplace's method, stationary phase, saddle points, sums with many terms; roots and differential equations with a small number, vibrations, multiple scales, boundary layers, the WKB method, energy levels and tunneling |
 | `integral_equations` | Fredholm, Volterra and Abel equations, also of the first kind and nonlinear ones, resolvent kernels; Green's functions as formulas, the method of images for walls, wedges, boxes, discs and balls, a table of 30 Green's functions |
+| `matrix_groups` | GL, SL, O, SO, U, SU, Sp and the Lorentz group: their elements, random ones, dimension, pieces, loops, center, Lie algebra, logarithms and averages; Iwasawa and Bruhat decompositions; rotations and Lorentz transformations as 2 x 2 matrices |
+| `lie_theory` | the matrices of the representations of simple Lie algebras, their sums, products, powers and parts; branching to smaller Lie algebras; the Baker-Campbell-Hausdorff formula; which Lie algebra it is, compact forms; pictures of roots and weights |
+| `grassmann_algebra` | numbers that anticommute, their functions, derivatives and Berezin integrals, also over a ring; Pfaffians, Wick's theorem, fermion operators, supermatrices; lines and planes that meet |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
@@ -465,6 +472,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_discrete_mathematics.py   # recurrences, generating functions, counting
     python tests/test_asymptotic_analysis.py    # series, large integrals, WKB, small numbers in equations
     python tests/test_integral_equations.py # integral equations, Green's functions, mirror images
+    python tests/test_matrix_groups.py      # random elements, logarithms, averages, double covers
+    python tests/test_lie_theory.py         # representations, branching, exponentials
+    python tests/test_grassmann_algebra.py  # anticommuting numbers, integrals, Pfaffians
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

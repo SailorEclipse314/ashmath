@@ -195,3 +195,6 @@ Lie algebras
 h
 >>> RootSystem("E8").dimension()
 248
+
+Their representations as matrices, and more, are on the page about :doc:`Lie theory <lie_theory>`. Groups such as SO(3) and SU(2) are on the one
+about :doc:`matrix groups <matrix_groups>`.

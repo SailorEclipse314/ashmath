@@ -418,6 +418,8 @@ def polar_decomposition(A):
     --------
     svd : Goes further.
     sqrtm : Square roots.
+    iwasawa_decomposition : A unitary matrix times a triangular one.
+    MatrixGroup.nearest : U is the unitary matrix closest to A.
 
     Examples
     --------
@@ -528,6 +530,7 @@ def cayley_transform(A):
 
     See Also
     --------
+    cayley_rotation : Makes rotations from real antisymmetric matrices.
     deficiency_indices : For unbounded operators, the same transform says which self-adjoint extensions there are.
 
     Examples
