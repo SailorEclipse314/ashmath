@@ -30,7 +30,7 @@ class JointDistribution:
         For a density, from where to where each variable lives, such as [(0, 1), (0, inf)].
     where : function, optional
         For a density, a condition that the values always meet, such as ``lambda x, y: x + y < 1``. Join
-        inequalities with & and |, with brackets around each.
+        inequalities with ``&`` and ``|``, with brackets around each.
     breaks : list of list, optional
         For a density, for each variable the numbers where it jumps or has a corner or a narrow peak.
 

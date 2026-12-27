@@ -999,7 +999,7 @@ Box plots of three samples:
    :alt: A box, a triangle and two smooth bells that get lower and wider
 
 Add up random numbers from -1 to 1, and the sum looks more and more like a normal variable. That is the
-central limit theorem. For 6 of them you can hardly tell the difference:
+central limit theorem. For 6 of them they are already very close:
 
 .. code-block:: python
 
