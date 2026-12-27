@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1289 public names in about 191,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 455 Python files in
-42 folders (section 23).
+It has 1323 public names in about 197,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 469 Python files in
+44 folders (section 23).
 
     from ashmath import *
 
@@ -1853,6 +1853,37 @@ gray_code(n, base)  de_bruijn_sequence(signs, n)  stable_matching(first, second)
     solve_recurrence(lambda a, n: 2*a(n-1) + 1, [0])         lambda n: 2**n - 1
     generating_function(fibonacci)                           lambda x: x/(1 - x - x**2)
 
+Asymptotic analysis and perturbation methods (folder asymptotic_analysis)
+
+asymptotic_series(f, at, terms, side)              an AsymptoticSeries for x to infinity or to a point: S(x)  + - * / **  .terms  .leading
+    .best(x)  .more(n)  .derivative()  .real  .imag  .is_exact
+compare_growth(f, g, at, side)                     "larger", "smaller", "equal" or "same order"
+laplace_method(exponent, g, lower, upper, terms)   the integral of g*exp(x*exponent) for large x. stationary_phase is for exp(i*x*phase)
+saddle_points(f, near)  saddle_point_method(exponent, saddle, g, direction, terms)
+asymptotic_sum(f, first, terms)                    f(first) + ... + f(n) for large n, with its constant
+perturbed_roots(f, terms)  perturbed_ode(f, t0, initial, order)    series in eps
+lindstedt_series(f, omega, order)                  x'' + omega**2*x + eps*f(x) = 0: .frequency  .solution
+multiple_scales(f, omega)                          with f(x, x'): .amplitude_rate  .limit_cycles()  .solution(x0, v0, eps)
+boundary_layer_solution(a, b, f, left, right, eps, on, order)    eps*y'' + a*y' + b*y = f: .outer  .layer  .sides  .widths
+wkb(Q, eps, start, order)                          eps**2*y'' = Q*y: .exponent  .uniform  .error  .turning_point
+bohr_sommerfeld(potential, n)  tunneling_probability(potential, energy, between)
+
+    asymptotic_series(lambda x: sqrt(x**2 + x), terms=3)     x + 1/2 - 1/(8*x) + O(1/x**2)
+    asymptotic_sum(lambda k: 1/k, terms=3)                   ln(n) + euler_gamma() + 1/(2*n) + O(1/n**2)
+
+Integral equations and Green's functions (folder integral_equations)
+
+solve_fredholm(kernel, g, z, on, kind, start, noise)     f = g + z*(integral of kernel*f), linear or not
+solve_volterra(kernel, g, z, start, end, kind)           the integral goes up to s
+solve_abel(g, alpha, start)                              an IntegralEquationSolution: f(s)  .formula  .residual(s)  .free
+resolvent_kernel(kernel, z, on, volterra)  iterated_kernel(kernel, n, on, volterra)
+green_function(operator, on, left, right)                a GreenFunction: G(x, s)  .below  .above  .solve(f)  .is_symmetric
+method_of_images(equation, on, boundary, k, radius, angle, dimension, outside)       G(x, s, t)  .images(s)  .formula(s)
+known_green_functions(word)  known_green_function(name)  a table with 30 entries
+
+    solve_volterra(lambda s, t: t - s, lambda s: s)          f(s) = sin(s)
+    green_function(lambda D: -D**2)                          x*(1 - s) for x < s, (1 - x)*s for x > s
+
 Physics (folder physics)
 
 Quantity("5 m/s"), Quantity(5, "m/s")
@@ -2889,7 +2920,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3134,6 +3165,10 @@ separate scripts that are not part of the package.
   pair has 15 digits in one variable, about 9 in two and 6 in three. fundamental_solution knows only the operators in its help.
 - sparse_eigenvalues counts an eigenvalue that comes several times only once if the matrix isn't Hermitian.
 - solve_recurrence has formulas for linear rules with fixed numbers and for many rules that go back one step.
+- asymptotic_series needs a formula, and fails for functions like exp(sin(x)) that have no leading term.
+- boundary_layer_solution is for linear equations with layers at the ends. A series in eps says nothing about a large eps.
+- solve_volterra can't do kernels that blow up at s = t, unless they depend only on s - t. green_function needs fixed numbers in
+  the operator. method_of_images has no Neumann condition for discs and balls.
 - The norm of a SequenceOperator with several diagonals is that of a finite part, so it's a bit too small.
 - IntegralOperator, SturmLiouvilleOperator and SchrodingerOperator need smooth functions, and give at most 15 digits.
 - MatrixAlgebra.characters works for commutative algebras, RotationAlgebra.bands and .norm for fractions.
@@ -3641,6 +3676,24 @@ ashmath_project/
             generating_functions.py  generating_function, coefficient_formula
             counting.py         inclusion_exclusion, surjections, count_solutions and so on
             arrangements.py     gray_code, de_bruijn_sequence, stable_matching, josephus, towers_of_hanoi
+
+        asymptotic_analysis/
+            __init__.py
+            growth_series.py    the arithmetic of series with exponentials, powers and logarithms
+            expansions.py       AsymptoticSeries, asymptotic_series, compare_growth
+            large_integrals.py  laplace_method, stationary_phase, saddle_point_method, asymptotic_sum
+            perturbation.py     perturbed_roots, perturbed_ode, lindstedt_series, multiple_scales
+            thin_layers.py      boundary_layer_solution
+            semiclassical.py    wkb, bohr_sommerfeld, tunneling_probability
+
+        integral_equations/
+            __init__.py
+            kernels.py          resolvent_kernel, iterated_kernel
+            fredholm.py         solve_fredholm
+            volterra.py         solve_volterra, solve_abel
+            green.py            green_function
+            images.py           method_of_images
+            table.py            known_green_functions
 
         relativity/
             __init__.py

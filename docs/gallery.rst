@@ -1916,6 +1916,95 @@ People stand in a circle, and every second or third one has to go until one is l
        p.points([(n, josephus(n, step)) for n in range(1, 129)], size=4, label=name)
    p.show()
 
+Asymptotic series and small numbers
+-----------------------------------
+
+.. image:: _static/gallery/best_term.png
+   :alt: Three lines that first go down and then up again, for larger x lower and later
+
+How wrong the series of ``erfc(x)`` for large x is after each term, as powers of 10. It gets better up to a point and then worse, and for a
+larger x that point comes later:
+
+.. code-block:: python
+
+   terms = asymptotic_series(lambda x: erfc(x)*exp(x**2), terms=41).terms
+   p = Plot(title="Digits won with each term", x=(0, 42), y=(-18, 6))
+   for x in (2, 4, 6):
+       true, total, points = erfc(x)*exp(x**2), 0, []
+       for n, term in enumerate(terms, 1):
+           total += term(x)
+           points.append((n, log(abs(total/true - 1))))
+       p.points(points, line=True, size=5, width=3, label=f"x = {x}")
+   p.show()
+
+.. image:: _static/gallery/boundary_layers.png
+   :alt: Three curves that rise from 0 at the left, faster and faster, and then go down together
+
+The solution of eps*y'' + y' + y = 0 with y(0) = 0 and y(1) = 1. The smaller eps is, the thinner is the layer at the left:
+
+.. code-block:: python
+
+   p = Plot(title="A boundary layer", x=(0, 1), y=(0, 3))
+   x = [(Num(k)/150)**2 for k in range(151)]
+   for eps in (0.1, 0.03, 0.005):
+       y = boundary_layer_solution(1, 1, 0, left=0, right=1, eps=eps, order=2)
+       p.points(x, [y(t) for t in x], line=True, size=4, width=3, label=f"eps = {eps}")
+   p.points(x, [y.outer(t) for t in x], line=True, size=4, width=2, color="gray", label="without the layer")
+   p.show()
+
+.. image:: _static/gallery/slow_vibration.png
+   :alt: A wave that grows from small to a fixed size, between two smooth curves
+
+Van der Pol's equation swings itself up. `multiple_scales` finds how the amplitude grows (red), without following each swing:
+
+.. code-block:: python
+
+   v = multiple_scales(lambda x, dx: (x**2 - 1)*dx)
+   x = solve_ode(lambda t, x, dx: -x + 0.1*(1 - x**2)*dx, 0, [0.2, 0])
+   t = [Num(k)/5 for k in range(401)]
+   size = solve_ode(lambda t, a: 0.1*v.amplitude_rate(a), 0, 0.2)
+   p = Plot(title="A vibration that grows by itself", x=(0, 80), y=(-3, 3), legend=False)
+   p.points(t, [x(s) for s in t], line=True, size=4, width=2)
+   for sign in (1, -1):
+       p.points(t, [sign*size(s) for s in t], line=True, size=4, width=4, color="#d62728")
+   p.show()
+
+Green's functions
+-----------------
+
+.. image:: _static/gallery/mirror_charges.png
+   :alt: Closed curves around a point between two walls that meet at 60 degrees, and the same around five more points outside
+
+A charge at the right between two walls that meet at 60 degrees, and lines where its potential is the same. Five mirror images hold the walls
+at 0, three with the opposite sign (gray) and two with the same (blue). What is outside of the walls is only there in the calculation:
+
+.. code-block:: python
+
+   G = method_of_images("laplace", angle=pi()/3)
+   source = (2, 1)
+   p = Plot(title="A charge and its mirror images", x=(-3.4, 4.6), y=(-2.6, 3), equal=True, legend=False)
+   p.points([(9, 0), (0, 0), (5, 5*sqrt(3))], line=True, size=4, width=5, color="black")
+   p.contours(G.formula(source), levels=[0.02, 0.05, 0.1, 0.2, 0.3], color="#1f77b4", width=2)
+   p.contours(G.formula(source), levels=[-0.02, -0.05, -0.1, -0.2, -0.3], color="#bbbbbb", width=2)
+   for sign, color in ((1, "#1f77b4"), (-1, "#888888")):
+       p.points([s for s, strength in G.images(source) if strength == sign], size=10, color=color)
+   p.show()
+
+.. image:: _static/gallery/beam_push.png
+   :alt: Three curves that go down from the left end, the lower the further right the push is
+
+A beam that is clamped at the left and pushed down at one place. Each curve is Green's function for one place:
+
+.. code-block:: python
+
+   G = green_function(lambda D: D**4, left="clamped", right="free")
+   x = [Num(k)/100 for k in range(101)]
+   p = Plot(title="A beam that is pushed at s", x=(0, 1), y=(-0.36, 0.1))
+   for s in (0.4, 0.7, 1):
+       p.points(x, [-G(t, s) for t in x], line=True, size=4, width=4, label=f"s = {s}")
+   p.points([(s, -G(s, s)) for s in (0.4, 0.7, 1)], size=10, color="black", label="the push")
+   p.show()
+
 Surfaces
 --------
 

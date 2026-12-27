@@ -79,5 +79,8 @@ Num('0.372708')
 
 `dirichlet`, `neumann`, `robin` and `periodic` are other things that can happen at a side.
 
+If a small number stands in an equation, :doc:`perturbation methods <asymptotic_analysis>` often give a formula, also where there is a thin
+layer or many swings. :doc:`Green's functions <integral_equations>` solve a linear equation for every right side at once.
+
 To see a solution, draw it: :doc:`plotting`. For a partial differential equation, that is
 ``Plot().pde(u)``, or ``Plot().pde(...)`` with the equation itself.

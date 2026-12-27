@@ -16,5 +16,5 @@ IDEAS TODO
 - Category theory
 - Algebraic topology
 - Euclidean and analytic geometry
-- Numerical analysis (numerical algebra is done)
+- Numerical analysis (numerical algebra, asymptotic analysis and integral equations are done)
 - Symbolic calculus
