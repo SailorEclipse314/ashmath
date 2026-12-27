@@ -214,7 +214,7 @@ def kruskal_wallis_test(*groups):
     Examples
     --------
     >>> kruskal_wallis_test([6, 8, 4, 5, 3], [8, 12, 9, 11, 10], [13, 9, 14, 8, 7]).p_value
-    Num('0.015906522288063856085041886437498987420404034013811')
+    Num('0.018073051215255062436531196591115776402506171586249')
     """
     groups = [list(group) for group in groups]
     if len(groups) < 2 or not all(groups):
@@ -341,12 +341,12 @@ def kolmogorov_smirnov_test(data, against):
 
     >>> result = kolmogorov_smirnov_test([-0.3, 1.2, 0.8, 2.1, 0.4, 1.7], normal_cdf)
     >>> round(result.statistic, 4), round(result.p_value, 4)
-    (Num('0.4888'), Num('0.0751'))
+    (Num('0.4888'), Num('0.0763'))
 
     Two lists:
 
     >>> kolmogorov_smirnov_test([1, 3, 4, 6, 8], [5, 7, 9, 10, 11, 12]).p_value
-    Num('0.14285714285714285714285714285714285714285714285714')
+    Num('0.10822510822510822510822510822510822510822510822511')
     """
     data = [_real(x, "the data") for x in data]
     if not data:
@@ -419,12 +419,12 @@ def permutation_test(xs, ys, statistic=None, count=10000, tail="both"):
     Examples
     --------
     >>> permutation_test([12, 15, 14, 18], [9, 11, 13, 10])
-    TestResult(statistic=Num('4'), df=None, p_value=Num('0.085714285714285714285714285714285714285714285714286'))
+    TestResult(statistic=Num('4'), df=None, p_value=Num('0.057142857142857142857142857142857142857142857142857'))
 
     With medians:
 
     >>> permutation_test([12, 15, 14, 18], [9, 11, 13, 10], lambda a, b: median(a) - median(b)).p_value
-    Num('0.17142857142857142857142857142857142857142857142857')
+    Num('0.057142857142857142857142857142857142857142857142857')
     """
     _check_tail(tail)
     count, xs, ys = _whole_number(count, "count"), [Num(x) for x in xs], [Num(y) for y in ys]

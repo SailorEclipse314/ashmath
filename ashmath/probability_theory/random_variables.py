@@ -529,7 +529,7 @@ class RandomVariable(_WithUnits):
         law = self._law()
         if law is not None and law.lattice:
             return _worked_out(lambda: (law.pdf(Num(x)), law.exact))
-        return probability(self == x)
+        return probability(self == Num(x))
 
     def pdf(self, x):
         """The density at x. A ValueError if there is none, because the values are separate numbers."""
@@ -543,7 +543,7 @@ class RandomVariable(_WithUnits):
 
     def cdf(self, x, upper=False):
         """The chance to be at most x, or above x if upper is True."""
-        return probability(self > x if upper else self <= x)
+        return probability(self > Num(x) if upper else self <= Num(x))
 
     def quantile(self, p, upper=False):
         """The x that it stays at or below with chance p. If upper is True, p is the chance to be above it."""

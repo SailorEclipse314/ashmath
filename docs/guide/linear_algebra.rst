@@ -97,6 +97,59 @@ Subspaces
 >>> project(Vector(1, 2, 3), P1)
 Vector(1, 2, 0)
 
+Complex numbers
+---------------
+
+All of the above works with complex numbers. `inner` conjugates its first vector, so the inner product of a vector with itself
+is a real number. A `SesquilinearForm` is a more general product like that. If it is Hermitian, its
+signature says for how many directions it is above 0, below 0 and 0:
+
+>>> B = SesquilinearForm([[1, 2*I], [-2*I, 1]])
+>>> B(Vector(1, I), Vector(1, I))
+Num('-2')
+>>> B.is_hermitian(), B.signature()
+(True, (1, 1, 0))
+
+``B.orthogonal_basis()``, ``B.gram_schmidt(...)``, ``B.adjoint(T)`` and ``B.is_isometry(T)`` work like those for
+the usual product.
+
+A complex number is a pair of real ones, so a complex matrix is also a real matrix that is twice as big. `realify`
+and `complexify` go there and back:
+
+>>> realify(Matrix([[1 + 2*I]]))
+Matrix([[1, -2],
+        [2,  1]])
+
+To make a real space a complex one you need a matrix J with J*J = -1, which says what "times i" does. That is a
+`ComplexStructure`. It splits every real matrix into a complex linear part and an antilinear one:
+
+>>> J = ComplexStructure.standard(1)
+>>> J.is_complex_linear(Matrix([[3, -4], [4, 3]]))
+True
+>>> linear, antilinear = J.split(Matrix([[1, 2], [3, 4]]))
+>>> linear
+Matrix([[2.5, -0.5],
+        [0.5,  2.5]])
+
+Conjugation is antilinear: it takes ``i*v`` to ``-i`` times the conjugate of v. So it isn't a `LinearMap`, but an
+`AntilinearMap`. Doing it twice gives a linear map:
+
+>>> C = AntilinearMap([[0, 1], [1, 0]])
+>>> C(Vector(I, 2))
+Vector(2, -i)
+>>> C.is_real_structure(), C.fixed_vectors()
+(True, [Vector(1, 1), Vector(-i, i)])
+
+A `LinearMap` has an adjoint, and its eigenspaces are subspaces:
+
+>>> R = LinearMap([[0, -1], [1, 0]])
+>>> R.is_unitary()
+True
+>>> [value for value, space in R.eigenspaces()]
+[Num('-i'), Num('i')]
+
+`takagi` writes a complex matrix A with A = A.T as ``U * D * U.T``, also if it can't be diagonalized.
+
 Large matrices
 --------------
 

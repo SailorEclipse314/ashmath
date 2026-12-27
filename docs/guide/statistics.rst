@@ -37,6 +37,34 @@ Do these two groups have the same mean? A small p-value says that it isn't likel
 >>> print(round(result.p_value, 5))
 0.01669
 
+For more than two groups there is `anova`, for counts `chi_square_test`, `binomial_test` and `fisher_exact_test`,
+for variances `variance_test`, and for two things that you measured together `correlation_test`.
+
+These tests expect data that is about normal, or a lot of it. If it isn't, `mann_whitney_test`, `wilcoxon_test`
+and `kruskal_wallis_test` only look at the order of the numbers. Their p-values are exact if there isn't very much data:
+
+>>> mann_whitney_test([19, 22, 16, 290, 24], [20, 11, 17, 12]).p_value
+Num('0.11111111111111111111111111111111111111111111111111')
+
+`permutation_test` works for any number that says how different two groups are:
+
+>>> permutation_test([12, 15, 14, 18], [9, 11, 13, 10], lambda a, b: median(a) - median(b)).p_value
+Num('0.057142857142857142857142857142857142857142857142857')
+
+`kolmogorov_smirnov_test` checks if data comes from a distribution:
+
+>>> data = [-0.3, 1.2, 0.8, 2.1, 0.4, 1.7]
+>>> print(round(kolmogorov_smirnov_test(data, RandomVariable.normal()).p_value, 5))
+0.07631
+
+If you do many tests, a few have a small p-value just by luck. `adjust_p_values` corrects for that:
+
+>>> adjust_p_values([0.01, 0.04, 0.03])
+[Num('0.03'), Num('0.06'), Num('0.06')]
+
+To say how big a number can be instead of testing one value, use `confidence_interval`. It is in
+:doc:`probability`, with random variables, Bayes and other estimators.
+
 Random numbers
 --------------
 

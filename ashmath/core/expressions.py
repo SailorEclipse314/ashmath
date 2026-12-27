@@ -1,5 +1,7 @@
 """Formulas: tracing a function, simplifying it and printing it."""
 
+from types import MethodType
+
 from .integers import _digits, _gcd, _int_to_str, _product
 from .state import _comparing, _keeps_units, LIBRARY, _Live, _naming, _only_numbers, _tracing, _units, _WithUnits
 from .num import Num
@@ -1115,6 +1117,8 @@ def _var_names(f):
     if code is None or LIBRARY.get(getattr(f, "__name__", None)) is f:
         return ["x"]                     # sin, cos, ... from this file
     names = list(code.co_varnames[:code.co_argcount])
+    if isinstance(f, MethodType):        # like X.cdf(x, upper=False): only x
+        names = names[1:len(names) - len(f.__defaults__ or ())] or names[:1]
     if not names:
         raise TypeError("the function needs at least one variable")
     spare = (n for n in _NAMES_IN_ORDER if n not in names)
@@ -1214,6 +1218,8 @@ def _arity(f):
     code = getattr(f, "__code__", None)
     if code is None or LIBRARY.get(getattr(f, "__name__", None)) is f:
         return 1
+    if isinstance(f, MethodType):
+        return max(1, code.co_argcount - 1 - len(f.__defaults__ or ()))
     return code.co_argcount
 
 

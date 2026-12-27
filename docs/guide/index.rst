@@ -21,6 +21,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    differential_equations
    variations
    statistics
+   probability
    transforms
    tensors
    geometry

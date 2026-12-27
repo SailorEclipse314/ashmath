@@ -3,7 +3,7 @@ ashmath - arbitrary-precision math in pure Python.
 
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
-large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
+large numbers, statistics, probability, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
 Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
 Banach and C*-algebras, Fourier analysis with wavelets, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
@@ -62,6 +62,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     lambda x: 2*(y(x) - derivative(y, 2)(x))
     >>> eigenvectors(Matrix([[2, 1], [1, 2]]))         # linear algebra
     [(Num('1'), 1, [Vector(-1, 1)]), (Num('3'), 1, [Vector(1, 1)])]
+    >>> SesquilinearForm([[1, 2*I], [-2*I, 1]]).signature()      # with complex numbers
+    (1, 1, 0)
     >>> factorint(360), isprime(2**61 - 1), primepi(10**9)   # primes
     ({2: 3, 3: 2, 5: 1}, True, 50847534)
     >>> continued_fraction(tan)                             # continued fractions, partitions
@@ -91,6 +93,9 @@ Written from scratch on top of Python's built-in int. No outside packages.
     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     >>> t_test([5, 6, 7, 9], mean=4).p_value               # statistics
     Num('0.048566856559801038684899754819433772876404414901101')
+    >>> X, Y = RandomVariable.normal(0, 3), RandomVariable.normal(1, 4)      # probability
+    >>> probability(X + Y > 6)
+    Num('0.15865525393145705141476745436796207752208703327395')
     >>> interpolate([0, 1, 2], [1, 3, 7])                 # the curve through points
     x**2 + x + 1
     >>> pade(exp, 2, 2)                                   # Pade approximants

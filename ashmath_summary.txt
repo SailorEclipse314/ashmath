@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1218 public names in about 177,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 427 Python files in
-38 folders (section 23).
+It has 1249 public names in about 184,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 439 Python files in
+39 folders (section 23).
 
     from ashmath import *
 
@@ -107,7 +107,8 @@ rows and rank    rref  rank  nullity
 the subspaces    null_space  column_space  row_space  left_null_space
 spans            Subspace  span  basis  dimension  is_independent
                  linear_combination  coordinates  change_of_basis
-linear maps      LinearMap (kernel, image, inverse, in_basis, ...)
+linear maps      LinearMap (kernel, image, inverse, in_basis, adjoint, trace,
+                 determinant, eigenspaces, is_invariant, is_unitary, ...)
 eigenvalues      eigenvalues  eigenvectors  characteristic_polynomial
                  is_diagonalizable  diagonalize  jordan_form
 inner products   inner  norm  angle  project  gram_schmidt
@@ -117,6 +118,18 @@ decompositions   lu  qr  cholesky  svd  schur
 functions of a   expm  logm  sqrtm  powm (also written A ** 0.5)
 matrix
 other            pinv  least_squares  cond  adjugate  minor  cofactor  kron
+complex numbers  SesquilinearForm (signature, hermitian_parts, radical,
+                 orthogonal_basis, gram_schmidt, adjoint, is_isometry, ...)
+                 ComplexStructure  AntilinearMap  realify  complexify
+                 takagi  and .conjugate() of vectors, matrices, subspaces
+
+    B = SesquilinearForm([[1, 2*I], [-2*I, 1]])  a Hermitian form
+    B(u, v), B.signature()                       (1, 1, 0): above 0, below 0, 0
+    realify(A)                                   a complex matrix as a real one
+    J = ComplexStructure.standard(1)             what "times i" does to (x, y)
+    J.split(A)                                   complex linear + antilinear part
+    AntilinearMap([[0, 1], [1, 0]])              swaps and conjugates
+    U, values = takagi(A)                        A = U D U.T if A = A.T
 
     sqrtm(Matrix([[5, 4], [4, 5]]))              [[2, 1], [1, 2]]
     logm(Matrix([[1, 1], [0, 1]]))               [[0, 1], [0, 0]]
@@ -492,8 +505,15 @@ random samples  each distribution's name with _sample, like
                 normal_sample(count, mean=0, sd=1): a list of count numbers
                 random_sample(data, count, repeat=False)   picks from a list
                 set_seed(1)     to get the same ones every time
-tests           t_test  chi_square_test
-                they give statistic, df and p_value
+tests           means      t_test  anova
+                variances  variance_test
+                counts     chi_square_test  binomial_test  fisher_exact_test
+                two things measured together  correlation_test
+                any shape  mann_whitney_test  wilcoxon_test
+                           kruskal_wallis_test  permutation_test
+                a distribution  kolmogorov_smirnov_test
+                they give statistic, df and p_value.
+                adjust_p_values   for many tests at once
 regression      linear_regression(xs, ys), with one or several variables
                 gives slope, intercept, coefficients, r_squared, residuals,
                 standard_errors, p_values, and predicts y when called
@@ -508,6 +528,34 @@ being above x instead, with every digit right even when it is tiny.
     t_test(xs, ys)                                do they differ? (Welch's)
     chi_square_test([18, 22, 16, 25, 12, 27])     is this die fair?
     linear_regression([1, 2, 3, 4], [2, 4, 5, 9])       y = -0.5 + 2.2*x
+
+Probability (folder probability_theory):
+
+random          RandomVariable: from a dict, a density, or .normal .uniform
+variables       .exponential .gamma .chi_square .beta .t .f .cauchy .laplace
+                .logistic .lognormal .weibull .pareto .die .coin .binomial
+                .poisson .geometric .negative_binomial .hypergeometric
+                .discrete_uniform. X.copies(n) gives independent ones.
+                + - * / ** abs, exp, sin and other functions, and
+                largest  smallest  give new ones
+about them      mean  variance  moment  skewness  kurtosis  cumulant  entropy
+                quantile  interval  support  pdf  pmf  cdf  sample
+                covariance  correlation  is_independent
+                moment_generating_function  characteristic_function
+                probability_generating_function
+chances         probability(A, given=B)  expectation(X, given=B)  X.given(B)
+                A and B are events such as (X > 1) & (Y < X) or X + Y == 1
+several         JointDistribution: a dict, a density, .normal, .multinomial
+Bayes           bayes(prior, seen)  posterior(prior, data, model)
+estimators      confidence_interval  fit_distribution  maximum_likelihood
+                bootstrap  fisher_information
+
+    a, b = RandomVariable.die().copies(2)
+    probability(a + b == 7)                       1/6
+    probability(a == 6, given=a + b >= 10)        1/2
+    X + 2*Y                                       normal, if X and Y are
+    posterior(RandomVariable.uniform(), [1, 1, 0], "coin")        beta(3, 2)
+    confidence_interval(data)                     for the mean, at 95 %
 
 
 11. FITTING
@@ -2685,6 +2733,12 @@ installs as Python only. To see which one you have:
 - partition_crank_counts(1) counts the crank of (1,), which is -1. The generating function of
   the crank has other numbers there.
 - exponential distributions take a scale (the mean), not a rate.
+- inner and SesquilinearForm conjugate their first vector, not the second.
+- A random variable used twice is the same number both times: X + X is 2*X. For independent ones
+  use copies. geometric counts the tries up to and with the first success, and X.kurtosis() is 0
+  for a normal variable.
+- For both tails, binomial_test and fisher_exact_test add up all outcomes that are at most as
+  likely as yours, and the rank tests and variance_test take twice the smaller tail.
 - t_test doesn't assume equal variances unless you say so, and chi_square_test
   has no Yates's correction for 2 by 2 tables.
 - spline has no values outside its points, unless it is periodic.
@@ -2798,7 +2852,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2815,6 +2869,10 @@ separate scripts that are not part of the package.
 22. KNOWN LIMITS
 ================
 
+- Mixes of random variables without a known distribution are worked out with integrals, to about 12 digits,
+  and entropy to 9. That is quick for two continuous variables in one formula and slow for four, and
+  for more there is only X.sample(n). A joint density that jumps needs where= or breaks=. mann_whitney_test is
+  exact up to 120 numbers, and kruskal_wallis_test never is.
 - Ordinals stop below the small Veblen ordinal, so all of them are countable, and Cardinal.aleph(a) needs such an
   a. TuringMachine.halts finds machines that repeat themselves, but not others that never halt, so it can answer
   None. ambiguous_word and difference_word of a Grammar only look at short words, because no method can
@@ -3100,6 +3158,8 @@ ashmath_project/
             row_reduction.py    rref, rank, the four subspaces
             subspaces.py        Subspace, span, basis, coordinates
             linear_maps.py      LinearMap
+            forms.py            SesquilinearForm, takagi
+            complex_structures.py   ComplexStructure, AntilinearMap, realify
             eigen.py            eigenvalues, diagonalize, jordan_form
             orthogonality.py    inner, norm, project, gram_schmidt
             decompositions.py   lu, qr, cholesky, svd, pinv, expm
@@ -3194,8 +3254,20 @@ ashmath_project/
             distributions.py    normal, gamma, beta, t, binomial and others
             drawn.py            the same as formulas, for plots
             samples.py          random numbers from them, random_sample
-            hypothesis.py       t_test, chi_square_test
+            hypothesis.py       t_test, anova, chi_square_test, fisher_exact_test
+            rank_tests.py       mann_whitney_test, wilcoxon_test, permutation_test
             regression.py       linear_regression
+
+        probability_theory/
+            __init__.py
+            random_variables.py RandomVariable, Event, probability, expectation
+            joint.py            JointDistribution
+            bayesian.py         bayes, posterior
+            estimators.py       confidence_interval, maximum_likelihood, bootstrap
+            laws.py             the distributions, and which sums are known
+            formulas.py         taking formulas of random variables apart
+            engine.py           chances, means and densities of any formula
+            integrating.py      its integrals
 
         fitting/
             __init__.py
