@@ -1,0 +1,693 @@
+theory numbers: Whole numbers
+    The numbers 0, 1, 2, ... by the axioms of Peano, from 1 + 1 = 2 to Euclid's proof that there are infinitely many primes. s(n) is the number after n.
+
+axiom zero is first: forall n: s(n) != 0
+axiom next is different: forall m, n: s(m) = s(n) -> m = n
+axiom add zero: forall n: n + 0 = n
+axiom add next: forall m, n: m + s(n) = s(m + n)
+axiom times zero: forall n: n*0 = 0
+axiom times next: forall m, n: m*s(n) = m*n + m
+schema induction: P(0) and (forall n: P(n) -> P(s(n))) -> (forall n: P(n))
+    What holds for 0, and for the next number whenever it holds for a number, holds for all numbers.
+
+definition one: 1 = s(0)
+definition two: 2 = s(1)
+
+# ----- adding -----
+
+theorem one plus one: 1 + 1 = 2
+    proof: by one, two, add zero, add next
+
+theorem next is plus one: forall n: s(n) = n + 1
+    proof: by one, add zero, add next
+
+theorem zero plus: forall n: 0 + n = n
+    proof: by induction, add zero, add next
+
+theorem next plus: forall m, n: s(m) + n = s(m + n)
+    proof:
+        take m
+        by induction, add zero, add next
+
+theorem add commutative: forall m, n: m + n = n + m
+    The order doesn't matter when you add.
+    proof:
+        take m
+        m + 0 = 0 + m                                      by add zero, zero plus
+        show forall n: m + n = n + m -> m + s(n) = s(n) + m:
+            by add next, next plus
+        by induction
+
+theorem add associative: forall k, m, n: (k + m) + n = k + (m + n)
+    proof:
+        take k, m
+        by induction, add zero, add next
+
+theorem add cancellation: forall k, m, n: m + k = n + k -> m = n
+    proof:
+        take k, m, n
+        show forall k: m + k = n + k -> m = n:
+            m + 0 = n + 0 -> m = n                         by add zero
+            show forall k: (m + k = n + k -> m = n) -> (m + s(k) = n + s(k) -> m = n):
+                by add next, next is different
+            by induction
+        by
+
+theorem sum is zero: forall m, n: m + n = 0 -> m = 0 and n = 0
+    proof:
+        show forall m, n: m + n = 0 -> n = 0:
+            take m
+            by induction, add next, zero is first
+        by add commutative
+
+theorem zero or next: forall n: n = 0 or (exists m: n = s(m))
+    Every number but 0 comes after another one.
+    proof: by induction
+
+theorem not its own next: forall n: n != s(n)
+    proof: by induction, zero is first, next is different
+
+# ----- multiplying -----
+
+theorem zero times: forall n: 0*n = 0
+    proof: by induction, times zero, times next, add zero
+
+theorem next times: forall m, n: s(m)*n = m*n + n
+    proof:
+        take m
+        s(m)*0 = m*0 + 0                                   by times zero, add zero
+        show forall n: s(m)*n = m*n + n -> s(m)*s(n) = m*s(n) + s(n):
+            take n
+            suppose s(m)*n = m*n + n
+            s(m)*s(n) = (m*n + n) + s(m)                   by times next
+                 = s((m*n + n) + m)                        by add next
+                 = s((m*n + m) + n)                        by add associative, add commutative
+                 = m*s(n) + s(n)                           by add next, times next
+        by induction
+
+theorem times commutative: forall m, n: m*n = n*m
+    The order doesn't matter when you multiply.
+    proof:
+        take m
+        m*0 = 0*m                                          by times zero, zero times
+        show forall n: m*n = n*m -> m*s(n) = s(n)*m:
+            by times next, next times
+        by induction
+
+theorem distributive: forall k, m, n: k*(m + n) = k*m + k*n
+    proof:
+        take k, m
+        k*(m + 0) = k*m + k*0                              by add zero, times zero
+        show forall n: k*(m + n) = k*m + k*n -> k*(m + s(n)) = k*m + k*s(n):
+            take n
+            suppose k*(m + n) = k*m + k*n
+            k*(m + s(n)) = k*(m + n) + k                   by add next, times next
+                 = k*m + (k*n + k)                         by add associative
+                 = k*m + k*s(n)                            by times next
+        by induction
+
+theorem right distributive: forall k, m, n: (m + n)*k = m*k + n*k
+    proof: by distributive, times commutative
+
+theorem times associative: forall k, m, n: (k*m)*n = k*(m*n)
+    proof:
+        take k, m
+        by induction, times zero, times next, distributive
+
+theorem times one: forall n: n*1 = n and 1*n = n
+    proof: by one, times next, times zero, zero plus, times commutative
+
+theorem times two: forall n: 2*n = n + n
+    proof:
+        take n
+        2*n = (1 + 1)*n                                    by one plus one
+            = n + n                                        by right distributive, times one
+
+theorem no zero divisors: forall m, n: m*n = 0 -> m = 0 or n = 0
+    proof:
+        take m, n
+        suppose m*n = 0
+        n = 0 or (exists k: n = s(k))                      by zero or next
+        case n = 0:
+            by
+        case exists k: n = s(k):
+            obtain k where n = s(k)
+            m*k + m = 0                                    by times next
+            by sum is zero
+
+# ----- comparing -----
+
+definition at most: m <= n <-> (exists k: m + k = n)
+
+theorem zero is at most: forall n: 0 <= n
+    proof: by at most, zero plus
+
+theorem reflexive: forall n: n <= n
+    proof: by at most, add zero
+
+theorem transitive: forall k, m, n: k <= m and m <= n -> k <= n
+    proof: by at most, add associative
+
+theorem antisymmetric: forall m, n: m <= n and n <= m -> m = n
+    proof:
+        take m, n
+        suppose m <= n and n <= m
+        obtain a where m + a = n                           by at most
+        obtain b where n + b = m                           by at most
+        (a + b) + m = m + (a + b)                          by add commutative
+             = (m + a) + b                                 by add associative
+             = 0 + m                                       by zero plus
+        a + b = 0                                          by add cancellation
+        a = 0                                              by sum is zero
+        by add zero
+
+theorem total: forall m, n: m <= n or n <= m
+    Of any two numbers, one is at most the other.
+    proof:
+        take m
+        m <= 0 or 0 <= m                                   by zero is at most
+        show forall n: (m <= n or n <= m) -> (m <= s(n) or s(n) <= m):
+            take n
+            suppose m <= n or n <= m
+            case m <= n:
+                obtain k where m + k = n                   by at most
+                m + s(k) = s(n)                            by add next
+                by at most
+            case n <= m:
+                obtain k where n + k = m                   by at most
+                k = 0 or (exists j: k = s(j))              by zero or next
+                case k = 0:
+                    m + 1 = s(n)                           by add zero, next is plus one
+                    by at most
+                case exists j: k = s(j):
+                    obtain j where k = s(j)
+                    s(n) + j = m                           by add next, next plus
+                    by at most
+        by induction
+
+# The order is a total one, so this gives what holds for all of those: less, trichotomy and so on.
+include total orders:
+
+theorem less means next: forall m, n: m < n <-> s(m) <= n
+    proof:
+        take m, n
+        show m < n -> s(m) <= n:
+            suppose m < n
+            m <= n and m != n                              by less
+            obtain k where m + k = n                       by at most
+            k != 0                                         by add zero
+            obtain j where k = s(j)                        by zero or next
+            s(m) + j = n                                   by add next, next plus
+            by at most
+        show s(m) <= n -> m < n:
+            suppose s(m) <= n
+            obtain k where s(m) + k = n                    by at most
+            m + s(k) = n                                   by add next, next plus
+            m <= n                                         by at most
+            show m != n:
+                suppose m = n
+                s(k) + m = 0 + m                           by add commutative, zero plus
+                s(k) = 0                                   by add cancellation
+                by zero is first
+            by less
+        by
+
+theorem less than next: forall m, n: m < s(n) <-> m <= n
+    proof:
+        take m, n
+        show m < s(n) -> m <= n:
+            suppose m < s(n)
+            s(m) <= s(n)                                   by less means next
+            obtain k where s(m) + k = s(n)                 by at most
+            s(m + k) = s(n)                                by next plus
+            m + k = n                                      by next is different
+            by at most
+        show m <= n -> m < s(n):
+            suppose m <= n
+            obtain k where m + k = n                       by at most
+            s(m) + k = s(n)                                by next plus
+            s(m) <= s(n)                                   by at most
+            by less means next
+        by
+
+theorem nothing less than zero: forall n: not (n < 0)
+    proof: by less, zero is at most, antisymmetric
+
+theorem less than its next: forall n: n < s(n)
+    proof: by less than next, reflexive
+
+theorem order and plus: forall k, m, n: m <= n -> m + k <= n + k
+    proof:
+        take k, m, n
+        suppose m <= n
+        obtain j where m + j = n                           by at most
+        (m + k) + j = (m + j) + k                          by add associative, add commutative
+        by at most
+
+theorem order and times: forall k, m, n: m <= n -> m*k <= n*k
+    proof:
+        take k, m, n
+        suppose m <= n
+        obtain j where m + j = n                           by at most
+        m*k + j*k = n*k                                    by right distributive
+        by at most
+
+theorem factor is at most: forall m, n: n != 0 -> m <= m*n
+    proof:
+        take m, n
+        suppose n != 0
+        obtain k where n = s(k)                            by zero or next
+        m + m*k = m*n                                      by times next, add commutative
+        by at most
+
+theorem times cancellation: forall k, m, n: k != 0 and k*m = k*n -> m = n
+    proof:
+        show forall k, m, n: k != 0 and k*m = k*n and m <= n -> m = n:
+            take k, m, n
+            suppose k != 0 and k*m = k*n and m <= n
+            obtain j where m + j = n                       by at most
+            k*j + k*m = k*m + k*j                          by add commutative
+                 = k*n                                     by distributive
+                 = 0 + k*m                                 by zero plus
+            k*j = 0                                        by add cancellation
+            j = 0                                          by no zero divisors
+            by add zero
+        take k, m, n
+        suppose k != 0 and k*m = k*n
+        m <= n or n <= m                                   by total
+        by
+
+# ----- stronger inductions -----
+
+theorem strong induction: (forall n: (forall m: m < n -> Q(m)) -> Q(n)) -> (forall n: Q(n))
+    To show something for n, you can use it for all smaller numbers.
+    proof:
+        suppose forall n: (forall m: m < n -> Q(m)) -> Q(n)
+        show forall n: forall m: m < n -> Q(m):
+            forall m: m < 0 -> Q(m)                        by nothing less than zero
+            show forall n: (forall m: m < n -> Q(m)) -> (forall m: m < s(n) -> Q(m)):
+                take n
+                suppose forall m: m < n -> Q(m)
+                Q(n)
+                take m
+                suppose m < s(n)
+                m < n or m = n                             by less than next, less or equal
+                by
+            by induction with P(n): forall m: m < n -> Q(m)
+        take n
+        by less than its next
+
+theorem least number: (exists n: Q(n)) -> (exists n: Q(n) and (forall m: Q(m) -> n <= m))
+    If some numbers have a property, there is a smallest one of them.
+    proof:
+        suppose exists n: Q(n)
+        suppose not (exists n: Q(n) and (forall m: Q(m) -> n <= m))
+        show forall n: (forall m: m < n -> not Q(m)) -> not Q(n):
+            take n
+            suppose forall m: m < n -> not Q(m)
+            suppose Q(n)
+            show forall m: Q(m) -> n <= m:
+                by not at most
+            contradiction
+        forall n: not Q(n)                                 by strong induction with Q(n): not Q(n)
+        contradiction
+
+theorem division: forall n, d: d != 0 -> (exists q, r: n = d*q + r and r < d)
+    Division gives a quotient q and a remainder r that is less than d.
+    proof:
+        take n, d
+        suppose d != 0
+        show exists q, r: 0 = d*q + r and r < d:
+            0 < d                                          by less, zero is at most
+            0 = d*0 + 0                                    by times zero, add zero
+            by
+        show forall k: (exists q, r: k = d*q + r and r < d) -> (exists q, r: s(k) = d*q + r and r < d):
+            take k
+            suppose exists q, r: k = d*q + r and r < d
+            obtain q, r where k = d*q + r and r < d
+            s(r) <= d                                      by less means next
+            s(r) < d or s(r) = d                           by less or equal
+            case s(r) < d:
+                s(k) = d*q + s(r)                          by add next
+                by
+            case s(r) = d:
+                s(k) = d*q + s(r)                          by add next
+                     = d*s(q) + 0                          by times next, add zero
+                0 < d                                      by less, zero is at most
+                by
+        forall k: exists q, r: k = d*q + r and r < d       by induction
+
+theorem only one division: forall d, q, r, p, t: d*q + r = d*p + t and r < d and t < d -> q = p and r = t
+    proof:
+        show forall d, q, r, p, t: d*q + r = d*p + t and r < d and t < d -> not (q < p):
+            take d, q, r, p, t
+            suppose d*q + r = d*p + t and r < d and t < d
+            suppose q < p
+            s(q) <= p                                      by less means next
+            obtain k where s(q) + k = p                    by at most
+            r + d*q = d*p + t                              by add commutative
+                 = (d*s(q) + d*k) + t                      by distributive
+                 = ((d*q + d) + d*k) + t                   by times next
+                 = (d + (d*k + t)) + d*q                   by add associative, add commutative
+            r = d + (d*k + t)                              by add cancellation
+            d <= r                                         by at most
+            contradiction                                  by not at most
+        take d, q, r, p, t
+        suppose d*q + r = d*p + t and r < d and t < d
+        not (q < p) and not (p < q)
+        q = p                                              by trichotomy
+        r + d*q = t + d*q                                  by add commutative
+        r = t                                              by add cancellation
+        by
+
+# ----- dividing without a remainder -----
+
+definition divides: divides(d, n) <-> (exists k: n = d*k)
+
+theorem divides itself: forall n: divides(n, n)
+    proof: by divides, times one
+
+theorem one divides: forall n: divides(1, n)
+    proof: by divides, times one
+
+theorem divides zero: forall n: divides(n, 0)
+    proof: by divides, times zero
+
+theorem divides is transitive: forall k, m, n: divides(k, m) and divides(m, n) -> divides(k, n)
+    proof: by divides, times associative
+
+theorem divides a product: forall d, m, n: divides(d, m) -> divides(d, m*n) and divides(d, n*m)
+    proof: by divides, times associative, times commutative
+
+theorem divides a sum: forall d, m, n: divides(d, m) and divides(d, n) -> divides(d, m + n)
+    proof: by divides, distributive
+
+theorem divides the rest: forall d, m, n: divides(d, m) and divides(d, m + n) -> divides(d, n)
+    If d divides a sum and one part of it, it divides the other part.
+    proof:
+        take d, m, n
+        suppose divides(d, m) and divides(d, m + n)
+        obtain a where m = d*a                             by divides
+        obtain b where m + n = d*b                         by divides
+        a <= b or b <= a                                   by total
+        case a <= b:
+            obtain k where a + k = b                       by at most
+            n + m = d*k + m                                by distributive, add commutative
+            n = d*k                                        by add cancellation
+            by divides
+        case b <= a:
+            obtain k where b + k = a                       by at most
+            m = (m + n) + d*k                              by distributive
+            (n + d*k) + m = 0 + m                          by add associative, add commutative, zero plus
+            n + d*k = 0                                    by add cancellation
+            n = 0                                          by sum is zero
+            by divides zero
+
+theorem divisor is at most: forall d, n: divides(d, n) and n != 0 -> d <= n
+    proof:
+        take d, n
+        suppose divides(d, n) and n != 0
+        obtain k where n = d*k                             by divides
+        k != 0                                             by times zero
+        by factor is at most
+
+theorem divides both ways: forall m, n: divides(m, n) and divides(n, m) -> m = n
+    proof:
+        take m, n
+        suppose divides(m, n) and divides(n, m)
+        show forall a, b: divides(a, b) and a = 0 -> b = 0:
+            by divides, zero times
+        case m = 0:
+            by
+        case m != 0:
+            n != 0
+            by divisor is at most, antisymmetric
+
+theorem divides one: forall d: divides(d, 1) -> d = 1
+    proof: by divides both ways, one divides
+
+# So "divides" is a partial order, with 1 as the least thing.
+include orders: x <= y is divides(x, y); x < y is properly_divides(x, y); least(x) is divides_all(x); minimal(x) is divisor_minimal(x);
+    named {} for divides
+
+# ----- primes -----
+
+definition prime: prime(p) <-> p != 1 and (forall d: divides(d, p) -> d = 1 or d = p)
+    A prime has just two divisors, 1 and itself.
+
+theorem zero and one are not prime: not prime(0) and not prime(1)
+    proof:
+        1 != 0 and 2 != 0                                  by one, two, zero is first
+        2 != 1                                             by one, two, not its own next
+        divides(2, 0)                                      by divides zero
+        by prime
+
+theorem two is prime: prime(2)
+    proof:
+        2 != 1                                             by two, not its own next
+        2 != 0                                             by two, zero is first
+        show forall d: divides(d, 2) -> d = 1 or d = 2:
+            take d
+            suppose divides(d, 2)
+            d <= 2                                         by divisor is at most
+            d < 2 or d = 2                                 by less or equal
+            case d = 2:
+                by
+            case d < 2:
+                d <= 1                                     by two, less than next
+                d < 1 or d = 1                             by less or equal
+                case d = 1:
+                    by
+                case d < 1:
+                    d <= 0                                 by one, less than next
+                    d = 0                                  by zero is at most, antisymmetric
+                    2 = 0                                  by divides, zero times
+                    contradiction
+        by prime
+
+theorem prime divisor: forall n: n != 1 -> (exists p: prime(p) and divides(p, n))
+    Every number but 1 has a prime that divides it.
+    proof:
+        show forall n: (forall m: m < n -> (m != 1 -> (exists p: prime(p) and divides(p, m)))) -> (n != 1 -> (exists p: prime(p) and divides(p, n))):
+            take n
+            suppose forall m: m < n -> (m != 1 -> (exists p: prime(p) and divides(p, m)))
+            suppose n != 1
+            case prime(n):
+                use n
+                by divides itself
+            case not prime(n):
+                case n = 0:
+                    use 2
+                    by two is prime, divides zero
+                case n != 0:
+                    obtain d where divides(d, n) and d != 1 and d != n         by prime
+                    d <= n                                 by divisor is at most
+                    d < n                                  by less
+                    obtain p where prime(p) and divides(p, d)
+                    use p
+                    by divides is transitive
+        by strong induction
+
+theorem common multiple: forall n: exists m: m != 0 and (forall k: k != 0 and k <= n -> divides(k, m))
+    There is a number that all numbers from 1 to n divide, such as n!.
+    proof:
+        show exists m: m != 0 and (forall k: k != 0 and k <= 0 -> divides(k, m)):
+            use 1
+            1 != 0                                         by one, zero is first
+            by zero is at most, antisymmetric
+        show forall n: (exists m: m != 0 and (forall k: k != 0 and k <= n -> divides(k, m))) -> (exists m: m != 0 and (forall k: k != 0 and k <= s(n) -> divides(k, m))):
+            take n
+            suppose exists m: m != 0 and (forall k: k != 0 and k <= n -> divides(k, m))
+            obtain m where m != 0 and (forall k: k != 0 and k <= n -> divides(k, m))
+            use m*s(n)
+            m*s(n) != 0                                    by no zero divisors, zero is first
+            show forall k: k != 0 and k <= s(n) -> divides(k, m*s(n)):
+                take k
+                suppose k != 0 and k <= s(n)
+                k < s(n) or k = s(n)                       by less or equal
+                case k < s(n):
+                    k <= n                                 by less than next
+                    divides(k, m)
+                    by divides a product
+                case k = s(n):
+                    divides(k, s(n))                       by divides itself
+                    by divides a product
+            by
+        by induction
+
+theorem infinitely many primes: forall n: exists p: prime(p) and n < p
+    For every number there is a larger prime. The idea is from Euclid: a prime that divides one more than a multiple of 1, 2, ..., n can't be one of these.
+    proof:
+        take n
+        obtain m where m != 0 and (forall k: k != 0 and k <= n -> divides(k, m))        by common multiple
+        s(m) != 1                                          by one, next is different
+        obtain p where prime(p) and divides(p, s(m))       by prime divisor
+        use p
+        show not (p <= n):
+            suppose p <= n
+            p != 0                                         by zero and one are not prime
+            divides(p, m)
+            divides(p, m + 1)                              by next is plus one
+            divides(p, 1)                                  by divides the rest
+            p = 1                                          by divides one
+            contradiction                                  by prime
+        by not at most
+
+theorem euclid lemma: forall p, a, b: prime(p) and divides(p, a*b) -> divides(p, a) or divides(p, b)
+    If a prime divides a product, it divides one of the factors. So the way to write a number as a product of primes is unique.
+    proof:
+        take p, a, b
+        suppose prime(p) and divides(p, a*b)
+        p != 0                                             by zero and one are not prime
+        divides(p, p*b)                                    by divides a product, divides itself
+        obtain d where (d != 0 and divides(p, d*b)) and (forall m: m != 0 and divides(p, m*b) -> d <= m)     by least number with Q(n): n != 0 and divides(p, n*b)
+        show forall x: divides(p, x*b) -> divides(d, x):
+            take x
+            suppose divides(p, x*b)
+            obtain q, r where x = d*q + r and r < d        by division
+            x*b = (d*q)*b + r*b                            by right distributive
+            (d*q)*b = (d*b)*q                              by times associative, times commutative
+            divides(p, (d*q)*b)                            by divides a product
+            divides(p, r*b)                                by divides the rest
+            r = 0                                          by not at most
+            x = d*q                                        by add zero
+            by divides
+        divides(d, p) and divides(d, a)
+        d = 1 or d = p                                     by prime
+        case d = p:
+            by
+        case d = 1:
+            divides(p, 1*b)
+            by times one
+
+theorem prime and squares: forall p, n: prime(p) and divides(p, n*n) -> divides(p, n)
+    proof: by euclid lemma
+
+theorem no square is a prime times a square: forall p: prime(p) -> (forall m, n: m*m = p*(n*n) -> n = 0)
+    So the square root of a prime is not a fraction m/n.
+    proof:
+        take p
+        suppose prime(p)
+        p != 0 and p != 1                                  by zero and one are not prime
+        show forall m: (forall k: k < m -> (forall n: k*k = p*(n*n) -> n = 0)) -> (forall n: m*m = p*(n*n) -> n = 0):
+            take m
+            suppose forall k: k < m -> (forall n: k*k = p*(n*n) -> n = 0)
+            take n
+            suppose m*m = p*(n*n)
+            divides(p, m*m)                                by divides
+            divides(p, m)                                  by prime and squares
+            obtain k where m = p*k                         by divides
+            p*(n*n) = p*(k*(p*k))                          by times associative
+            n*n = k*(p*k)                                  by times cancellation
+                = p*(k*k)                                  by times associative, times commutative
+            case n = 0:
+                by
+            case n != 0:
+                show n < m:
+                    suppose not (n < m)
+                    m <= n                                 by not at most
+                    m*m <= n*m                             by order and times
+                    n*m <= n*n                             by order and times, times commutative
+                    m*m <= n*n                             by transitive
+                    n*n <= (n*n)*p                         by factor is at most
+                    n*n <= m*m                             by times commutative
+                    n*n = m*m                              by antisymmetric
+                    n*n != 0                               by no zero divisors
+                    (n*n)*1 = (n*n)*p                      by times one, times commutative
+                    1 = p                                  by times cancellation
+                    contradiction
+                k = 0
+                n*n = 0                                    by times zero
+                by no zero divisors
+        by strong induction
+
+theorem square root of two: forall m, n: m*m = 2*(n*n) -> n = 0
+    The square root of 2 is not a fraction. This is said to have upset the Pythagoreans.
+    proof: by no square is a prime times a square, two is prime
+
+# ----- even and odd -----
+
+definition even: even(n) <-> divides(2, n)
+definition odd: odd(n) <-> (exists k: n = 2*k + 1)
+
+theorem even or odd: forall n: even(n) or odd(n)
+    proof:
+        take n
+        2 != 0                                             by two, zero is first
+        obtain q, r where n = 2*q + r and r < 2            by division
+        r <= 1                                             by two, less than next
+        r < 1 or r = 1                                     by less or equal
+        case r = 1:
+            by odd
+        case r < 1:
+            r <= 0                                         by one, less than next
+            r = 0                                          by zero is at most, antisymmetric
+            n = 2*q                                        by add zero
+            by even, divides
+
+theorem not even and odd: forall n: not (even(n) and odd(n))
+    proof:
+        take n
+        suppose even(n) and odd(n)
+        divides(2, n)                                      by even
+        obtain k where n = 2*k + 1                         by odd
+        divides(2, 2*k)                                    by divides
+        divides(2, 1)                                      by divides the rest
+        2 = 1                                              by divides one
+        by two, not its own next
+
+theorem sum of odd numbers: forall m, n: odd(m) and odd(n) -> even(m + n)
+    proof:
+        take m, n
+        suppose odd(m) and odd(n)
+        obtain a where m = 2*a + 1                         by odd
+        obtain b where n = 2*b + 1                         by odd
+        m + n = (2*a + 2*b) + (1 + 1)                      by add associative, add commutative
+              = (2*a + 2*b) + 2                            by one plus one
+        divides(2, 2*a) and divides(2, 2*b) and divides(2, 2)      by divides, divides itself
+        divides(2, 2*a + 2*b)                              by divides a sum
+        divides(2, m + n)                                  by divides a sum
+        by even
+
+theorem square of an even number: forall n: even(n*n) <-> even(n)
+    proof: by even, euclid lemma, two is prime, divides a product
+
+theorem odd primes: forall p: prime(p) and p != 2 -> odd(p)
+    2 is the only even prime.
+    proof:
+        take p
+        suppose prime(p) and p != 2
+        2 != 1                                             by two, not its own next
+        show not even(p):
+            suppose even(p)
+            divides(2, p)                                  by even
+            contradiction                                  by prime
+        by even or odd
+
+
+theory conjectures: Open questions about numbers
+    Two statements that nobody has proven yet. They are only assumed here, so everything that rests on them says so.
+    goes on from: numbers
+
+assumed goldbach: forall n: even(n) and 2 < n -> (exists p, q: prime(p) and prime(q) and n = p + q)
+    Goldbach's conjecture: every even number above 2 is a sum of two primes. It is checked up to 4*10^18, but has no proof.
+
+assumed twin primes: forall n: exists p: n < p and prime(p) and prime(p + 2)
+    There are infinitely many pairs of primes such as 11 and 13. Nobody knows a proof.
+
+theorem primes in the middle: forall n: 1 < n -> (exists p, q: prime(p) and prime(q) and n + n = p + q)
+    If Goldbach's conjecture holds, every number above 1 is in the middle between two primes, or a prime itself.
+    proof:
+        take n
+        suppose 1 < n
+        s(1) <= n                                          by less means next
+        2 <= n                                             by two
+        n + n = 2*n                                        by times two
+        even(n + n)                                        by even, divides
+        0 < n                                              by less, zero is at most, antisymmetric
+        obtain k where n = s(k)                            by zero or next, less
+        n <= n + k                                         by at most
+        n < s(n + k)                                       by less than next
+        n + n = s(n + k)                                   by add next
+        2 < n + n                                          by at most and less
+        by goldbach

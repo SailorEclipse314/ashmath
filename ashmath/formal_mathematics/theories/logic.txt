@@ -1,0 +1,124 @@
+# Theorems that need no axioms. P, Q and R can be any formulas, and p and q any statements.
+
+theory logic: Logic
+    What is true for any statements at all.
+
+theorem excluded middle: p or not p
+    Every statement is true or false.
+    proof: by
+
+theorem no contradiction: not (p and not p)
+    No statement is true and false.
+    proof: by
+
+theorem contraposition: (p -> q) <-> (not q -> not p)
+    To show that p gives q, show that without q there is no p.
+    proof: by
+
+theorem de morgan and: not (p and q) <-> not p or not q
+    "Not both" means that one of them is false.
+    proof: by
+
+theorem de morgan or: not (p or q) <-> not p and not q
+    "Neither" means that both are false.
+    proof: by
+
+theorem distributive and: p and (q or r) <-> p and q or p and r
+    proof: by
+
+theorem distributive or: p or q and r <-> (p or q) and (p or r)
+    proof: by
+
+theorem currying: (p and q -> r) <-> (p -> q -> r)
+    Two conditions at once are the same as one after the other.
+    proof: by
+
+theorem peirce: ((p -> q) -> p) -> p
+    Peirce's law. It is the same as saying that every statement is true or false.
+    proof: by
+
+theorem one implies the other: (p -> q) or (q -> p)
+    Of any two statements, one implies the other, because "implies" only says that it isn't true and false in this order.
+    proof: by
+
+theorem not for all: not (forall x: P(x)) <-> (exists x: not P(x))
+    "Not all" means that there is one where it fails.
+    proof: by
+
+theorem not exists: not (exists x: P(x)) <-> (forall x: not P(x))
+    "There is none" means that it fails for all.
+    proof: by
+
+theorem for all and: (forall x: P(x) and Q(x)) <-> (forall x: P(x)) and (forall x: Q(x))
+    proof: by
+
+theorem exists or: (exists x: P(x) or Q(x)) <-> (exists x: P(x)) or (exists x: Q(x))
+    proof: by
+
+theorem swap for all: (forall x, y: R(x, y)) <-> (forall y, x: R(x, y))
+    proof: by
+
+theorem swap exists: (exists x, y: R(x, y)) <-> (exists y, x: R(x, y))
+    proof: by
+
+theorem exists for all: (exists x: forall y: R(x, y)) -> (forall y: exists x: R(x, y))
+    If one x works for every y, then each y has one. The other direction is false.
+    proof: by
+
+theorem syllogism: (forall x: P(x) -> Q(x)) and (forall x: Q(x) -> R(x)) -> (forall x: P(x) -> R(x))
+    All P are Q and all Q are R, so all P are R. Aristotle called it Barbara.
+    proof: by
+
+theorem drinker: exists x: P(x) -> (forall y: P(y))
+    In every bar there is someone such that if they drink, everyone drinks.
+    proof:
+        case forall y: P(y):
+            obtain x where x = x
+            use x
+        case exists y: not P(y):
+            obtain x where not P(x)
+            use x
+
+theorem barber: not (exists b: forall x: S(b, x) <-> not S(x, x))
+    Nobody shaves just those who don't shave themselves. Russell's paradox is the same.
+    proof:
+        suppose exists b: forall x: S(b, x) <-> not S(x, x)
+        obtain b where forall x: S(b, x) <-> not S(x, x)
+        S(b, b) <-> not S(b, b)
+        contradiction
+
+theorem only one: (exists! x: P(x)) <-> (exists x: P(x)) and (forall x, y: P(x) and P(y) -> x = y)
+    "Just one" means at least one and at most one.
+    proof: by
+
+theorem equal is symmetric: forall x, y: x = y -> y = x
+    proof: by
+
+theorem equal is transitive: forall x, y, z: x = y and y = z -> x = z
+    proof: by
+
+theorem symmetric and transitive: (forall x, y: R(x, y) -> R(y, x)) and (forall x, y, z: R(x, y) and R(y, z) -> R(x, z))
+        -> (forall x, y: R(x, y) -> R(x, x))
+    If a relation is symmetric and transitive, everything that is related to something is related to itself.
+    proof: by
+
+theorem classes: (forall x: R(x, x)) and (forall x, y: R(x, y) -> R(y, x)) and (forall x, y, z: R(x, y) and R(y, z) -> R(x, z))
+        -> (forall x, y: R(x, y) <-> (forall z: R(x, z) <-> R(y, z)))
+    Two things are equivalent exactly if they have the same equivalence class.
+    proof:
+        suppose (forall x: R(x, x)) and (forall x, y: R(x, y) -> R(y, x)) and (forall x, y, z: R(x, y) and R(y, z) -> R(x, z))
+        take x, y
+        show R(x, y) -> (forall z: R(x, z) <-> R(y, z)):
+            suppose R(x, y)
+            take z
+            R(y, x)
+            by
+        show (forall z: R(x, z) <-> R(y, z)) -> R(x, y):
+            suppose forall z: R(x, z) <-> R(y, z)
+            R(y, y)
+            R(x, y) <-> R(y, y)
+        by
+
+theorem cantor diagonal: not (exists f: forall x: R(f, x) <-> not R(x, x))
+    No row of a table is the opposite of its diagonal. Cantor, Russell, Turing and Gödel all used this.
+    proof: by barber

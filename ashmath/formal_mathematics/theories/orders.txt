@@ -1,0 +1,329 @@
+theory orders: Partial orders
+    Things that can be compared, though not always any two of them, such as numbers with "divides" or sets with "is a subset of".
+
+axiom reflexive: forall x: x <= x
+axiom antisymmetric: forall x, y: x <= y and y <= x -> x = y
+axiom transitive: forall x, y, z: x <= y and y <= z -> x <= z
+
+definition less: x < y <-> x <= y and x != y
+
+theorem not less than itself: forall x: not (x < x)
+    proof: by less
+
+theorem less is transitive: forall x, y, z: x < y and y < z -> x < z
+    proof: by less, transitive, antisymmetric
+
+theorem not both less: forall x, y: not (x < y and y < x)
+    proof: by less, antisymmetric
+
+theorem less or equal: forall x, y: x <= y <-> x < y or x = y
+    proof: by less, reflexive
+
+theorem at most and less: forall x, y, z: x <= y and y < z -> x < z
+    proof: by less, transitive, antisymmetric
+
+theorem less and at most: forall x, y, z: x < y and y <= z -> x < z
+    proof: by less, transitive, antisymmetric
+
+definition least: least(m) <-> (forall x: m <= x)
+definition minimal: minimal(m) <-> (forall x: x <= m -> x = m)
+
+theorem one least: forall m, n: least(m) and least(n) -> m = n
+    There is at most one least thing.
+    proof: by least, antisymmetric
+
+theorem least is minimal: forall m: least(m) -> minimal(m)
+    Nothing is below the least one. The other direction is false, because nothing may be below m and yet not all is above it.
+    proof: by least, minimal, antisymmetric
+
+theorem only minimal: forall m, n: least(m) and minimal(n) -> m = n
+    If there is a least thing, nothing else is minimal.
+    proof: by least, minimal
+
+theorem same things below: forall x, y: (forall z: z <= x <-> z <= y) -> x = y
+    Two things with the same things below them are the same. This is Yoneda's lemma for orders.
+    proof: by reflexive, antisymmetric
+
+
+theory total orders: Total orders
+    Orders where any two things can be compared, such as numbers.
+    goes on from: orders
+
+axiom total: forall x, y: x <= y or y <= x
+
+theorem not at most: forall x, y: not (x <= y) <-> y < x
+    proof: by total, less, antisymmetric
+
+theorem trichotomy: forall x, y: x < y or x = y or y < x
+    Of two things, one is less, or they are the same.
+    proof: by total, less
+
+theorem minimal is least: forall m: minimal(m) -> least(m)
+    In a total order, if nothing is below m, then everything is above it.
+    proof: by total, minimal, least
+
+theorem least of two: forall x, y: exists z: z <= x and z <= y and (z = x or z = y)
+    proof: by total, reflexive
+
+theorem largest of two: forall x, y: exists z: x <= z and y <= z and (z = x or z = y)
+    proof: by total, reflexive
+
+
+theory lattices: Lattices
+    Orders where any two things have a largest one below both, their meet, and a smallest one above both, their join. For sets these are the
+    intersection and the union, and for "divides" they are gcd and lcm.
+    goes on from: orders
+
+axiom meet: forall x, y, z: z <= meet(x, y) <-> z <= x and z <= y
+axiom join: forall x, y, z: join(x, y) <= z <-> x <= z and y <= z
+
+theorem meet is below: forall x, y: meet(x, y) <= x and meet(x, y) <= y
+    proof: by meet, reflexive
+
+theorem join is above: forall x, y: x <= join(x, y) and y <= join(x, y)
+    proof: by join, reflexive
+
+theorem meet commutative: forall x, y: meet(x, y) = meet(y, x)
+    proof: by meet is below, meet, antisymmetric
+
+theorem join commutative: forall x, y: join(x, y) = join(y, x)
+    proof: by join is above, join, antisymmetric
+
+theorem meet of one thing: forall x: meet(x, x) = x
+    proof: by meet, reflexive, antisymmetric
+
+theorem join of one thing: forall x: join(x, x) = x
+    proof: by join, reflexive, antisymmetric
+
+theorem meet associative: forall x, y, z: meet(meet(x, y), z) = meet(x, meet(y, z))
+    proof:
+        take x, y, z
+        show forall t: t <= meet(meet(x, y), z) <-> t <= meet(x, meet(y, z)):
+            take t
+            by meet
+        by same things below
+
+theorem same things above: forall x, y: (forall z: x <= z <-> y <= z) -> x = y
+    proof: by reflexive, antisymmetric
+
+theorem join associative: forall x, y, z: join(join(x, y), z) = join(x, join(y, z))
+    proof:
+        take x, y, z
+        show forall t: join(join(x, y), z) <= t <-> join(x, join(y, z)) <= t:
+            take t
+            by join
+        by same things above
+
+theorem absorption: forall x, y: meet(x, join(x, y)) = x and join(x, meet(x, y)) = x
+    proof:
+        take x, y
+        show meet(x, join(x, y)) = x:
+            x <= meet(x, join(x, y))      by meet, join is above, reflexive
+            by meet is below, antisymmetric
+        show join(x, meet(x, y)) = x:
+            join(x, meet(x, y)) <= x      by join, meet is below, reflexive
+            by join is above, antisymmetric
+        by
+
+theorem order from meet: forall x, y: x <= y <-> meet(x, y) = x
+    The order can be found from the meet alone.
+    proof:
+        take x, y
+        show x <= y -> meet(x, y) = x:
+            suppose x <= y
+            x <= meet(x, y)               by meet, reflexive
+            by meet is below, antisymmetric
+        show meet(x, y) = x -> x <= y:
+            suppose meet(x, y) = x
+            by meet is below
+        by
+
+theorem order from join: forall x, y: x <= y <-> join(x, y) = y
+    proof:
+        take x, y
+        show x <= y -> join(x, y) = y:
+            suppose x <= y
+            join(x, y) <= y               by join, reflexive
+            by join is above, antisymmetric
+        show join(x, y) = y -> x <= y:
+            suppose join(x, y) = y
+            by join is above
+        by
+
+theorem meet is monotone: forall x, y, z: x <= y -> meet(x, z) <= meet(y, z)
+    proof: by meet, meet is below, transitive
+
+theorem join is monotone: forall x, y, z: x <= y -> join(x, z) <= join(y, z)
+    proof: by join, join is above, transitive
+
+theorem half distributive: forall x, y, z: join(meet(x, y), meet(x, z)) <= meet(x, join(y, z))
+    This holds in every lattice. If the other direction holds too, the lattice is distributive.
+    proof:
+        take x, y, z
+        meet(x, y) <= x and meet(x, z) <= x                         by meet is below
+        meet(x, y) <= join(y, z)                                    by meet is below, join is above, transitive
+        meet(x, z) <= join(y, z)                                    by meet is below, join is above, transitive
+        by meet, join
+
+
+theory distributive lattices: Distributive lattices
+    Lattices where meet and join behave like "and" and "or".
+    goes on from: lattices
+
+axiom distributive: forall x, y, z: meet(x, join(y, z)) = join(meet(x, y), meet(x, z))
+
+theorem other distributive: forall x, y, z: join(x, meet(y, z)) = meet(join(x, y), join(x, z))
+    If one distributive law holds, so does the other.
+    proof:
+        take x, y, z
+        meet(join(x, y), join(x, z)) = join(meet(join(x, y), x), meet(join(x, y), z))      by distributive
+        meet(join(x, y), x) = x                                                            by absorption, meet commutative
+        meet(join(x, y), z) = join(meet(z, x), meet(z, y))                                 by distributive, meet commutative
+        meet(join(x, y), join(x, z)) = join(x, join(meet(z, x), meet(z, y)))
+             = join(join(x, meet(x, z)), meet(y, z))                                       by join associative, meet commutative
+             = join(x, meet(y, z))                                                         by absorption
+        by
+
+theorem same meet and join: forall x, y, z: meet(x, z) = meet(y, z) and join(x, z) = join(y, z) -> x = y
+    proof:
+        take x, y, z
+        suppose meet(x, z) = meet(y, z) and join(x, z) = join(y, z)
+        x = meet(x, join(x, z))                     by absorption
+          = meet(x, join(y, z))
+          = join(meet(x, y), meet(x, z))            by distributive
+          = join(meet(y, x), meet(y, z))            by meet commutative
+          = meet(y, join(x, z))                     by distributive
+          = meet(y, join(y, z))
+          = y                                       by absorption
+
+
+theory boolean algebras: Boolean algebras
+    Statements with "and", "or" and "not", or the subsets of a set. 0 is false or empty, and 1 is true or everything.
+    goes on from: distributive lattices
+
+axiom zero: forall x: 0 <= x
+axiom one: forall x: x <= 1
+axiom nothing in both: forall x: meet(x, not_(x)) = 0
+axiom everything in one: forall x: join(x, not_(x)) = 1
+
+theorem zero laws: forall x: meet(x, 0) = 0 and join(x, 0) = x
+    proof: by zero, order from meet, order from join, meet commutative, join commutative
+
+theorem one laws: forall x: meet(x, 1) = x and join(x, 1) = 1
+    proof: by one, order from meet, order from join
+
+theorem only one complement: forall x, y: meet(x, y) = 0 and join(x, y) = 1 -> y = not_(x)
+    proof:
+        take x, y
+        suppose meet(x, y) = 0 and join(x, y) = 1
+        meet(y, x) = meet(not_(x), x)               by meet commutative, nothing in both
+        join(y, x) = join(not_(x), x)               by join commutative, everything in one
+        by same meet and join
+
+theorem not not: forall x: not_(not_(x)) = x
+    proof:
+        take x
+        meet(not_(x), x) = 0                        by nothing in both, meet commutative
+        join(not_(x), x) = 1                        by everything in one, join commutative
+        by only one complement
+
+theorem zero and one: not_(0) = 1 and not_(1) = 0
+    proof:
+        not_(0) = join(not_(0), 0)                  by zero laws
+                = 1                                 by everything in one, join commutative
+        not_(1) = meet(not_(1), 1)                  by one laws
+                = 0                                 by nothing in both, meet commutative
+        by
+
+theorem de morgan meet: forall x, y: not_(meet(x, y)) = join(not_(x), not_(y))
+    De Morgan's law.
+    proof:
+        take x, y
+        show meet(meet(x, y), join(not_(x), not_(y))) = 0:
+            meet(meet(x, y), not_(x)) = meet(meet(y, x), not_(x))                 by meet commutative
+                 = meet(y, meet(x, not_(x)))                                      by meet associative
+                 = 0                                                              by nothing in both, zero laws
+            meet(meet(x, y), not_(y)) = meet(x, meet(y, not_(y)))                 by meet associative
+                 = 0                                                              by nothing in both, zero laws
+            meet(meet(x, y), join(not_(x), not_(y))) = join(0, 0)                 by distributive
+            by zero laws
+        show join(meet(x, y), join(not_(x), not_(y))) = 1:
+            join(x, join(not_(x), not_(y))) = join(join(x, not_(x)), not_(y))     by join associative
+                 = 1                                                              by everything in one, one laws, join commutative
+            join(y, join(not_(x), not_(y))) = join(y, join(not_(y), not_(x)))     by join commutative
+                 = join(join(y, not_(y)), not_(x))                                by join associative
+                 = 1                                                              by everything in one, one laws, join commutative
+            join(join(not_(x), not_(y)), meet(x, y)) = meet(1, 1)                 by other distributive, join commutative
+            by one laws, join commutative
+        by only one complement
+
+theorem de morgan join: forall x, y: not_(join(x, y)) = meet(not_(x), not_(y))
+    proof:
+        take x, y
+        not_(meet(not_(x), not_(y))) = join(not_(not_(x)), not_(not_(y)))          by de morgan meet
+             = join(x, y)                                                         by not not
+        by not not
+
+theorem turned around: forall x, y: x <= y <-> not_(y) <= not_(x)
+    proof:
+        show forall x, y: x <= y -> not_(y) <= not_(x):
+            take x, y
+            suppose x <= y
+            join(not_(y), not_(x)) = not_(meet(y, x))                             by de morgan meet
+                 = not_(x)                                                        by order from meet, meet commutative
+            by order from join
+        by not not
+
+theorem below means nothing outside: forall x, y: x <= y <-> meet(x, not_(y)) = 0
+    proof:
+        take x, y
+        show x <= y -> meet(x, not_(y)) = 0:
+            suppose x <= y
+            meet(x, not_(y)) <= meet(y, not_(y))                                  by meet is monotone
+            by nothing in both, zero, antisymmetric
+        show meet(x, not_(y)) = 0 -> x <= y:
+            suppose meet(x, not_(y)) = 0
+            x = meet(x, join(y, not_(y)))                                         by everything in one, one laws
+              = join(meet(x, y), 0)                                               by distributive
+              = meet(x, y)                                                        by zero laws
+            by order from meet
+        by
+
+
+theory complete orders: Complete orders
+    Orders where any collection of things has a smallest one above all of them, such as the numbers from 0 to 1, or the subsets of a set.
+    goes on from: orders
+
+schema suprema: exists s: (forall x: P(x) -> x <= s) and (forall b: (forall x: P(x) -> x <= b) -> s <= b)
+
+theorem a least thing: exists m: least(m)
+    proof:
+        obtain m where (forall x: false -> x <= m) and (forall b: (forall x: false -> x <= b) -> m <= b)      by suprema with P(x): false
+        use m
+        by least
+
+theorem infima: exists s: (forall x: Q(x) -> s <= x) and (forall b: (forall x: Q(x) -> b <= x) -> b <= s)
+    There is also a largest thing below any collection.
+    proof:
+        obtain s where (forall x: (forall y: Q(y) -> x <= y) -> x <= s) and (forall b: (forall x: (forall y: Q(y) -> x <= y) -> x <= b) -> s <= b)  by suprema with P(x): forall y: Q(y) -> x <= y
+        use s
+        by
+
+theorem knaster and tarski: (forall x, y: x <= y -> f(x) <= f(y))
+        -> (exists x: f(x) = x and (forall y: f(y) = y -> y <= x))
+    A map of a complete order that keeps the order has a fixed point, and even a largest one. By Knaster and Tarski.
+    proof:
+        suppose forall x, y: x <= y -> f(x) <= f(y)
+        obtain s where (forall x: x <= f(x) -> x <= s) and (forall b: (forall x: x <= f(x) -> x <= b) -> s <= b)    by suprema with P(x): x <= f(x)
+        show forall x: x <= f(x) -> x <= f(s):
+            take x
+            suppose x <= f(x)
+            x <= s
+            f(x) <= f(s)
+            by transitive
+        s <= f(s)
+        f(s) <= f(f(s))
+        f(s) <= s
+        f(s) = s                                    by antisymmetric
+        use s
+        by reflexive

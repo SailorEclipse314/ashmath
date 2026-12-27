@@ -205,6 +205,26 @@ one thing of some kind, `Theory.define_unique` gives it a name:
 
 Use the name of a definition after ``by``, like that of a theorem. Definitions can't prove anything new about the old signs.
 
+Theorems with other signs
+-------------------------
+
+What holds for all groups also holds for +, because the numbers of a ring are a group with + for ``*``, 0 for e and -x for ``inv(x)``. `Theory.include` takes the
+theorems over, so nobody has to prove them twice:
+
+>>> G = Theory.groups()
+>>> G.prove("cancel", "forall a, b, c: a*b = a*c -> b = c")
+<theorem cancel: ∀a, b, c: a*b = a*c → b = c>
+>>> R = Theory.rings()
+>>> R.include(G, {"x*y": "x + y", "e": "0", "inv(x)": "-x"}, "{} for +")
+['left identity for +', 'left inverse for +', 'cancel for +']
+>>> R["cancel for +"]
+<theorem cancel for +: ∀a, b, c: a + b = a + c → b = c>
+
+The axioms of groups must hold for the new signs. Those that aren't there yet are proven first, as the two others here. Then every step of each proof is
+made again with the new signs, by the same rules of logic.
+
+Many theories with their theorems are ready to use, in :doc:`formal_mathematics`.
+
 Looking at a theory
 -------------------
 

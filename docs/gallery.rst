@@ -811,6 +811,19 @@ ashmath found most of their steps:
    p.draw(T.graph(), size=12)
    p.show()
 
+.. image:: _static/gallery/library_of_theorems.png
+   :alt: Names of theories such as groups, rings and fields, with arrows up to the theories that build on them
+
+How the theories in ashmath's library of theorems lead to the real numbers. An arrow goes to a theory that uses all theorems of the one below it:
+
+.. code-block:: python
+
+   part = FormalLibrary(formal_library().text("orders", "total orders", "groups", "commutative groups", "rings", "commutative rings",
+                                              "integral domains", "fields", "ordered fields", "real numbers", "metric spaces"))
+   p = Plot(title="From groups to real numbers", axes=False, grid=False, legend=False)
+   p.draw(part.graph(), size=12)
+   p.show()
+
 .. image:: _static/gallery/who_knows.png
    :alt: Three worlds with arrows between them that have the names Ann and Bob on them
 

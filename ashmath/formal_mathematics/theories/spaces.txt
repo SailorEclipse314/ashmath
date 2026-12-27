@@ -1,0 +1,227 @@
+theory metric spaces: Metric spaces
+    Points with a distance d(x, y) between any two of them. The distances are real numbers, or the numbers of any other ordered field.
+    goes on from: ordered fields
+
+axiom distance zero: forall x, y: point(x) and point(y) -> (d(x, y) = 0 <-> x = y)
+axiom distance is symmetric: forall x, y: point(x) and point(y) -> d(x, y) = d(y, x)
+axiom triangle inequality: forall x, y, z: point(x) and point(y) and point(z) -> d(x, z) <= d(x, y) + d(y, z)
+    A detour is never shorter.
+
+theorem distances are not negative: forall x, y: point(x) and point(y) -> 0 <= d(x, y)
+    proof:
+        take x, y
+        suppose point(x) and point(y)
+        d(x, x) = 0                                        by distance zero
+        0 <= d(x, y) + d(y, x)                             by triangle inequality
+        0 <= d(x, y) + d(x, y)                             by distance is symmetric
+        suppose not (0 <= d(x, y))
+        d(x, y) < 0                                        by not at most
+        d(x, y) + d(x, y) < 0 + d(x, y)                    by less and plus
+        d(x, y) + d(x, y) < 0                              by left identity for +, less is transitive
+        contradiction                                      by not at most
+
+theorem reverse triangle inequality: forall x, y, z: point(x) and point(y) and point(z) -> d(x, z) + -d(y, z) <= d(x, y)
+    proof:
+        take x, y, z
+        suppose point(x) and point(y) and point(z)
+        d(x, z) <= d(x, y) + d(y, z)                       by triangle inequality
+        d(x, z) + -d(y, z) <= (d(x, y) + d(y, z)) + -d(y, z)           by order and plus
+        (d(x, y) + d(y, z)) + -d(y, z) = d(x, y)           by add associative, add negative, add zero
+        by
+
+theorem three steps: forall w, x, y, z: point(w) and point(x) and point(y) and point(z) -> d(w, z) <= (d(w, x) + d(x, y)) + d(y, z)
+    proof:
+        take w, x, y, z
+        suppose point(w) and point(x) and point(y) and point(z)
+        d(w, z) <= d(w, y) + d(y, z)                       by triangle inequality
+        d(w, y) + d(y, z) <= (d(w, x) + d(x, y)) + d(y, z) by triangle inequality, order and plus
+        by transitive
+
+definition ball: ball(x, r, y) <-> point(y) and d(x, y) < r
+    y is in the ball around x with radius r.
+
+theorem balls are open: forall x, r, y: point(x) and ball(x, r, y) -> (exists t: 0 < t and (forall z: ball(y, t, z) -> ball(x, r, z)))
+    Every point in a ball has a smaller ball around it that is inside.
+    proof:
+        take x, r, y
+        suppose point(x) and ball(x, r, y)
+        point(y) and d(x, y) < r                           by ball
+        d(x, y) + -d(x, y) < r + -d(x, y)                  by less and plus
+        use r + -d(x, y)
+        0 < r + -d(x, y)                                   by add negative
+        show forall z: ball(y, r + -d(x, y), z) -> ball(x, r, z):
+            take z
+            suppose ball(y, r + -d(x, y), z)
+            point(z) and d(y, z) < r + -d(x, y)            by ball
+            d(y, z) + d(x, y) < (r + -d(x, y)) + d(x, y)   by less and plus
+            (r + -d(x, y)) + d(x, y) = r                   by add associative, left inverse for +, add zero
+            d(x, y) + d(y, z) < r                          by add commutative
+            d(x, z) <= d(x, y) + d(y, z)                   by triangle inequality
+            d(x, z) < r                                    by at most and less
+            by ball
+        by
+
+theorem points apart: forall x, y: point(x) and point(y) and x != y -> (exists r: 0 < r and (forall z: not (ball(x, r, z) and ball(y, r, z))))
+    Two different points have balls around them without a common point, which Hausdorff asked of every good space.
+    proof:
+        take x, y
+        suppose point(x) and point(y) and x != y
+        0 <= d(x, y) and d(x, y) != 0                      by distances are not negative, distance zero
+        0 < d(x, y)                                        by less
+        obtain r where r + r = d(x, y) and 0 < r           by half
+        use r
+        show forall z: not (ball(x, r, z) and ball(y, r, z)):
+            take z
+            suppose ball(x, r, z) and ball(y, r, z)
+            point(z) and d(x, z) < r and d(y, z) < r       by ball
+            d(x, z) + d(y, z) < r + d(y, z)                by less and plus
+            d(y, z) + r < r + r                            by less and plus
+            d(x, z) + d(y, z) < r + r                      by less is transitive, add commutative
+            d(x, y) <= d(x, z) + d(z, y)                   by triangle inequality
+            d(x, y) <= d(x, z) + d(y, z)                   by distance is symmetric
+            contradiction                                  by not at most
+        by
+
+theorem limits are unique: forall a, b: (forall n: N(n) -> point(f(n))) and (forall k, m: N(k) and N(m) -> (exists n: N(n) and k <= n and m <= n))
+        and point(a) and point(b)
+        and (forall e: 0 < e -> (exists k: N(k) and (forall n: N(n) and k <= n -> d(f(n), a) < e)))
+        and (forall e: 0 < e -> (exists k: N(k) and (forall n: N(n) and k <= n -> d(f(n), b) < e)))
+        -> a = b
+    A sequence f(0), f(1), ... has at most one limit. N says what the whole numbers are.
+    proof:
+        take a, b
+        suppose (forall n: N(n) -> point(f(n))) and (forall k, m: N(k) and N(m) -> (exists n: N(n) and k <= n and m <= n)) and point(a) and point(b) and (forall e: 0 < e -> (exists k: N(k) and (forall n: N(n) and k <= n -> d(f(n), a) < e))) and (forall e: 0 < e -> (exists k: N(k) and (forall n: N(n) and k <= n -> d(f(n), b) < e)))
+        suppose a != b
+        obtain r where 0 < r and (forall z: not (ball(a, r, z) and ball(b, r, z)))     by points apart
+        obtain k where N(k) and (forall n: N(n) and k <= n -> d(f(n), a) < r)
+        obtain m where N(m) and (forall n: N(n) and m <= n -> d(f(n), b) < r)
+        obtain n where N(n) and k <= n and m <= n
+        point(f(n)) and d(f(n), a) < r and d(f(n), b) < r
+        d(a, f(n)) < r and d(b, f(n)) < r                  by distance is symmetric
+        ball(a, r, f(n)) and ball(b, r, f(n))              by ball
+        contradiction
+
+theorem isometries are one to one: (forall x: point(x) -> point(f(x))) and (forall x, y: point(x) and point(y) -> d(f(x), f(y)) = d(x, y))
+        -> (forall x, y: point(x) and point(y) and f(x) = f(y) -> x = y)
+    A map that keeps all distances takes different points to different points.
+    proof: by distance zero
+
+theorem continuous after continuous: (forall x: point(x) -> point(f(x)) and point(g(x)))
+        and (forall x, e: point(x) and 0 < e -> (exists r: 0 < r and (forall y: point(y) and d(x, y) < r -> d(f(x), f(y)) < e)))
+        and (forall x, e: point(x) and 0 < e -> (exists r: 0 < r and (forall y: point(y) and d(x, y) < r -> d(g(x), g(y)) < e)))
+        -> (forall x, e: point(x) and 0 < e -> (exists r: 0 < r and (forall y: point(y) and d(x, y) < r -> d(g(f(x)), g(f(y))) < e)))
+    If f and g are continuous, so is g(f(x)). This is the definition with epsilon and delta, here called e and r.
+    proof:
+        suppose (forall x: point(x) -> point(f(x)) and point(g(x))) and (forall x, e: point(x) and 0 < e -> (exists r: 0 < r and (forall y: point(y) and d(x, y) < r -> d(f(x), f(y)) < e))) and (forall x, e: point(x) and 0 < e -> (exists r: 0 < r and (forall y: point(y) and d(x, y) < r -> d(g(x), g(y)) < e)))
+        take x, e
+        suppose point(x) and 0 < e
+        point(f(x))
+        obtain t where 0 < t and (forall y: point(y) and d(f(x), y) < t -> d(g(f(x)), g(y)) < e)
+        obtain r where 0 < r and (forall y: point(y) and d(x, y) < r -> d(f(x), f(y)) < t)
+        use r
+        by
+
+
+theory topological spaces: Topological spaces
+    A set X where some subsets are called open, without any distances. T is the set of the open sets.
+    goes on from: sets
+    constants: X, T
+
+axiom open sets are subsets: forall u in T: subset(u, X)
+axiom the whole space is open: X in T
+axiom unions of open sets: forall A: subset(A, T) -> union_of(A) in T
+axiom meet of two open sets: forall u, v in T: meet(u, v) in T
+
+theorem empty is open: empty in T
+    proof:
+        subset(empty, T)                                   by empty is a subset
+        union_of(empty) in T                               by unions of open sets
+        forall x: x not in union_of(empty)                 by union_of, empty
+        union_of(empty) = empty                            by only empty has no elements
+        by
+
+theorem join of two open sets: forall u, v in T: join(u, v) in T
+    proof:
+        take u in T
+        take v in T
+        subset(pair(u, v), T)                              by pair, subset
+        union_of(pair(u, v)) in T                          by unions of open sets
+        forall x: x in union_of(pair(u, v)) <-> x in join(u, v)        by union_of, pair, join
+        union_of(pair(u, v)) = join(u, v)                  by extensionality
+        by
+
+theorem open near every point: forall a: a in T <-> (forall x in a: exists u in T: x in u and subset(u, a))
+    A set is open exactly if every point in it has an open set around it that is inside.
+    proof:
+        take a
+        show a in T -> (forall x in a: exists u in T: x in u and subset(u, a)):
+            by subset of itself
+        show (forall x in a: exists u in T: x in u and subset(u, a)) -> a in T:
+            suppose forall x in a: exists u in T: x in u and subset(u, a)
+            obtain B where forall u: u in B <-> u in T and subset(u, a)            by separation with P(u): subset(u, a)
+            subset(B, T)                                   by subset
+            union_of(B) in T                               by unions of open sets
+            forall x: x in union_of(B) <-> x in a          by union_of, subset
+            union_of(B) = a                                by extensionality
+            by
+        by
+
+definition closed: closed(c) <-> subset(c, X) and minus(X, c) in T
+
+theorem empty and everything are closed: closed(empty) and closed(X)
+    proof:
+        forall x: x in minus(X, empty) <-> x in X          by minus, empty
+        minus(X, empty) = X                                by extensionality
+        closed(empty)                                      by closed, empty is a subset, the whole space is open
+        forall x: x not in minus(X, X)                     by minus
+        minus(X, X) = empty                                by only empty has no elements
+        closed(X)                                          by closed, subset of itself, empty is open
+        by
+
+theorem join of two closed sets: forall a, b: closed(a) and closed(b) -> closed(join(a, b))
+    proof:
+        take a, b
+        suppose closed(a) and closed(b)
+        subset(a, X) and minus(X, a) in T                  by closed
+        subset(b, X) and minus(X, b) in T                  by closed
+        minus(X, join(a, b)) = meet(minus(X, a), minus(X, b))          by de morgan for sets
+        minus(X, join(a, b)) in T                          by meet of two open sets
+        subset(join(a, b), X)                              by join and subsets
+        by closed
+
+theorem meet of two closed sets: forall a, b: closed(a) and closed(b) -> closed(meet(a, b))
+    proof:
+        take a, b
+        suppose closed(a) and closed(b)
+        subset(a, X) and minus(X, a) in T                  by closed
+        subset(b, X) and minus(X, b) in T                  by closed
+        minus(X, meet(a, b)) = join(minus(X, a), minus(X, b))          by de morgan for sets
+        minus(X, meet(a, b)) in T                          by join of two open sets
+        subset(meet(a, b), X)                              by meet, subset
+        by closed
+
+theorem complement of an open set: forall u in T: closed(minus(X, u))
+    proof:
+        take u in T
+        subset(u, X)                                       by open sets are subsets
+        forall x: x in minus(X, minus(X, u)) <-> x in u    by minus, subset
+        minus(X, minus(X, u)) = u                          by extensionality
+        subset(minus(X, u), X)                             by minus, subset
+        by closed
+
+theorem one interior: forall a: exists! i: i in T and subset(i, a) and (forall u in T: subset(u, a) -> subset(u, i))
+    Every set has a largest open set in it.
+    proof:
+        take a
+        obtain B where forall u: u in B <-> u in T and subset(u, a)    by separation with P(u): subset(u, a)
+        subset(B, T)                                       by subset
+        use union_of(B)
+        union_of(B) in T                                   by unions of open sets
+        subset(union_of(B), a)                             by union_of, subset
+        forall u in T: subset(u, a) -> subset(u, union_of(B))          by union_of, subset
+        by subsets of each other
+
+unique interior: one interior
+
+theorem open sets are their interior: forall a: a in T <-> interior(a) = a
+    proof: by interior, subset of itself, subsets of each other
