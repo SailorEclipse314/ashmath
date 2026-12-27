@@ -219,6 +219,66 @@ _THEOREMS = [
      "(1/T) int_0^T |K exp(-i t H) x|^2 dt -> 0 for compact K", "SchrodingerOperator"),
 ]
 
+# What a usual proof of each rests on, among these theorems. Others can have a proof without any of them, or with some that aren't here.
+_USES = {
+    "Caratheodory extension": ["Dynkin pi-lambda"],
+    "dominated convergence": ["Fatou lemma"],
+    "Fatou lemma": ["monotone convergence"],
+    "Fubini-Tonelli": ["Dynkin pi-lambda", "monotone convergence"],
+    "Radon-Nikodym": ["Hahn decomposition", "monotone convergence"],
+    "Lebesgue decomposition": ["Radon-Nikodym"],
+    "Jordan decomposition": ["Hahn decomposition"],
+    "Lusin": ["Egorov"],
+    "Riesz-Fischer": ["monotone convergence", "dominated convergence"],
+    "Lebesgue differentiation": ["Hardy-Littlewood maximal"],
+    "Riesz-Markov-Kakutani": ["Caratheodory extension"],
+    "change of variables": ["monotone convergence"],
+    "layer cake": ["Fubini-Tonelli"],
+    "Hutchinson": ["Banach fixed point"],
+    "Hahn-Banach separation": ["Hahn-Banach"],
+    "uniform boundedness": ["Baire category"],
+    "open mapping": ["Baire category"],
+    "bounded inverse": ["open mapping"],
+    "closed graph": ["bounded inverse"],
+    "Riesz representation": ["projection"],
+    "Lax-Milgram": ["Riesz representation"],
+    "Krein-Milman": ["Hahn-Banach separation"],
+    "Kakutani": ["Banach-Alaoglu", "Hahn-Banach separation"],
+    "duality of L^p": ["Radon-Nikodym"],
+    "Rellich-Kondrachov": ["Sobolev embedding", "Arzela-Ascoli"],
+    "spectrum not empty": ["Neumann series", "Hahn-Banach"],
+    "spectral radius formula": ["Neumann series", "uniform boundedness"],
+    "Gelfand-Mazur": ["spectrum not empty"],
+    "Gelfand representation": ["Gelfand-Mazur"],
+    "Wiener lemma": ["Gelfand representation"],
+    "holomorphic functional calculus": ["Neumann series"],
+    "spectral mapping": ["holomorphic functional calculus"],
+    "Shilov idempotent": ["Gelfand representation", "holomorphic functional calculus"],
+    "Hellinger-Toeplitz": ["closed graph"],
+    "polar decomposition": ["continuous functional calculus"],
+    "Schauder": ["Arzela-Ascoli"],
+    "Fredholm alternative": ["Riesz lemma"],
+    "Atkinson": ["bounded inverse"],
+    "index": ["Atkinson"],
+    "Gohberg-Krein": ["Atkinson", "index"],
+    "von Neumann inequality": ["Sz.-Nagy dilation"],
+    "Beurling": ["Wold decomposition"],
+    "Stone": ["spectral theorem"],
+    "Mercer": ["Hilbert-Schmidt"],
+    "C*-identity": ["spectral radius formula"],
+    "commutative Gelfand-Naimark": ["Gelfand representation", "Stone-Weierstrass"],
+    "Gelfand-Naimark": ["GNS construction", "Hahn-Banach"],
+    "continuous functional calculus": ["commutative Gelfand-Naimark"],
+    "Kaplansky density": ["continuous functional calculus"],
+    "Kadison-Schwarz": ["Stinespring"],
+    "spectral theorem": ["commutative Gelfand-Naimark", "Riesz-Markov-Kakutani"],
+    "Riesz-Schauder": ["Fredholm alternative"],
+    "Weyl inequality": ["min-max"],
+    "Weyl law": ["min-max"],
+    "Kato-Rellich": ["Neumann series"],
+    "RAGE": ["spectral theorem"],
+}
+
 
 class AnalysisTheorem:
     """A theorem in words, as analysis_theorem() gives it.
@@ -229,30 +289,37 @@ class AnalysisTheorem:
         What it's called, where it belongs, what it says, and the formula.
     functions : tuple of str
         The names in ashmath that go with it.
+    uses : tuple of str, optional
+        The names of other theorems that a usual proof of it rests on, among those that ashmath knows.
 
     See Also
     --------
     analysis_theorem : Finds one.
+    knowledge_graph : How all of them hang together, with everything else.
 
     Examples
     --------
     >>> t = analysis_theorem("Neumann series")
     >>> t.formula, t.functions
     ('(1 - x)^-1 = sum x^n', ('neumann_series',))
+    >>> analysis_theorem("closed graph").uses
+    ('bounded inverse',)
     """
 
-    def __init__(self, name, topic, statement, formula, functions):
+    def __init__(self, name, topic, statement, formula, functions, uses=()):
         self.name, self.topic, self.statement, self.formula, self.functions = name, topic, statement, formula, functions
+        self.uses = tuple(uses)
 
     def __repr__(self):
         return f"<theorem: {self.name}>"
 
     def __str__(self):
         name = self.name[0].upper() + self.name[1:]
-        return f"{name} ({self.topic}). {self.statement}\n    {self.formula}\nIn ashmath: {', '.join(self.functions)}"
+        return (f"{name} ({self.topic}). {self.statement}\n    {self.formula}\nIn ashmath: {', '.join(self.functions)}"
+                + (f"\nA usual proof uses: {', '.join(self.uses)}" if self.uses else ""))
 
 
-_ALL = [AnalysisTheorem(name, topic, statement, formula, tuple(names.split()))
+_ALL = [AnalysisTheorem(name, topic, statement, formula, tuple(names.split()), _USES.get(name, ()))
         for topic, name, statement, formula, names in _THEOREMS]
 
 
@@ -267,7 +334,7 @@ def analysis_theorem(name):
     Returns
     -------
     AnalysisTheorem
-        It has ``.name``, ``.topic``, ``.statement``, ``.formula`` and ``.functions``. print shows all of them.
+        It has ``.name``, ``.topic``, ``.statement``, ``.formula``, ``.functions`` and ``.uses``. print shows all of them.
 
     Raises
     ------
@@ -286,6 +353,7 @@ def analysis_theorem(name):
     Gelfand-Mazur (Banach algebras). A complex Banach algebra with 1 in which each element other than 0 has an inverse is the complex numbers.
         A = C
     In ashmath: MatrixAlgebra
+    A usual proof uses: spectrum not empty
     """
     wanted = str(name).strip().lower()
     exact = [t for t in _ALL if t.name.lower() == wanted]

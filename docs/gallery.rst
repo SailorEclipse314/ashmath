@@ -824,6 +824,33 @@ How the theories in ashmath's library of theorems lead to the real numbers. An a
    p.draw(part.graph(), size=12)
    p.show()
 
+.. image:: _static/gallery/what_it_needs.png
+   :alt: The spectral theorem at the top, with arrows up to it from the theorems that its proof rests on
+
+What a usual proof of the spectral theorem rests on. An arrow goes to a theorem that uses the one below it:
+
+.. code-block:: python
+
+   p = Plot(title="What the spectral theorem needs", x=(-9, 13), axes=False, grid=False, legend=False)
+   p.draw(knowledge_graph().graph("spectral theorem"), size=12)
+   p.show()
+
+.. image:: _static/gallery/guessed_bounds.png
+   :alt: Points for graphs between a straight line below and a curve above
+
+Two bounds that ashmath guessed: how many edges a connected graph can have. Each point stands for all graphs with so many vertices and edges:
+
+.. code-block:: python
+
+   graphs = [g for n in (2, 3, 4, 5, 6) for g in Graph.all(n, connected=True)]
+   edges = {"edges": lambda g: len(g.edges())}
+   above, below = conjecture_bounds(graphs, edges, {"n": len}, products=True)
+   p = Plot(title="Connected graphs", x=(1, 9), y=(0, 17), x_label="vertices", y_label="edges", equal=False)
+   p.points([len(g) for g in graphs], [len(g.edges()) for g in graphs], size=9, label="graphs")
+   p.function(lambda n: n**2/2 - n/2, label=above.statement)
+   p.function(lambda n: n - 1, label=below.statement)
+   p.show()
+
 .. image:: _static/gallery/who_knows.png
    :alt: Three worlds with arrows between them that have the names Ann and Bob on them
 

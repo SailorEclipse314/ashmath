@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1210 public names in about 175,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 419 Python files in
-36 folders (section 23).
+It has 1218 public names in about 177,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 427 Python files in
+38 folders (section 23).
 
     from ashmath import *
 
@@ -1248,6 +1248,49 @@ projective planes, duality, tarski geometry, metric spaces, topological spaces.
 They are text files in formal_mathematics/theories. A new subject gets a file there, and its name in _FILES of library.py. No
 proof is checked until something asks for it, and then all before it in its theory. All of them take about 5 seconds.
 
+What is known, as a graph (folder knowledge). help(KnowledgeGraph) shows how to write one as text.
+
+knowledge_graph()         all that ashmath knows: about 4,300 theorems, definitions, equations, quantities
+                          and functions, with links between them
+KnowledgeGraph(text)      your own
+    adding                add(name, kind, topic, about, formula, uses, mentions)
+                          link(a, relation, b)  unlink  remove  save(path)  load(path)  text
+    finding               search(text, kind, topic, count)    words, or a formula of logic
+                          item  kinds  topics
+    asking                needs(item)    all that it rests on, in an order to learn it
+                          needed_by  uses  used_by  most_needed  path(a, b)  related  links
+                          ask(("?x", "uses", "induction"), ...)    everything that fits
+                          circles  graph(items)
+KnowledgeItem             name  kind  topic  about  formula  label  source
+
+    knowledge_graph().needs("closed graph")      Baire category, open mapping, bounded inverse
+
+The links of the library come from its proofs, those of analysis_theorem from _USES in functional_analysis/theorems.py (what
+a usual proof uses), and those of functions from "See Also". The links from proofs are put in when they are first needed, which
+takes about 3 seconds.
+
+Guessing theorems (folder conjectures). All of these give Conjecture objects:
+
+conjecture_laws(theory, signs, size, variables, conditions, examples, meaning, seconds)
+                          laws of a theory, with proofs. conditions=1 also gives "if p, then q"
+conjecture_bounds(things, target, others, more, known, products, count)
+                          inequalities between numbers that belong to things. more has things to
+                          look for counterexamples in
+conjecture_rules(things, properties, more, known)
+                          which properties follow from others
+conjecture_formula(values, start, count)
+                          a polynomial, or a rule that gives each number from the ones before
+Conjecture                statement  status (proven, open or false)  tested  examples  theorem
+                          known_as  is_new  counterexample  holds(thing)  test(things)  predict(n)
+
+    conjecture_laws(Theory.groups())             8 laws, such as inv(x*y) = inv(y)*inv(x)
+    conjecture_formula([1, 2, 4, 7, 11, 16, 22, 29])    a(n) = (n**2 + n + 2)/2
+
+laws.py makes terms from small to large and compares their values in small structures. Two with the same values are a guess, unless
+the laws so far make them the same by rewriting. If there is no quick proof, it looks for a larger structure where the guess is false, and starts again
+with that one. bounds.py keeps a bound only if it is the best one for some thing, as the program Graffiti did, and the rules are the basis of
+Duquenne and Guigues.
+
 
 17. PLOTS AND SIMULATIONS
 =========================
@@ -1627,7 +1670,7 @@ minkowski_functional(points, x)      extreme_points(points)
 fixed_point(f, start)                Banach's fixed point theorem
 lax_milgram(form, load, basis)       Frame(vectors): .bounds()  .dual()  .analyze(x)  .synthesize(numbers)
 norm_inequality(name, f, g, p, q, on)              both sides of 16 inequalities, as a NormInequality
-analysis_theorem(name), analysis_theorems(topic)   110 theorems in words, as AnalysisTheorem
+analysis_theorem(name), analysis_theorems(topic)   110 theorems in words, as AnalysisTheorem, with what a usual proof uses
 
 Operator theory (folder operator_theory)
 
@@ -2755,7 +2798,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2800,6 +2843,9 @@ separate scripts that are not part of the package.
   the things, so it is for sizes up to about 7.
 - No finite structure has all axioms of ZFC, so they can't be checked together. Theory.zfc() proves
   theorems from them.
+- conjecture_laws looks at what is true in small structures, and takes long with many signs or a large size. What is open there may be easy to
+  prove with more seconds. conjecture_bounds only uses bounds with at most two of the numbers (or products of two), with small factors.
+  Bounds, rules and formulas are never proven.
 - A Theory finds many proofs of about a page in a book, and rarely longer ones. What it doesn't find
   can still be right. It is weaker with many axioms, as in ZFC. The logic is classical first-order logic: no types, and no
   "for all" about functions or relations except with schemas. TypeTheory has both.
@@ -3341,6 +3387,18 @@ ashmath_project/
             theories/           the theories: logic.txt, sets.txt, orders.txt,
                                 groups.txt, rings.txt, numbers.txt, geometry.txt,
                                 spaces.txt
+
+        knowledge/
+            __init__.py
+            graph.py            KnowledgeGraph, KnowledgeItem
+            everything.py       knowledge_graph
+
+        conjectures/
+            __init__.py
+            conjecture.py       Conjecture
+            laws.py             conjecture_laws
+            bounds.py           conjecture_bounds, conjecture_rules
+            recurrences.py      conjecture_formula
 
         physics/
             __init__.py

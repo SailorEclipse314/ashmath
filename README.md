@@ -69,6 +69,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Theory.peano().prove("c", "forall m, n: m + n = n + m")    # ashmath finds the proof, with the inductions that it needs
     Theory.peano().start_proof("z", "forall n: 0 + n = n").do("induction n")    # or prove it yourself, one step at a time, and see what is left
     print(formal_theorem("infinitely many primes"))    # a library of theorems from logic to spaces, each with a proof that is checked
+    knowledge_graph().needs("spectral theorem")    # everything that ashmath knows, as a graph: search it, and see what depends on what
+    conjecture_laws(Theory.groups())             # guesses laws from examples, throws out false ones, and proves the rest
+    conjecture_formula([1, 2, 4, 7, 11, 16, 22, 29])    # a(n) = (n**2 + n + 2)/2
     RewriteSystem(Theory.groups()).complete().same("inv(x*y)", "inv(y)*inv(x)")    # True: decides what is equal in all groups
     solve_conditions("x + y = 7 and x - y > 2 and y > 1", integers=True)    # {'x': 5, 'y': 2}, or None if there are none
     p = Plot(); p.function(sin); p.show()        # a plot in your browser, in 2D or 3D, with sliders
@@ -340,6 +343,8 @@ Other coordinates and complex functions work too:
 | `type_theory` | programs whose types are found (Hindley and Milner), and dependent types: types of your own, induction, and proofs that are checked by a small kernel |
 | `interactive_proofs` | proofs one step at a time for a theory or a type theory: see what is known and what is left, take steps back, get hints, save a proof and go on later |
 | `formal_mathematics` | a library of 23 theories, such as logic, sets, orders, groups, fields, real numbers, whole numbers, geometry and topological spaces, with about 280 theorems, each marked as proven or assumed; search by words or by formula; theorems of one theory used in another one, such as those of groups for +; your own libraries as readable text |
+| `knowledge` | everything that ashmath knows as one graph of 4,300 theorems, definitions, equations, quantities and functions: search by words or formula, what depends on what, how two things are connected, questions with patterns; your own graphs as readable text |
+| `conjectures` | guesses from examples: laws of a theory, with proofs and counterexamples, and which of them are new; inequalities between numbers that belong to things such as graphs; which properties follow from others; formulas for sequences |
 | `measure_theory` | sigma-algebras, measures with densities, points and Cantor parts, Lebesgue's integral, decompositions, conditional expectation, distances between measures, fractal dimension, ergodic means |
 | `functional_analysis` | sequence spaces, L^p, Sobolev, Holder, Lorentz, Orlicz, Hardy, Bergman, Fock and kernel spaces, duals, Hahn-Banach, Lax-Milgram, frames, 16 inequalities with both sides worked out, and 110 theorems in words |
 | `operator_theory` | norms, numerical range, dilations and other tools for matrices; shifts, Toeplitz operators, operators on functions, integral operators and Fredholm determinants, Sturm-Liouville and Schrödinger operators |
@@ -424,6 +429,8 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_type_theory.py        # types of programs, dependent types, proofs
     python tests/test_interactive_proofs.py # proofs one step at a time
     python tests/test_formal_mathematics.py # every proof in the library of theorems
+    python tests/test_knowledge.py          # searching, what depends on what, your own graphs
+    python tests/test_conjectures.py        # guessed laws, bounds, rules and formulas
     python tests/test_measure_theory.py     # measures and integrals
     python tests/test_functional_analysis.py    # spaces, inequalities, theorems
     python tests/test_operator_theory.py    # shifts, Toeplitz, integral and differential operators
