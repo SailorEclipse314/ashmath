@@ -1,0 +1,253 @@
+theory projective planes: Projective planes
+    Points and lines where any two lines meet, as when the horizon belongs to the plane. on(p, l) means that p is on l.
+
+axiom line through two points: forall p, q: point(p) and point(q) and p != q -> (exists l: line(l) and on(p, l) and on(q, l))
+axiom lines meet: forall l, m: line(l) and line(m) and l != m -> (exists p: point(p) and on(p, l) and on(p, m))
+axiom only one: forall p, q, l, m: point(p) and point(q) and line(l) and line(m) and on(p, l) and on(q, l) and on(p, m) and on(q, m) -> p = q or l = m
+    Two different points aren't on two different lines at once.
+
+definition collinear: collinear(a, b, c) <-> (exists l: line(l) and on(a, l) and on(b, l) and on(c, l))
+definition triangle: triangle(a, b, c) <-> point(a) and point(b) and point(c) and a != b and a != c and b != c and not collinear(a, b, c)
+definition concurrent: concurrent(k, l, m) <-> (exists p: point(p) and on(p, k) and on(p, l) and on(p, m))
+    Three lines through one point.
+definition trilateral: trilateral(k, l, m) <-> line(k) and line(l) and line(m) and k != l and k != m and l != m and not concurrent(k, l, m)
+
+axiom four points: exists a, b, c, d: triangle(a, b, c) and triangle(a, b, d) and triangle(a, c, d) and triangle(b, c, d)
+
+theorem four lines: exists k, l, m, n: trilateral(k, l, m) and trilateral(k, l, n) and trilateral(k, m, n) and trilateral(l, m, n)
+    The sides of a square: there are also four lines, no three of them through one point.
+    proof:
+        obtain a, b, c, d where triangle(a, b, c) and triangle(a, b, d) and triangle(a, c, d) and triangle(b, c, d)    by four points
+        point(a) and point(b) and point(c) and point(d) and a != b and a != c and a != d and b != c and b != d and c != d      by triangle
+        not collinear(a, b, c) and not collinear(a, b, d) and not collinear(a, c, d) and not collinear(b, c, d)                by triangle
+        obtain k where line(k) and on(a, k) and on(b, k)                       by line through two points
+        obtain l where line(l) and on(b, l) and on(c, l)                       by line through two points
+        obtain m where line(m) and on(c, m) and on(d, m)                       by line through two points
+        obtain n where line(n) and on(d, n) and on(a, n)                       by line through two points
+        not on(c, k) and not on(d, k)                                          by collinear
+        not on(a, l) and not on(d, l)                                          by collinear
+        not on(a, m) and not on(b, m)                                          by collinear
+        not on(b, n) and not on(c, n)                                          by collinear
+        k != l and k != m and k != n and l != m and l != n and m != n
+        show forall x: point(x) and on(x, k) and on(x, l) -> x = b:
+            by only one
+        show forall x: point(x) and on(x, k) and on(x, n) -> x = a:
+            by only one
+        show forall x: point(x) and on(x, l) and on(x, m) -> x = c:
+            by only one
+        show forall x: point(x) and on(x, m) and on(x, n) -> x = d:
+            by only one
+        not concurrent(k, l, m) and not concurrent(k, l, n) and not concurrent(k, m, n) and not concurrent(l, m, n)            by concurrent
+        trilateral(k, l, m) and trilateral(k, l, n) and trilateral(k, m, n) and trilateral(l, m, n)                            by trilateral
+        by
+
+theorem two lines meet once: forall l, m: line(l) and line(m) and l != m -> (exists! p: point(p) and on(p, l) and on(p, m))
+    proof: by lines meet, only one
+
+theorem order of three points: forall a, b, c: collinear(a, b, c) -> collinear(b, a, c) and collinear(b, c, a)
+    proof: by collinear
+
+theorem point outside a line: forall l: line(l) -> (exists p: point(p) and not on(p, l))
+    No line has all points.
+    proof: by four points, triangle, collinear
+
+theorem two points on a line: forall l: line(l) -> (exists p, q: point(p) and point(q) and p != q and on(p, l) and on(q, l))
+    proof:
+        take l
+        suppose line(l)
+        obtain a, b, c, d where trilateral(a, b, c) and trilateral(a, b, d) and trilateral(a, c, d) and trilateral(b, c, d)    by four lines
+        line(a) and line(b) and line(c) and a != b and a != c and b != c and not concurrent(a, b, c)       by trilateral
+        show forall x, y: line(x) and line(y) and l != x and l != y and not concurrent(l, x, y) -> (exists p, q: point(p) and point(q) and p != q and on(p, l) and on(q, l)):
+            take x, y
+            suppose line(x) and line(y) and l != x and l != y and not concurrent(l, x, y)
+            obtain p where point(p) and on(p, l) and on(p, x)                  by lines meet
+            obtain q where point(q) and on(q, l) and on(q, y)                  by lines meet
+            p != q                                                             by concurrent
+            by
+        case l = a:
+            not concurrent(l, b, c)
+            by
+        case l = b:
+            not concurrent(l, a, c)                                            by concurrent
+            by
+        case l = c:
+            not concurrent(l, a, b)                                            by concurrent
+            by
+        case l != a and l != b and l != c:
+            obtain p where point(p) and on(p, a) and on(p, b)                  by lines meet
+            not on(p, c)                                                       by concurrent
+            case on(p, l):
+                obtain q where point(q) and on(q, l) and on(q, c)              by lines meet
+                p != q
+                by
+            case not on(p, l):
+                not concurrent(l, a, b)                                        by concurrent, only one
+                by
+
+
+theory duality: Points and lines swapped
+    In a projective plane, every theorem stays true if points and lines are swapped. So each one has a dual, which needs no proof of its own.
+    goes on from: projective planes
+
+include projective planes: point(x) is line(x); line(x) is point(x); on(x, y) is on(y, x); collinear(x, y, z) is concurrent(x, y, z);
+    concurrent(x, y, z) is collinear(x, y, z); triangle(x, y, z) is trilateral(x, y, z); trilateral(x, y, z) is triangle(x, y, z); named dual of {}
+
+theorem two lines through a point: forall p: point(p) -> (exists l, m: line(l) and line(m) and l != m and on(p, l) and on(p, m))
+    This is what "two points on a line" says when points and lines are swapped.
+    proof: by dual of two points on a line
+
+
+theory tarski geometry: Geometry by Tarski
+    Geometry with nothing but points. between(a, b, c) means that b is on the way from a to c, and cong(a, b, c, d) that a is as far from b as c from d.
+    Tarski's axioms for that, here those that hold in Euclidean and also in hyperbolic geometry.
+
+axiom both directions: forall a, b: cong(a, b, b, a)
+axiom same distance: forall a, b, p, q, r, t: cong(a, b, p, q) and cong(a, b, r, t) -> cong(p, q, r, t)
+axiom no distance: forall a, b, c: cong(a, b, c, c) -> a = b
+axiom extend a segment: forall a, b, c, q: exists x: between(q, a, x) and cong(a, x, b, c)
+    From q through a, go on as far as from b to c.
+axiom five segments: forall a, b, c, d, a1, b1, c1, d1: a != b and between(a, b, c) and between(a1, b1, c1) and cong(a, b, a1, b1)
+        and cong(b, c, b1, c1) and cong(a, d, a1, d1) and cong(b, d, b1, d1) -> cong(c, d, c1, d1)
+    This says the same as that triangles with the same two sides and angle are congruent.
+axiom between the same: forall a, b: between(a, b, a) -> a = b
+axiom pasch: forall a, b, c, p, q: between(a, p, c) and between(b, q, c) -> (exists x: between(p, x, b) and between(q, x, a))
+    Two segments inside a triangle, each from a corner to the other side, meet.
+axiom not on one line: exists a, b, c: not between(a, b, c) and not between(b, c, a) and not between(c, a, b)
+
+theorem congruence is reflexive: forall a, b: cong(a, b, a, b)
+    proof: by both directions, same distance
+
+theorem congruence is symmetric: forall a, b, c, d: cong(a, b, c, d) -> cong(c, d, a, b)
+    proof: by congruence is reflexive, same distance
+
+theorem congruence is transitive: forall a, b, c, d, p, q: cong(a, b, c, d) and cong(c, d, p, q) -> cong(a, b, p, q)
+    proof: by congruence is symmetric, same distance
+
+theorem congruence turned around: forall a, b, c, d: cong(a, b, c, d) -> cong(b, a, c, d) and cong(a, b, d, c)
+    proof: by both directions, congruence is transitive
+
+theorem points are congruent: forall a, b: cong(a, a, b, b)
+    proof:
+        take a, b
+        obtain x where between(b, a, x) and cong(a, x, b, b)                   by extend a segment
+        by no distance
+
+theorem adding segments: forall a, b, c, a1, b1, c1: between(a, b, c) and between(a1, b1, c1) and cong(a, b, a1, b1)
+        and cong(b, c, b1, c1) -> cong(a, c, a1, c1)
+    proof:
+        take a, b, c, a1, b1, c1
+        suppose between(a, b, c) and between(a1, b1, c1) and cong(a, b, a1, b1) and cong(b, c, b1, c1)
+        case a = b:
+            a1 = b1                                                            by no distance, congruence is symmetric
+            by
+        case a != b:
+            cong(a, a, a1, a1)                                                 by points are congruent
+            cong(b, a, b1, a1)                                                 by congruence turned around
+            cong(c, a, c1, a1)                                                 by five segments
+            by congruence turned around
+
+theorem only one extension: forall q, a, b, c, x, y: q != a and between(q, a, x) and cong(a, x, b, c) and between(q, a, y) and cong(a, y, b, c)
+        -> x = y
+    proof:
+        take q, a, b, c, x, y
+        suppose q != a and between(q, a, x) and cong(a, x, b, c) and between(q, a, y) and cong(a, y, b, c)
+        cong(a, x, a, y)                                                       by congruence is symmetric, congruence is transitive
+        cong(q, a, q, a) and cong(a, y, a, y)                                  by congruence is reflexive
+        cong(q, x, q, y)                                                       by adding segments
+        cong(a, x, a, x)                                                       by congruence is reflexive
+        cong(x, x, x, y)                                                       by five segments
+        by no distance, congruence is symmetric
+
+theorem end is between: forall a, b: between(a, b, b)
+    proof: by extend a segment, no distance
+
+theorem between is symmetric: forall a, b, c: between(a, b, c) -> between(c, b, a)
+    proof:
+        take a, b, c
+        suppose between(a, b, c)
+        between(b, c, c)                                                       by end is between
+        obtain x where between(b, x, b) and between(c, x, a)                   by pasch
+        by between the same
+
+theorem start is between: forall a, b: between(a, a, b)
+    proof: by end is between, between is symmetric
+
+theorem both between: forall a, b, c: between(a, b, c) and between(b, a, c) -> a = b
+    proof:
+        take a, b, c
+        suppose between(a, b, c) and between(b, a, c)
+        obtain x where between(b, x, b) and between(a, x, a)                   by pasch
+        by between the same
+
+theorem inner part: forall a, b, c, d: between(a, b, d) and between(b, c, d) -> between(a, b, c)
+    proof:
+        take a, b, c, d
+        suppose between(a, b, d) and between(b, c, d)
+        obtain x where between(b, x, b) and between(c, x, a)                   by pasch
+        x = b                                                                  by between the same
+        by between is symmetric
+
+theorem other inner part: forall a, b, c, d: between(a, b, c) and between(a, c, d) -> between(b, c, d)
+    proof: by inner part, between is symmetric
+
+theorem longer way: forall a, b, c, d: between(a, b, c) and between(b, c, d) and b != c -> between(a, c, d)
+    proof:
+        take a, b, c, d
+        suppose between(a, b, c) and between(b, c, d) and b != c
+        obtain x where between(a, c, x) and cong(c, x, c, d)                   by extend a segment
+        between(b, c, x)                                                       by other inner part
+        cong(c, d, c, d)                                                       by congruence is reflexive
+        x = d                                                                  by only one extension
+        by
+
+theorem whole way: forall a, b, c, d: between(a, b, c) and between(a, c, d) -> between(a, b, d)
+    proof:
+        take a, b, c, d
+        suppose between(a, b, c) and between(a, c, d)
+        between(b, c, d)                                                       by other inner part
+        case b = c:
+            by
+        case b != c:
+            between(d, c, b) and between(c, b, a)                              by between is symmetric
+            between(d, b, a)                                                   by longer way
+            by between is symmetric
+
+definition midpoint: midpoint(m, a, b) <-> between(a, m, b) and cong(a, m, m, b)
+
+theorem midpoint of the other direction: forall m, a, b: midpoint(m, a, b) -> midpoint(m, b, a)
+    proof: by midpoint, between is symmetric, congruence is symmetric, congruence turned around
+
+theorem midpoint of a point: forall m, a: midpoint(m, a, a) <-> m = a
+    proof: by midpoint, between the same, end is between, points are congruent
+
+theorem point reflection: forall m, a: exists! b: midpoint(m, a, b)
+    Every point can be reflected in m.
+    proof:
+        take m, a
+        case a = m:
+            use m
+            midpoint(m, a, m)                                                  by midpoint of a point
+            show forall b: midpoint(m, a, b) -> b = m:
+                by midpoint, congruence is symmetric, no distance
+            by
+        case a != m:
+            obtain b where between(a, m, b) and cong(m, b, a, m)               by extend a segment
+            use b
+            midpoint(m, a, b)                                                  by midpoint, congruence is symmetric
+            show forall c: midpoint(m, a, c) -> c = b:
+                take c
+                suppose midpoint(m, a, c)
+                between(a, m, c) and cong(a, m, m, c)                          by midpoint
+                cong(m, c, a, m)                                               by congruence is symmetric
+                by only one extension
+            by
+
+unique reflect: point reflection
+    reflect(m, a) is the point on the other side of m, as far away as a.
+
+theorem reflecting twice: forall m, a: reflect(m, reflect(m, a)) = a
+    proof:
+        take m, a
+        midpoint(m, a, reflect(m, a))                                          by reflect
+        midpoint(m, reflect(m, a), a)                                          by midpoint of the other direction
+        by reflect, point reflection

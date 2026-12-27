@@ -38,6 +38,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    nonclassical_logic
    type_theory
    interactive_proofs
+   formal_mathematics
    graph_theory
    automata
    computability

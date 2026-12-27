@@ -1,0 +1,498 @@
+theory rings: Rings
+    Things that can be added, subtracted and multiplied, such as the integers or matrices.
+
+axiom add associative: forall x, y, z: (x + y) + z = x + (y + z)
+axiom add commutative: forall x, y: x + y = y + x
+axiom add zero: forall x: x + 0 = x
+axiom add negative: forall x: x + -x = 0
+axiom times associative: forall x, y, z: (x*y)*z = x*(y*z)
+axiom times one: forall x: x*1 = x and 1*x = x
+axiom left distributive: forall x, y, z: x*(y + z) = x*y + x*z
+axiom right distributive: forall x, y, z: (x + y)*z = x*z + y*z
+
+# With +, every ring is a commutative group. This gives left cancellation for +, inverse of the inverse for +, and so on.
+include commutative groups: x*y is x + y; e is 0; inv(x) is -x; commute(x, y) is add_commute(x, y); conjugate(x, y) is add_conjugate(x, y);
+    named {} for +
+
+theorem times zero: forall x: x*0 = 0 and 0*x = 0
+    proof:
+        take x
+        x*0 + x*0 = x*(0 + 0)                              by left distributive
+                  = x*0                                    by add zero
+        x*0 = 0                                            by its own square for +
+        0*x + 0*x = (0 + 0)*x                              by right distributive
+                  = 0*x                                    by add zero
+        0*x = 0                                            by its own square for +
+        by
+
+theorem times negative: forall x, y: x*-y = -(x*y) and -x*y = -(x*y)
+    proof:
+        take x, y
+        x*y + x*-y = x*(y + -y)                            by left distributive
+                   = 0                                     by add negative, times zero
+        x*-y = -(x*y)                                      by only one inverse for +
+        x*y + -x*y = (x + -x)*y                            by right distributive
+                   = 0                                     by add negative, times zero
+        -x*y = -(x*y)                                      by only one inverse for +
+        by
+
+theorem minus times minus: forall x, y: -x*-y = x*y
+    Minus times minus is plus.
+    proof: by times negative, inverse of the inverse for +
+
+theorem minus one: forall x: -1*x = -x
+    proof: by times negative, times one
+
+theorem only one one: forall u: (forall x: u*x = x) -> u = 1
+    proof: by times one
+
+theorem zero is one: 0 = 1 -> (forall x: x = 0)
+    If 0 and 1 are the same, there is nothing else.
+    proof: by times one, times zero
+
+theorem square of a sum: forall x, y: (x + y)*(x + y) = (x*x + x*y) + (y*x + y*y)
+    proof: by left distributive, right distributive
+
+definition invertible: invertible(x) <-> (exists y: x*y = 1 and y*x = 1)
+
+theorem products of invertible things: forall x, y: invertible(x) and invertible(y) -> invertible(x*y)
+    proof:
+        take x, y
+        suppose invertible(x) and invertible(y)
+        obtain a where x*a = 1 and a*x = 1                 by invertible
+        obtain b where y*b = 1 and b*y = 1                 by invertible
+        (x*y)*(b*a) = x*((y*b)*a)                          by times associative
+             = x*(1*a)
+             = 1                                           by times one
+        (b*a)*(x*y) = b*((a*x)*y)                          by times associative
+             = b*(1*y)
+             = 1                                           by times one
+        by invertible
+
+theorem from both sides: forall x, y, z: x*y = 1 and z*x = 1 -> y = z
+    If something has inverses on both sides, they are the same.
+    proof:
+        take x, y, z
+        suppose x*y = 1 and z*x = 1
+        z*(x*y) = (z*x)*y                                  by times associative
+        by times one
+
+theorem idempotents commute: (forall x: x*x = x) -> (forall x, y: x + x = 0 and x*y = y*x)
+    If every x*x is x, the ring is commutative and x + x is 0. These rings are the Boolean algebras in another form.
+    proof:
+        suppose forall x: x*x = x
+        show forall x: x + x = 0:
+            take x
+            (x + x) + (x + x) = (x*x + x*x) + (x*x + x*x)
+                 = (x + x)*(x + x)                         by square of a sum
+                 = x + x
+            by its own square for +
+        take x, y
+        x + y = (x + y)*(x + y)
+              = (x*x + x*y) + (y*x + y*y)                  by square of a sum
+              = (x + x*y) + (y*x + y)
+              = (x + (x*y + y*x)) + y                      by add associative
+        x = x + (x*y + y*x)                                by right cancellation for +
+        x + 0 = x + (x*y + y*x)                            by add zero
+        0 = x*y + y*x                                      by left cancellation for +
+        x*y + x*y = x*y + y*x
+        x*y = y*x                                          by left cancellation for +
+        by
+
+
+theory commutative rings: Commutative rings
+    Rings where the order of a product doesn't matter, such as the integers or polynomials.
+    goes on from: rings
+
+axiom times commutative: forall x, y: x*y = y*x
+
+theorem difference of squares: forall x, y: (x + y)*(x + -y) = x*x + -(y*y)
+    proof:
+        take x, y
+        (x + y)*(x + -y) = (x*x + x*-y) + (y*x + y*-y)     by left distributive, right distributive, add associative
+             = (x*x + -(x*y)) + (x*y + -(y*y))             by times negative, times commutative
+             = x*x + ((-(x*y) + x*y) + -(y*y))             by add associative
+             = x*x + -(y*y)                                by add negative, add commutative, add zero
+
+definition divides: divides(x, y) <-> (exists z: y = x*z)
+
+theorem divides itself: forall x: divides(x, x)
+    proof: by divides, times one
+
+theorem divides is transitive: forall x, y, z: divides(x, y) and divides(y, z) -> divides(x, z)
+    proof: by divides, times associative
+
+theorem divides a sum: forall x, y, z: divides(x, y) and divides(x, z) -> divides(x, y + z)
+    proof: by divides, left distributive
+
+theorem divides a product: forall x, y, z: divides(x, y) -> divides(x, y*z)
+    proof: by divides, times associative
+
+theorem one and zero divide: forall x: divides(1, x) and divides(x, 0)
+    proof: by divides, times one, times zero
+
+theorem ideals: I(0) and (forall x, y: I(x) and I(y) -> I(x + y)) and (forall x, r: I(x) -> I(r*x))
+        -> ((exists x: I(x) and invertible(x)) -> (forall y: I(y)))
+    An ideal with an invertible thing in it is the whole ring.
+    proof:
+        suppose I(0) and (forall x, y: I(x) and I(y) -> I(x + y)) and (forall x, r: I(x) -> I(r*x))
+        suppose exists x: I(x) and invertible(x)
+        obtain x where I(x) and invertible(x)
+        obtain z where x*z = 1 and z*x = 1                 by invertible
+        take y
+        I((y*z)*x)
+        (y*z)*x = y*(z*x)                                  by times associative
+                = y                                        by times one
+        by
+
+
+theory integral domains: Integral domains
+    Commutative rings where a product is 0 only if one of the factors is, such as the integers.
+    goes on from: commutative rings
+
+axiom not trivial: 0 != 1
+axiom no zero divisors: forall x, y: x*y = 0 -> x = 0 or y = 0
+
+theorem cancellation: forall x, y, z: z != 0 and z*x = z*y -> x = y
+    proof:
+        take x, y, z
+        suppose z != 0 and z*x = z*y
+        z*(x + -y) = z*x + -(z*y)                          by left distributive, times negative
+             = 0                                           by add negative
+        x + -y = 0                                         by no zero divisors
+        -y = -x                                            by only one inverse for +
+        by same inverse for +
+
+theorem equal squares: forall x, y: x*x = y*y -> x = y or x = -y
+    proof:
+        take x, y
+        suppose x*x = y*y
+        (x + y)*(x + -y) = x*x + -(y*y)                    by difference of squares
+             = 0                                           by add negative
+        x + y = 0 or x + -y = 0                            by no zero divisors
+        case x + y = 0:
+            y + x = 0                                      by add commutative
+            x = -y                                         by only one inverse for +
+        case x + -y = 0:
+            -y + x = 0                                     by add commutative
+            x = -(-y)                                      by only one inverse for +
+            x = y                                          by inverse of the inverse for +
+
+theorem quadratic equations: forall a, b, x: x*x + a*b = (a + b)*x -> x = a or x = b
+    A quadratic equation has at most two solutions.
+    proof:
+        take a, b, x
+        suppose x*x + a*b = (a + b)*x
+        (x + -a)*(x + -b) = (x*x + x*-b) + (-a*x + -a*-b)  by left distributive, right distributive, add associative
+             = (x*x + -(b*x)) + (-(a*x) + a*b)             by times negative, minus times minus, times commutative
+             = (x*x + -(b*x)) + (a*b + -(a*x))             by add commutative
+             = (x*x + a*b) + (-(b*x) + -(a*x))             by swap the middle for +
+             = (x*x + a*b) + -(b*x + a*x)                  by inverse of a product for +
+             = (a + b)*x + -((a + b)*x)                    by right distributive, add commutative
+             = 0                                           by add negative
+        x + -a = 0 or x + -b = 0                           by no zero divisors
+        show forall c: x + -c = 0 -> x = c:
+            take c
+            suppose x + -c = 0
+            -c = -x                                        by only one inverse for +
+            by same inverse for +
+        by
+
+
+theory fields: Fields
+    Commutative rings where you can divide by everything but 0, such as fractions, real numbers and complex numbers.
+    goes on from: commutative rings
+
+axiom not trivial: 0 != 1
+axiom division: forall x: x != 0 -> x*recip(x) = 1
+
+theorem no zero divisors: forall x, y: x*y = 0 -> x = 0 or y = 0
+    proof:
+        take x, y
+        suppose x*y = 0
+        case x = 0:
+            by
+        case x != 0:
+            y = (recip(x)*x)*y                             by division, times commutative, times one
+              = recip(x)*(x*y)                             by times associative
+              = 0                                          by times zero
+            by
+
+# So every field is an integral domain. This gives cancellation, equal squares and quadratic equations.
+include integral domains:
+
+theorem recip is not zero: forall x: x != 0 -> recip(x) != 0
+    proof: by division, times zero, not trivial
+
+theorem only one recip: forall x, y: x*y = 1 -> y = recip(x)
+    proof:
+        take x, y
+        suppose x*y = 1
+        x != 0                                             by times zero, not trivial
+        x*y = x*recip(x)                                   by division
+        by cancellation
+
+theorem recip of recip: forall x: x != 0 -> recip(recip(x)) = x
+    proof:
+        take x
+        suppose x != 0
+        recip(x)*x = 1                                     by division, times commutative
+        by only one recip
+
+theorem recip of a product: forall x, y: x != 0 and y != 0 -> recip(x*y) = recip(x)*recip(y)
+    proof:
+        take x, y
+        suppose x != 0 and y != 0
+        (x*y)*(recip(x)*recip(y)) = (y*x)*(recip(x)*recip(y))              by times commutative
+             = y*((x*recip(x))*recip(y))                                 by times associative
+             = y*(1*recip(y))                                            by division
+             = 1                                                         by times one, division
+        by only one recip
+
+theorem linear equations: forall a, b: a != 0 -> (exists! x: a*x = b)
+    proof:
+        take a, b
+        suppose a != 0
+        a*(recip(a)*b) = (a*recip(a))*b                    by times associative
+             = b                                           by division, times one
+        use recip(a)*b
+        by cancellation
+
+theorem invertible means not zero: forall x: invertible(x) <-> x != 0
+    proof: by invertible, division, times commutative, times zero, not trivial
+
+theorem adding fractions: forall a, b, c, d: b != 0 and d != 0 -> a*recip(b) + c*recip(d) = (a*d + c*b)*recip(b*d)
+    proof:
+        take a, b, c, d
+        suppose b != 0 and d != 0
+        recip(b*d) = recip(b)*recip(d)                     by recip of a product
+        (a*d)*(recip(b)*recip(d)) = (a*recip(b))*(d*recip(d))              by times associative, times commutative
+             = a*recip(b)                                  by division, times one
+        (c*b)*(recip(b)*recip(d)) = (c*(b*recip(b)))*recip(d)              by times associative
+             = c*recip(d)                                  by division, times one
+        (a*d + c*b)*recip(b*d) = (a*d)*(recip(b)*recip(d)) + (c*b)*(recip(b)*recip(d))     by right distributive
+        by
+
+
+theory ordered fields: Ordered fields
+    Fields with an order that fits + and *, such as fractions and real numbers.
+    goes on from: fields
+
+axiom reflexive: forall x: x <= x
+axiom antisymmetric: forall x, y: x <= y and y <= x -> x = y
+axiom transitive: forall x, y, z: x <= y and y <= z -> x <= z
+axiom total: forall x, y: x <= y or y <= x
+axiom order and plus: forall x, y, z: x <= y -> x + z <= y + z
+axiom order and times: forall x, y: 0 <= x and 0 <= y -> 0 <= x*y
+
+include total orders:
+
+theorem adding inequalities: forall a, b, c, d: a <= b and c <= d -> a + c <= b + d
+    proof:
+        take a, b, c, d
+        suppose a <= b and c <= d
+        a + c <= b + c                                     by order and plus
+        c + b <= d + b                                     by order and plus
+        by transitive, add commutative
+
+theorem difference: forall x, y: x <= y <-> 0 <= y + -x
+    proof:
+        take x, y
+        show x <= y -> 0 <= y + -x:
+            suppose x <= y
+            x + -x <= y + -x                               by order and plus
+            by add negative
+        show 0 <= y + -x -> x <= y:
+            suppose 0 <= y + -x
+            0 + x <= (y + -x) + x                          by order and plus
+            (y + -x) + x = y                               by add associative, left inverse for +, add zero
+            by left identity for +
+        by
+
+theorem order and minus: forall x, y: x <= y -> -y <= -x
+    proof:
+        take x, y
+        suppose x <= y
+        0 <= y + -x                                        by difference
+        -x + -(-y) = y + -x                                by inverse of the inverse for +, add commutative
+        by difference
+
+theorem signs: forall x: 0 <= x or 0 <= -x
+    proof:
+        take x
+        0 <= x or x <= 0                                   by total
+        case 0 <= x:
+            by
+        case x <= 0:
+            -0 <= -x                                       by order and minus
+            by inverse of e for +
+
+theorem squares are not negative: forall x: 0 <= x*x
+    proof:
+        take x
+        0 <= x or 0 <= -x                                  by signs
+        case 0 <= x:
+            by order and times
+        case 0 <= -x:
+            0 <= -x*-x                                     by order and times
+            by minus times minus
+
+theorem zero is less than one: 0 < 1
+    proof:
+        0 <= 1*1                                           by squares are not negative
+        by times one, less, not trivial
+
+theorem no imaginary unit: not (exists x: x*x = -1)
+    So the complex numbers have no order that fits + and *.
+    proof:
+        suppose exists x: x*x = -1
+        obtain x where x*x = -1
+        0 <= -1                                            by squares are not negative
+        0 + 1 <= -1 + 1                                    by order and plus
+        1 <= 0                                             by left identity for +, left inverse for +
+        by zero is less than one, less, antisymmetric
+
+theorem sum of squares: forall x, y: x*x + y*y = 0 -> x = 0 and y = 0
+    proof:
+        show forall a, b: 0 <= a and 0 <= b and a + b = 0 -> a = 0:
+            take a, b
+            suppose 0 <= a and 0 <= b and a + b = 0
+            a + 0 <= a + b                                 by adding inequalities, reflexive
+            a <= 0                                         by add zero
+            by antisymmetric
+        take x, y
+        suppose x*x + y*y = 0
+        x*x = 0                                            by squares are not negative
+        y*y + x*x = 0                                      by add commutative
+        y*y = 0                                            by squares are not negative
+        by no zero divisors
+
+theorem order and products: forall x, y, z: x <= y and 0 <= z -> x*z <= y*z
+    proof:
+        take x, y, z
+        suppose x <= y and 0 <= z
+        0 <= y + -x                                        by difference
+        0 <= (y + -x)*z                                    by order and times
+        (y + -x)*z = y*z + -(x*z)                          by right distributive, times negative
+        by difference
+
+theorem product of positives: forall x, y: 0 < x and 0 < y -> 0 < x*y
+    proof: by less, order and times, no zero divisors
+
+theorem recip of positives: forall x: 0 < x -> 0 < recip(x)
+    proof:
+        take x
+        suppose 0 < x
+        x != 0 and 0 <= x                                  by less
+        recip(x) != 0                                      by recip is not zero
+        0 <= recip(x)*recip(x)                             by squares are not negative
+        0 <= x*(recip(x)*recip(x))                         by order and times
+        x*(recip(x)*recip(x)) = (x*recip(x))*recip(x)      by times associative
+             = recip(x)                                    by division, times one
+        by less
+
+theorem means: forall x, y: x*y + x*y <= x*x + y*y
+    The mean of two squares is at least the product, which is the inequality of the arithmetic and geometric mean.
+    proof:
+        take x, y
+        0 <= (x + -y)*(x + -y)                             by squares are not negative
+        (x + -y)*(x + -y) = (x*x + x*-y) + (-y*x + -y*-y)  by square of a sum
+             = (x*x + -(x*y)) + (-(x*y) + y*y)             by times negative, minus times minus, times commutative
+             = (x*x + -(x*y)) + (y*y + -(x*y))             by add commutative
+             = (x*x + y*y) + (-(x*y) + -(x*y))             by swap the middle for +
+             = (x*x + y*y) + -(x*y + x*y)                  by inverse of a product for +
+        by difference
+
+theorem less and plus: forall x, y, z: x < y -> x + z < y + z
+    proof: by less, order and plus, right cancellation for +
+
+theorem half: forall x: exists h: h + h = x and (0 < x -> 0 < h)
+    proof:
+        take x
+        0 + 0 < 1 + 0                                      by zero is less than one, less and plus
+        1 + 0 <= 1 + 1                                     by adding inequalities, reflexive, zero is less than one, less
+        0 < 1 + 1                                          by less and at most, add zero
+        0 < recip(1 + 1) and 1 + 1 != 0                    by recip of positives, less
+        use x*recip(1 + 1)
+        x*recip(1 + 1) + x*recip(1 + 1) = x*(recip(1 + 1) + recip(1 + 1))      by left distributive
+             = x*((1 + 1)*recip(1 + 1))                    by right distributive, times one
+             = x                                           by division, times one
+        by product of positives
+
+theorem always one in between: forall x, y: x < y -> (exists z: x < z and z < y)
+    Between any two numbers there is another one, their mean.
+    proof:
+        take x, y
+        suppose x < y
+        obtain z where z + z = x + y                       by half
+        x + x < y + x                                      by less and plus
+        y + x < y + y                                      by less and plus, add commutative
+        show forall a, b: a <= b -> a + a <= b + b:
+            by adding inequalities
+        use z
+        show x < z:
+            suppose not (x < z)
+            z <= x                                         by not at most
+            z + z <= x + x
+            x + y <= x + x
+            contradiction                                  by add commutative, not at most
+        show z < y:
+            suppose not (z < y)
+            y <= z                                         by not at most
+            y + y <= z + z
+            contradiction                                  by add commutative, not at most
+        by
+
+theorem no largest number: forall x: exists y: x < y
+    proof:
+        take x
+        0 + x < 1 + x                                      by zero is less than one, less and plus
+        x < 1 + x                                          by left identity for +
+        by
+
+
+theory real numbers: Real numbers
+    The ordered field where every collection of numbers that isn't empty and has something above it has a smallest thing above it. All other
+    facts about real numbers follow from this.
+    goes on from: ordered fields
+
+schema completeness: (exists x: P(x)) and (exists b: forall x: P(x) -> x <= b)
+        -> (exists s: (forall x: P(x) -> x <= s) and (forall b: (forall x: P(x) -> x <= b) -> s <= b))
+
+theorem largest lower bound: (exists x: Q(x)) and (exists b: forall x: Q(x) -> b <= x)
+        -> (exists s: (forall x: Q(x) -> s <= x) and (forall b: (forall x: Q(x) -> b <= x) -> b <= s))
+    What has something below it has a largest thing below it.
+    proof:
+        suppose (exists x: Q(x)) and (exists b: forall x: Q(x) -> b <= x)
+        obtain a where Q(a)
+        obtain c where forall x: Q(x) -> c <= x
+        show exists b: forall x: (forall y: Q(y) -> x <= y) -> x <= b:
+            use a
+            by
+        obtain s where (forall x: (forall y: Q(y) -> x <= y) -> x <= s) and (forall b: (forall x: (forall y: Q(y) -> x <= y) -> x <= b) -> s <= b)  by completeness with P(x): forall y: Q(y) -> x <= y
+        use s
+        by
+
+theorem archimedes: N(0) and (forall x: N(x) -> N(x + 1)) -> (forall x: exists n: N(n) and x < n)
+    Whole numbers get larger than any real number. N can be anything that has 0, and x + 1 for each x in it.
+    proof:
+        suppose N(0) and (forall x: N(x) -> N(x + 1))
+        take x
+        suppose not (exists n: N(n) and x < n)
+        show forall n: N(n) -> n <= x:
+            by not at most
+        obtain s where (forall n: N(n) -> n <= s) and (forall b: (forall n: N(n) -> n <= b) -> s <= b)      by completeness with P(n): N(n)
+        show forall n: N(n) -> n <= s + -1:
+            take n
+            suppose N(n)
+            n + 1 <= s
+            (n + 1) + -1 <= s + -1                         by order and plus
+            (n + 1) + -1 = n                               by add associative, add negative, add zero
+            by
+        s <= s + -1
+        s + (-s + 1) <= (s + -1) + (-s + 1)                by order and plus
+        s + (-s + 1) = 1                                   by add associative, add negative, left identity for +
+        (s + -1) + (-s + 1) = (s + -s) + (-1 + 1)          by swap the middle for +
+             = 0                                           by add negative, left inverse for +, add zero
+        1 <= 0
+        by zero is less than one, less, antisymmetric

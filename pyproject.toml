@@ -14,4 +14,4 @@ dependencies = []
 include = ["ashmath*"]
 
 [tool.setuptools.package-data]
-ashmath = ["plotting/page/*"]
+ashmath = ["plotting/page/*", "formal_mathematics/theories/*"]

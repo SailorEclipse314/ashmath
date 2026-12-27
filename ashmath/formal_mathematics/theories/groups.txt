@@ -1,0 +1,294 @@
+theory groups: Groups
+    Things that can be multiplied and undone, such as the ways to turn a cube, or numbers with +. e does nothing, and inv(x) undoes x.
+    constants: e
+
+axiom associative: forall x, y, z: (x*y)*z = x*(y*z)
+axiom left identity: forall x: e*x = x
+axiom left inverse: forall x: inv(x)*x = e
+
+theorem right inverse: forall x: x*inv(x) = e
+    What undoes x from the left also does it from the right.
+    proof:
+        take x
+        x*inv(x) = e*(x*inv(x))                         by left identity
+                 = (inv(inv(x))*inv(x))*(x*inv(x))      by left inverse
+                 = inv(inv(x))*((inv(x)*x)*inv(x))      by associative
+                 = inv(inv(x))*inv(x)                   by left inverse, left identity
+                 = e                                    by left inverse
+
+theorem right identity: forall x: x*e = x
+    proof: by right inverse, associative, left inverse, left identity
+
+theorem left cancellation: forall a, b, c: a*b = a*c -> b = c
+    proof:
+        take a, b, c
+        suppose a*b = a*c
+        b = (inv(a)*a)*b            by left inverse, left identity
+          = inv(a)*(a*b)            by associative
+          = inv(a)*(a*c)
+          = (inv(a)*a)*c            by associative
+          = c                       by left inverse, left identity
+
+theorem right cancellation: forall a, b, c: b*a = c*a -> b = c
+    proof:
+        take a, b, c
+        suppose b*a = c*a
+        b = b*(a*inv(a))            by right inverse, right identity
+          = (b*a)*inv(a)            by associative
+          = (c*a)*inv(a)
+          = c*(a*inv(a))            by associative
+          = c                       by right inverse, right identity
+
+theorem only one identity: forall u: (exists x: u*x = x) -> u = e
+    What does nothing to one thing is e.
+    proof:
+        take u
+        suppose exists x: u*x = x
+        obtain x where u*x = x
+        u*x = e*x                   by left identity
+        by right cancellation
+
+theorem only one inverse: forall x, y: x*y = e -> y = inv(x)
+    proof:
+        take x, y
+        suppose x*y = e
+        x*y = x*inv(x)              by right inverse
+        by left cancellation
+
+theorem inverse of the inverse: forall x: inv(inv(x)) = x
+    proof:
+        take x
+        inv(x)*x = e                by left inverse
+        by only one inverse
+
+theorem inverse of e: inv(e) = e
+    proof: by only one inverse, left identity
+
+theorem socks and shoes: forall x, y: inv(x*y) = inv(y)*inv(x)
+    To undo two things, undo the last one first.
+    proof:
+        take x, y
+        (x*y)*(inv(y)*inv(x)) = x*((y*inv(y))*inv(x))       by associative
+             = x*inv(x)                                    by right inverse, left identity
+             = e                                           by right inverse
+        by only one inverse
+
+theorem same inverse: forall x, y: inv(x) = inv(y) -> x = y
+    proof: by inverse of the inverse
+
+theorem left division: forall a, b: exists! x: a*x = b
+    Every equation a*x = b has just one solution.
+    proof:
+        take a, b
+        a*(inv(a)*b) = (a*inv(a))*b                        by associative
+             = b                                           by right inverse, left identity
+        use inv(a)*b
+        by left cancellation
+
+theorem right division: forall a, b: exists! x: x*a = b
+    proof:
+        take a, b
+        (b*inv(a))*a = b*(inv(a)*a)                        by associative
+             = b                                           by left inverse, right identity
+        use b*inv(a)
+        by right cancellation
+
+theorem its own square: forall x: x*x = x -> x = e
+    proof: by only one identity
+
+theorem commutative squares: (forall x: x*x = e) -> (forall x, y: x*y = y*x)
+    If every square is e, the group is commutative.
+    proof:
+        suppose forall x: x*x = e
+        show forall x: inv(x) = x:
+            by only one inverse
+        take x, y
+        x*y = inv(x*y)
+            = inv(y)*inv(x)                                by socks and shoes
+            = y*x
+
+definition commute: commute(x, y) <-> x*y = y*x
+
+theorem commute is symmetric: forall x, y: commute(x, y) -> commute(y, x)
+    proof: by commute
+
+theorem commute and products: forall x, y, z: commute(x, y) and commute(x, z) -> commute(x, y*z)
+    The things that commute with x are a subgroup, its centralizer.
+    proof:
+        take x, y, z
+        suppose commute(x, y) and commute(x, z)
+        x*y = y*x and x*z = z*x                            by commute
+        x*(y*z) = (x*y)*z                                  by associative
+                = (y*x)*z
+                = y*(x*z)                                  by associative
+                = y*(z*x)
+                = (y*z)*x                                  by associative
+        by commute
+
+theorem commute and inverses: forall x, y: commute(x, y) -> commute(x, inv(y))
+    proof:
+        take x, y
+        suppose commute(x, y)
+        x*y = y*x                                          by commute
+        (x*inv(y))*y = x*(inv(y)*y)                        by associative
+                     = x                                   by left inverse, right identity
+        (inv(y)*x)*y = inv(y)*(x*y)                        by associative
+                     = inv(y)*(y*x)
+                     = (inv(y)*y)*x                        by associative
+                     = x                                   by left inverse, left identity
+        x*inv(y) = inv(y)*x                                by right cancellation
+        by commute
+
+definition conjugate: conjugate(x, y) <-> (exists g: y = g*(x*inv(g)))
+
+theorem conjugate is reflexive: forall x: conjugate(x, x)
+    proof:
+        take x
+        x = e*(x*inv(e))                                   by inverse of e, left identity, right identity
+        by conjugate
+
+theorem conjugate is symmetric: forall x, y: conjugate(x, y) -> conjugate(y, x)
+    proof:
+        take x, y
+        suppose conjugate(x, y)
+        obtain g where y = g*(x*inv(g))                    by conjugate
+        inv(g)*(y*inv(inv(g))) = inv(g)*((g*(x*inv(g)))*g) by inverse of the inverse
+             = (inv(g)*g)*(x*(inv(g)*g))                   by associative
+             = x                                           by left inverse, left identity, right identity
+        by conjugate
+
+theorem conjugate is transitive: forall x, y, z: conjugate(x, y) and conjugate(y, z) -> conjugate(x, z)
+    So being conjugate splits a group into classes.
+    proof:
+        take x, y, z
+        suppose conjugate(x, y) and conjugate(y, z)
+        obtain g where y = g*(x*inv(g))                    by conjugate
+        obtain h where z = h*(y*inv(h))                    by conjugate
+        z = h*((g*(x*inv(g)))*inv(h))
+          = (h*g)*(x*(inv(g)*inv(h)))                      by associative
+          = (h*g)*(x*inv(h*g))                             by socks and shoes
+        by conjugate
+
+theorem conjugating keeps products: forall g, x, y: (g*(x*inv(g)))*(g*(y*inv(g))) = g*((x*y)*inv(g))
+    proof:
+        take g, x, y
+        (g*(x*inv(g)))*(g*(y*inv(g))) = g*(x*((inv(g)*g)*(y*inv(g))))     by associative
+             = g*(x*(y*inv(g)))                                           by left inverse, left identity
+             = g*((x*y)*inv(g))                                           by associative
+
+theorem subgroup test: (exists x: H(x)) and (forall x, y: H(x) and H(y) -> H(x*inv(y)))
+        -> H(e) and (forall x: H(x) -> H(inv(x))) and (forall x, y: H(x) and H(y) -> H(x*y))
+    If H isn't empty and has x*inv(y) for any x and y in it, it is a subgroup.
+    proof:
+        suppose (exists x: H(x)) and (forall x, y: H(x) and H(y) -> H(x*inv(y)))
+        obtain a where H(a)
+        H(a*inv(a))
+        H(e)                                               by right inverse
+        show forall x: H(x) -> H(inv(x)):
+            take x
+            suppose H(x)
+            H(e*inv(x))
+            by left identity
+        show forall x, y: H(x) and H(y) -> H(x*y):
+            take x, y
+            suppose H(x) and H(y)
+            H(inv(y))
+            H(x*inv(inv(y)))
+            by inverse of the inverse
+        by
+
+theorem cosets: H(e) and (forall x, y: H(x) and H(y) -> H(x*y)) and (forall x: H(x) -> H(inv(x)))
+        -> (forall a, b: (exists c: H(inv(a)*c) and H(inv(b)*c)) -> (forall x: H(inv(a)*x) <-> H(inv(b)*x)))
+    For a subgroup H, two cosets a*H and b*H that have something in common are the same. This is the heart of Lagrange's theorem.
+    proof:
+        suppose H(e) and (forall x, y: H(x) and H(y) -> H(x*y)) and (forall x: H(x) -> H(inv(x)))
+        show forall a, b, c, x: H(inv(a)*c) and H(inv(b)*c) and H(inv(a)*x) -> H(inv(b)*x):
+            take a, b, c, x
+            suppose H(inv(a)*c) and H(inv(b)*c) and H(inv(a)*x)
+            H(inv(inv(a)*c))
+            inv(inv(a)*c) = inv(c)*a                       by socks and shoes, inverse of the inverse
+            H((inv(b)*c)*(inv(c)*a))
+            (inv(b)*c)*(inv(c)*a) = inv(b)*((c*inv(c))*a)  by associative
+                 = inv(b)*a                                by right inverse, left identity
+            H((inv(b)*a)*(inv(a)*x))
+            (inv(b)*a)*(inv(a)*x) = inv(b)*((a*inv(a))*x)  by associative
+                 = inv(b)*x                                by right inverse, left identity
+            by
+        take a, b
+        suppose exists c: H(inv(a)*c) and H(inv(b)*c)
+        obtain c where H(inv(a)*c) and H(inv(b)*c)
+        by
+
+theorem homomorphism keeps e: (forall x, y: f(x*y) = f(x)*f(y)) -> f(e) = e
+    A homomorphism is a map f with f(x*y) = f(x)*f(y).
+    proof:
+        suppose forall x, y: f(x*y) = f(x)*f(y)
+        f(e)*f(e) = f(e*e)
+                  = f(e)                                   by left identity
+        by its own square
+
+theorem homomorphism keeps inverses: (forall x, y: f(x*y) = f(x)*f(y)) -> (forall x: f(inv(x)) = inv(f(x)))
+    proof:
+        suppose forall x, y: f(x*y) = f(x)*f(y)
+        f(e) = e                                           by homomorphism keeps e
+        take x
+        f(x)*f(inv(x)) = f(x*inv(x))
+                       = e                                 by right inverse
+        by only one inverse
+
+theorem kernel is normal: (forall x, y: f(x*y) = f(x)*f(y)) -> (forall g, x: f(x) = e -> f(g*(x*inv(g))) = e)
+    What f takes to e stays there when it is conjugated.
+    proof:
+        suppose forall x, y: f(x*y) = f(x)*f(y)
+        take g, x
+        suppose f(x) = e
+        f(g*(x*inv(g))) = f(g)*(f(x)*f(inv(g)))
+             = f(g)*(e*inv(f(g)))                          by homomorphism keeps inverses
+             = e                                           by left identity, right inverse
+
+theorem one to one: (forall x, y: f(x*y) = f(x)*f(y))
+        -> ((forall x, y: f(x) = f(y) -> x = y) <-> (forall x: f(x) = e -> x = e))
+    A homomorphism is one to one exactly if it takes only e to e.
+    proof:
+        suppose forall x, y: f(x*y) = f(x)*f(y)
+        f(e) = e                                           by homomorphism keeps e
+        show (forall x: f(x) = e -> x = e) -> (forall x, y: f(x) = f(y) -> x = y):
+            suppose forall x: f(x) = e -> x = e
+            take x, y
+            suppose f(x) = f(y)
+            f(inv(x)*y) = f(inv(x))*f(y)
+                        = inv(f(x))*f(x)                   by homomorphism keeps inverses
+                        = e                                by left inverse
+            inv(x)*y = e
+            y = inv(inv(x))                                by only one inverse
+            by inverse of the inverse
+        by
+
+
+theory commutative groups: Commutative groups
+    Groups where the order doesn't matter, such as numbers with +.
+    goes on from: groups
+
+axiom commutative: forall x, y: x*y = y*x
+
+theorem inverse of a product: forall x, y: inv(x*y) = inv(x)*inv(y)
+    proof: by socks and shoes, commutative
+
+theorem swap the middle: forall a, b, c, d: (a*b)*(c*d) = (a*c)*(b*d)
+    proof:
+        take a, b, c, d
+        (a*b)*(c*d) = a*((b*c)*d)                          by associative
+                    = a*((c*b)*d)                          by commutative
+                    = (a*c)*(b*d)                          by associative
+
+theorem squares of products: forall x, y: (x*y)*(x*y) = (x*x)*(y*y)
+    proof: by swap the middle
+
+theorem conjugate means equal: forall x, y: conjugate(x, y) -> x = y
+    proof:
+        take x, y
+        suppose conjugate(x, y)
+        obtain g where y = g*(x*inv(g))                    by conjugate
+        y = (g*inv(g))*x                                   by commutative, associative
+          = x                                              by right inverse, left identity
+        by

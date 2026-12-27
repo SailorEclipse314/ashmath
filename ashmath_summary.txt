@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1203 public names in about 173,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 415 Python files in
-35 folders (section 23).
+It has 1210 public names in about 175,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 419 Python files in
+36 folders (section 23).
 
     from ashmath import *
 
@@ -1117,6 +1117,8 @@ Theory(name, axioms, constants, schemas)
                           thing that a theorem says exists
                           extend(name, axioms)    a new theory with more axioms
                           start_proof(name, statement)    one step at a time
+                          include(theory, signs, named)    the theorems of another
+                          theory with other signs, as those of groups for +
     asking                follows  counterexample  model  consequences  graph
                           axioms  definitions  assumptions  theorems
 Theorem                   statement  rests_on  uses  assumptions  definitions
@@ -1219,6 +1221,32 @@ contradiction, auto and focus, and for a Theory also obtain and formulas, for a 
 theory_steps.py turns each step into lines of an ordinary proof, and Theory.prove checks them. patterns.py finds
 where a theorem fits. type_steps.py puts a piece of a term in place of a goal, and the kernel of
 type_theory checks each piece and then the whole term. So a mistake in a step can't make a wrong theorem.
+
+A library of theorems (folder formal_mathematics). help(FormalLibrary) shows how to write theories.
+
+formal_library()          the FormalLibrary that comes with ashmath: 23 theories
+formal_theory(name)       a Theory with all its theorems, to prove more with
+formal_theorem(name, theory)    a LibraryEntry. print shows words, formula and proof
+formal_theorems(text, theory, kind)    looks for words, or for a formula with any
+                          names of variables
+FormalLibrary(text)       your own
+    adding                add(text or a Theory)  remove  load(path)  save(path)  text
+    asking                theories  theory  entry  find  check  graph
+LibraryEntry              name  theory  kind  about  statement  theorem  rests_on
+                          is_proven
+LibraryError              says which line of a text is wrong
+
+The theories: logic, sets (ZFC, with Cantor's theorem, ordered pairs and the whole numbers as sets), orders, total orders,
+lattices, distributive lattices, boolean algebras, complete orders (Knaster and Tarski), groups, commutative groups, rings,
+commutative rings, integral domains, fields, ordered fields, real numbers, numbers (from 1 + 1 = 2 to division with remainder,
+Euclid's lemma, infinitely many primes and the square root of 2), conjectures (Goldbach and twin primes, only assumed),
+projective planes, duality, tarski geometry, metric spaces, topological spaces.
+
+    formal_theorem("goldbach").is_proven                 False
+    formal_theorem("infinitely many primes").rests_on    the axioms of Peano
+
+They are text files in formal_mathematics/theories. A new subject gets a file there, and its name in _FILES of library.py. No
+proof is checked until something asks for it, and then all before it in its theory. All of them take about 5 seconds.
 
 
 17. PLOTS AND SIMULATIONS
@@ -2727,7 +2755,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2779,6 +2807,8 @@ separate scripts that are not part of the package.
   LinearSequent.is_provable can answer None, because no method can decide it.
 - TypeTheory looks for proofs only with the step auto, which finds easy ones, and has no recursion but T.rec. It doesn't know that functions with the same values are
   equal. Types with constructors that have a List of the same type as input aren't possible. Very large terms go too deep.
+- Theory.include doesn't work for theories with axioms for any formula, such as induction, and it can't say "for all x in A" in
+  place of "for all x". In a formal library a theory goes on from only one other, and gets the rest with include.
 - RewriteSystem.complete can go on forever or meet an equation without a simpler side, and then
   raises an ArithmeticError. solve_conditions can't use x*y, and can take long if there are many
   cases. With whole numbers that have no bounds it can also fail to decide, with an ArithmeticError.
@@ -3269,6 +3299,7 @@ ashmath_project/
             search.py           finds the small steps
             script.py           reads proofs, ProofError
             theories.py         Theory, Theorem
+            translating.py      theorems with other signs, for Theory.include
             terms.py            terms with variables, and orders of them
             clauses.py          formulas as clauses
             superposition.py    the search for harder proofs
@@ -3302,6 +3333,14 @@ ashmath_project/
             theory_steps.py     the steps for a Theory
             type_steps.py       the steps for a TypeTheory
             patterns.py         finds where a theorem fits
+
+        formal_mathematics/
+            __init__.py
+            library.py          FormalLibrary, LibraryEntry, formal_library, ...
+            reading.py          reads and writes theories as text, LibraryError
+            theories/           the theories: logic.txt, sets.txt, orders.txt,
+                                groups.txt, rings.txt, numbers.txt, geometry.txt,
+                                spaces.txt
 
         physics/
             __init__.py

@@ -18,7 +18,7 @@ from ashmath.physics.equations import _TOPICS
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "measure_theory", "functional_analysis",
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "measure_theory", "functional_analysis",
             "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
@@ -88,6 +88,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "many_valued": "More than two values", "linear": "What is used up",
           "type_theory": "Type theory", "programs": "Types that are found", "theory": "Types that depend on values", "values": "What went wrong",
           "interactive_proofs": "Interactive proofs", "proof": "Proofs in steps",
+          "formal_mathematics": "Library of theorems", "library": "The library", "reading": "What goes wrong in a text",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

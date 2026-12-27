@@ -1,0 +1,361 @@
+theory sets: Set theory
+    The axioms of Zermelo and Fraenkel with choice (ZFC), which most of mathematics is built on. Everything is a set, also the things in a set.
+
+axiom extensionality: forall x, y: (forall z: z in x <-> z in y) -> x = y
+    Two sets with the same things in them are the same.
+axiom foundation: forall x: (exists y: y in x) -> (exists y in x: forall z in y: z not in x)
+    Every set that isn't empty has something in it that shares nothing with it.
+axiom pairing: forall x, y: exists p: forall z: z in p <-> z = x or z = y
+    For any two things there is a set with just these two.
+axiom union: forall A: exists U: forall x: x in U <-> (exists y in A: x in y)
+    For any set of sets there is a set of everything that is in one of them.
+axiom power set: forall x: exists P: forall y: y in P <-> (forall z in y: z in x)
+    For any set there is a set of all its subsets.
+axiom infinity: exists I: (exists e in I: forall x: x not in e) and (forall x in I: exists s in I: forall y: y in s <-> y in x or y = x)
+    There is an infinite set.
+axiom choice: forall A: (forall x in A: exists y: y in x) and (forall x, y in A: x != y -> not (exists z: z in x and z in y))
+        -> (exists C: forall x in A: exists! y: y in x and y in C)
+    For any set of sets that aren't empty and have nothing in common, there is a set with just one thing from each.
+schema separation: forall A: exists B: forall x: x in B <-> x in A and P(x)
+    For any set A and any formula there is a set of just those x in A where it holds.
+schema replacement: forall A: (forall x in A: exists! y: P(x, y)) -> (exists B: forall y: y in B <-> (exists x in A: P(x, y)))
+    If a formula gives just one y for each x in a set A, there is a set of all these y.
+
+definition subset: subset(x, y) <-> (forall z: z in x -> z in y)
+
+theorem subset of itself: forall x: subset(x, x)
+    proof: by subset
+
+theorem subset is transitive: forall x, y, z: subset(x, y) and subset(y, z) -> subset(x, z)
+    proof: by subset
+
+theorem subsets of each other: forall x, y: subset(x, y) and subset(y, x) -> x = y
+    To show that two sets are the same, show that each is a subset of the other.
+    proof:
+        take x, y
+        suppose subset(x, y) and subset(y, x)
+        forall z: z in x <-> z in y                        by subset
+        by extensionality
+
+# "Is a subset of" is a partial order.
+include orders: x <= y is subset(x, y); x < y is proper_subset(x, y); least(x) is subset_of_all(x); minimal(x) is without_subsets(x);
+    named {} for subsets
+
+theorem no set of everything: not exists V: forall x: x in V
+    Russell's paradox: the set of all x that aren't in themselves can't exist, so neither can a set of everything.
+    proof:
+        suppose exists V: forall x: x in V
+        obtain V where forall x: x in V
+        obtain R where forall x: x in R <-> x in V and x not in x      by separation with P(x): x not in x
+        R in R <-> R not in R
+        contradiction
+
+# ----- new sets from old ones -----
+
+theorem an empty set: exists! E: forall x: x not in E
+    proof:
+        obtain I where (exists E in I: forall x: x not in E)           by infinity
+        by extensionality
+
+unique empty: an empty set
+
+theorem empty is a subset: forall x: subset(empty, x)
+    proof: by empty, subset
+
+theorem only empty has no elements: forall x: x != empty -> (exists y: y in x)
+    proof:
+        take x
+        suppose x != empty
+        suppose not (exists y: y in x)
+        forall z: z in x <-> z in empty                    by empty
+        x = empty                                          by extensionality
+        contradiction
+
+theorem one pair: forall x, y: exists! p: forall z: z in p <-> z = x or z = y
+    proof:
+        take x, y
+        obtain p where forall z: z in p <-> z = x or z = y             by pairing
+        use p
+        show forall q: (forall z: z in q <-> z = x or z = y) -> q = p:
+            take q
+            suppose forall z: z in q <-> z = x or z = y
+            forall z: z in q <-> z in p
+            by extensionality
+        by
+
+unique pair: one pair
+    pair(x, y) is the set {x, y}, and pair(x, x) is {x}.
+
+theorem one union: forall A: exists! U: forall x: x in U <-> (exists y in A: x in y)
+    proof:
+        take A
+        obtain U where forall x: x in U <-> (exists y in A: x in y)    by union
+        use U
+        show forall W: (forall x: x in W <-> (exists y in A: x in y)) -> W = U:
+            take W
+            suppose forall x: x in W <-> (exists y in A: x in y)
+            forall x: x in W <-> x in U
+            by extensionality
+        by
+
+unique union_of: one union
+    union_of(A) has everything that is in one of the sets in A.
+
+theorem one power set: forall x: exists! p: forall y: y in p <-> subset(y, x)
+    proof:
+        take x
+        obtain p where forall y: y in p <-> (forall z in y: z in x)    by power set
+        forall y: y in p <-> subset(y, x)                              by subset
+        use p
+        show forall q: (forall y: y in q <-> subset(y, x)) -> q = p:
+            take q
+            suppose forall y: y in q <-> subset(y, x)
+            forall y: y in q <-> y in p
+            by extensionality
+        by
+
+unique power: one power set
+    power(x) is the set of all subsets of x.
+
+theorem one join: forall a, b: exists! c: forall x: x in c <-> x in a or x in b
+    proof:
+        take a, b
+        show forall x: x in union_of(pair(a, b)) <-> x in a or x in b:
+            by union_of, pair
+        use union_of(pair(a, b))
+        show forall c: (forall x: x in c <-> x in a or x in b) -> c = union_of(pair(a, b)):
+            take c
+            suppose forall x: x in c <-> x in a or x in b
+            forall x: x in c <-> x in union_of(pair(a, b))
+            by extensionality
+        by
+
+unique join: one join
+    join(a, b) has what is in a or in b, or in both.
+
+theorem one meet: forall a, b: exists! c: forall x: x in c <-> x in a and x in b
+    proof:
+        take a, b
+        obtain c where forall x: x in c <-> x in a and x in b          by separation with P(x): x in b
+        use c
+        show forall d: (forall x: x in d <-> x in a and x in b) -> d = c:
+            take d
+            suppose forall x: x in d <-> x in a and x in b
+            forall x: x in d <-> x in c
+            by extensionality
+        by
+
+unique meet: one meet
+    meet(a, b) has what is in both a and b.
+
+theorem one difference: forall a, b: exists! c: forall x: x in c <-> x in a and x not in b
+    proof:
+        take a, b
+        obtain c where forall x: x in c <-> x in a and x not in b      by separation with P(x): x not in b
+        use c
+        show forall d: (forall x: x in d <-> x in a and x not in b) -> d = c:
+            take d
+            suppose forall x: x in d <-> x in a and x not in b
+            forall x: x in d <-> x in c
+            by extensionality
+        by
+
+unique minus: one difference
+    minus(a, b) has what is in a but not in b.
+
+theorem meet and subsets: forall x, y, z: subset(z, meet(x, y)) <-> subset(z, x) and subset(z, y)
+    proof: by meet, subset
+
+theorem join and subsets: forall x, y, z: subset(join(x, y), z) <-> subset(x, z) and subset(y, z)
+    proof: by join, subset
+
+theorem meet of a join: forall x, y, z: meet(x, join(y, z)) = join(meet(x, y), meet(x, z))
+    proof:
+        take x, y, z
+        forall t: t in meet(x, join(y, z)) <-> t in join(meet(x, y), meet(x, z))       by meet, join
+        by extensionality
+
+# So the sets are a distributive lattice, which gives all laws of meet and join.
+include distributive lattices: x <= y is subset(x, y); x < y is proper_subset(x, y); least(x) is subset_of_all(x);
+    minimal(x) is without_subsets(x); named {} for sets
+
+theorem de morgan for sets: forall a, b, c: minus(a, meet(b, c)) = join(minus(a, b), minus(a, c)) and minus(a, join(b, c)) = meet(minus(a, b), minus(a, c))
+    proof:
+        take a, b, c
+        forall t: t in minus(a, meet(b, c)) <-> t in join(minus(a, b), minus(a, c))    by minus, meet, join
+        minus(a, meet(b, c)) = join(minus(a, b), minus(a, c))                          by extensionality
+        forall t: t in minus(a, join(b, c)) <-> t in meet(minus(a, b), minus(a, c))    by minus, meet, join
+        minus(a, join(b, c)) = meet(minus(a, b), minus(a, c))                          by extensionality
+        by
+
+# ----- sets in each other -----
+
+theorem not in itself: forall x: x not in x
+    proof:
+        take x
+        suppose x in x
+        x in pair(x, x)                                    by pair
+        obtain y where y in pair(x, x) and (forall z in y: z not in pair(x, x))        by foundation
+        y = x                                              by pair
+        contradiction
+
+theorem not in each other: forall x, y: not (x in y and y in x)
+    proof:
+        take x, y
+        suppose x in y and y in x
+        x in pair(x, y) and y in pair(x, y)                by pair
+        obtain u where u in pair(x, y) and (forall z in u: z not in pair(x, y))        by foundation
+        u = x or u = y                                     by pair
+        case u = x:
+            contradiction
+        case u = y:
+            contradiction
+
+# ----- pairs in order -----
+
+definition ordered: ordered(x, y) = pair(pair(x, x), pair(x, y))
+    A pair with a first and a second thing, by Kuratowski.
+
+theorem same first in pairs: forall x, y, z: pair(x, y) = pair(x, z) -> y = z
+    proof:
+        take x, y, z
+        suppose pair(x, y) = pair(x, z)
+        y in pair(x, z) and z in pair(x, y)                by pair
+        y = x or y = z                                     by pair
+        z = x or z = y                                     by pair
+        by
+
+theorem ordered pairs: forall x, y, u, v: ordered(x, y) = ordered(u, v) <-> x = u and y = v
+    Two ordered pairs are the same only if both parts are.
+    proof:
+        take x, y, u, v
+        show ordered(x, y) = ordered(u, v) -> x = u and y = v:
+            suppose ordered(x, y) = ordered(u, v)
+            pair(pair(x, x), pair(x, y)) = pair(pair(u, u), pair(u, v))                by ordered
+            show x = u:
+                pair(u, u) in pair(pair(x, x), pair(x, y))                             by pair
+                pair(u, u) = pair(x, x) or pair(u, u) = pair(x, y)                     by pair
+                x in pair(u, u)                                                        by pair
+                by pair
+            pair(pair(x, x), pair(x, y)) = pair(pair(x, x), pair(x, v))
+            pair(x, y) = pair(x, v)                                                    by same first in pairs
+            y = v                                                                      by same first in pairs
+            by
+        by
+
+# ----- maps and sizes -----
+
+definition map: map(f, a, b) <-> (forall x in a: exists! y: y in b and ordered(x, y) in f)
+    A map from a to b is a set of ordered pairs, with just one y in b for each x in a.
+
+theorem cantor for any relation: forall a: exists b: subset(b, a) and (forall x in a: not (forall y in a: y in b <-> R(x, y)))
+    However you name subsets of a with the things in a, one subset is left without a name.
+    proof:
+        take a
+        obtain b where forall x: x in b <-> x in a and not R(x, x)     by separation with P(x): not R(x, x)
+        use b
+        by subset
+
+theorem cantor: forall a, f: map(f, a, power(a)) -> (exists b in power(a): forall x in a: ordered(x, b) not in f)
+    No map goes from a set onto the set of all its subsets, so there are always more subsets than things. There is no largest infinity.
+    proof:
+        take a, f
+        suppose map(f, a, power(a))
+        obtain b where forall x: x in b <-> x in a and (exists c: c in power(a) and ordered(x, c) in f and x not in c)     by separation with P(x): exists c: c in power(a) and ordered(x, c) in f and x not in c
+        subset(b, a)                                       by subset
+        b in power(a)                                      by power
+        show forall x in a: ordered(x, b) not in f:
+            take x in a
+            suppose ordered(x, b) in f
+            exists! y: y in power(a) and ordered(x, y) in f            by map
+            show x not in b:
+                suppose x in b
+                obtain c where c in power(a) and ordered(x, c) in f and x not in c
+                c = b
+                contradiction
+            x in b
+            contradiction
+        by
+
+# ----- the whole numbers as sets -----
+
+theorem one next set: forall x: exists! y: forall z: z in y <-> z in x or z = x
+    proof:
+        take x
+        forall z: z in join(x, pair(x, x)) <-> z in x or z = x         by join, pair
+        use join(x, pair(x, x))
+        show forall y: (forall z: z in y <-> z in x or z = x) -> y = join(x, pair(x, x)):
+            take y
+            suppose forall z: z in y <-> z in x or z = x
+            forall z: z in y <-> z in join(x, pair(x, x))
+            by extensionality
+        by
+
+unique next: one next set
+    next(x) is x together with x itself as one more thing. From 0 = {} it makes 1 = {0}, 2 = {0, 1}, and so on. These are von Neumann's numbers.
+
+theorem next is not empty: forall x: next(x) != empty
+    proof: by next, empty
+
+theorem next is one to one: forall x, y: next(x) = next(y) -> x = y
+    proof:
+        take x, y
+        suppose next(x) = next(y)
+        x in next(y) and y in next(x)                      by next
+        x in y or x = y                                    by next
+        y in x or y = x                                    by next
+        by not in each other
+
+definition inductive: inductive(a) <-> empty in a and (forall x in a: next(x) in a)
+
+theorem an inductive set: exists a: inductive(a)
+    proof:
+        obtain a where (exists e in a: forall x: x not in e) and (forall x in a: exists s in a: forall y: y in s <-> y in x or y = x)      by infinity
+        obtain e where e in a and (forall x: x not in e)
+        e = empty                                          by only empty has no elements
+        show forall x in a: next(x) in a:
+            take x in a
+            obtain s where s in a and (forall y: y in s <-> y in x or y = x)
+            forall y: y in s <-> y in next(x)              by next
+            s = next(x)                                    by extensionality
+            by
+        use a
+        by inductive
+
+theorem set of all numbers: exists! w: forall x: x in w <-> (forall a: inductive(a) -> x in a)
+    proof:
+        obtain a where inductive(a)                        by an inductive set
+        obtain w where forall x: x in w <-> x in a and (forall b: inductive(b) -> x in b)      by separation with P(x): forall b: inductive(b) -> x in b
+        forall x: x in w <-> (forall b: inductive(b) -> x in b)
+        use w
+        show forall v: (forall x: x in v <-> (forall b: inductive(b) -> x in b)) -> v = w:
+            take v
+            suppose forall x: x in v <-> (forall b: inductive(b) -> x in b)
+            forall x: x in v <-> x in w
+            by extensionality
+        by
+
+unique omega: set of all numbers
+    omega is the set of the whole numbers 0, 1, 2, ...
+
+theorem zero is a number: empty in omega
+    proof: by omega, inductive
+
+theorem next is a number: forall n in omega: next(n) in omega
+    proof:
+        take n in omega
+        show forall a: inductive(a) -> next(n) in a:
+            take a
+            suppose inductive(a)
+            n in a                                         by omega
+            by inductive
+        by omega
+
+theorem induction for sets: forall a: subset(a, omega) and empty in a and (forall n in a: next(n) in a) -> a = omega
+    With this and the theorems before it, all axioms of Peano hold for the numbers in omega.
+    proof:
+        take a
+        suppose subset(a, omega) and empty in a and (forall n in a: next(n) in a)
+        inductive(a)                                       by inductive
+        subset(omega, a)                                   by omega, subset
+        by subsets of each other

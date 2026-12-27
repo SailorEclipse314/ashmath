@@ -219,6 +219,8 @@ right_known : mirror (mirror r) = r
 >>> T.rests_on("mirror_twice")
 []
 
+Many theorems are proven already, and :doc:`formal_mathematics` shows where to find them.
+
 What to trust
 -------------
 

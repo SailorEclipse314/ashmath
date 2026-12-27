@@ -6,6 +6,7 @@ from ..logic.set_theory import zfc_axioms, zfc_axiom
 from .kernel import _has_name, basic, check, derive, put_relation, same_form
 from .script import _listed, _Script, ProofError
 from .shortcuts import assume
+from .translating import include
 
 __all__ = ["Theory", "Theorem"]
 
@@ -46,6 +47,30 @@ def _closed(tree, names):
     for x in reversed(names):
         tree = ("forall", x, None, tree)
     return tree
+
+
+def _exists(tree, name):
+    """The x in front of "forall x: exists! y: ...", and the rest."""
+    names = []
+    while tree[0] == "forall" and tree[2] is None and tree[1] not in names:
+        names.append(tree[1])
+        tree = tree[3]
+    if tree[0] not in ("exists", "exists!"):
+        raise ValueError(f"{name} must be like \"forall x: exists! y: ...\"")
+    if tree[0] == "exists" and names:
+        raise ValueError(f"{name} needs \"exists!\", because a function needs just one value for each x")
+    return names, tree
+
+
+def _called(tree, sign, name):
+    """What "forall x: exists! y: ..." says about the y when it is called sign(x)."""
+    names, (_, y, inside, body) = _exists(tree, name)
+    term = ("call", sign, *(("name", x) for x in names)) if names else ("name", sign)
+    body = _put(body, {y: term})
+    if inside is not None:
+        within = ("rel", "in", term, inside)
+        body = ("and", within, *(body[1:] if body[0] == "and" else (body,)))
+    return _closed(body, names)
 
 
 class Theorem:
@@ -231,6 +256,7 @@ class Theory:
     ProofError : When a proof doesn't work.
     RewriteSystem : Rules that decide which terms are equal.
     zfc_axiom : The axioms of set theory.
+    formal_theory : Theories that have many theorems already.
 
     Notes
     -----
@@ -492,14 +518,7 @@ class Theory:
         source = self[theorem]
         if source.kind == "schema":
             raise ValueError(f"{theorem} is about any formula, so prove it for one first")
-        tree, names = source._tree, []
-        while tree[0] == "forall" and tree[2] is None and tree[1] not in names:
-            names.append(tree[1])
-            tree = tree[3]
-        if tree[0] not in ("exists", "exists!"):
-            raise ValueError(f"{theorem} must be like \"forall x: exists! y: ...\"")
-        if tree[0] == "exists" and names:
-            raise ValueError(f"{theorem} needs \"exists!\", because a function needs just one value for each x")
+        names, _ = _exists(source._tree, theorem)
         term = ("call", sign, *(("name", x) for x in names)) if names else ("name", sign)
         reader = _Reader(_write(("=", term, term)))
         if reader.whole(reader.formula) != ("=", term, term):
@@ -507,16 +526,30 @@ class Theory:
         if any(sign[:2] == ("relation", letter) for letter in self._letters(source) for sign in _signs(source._tree)):
             raise ValueError(f"{theorem} is about any relation, so prove it for one first")
         self._must_be_new(("function" if names else "constant", sign, len(names)), source._tree)
-        _, y, inside, body = tree
-        body = _put(body, {y: term})
-        if inside is not None:
-            within = ("rel", "in", term, inside)
-            body = ("and", within, *(body[1:] if body[0] == "and" else (body,)))
-        t = self._add_given(sign, _closed(body, names), "definition", source=theorem)
+        t = self._add_given(sign, _called(source._tree, sign, theorem), "definition", source=theorem)
         if not names:
             self._constants.add(sign)
         self._history.append(("define_unique", (sign, theorem)))
         return t
+
+    def include(self, theory, signs, named="{}"):
+        """Use the theorems of another theory here, with other signs. Gives a list of the names of what was added.
+
+        signs says what to write in place of the signs of the other theory. In rings, + is a commutative group:
+        ``R.include(Theory.groups(), {"x*y": "x + y", "e": "0", "inv(x)": "-x"}, "{} for +")``. Then all theorems about groups
+        hold for +, and "left cancellation" is called "left cancellation for +" here. A sign that isn't in signs stays as it is.
+
+        The axioms of the other theory must hold here. Those that aren't here yet are proven, and a ValueError tells which
+        one can't be. Its definitions come too, and what is here already isn't added again. What rests on something that is
+        only assumed there is left out. It doesn't work with axioms for any formula, such as induction."""
+        before = {name: value.copy() for name, value in vars(self).items() if isinstance(value, (dict, set, list))}
+        try:
+            added = include(self, theory, signs, named)
+        except Exception:
+            vars(self).update(before)
+            raise
+        self._history = before["_history"] + [("include", (theory.extend(theory.name), dict(signs), named))]
+        return added
 
     def _must_be_new(self, sign, *others):
         given = [tree for _, tree in self._instances.values()]
@@ -670,16 +703,7 @@ class Theory:
         In a drawing the axioms are at the bottom, and each theorem is above everything that it uses."""
         from ..graph_theory.directed import DirectedGraph
         uses = {t.name: t.uses + ((t._source,) if t._source else ()) for t in self._entries.values()}
-        rows, level, todo = {}, {}, list(uses)
-        while todo:                                   # something proven later can come before what it uses
-            name = todo.pop(0)
-            if any(other not in level for other in uses[name]):
-                todo.append(name)
-                continue
-            level[name] = max((level[other] + 1 for other in uses[name]), default=0)
-            rows.setdefault(level[name], []).append(name)
-        places = _rows_drawn(rows, uses)
-        return DirectedGraph([(other, name) for name in uses for other in uses[name]], on=[*uses], places=places)
+        return DirectedGraph([(other, name) for name in uses for other in uses[name]], on=[*uses], places=_drawn(uses))
 
     def __getitem__(self, name):
         if name not in self._entries:
@@ -777,7 +801,20 @@ def _named(things, start):
     return dict(things) if isinstance(things, dict) else {f"axiom {k}": a for k, a in enumerate(things, start + 1)}
 
 
-def _rows_drawn(rows, uses):
+def _drawn(uses, wide=3):
+    """Places for the points of a drawing where each one is above all that it uses. wide is how far apart they are in a row."""
+    rows, level, todo = {}, {}, list(uses)
+    while todo:                                   # something proven later can come before what it uses
+        name = todo.pop(0)
+        if any(other not in level for other in uses[name]):
+            todo.append(name)
+            continue
+        level[name] = max((level[other] + 1 for other in uses[name]), default=0)
+        rows.setdefault(level[name], []).append(name)
+    return _rows_drawn(rows, uses, wide)
+
+
+def _rows_drawn(rows, uses, wide):
     """Places in rows from the bottom up, each row moved sideways so that few arrows go through other points."""
     places = {}
     for n, row in rows.items():
@@ -785,7 +822,7 @@ def _rows_drawn(rows, uses):
             row = sorted(row, key=lambda name: sum(places[other][0] for other in uses[name]) / len(uses[name]))
 
         def moved(shift):
-            return {name: ((k - (len(row) - 1) / 2) * 3 + shift, 2 * n) for k, name in enumerate(row)}
+            return {name: ((k - (len(row) - 1) / 2) * wide + shift, 2 * n) for k, name in enumerate(row)}
 
         def crowded(shift):
             """How many points are close to an arrow to this row, and on equal terms how far it moved."""
@@ -797,7 +834,7 @@ def _rows_drawn(rows, uses):
                         if b < v < y and abs(a + (x - a) * (v - b) / (y - b) - u) < 0.4:
                             close += 1
             return close, abs(shift), shift
-        places.update(moved(min((k / 4 for k in range(-12, 13)), key=crowded)))
+        places.update(moved(min((k / 4 for k in range(-4 * wide, 4 * wide + 1)), key=crowded)))
     return places
 
 
