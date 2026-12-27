@@ -56,6 +56,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Graph.petersen().chromatic_number()          # 3: graph theory, with paths, flows, matchings, colors and symmetries
     DirectedGraph([(1, 2, 3), (2, 3, 5)]).distance(1, 3)     # 8: edges can have directions and weights
     Graph([(1, 1), (1, 2), (1, 2)]).euler_path()     # [1, 1, 2, 1]: loops and double edges work too
+    omega**veblen(1, 0) == veblen(1, 0)          # True: ordinals, also epsilon_0 and far beyond
+    RegularExpression("(a|b)*abb").automaton().minimal()     # 4 states: automata, regular expressions and grammars
+    busy_beaver(4).run().steps                   # 107: Turing machines, lambda calculus and other ways to compute
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas
@@ -217,7 +220,7 @@ and inequalities:
     p.show()
 
 `p.draw` draws lines, circles, triangles, conics, planes and spheres, and the objects of affine, projective,
-hyperbolic, spherical and metric geometry. It also draws graphs and Hasse diagrams. Give it a function of points and sliders for shapes that follow them:
+hyperbolic, spherical and metric geometry. It also draws graphs, Hasse diagrams, and machines with states. Give it a function of points and sliders for shapes that follow them:
 
     p = Plot()
     p.point("A", (0, 0)), p.point("B", (4, 0)), p.point("C", (1, 3))
@@ -310,7 +313,8 @@ Other coordinates and complex functions work too:
 | `differential_equations` | ODEs, fractional differential equations, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions; q-series: q-Pochhammer symbols, q-binomials, basic hypergeometric series, theta functions and eta quotients, and finding their identities |
-| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy and its ordinals; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
+| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
+| `ordinal_theory` | ordinals up to the small Veblen ordinal with all their arithmetic, epsilon numbers, infinite cardinals and what the axioms of set theory say about them, Goodstein's sequences, the Hydra, the Hardy and slow-growing hierarchies |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants with their units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests, linear regression |
 | `fitting` | polynomials and splines through points, polynomial and curve fitting, Padé approximants |
@@ -324,6 +328,8 @@ Other coordinates and complex functions work too:
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
+| `automata_theory` | finite automata, regular expressions, context-free grammars with parse trees, pushdown automata, and cellular automata such as rule 30 and the game of life |
+| `computability_theory` | Turing machines and whether they halt, busy beavers, lambda calculus, recursive functions, register machines, FRACTRAN, numbers for programs, and Post's correspondence problem |
 | `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; proofs that ashmath finds by itself, also inductions; rewriting systems that decide what is equal; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
 | `measure_theory` | sigma-algebras, measures with densities, points and Cantor parts, Lebesgue's integral, decompositions, conditional expectation, distances between measures, fractal dimension, ergodic means |
 | `functional_analysis` | sequence spaces, L^p, Sobolev, Holder, Lorentz, Orlicz, Hardy, Bergman, Fock and kernel spaces, duals, Hahn-Banach, Lax-Milgram, frames, 16 inequalities with both sides worked out, and 110 theorems in words |
@@ -400,6 +406,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_model_theory.py       # finding and comparing structures
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
+    python tests/test_ordinal_theory.py     # ordinals, cardinals, Goodstein's sequences
+    python tests/test_automata_theory.py    # automata, regular expressions, grammars
+    python tests/test_computability_theory.py   # Turing machines, lambda calculus, recursive functions
     python tests/test_proof_system.py       # proofs from axioms, and that nothing false can be proven
     python tests/test_theorem_proving.py    # proofs that ashmath finds, rewriting, conditions about numbers
     python tests/test_measure_theory.py     # measures and integrals

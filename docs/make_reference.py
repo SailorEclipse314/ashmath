@@ -16,9 +16,9 @@ from ashmath.constants.physical import PhysicalConstant
 from ashmath.physics.equations import _TOPICS
 
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
-            "large_numbers",
+            "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "proof_system", "measure_theory", "functional_analysis",
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "measure_theory", "functional_analysis",
             "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
@@ -40,7 +40,13 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "euclidean": "Euclidean and analytic geometry", "conics": "Conics and quadrics",
           "affine": "Affine geometry", "projective": "Projective geometry",
           "geodesics": "Non-Euclidean geometry", "metric_spaces": "Metric geometry",
-          "large_number": "LargeNumber", "ordinals": "Ordinals",
+          "large_number": "LargeNumber", "ordinals": "Ordinals", "ordinal_theory": "Ordinals and cardinals", "hierarchies": "Slow, fast and faster functions",
+          "goodstein": "Goodstein's sequences", "hydras": "The Hydra",
+          "automata_theory": "Automata and languages", "finite": "Finite automata", "regular": "Regular expressions",
+          "pushdown": "Pushdown automata", "cellular": "Cellular automata",
+          "computability_theory": "Computability", "turing": "Turing machines", "lambda_calculus": "Lambda calculus",
+          "recursive": "Recursive functions", "registers": "Register machines and fractions", "numbering": "Numbers for lists",
+          "correspondence": "Post's puzzle",
           "converting": "From one notation to another",
           "logic": "Logic and sets", "sets": "Finite sets", "first_order": "For all and there exists", "structures": "Structures", "models": "Finding structures",
           "dense_orders": "An endless order", "set_theory": "The axioms of set theory", "orders": "Partial orders", "solver": "The SAT solver", "conditions": "Conditions about numbers", "propositions": "Statements",
@@ -85,7 +91,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
 OBJECTS = {"I": ("ashmath.core.num", "The imaginary unit, the square root of -1."),
            "inf": ("ashmath.core.functions", "Infinity, for limits, integrals and sums. "
                    "-inf and I*inf work too."),
-           "omega": ("ashmath.large_numbers.ordinals", "The first ordinal after all whole numbers."),
+           "omega": ("ashmath.ordinal_theory.ordinals", "The first ordinal after all whole numbers."),
            "ZZ": ("ashmath.abstract_algebra.rings", "The ring of whole numbers."),
            "QQ": ("ashmath.abstract_algebra.rings", "The field of fractions of whole numbers.")}
 

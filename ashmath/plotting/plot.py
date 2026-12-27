@@ -995,6 +995,9 @@ class Plot:
                              that aren't all 1 are at the edges. A part of a graph, such as
                              G.minimum_spanning_tree() or G.subgraph(some), has the same places as G, so you
                              can draw it on top in another color. In 3D there are no names and weights
+            machines         a FiniteAutomaton, PushdownAutomaton or TuringMachine, with what is read at the arrows.
+                             A state that accepts has a ring around it, and an arrow from nowhere leads to the start
+            trees            a Hydra, and what Grammar.parse gives. Several in a list stand next to each other
 
         Each thing is a layer of its own, and you get the layer, or a list of them. A list of things is one
         layer. In 3D it can't mix surfaces with lines and points.

@@ -4,7 +4,7 @@ from ..core.num import Num
 from . import sizes
 from .large_number import (
     LargeNumber, _entry, _simplest, _tower_on, array, arrows, growing, graham, hyper_e)
-from .ordinals import Ordinal
+from ..ordinal_theory.ordinals import Ordinal
 
 __all__ = ["Conversion", "convert_notation"]
 

@@ -1,6 +1,6 @@
 """Decides what to try, and for how long, to prove a theorem in a theory without help."""
 
-from time import monotonic
+from time import monotonic, thread_time
 
 from ..logic.first_order import _write
 from .automatic import Found, rebuild, turns
@@ -92,20 +92,28 @@ class Planner:
         running = [(way, turns(way[2], way[3], seconds)) for way in ways]
         first = min(1.0 if len(ways) == 1 else 0.4, seconds / (4 * len(ways)))
         p = self.take_turns(goal, running, first, end)
+        self.short, self.missed = 0.4, False
         if p is None and len(ways) > 1:
-            self.tried = {same_form(goal)}
-            p = self.with_lemmas(goal, 3, monotonic() + (end - monotonic()) / 2)
-        while p is None and running and monotonic() < end:
+            p = self.more_lemmas(goal, end)
+        while p is None and (running or self.missed) and monotonic() < end:
             first *= 2
             p = self.take_turns(goal, running, first, end)
+            if p is None and self.missed:             # a slow computer may have missed a small theorem that it needs
+                self.short *= 2
+                p = self.more_lemmas(goal, end)
         return p
 
+    def more_lemmas(self, goal, end):
+        """Try all the small theorems, each for a short time, in at most half of the time that is left."""
+        self.tried, self.missed = {same_form(goal)}, False
+        return self.with_lemmas(goal, 3, monotonic() + (end - monotonic()) / 2)
+
     def take_turns(self, goal, running, seconds, end):
-        """Go on with each search for some time."""
+        """Go on with each search for some time, not counting the time that the computer spends on other programs."""
         for pair in list(running):
             way, search = pair
-            stop = min(end, monotonic() + seconds)
-            while monotonic() < stop:
+            stop = thread_time() + seconds
+            while thread_time() < stop and monotonic() < end:
                 found = next(search, "over")
                 if found is None:
                     continue
@@ -153,7 +161,10 @@ class Planner:
 
     def one(self, goal, way, end):
         """The same in only one way, for a short time."""
-        return self.take_turns(goal, [(way, turns(way[2], way[3], 0.4))], 0.4, end)
+        running = [(way, turns(way[2], way[3], end - monotonic()))]
+        p = self.take_turns(goal, running, self.short, end)
+        self.missed |= p is None and bool(running)        # it could still find one with more time
+        return p
 
     def plan(self):
         """The Plan for what was shown last."""

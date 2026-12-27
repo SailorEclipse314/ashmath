@@ -11,9 +11,10 @@ from math import cos, hypot, isclose, log, pi
 from checks import raises, run
 from test_plotting import drawn, FLAT, open_pages, SPACE
 
-from ashmath import (AffineMap, AffineSubspace, Circle, Conic, cosh, DirectedGraph, FiniteMetricSpace, Graph, HyperbolicPlane, inf, Line, ln,
-                     MetricBall, Num, Plane, Plot, Polygon, Poset, ProjectiveLine, ProjectiveMap, ProjectivePlane,
-                     ProjectivePoint, Quadric, Ray, Segment, sinh, Sphere, SphericalPlane, Triangle, Vector)
+from ashmath import (AffineMap, AffineSubspace, busy_beaver, Circle, Conic, cosh, DirectedGraph, FiniteAutomaton, FiniteMetricSpace,
+                     Grammar, Graph, HyperbolicPlane, Hydra, inf, Line, ln, MetricBall, Num, Plane, Plot, Polygon, Poset,
+                     ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint, PushdownAutomaton, Quadric, Ray, Segment,
+                     sinh, Sphere, SphericalPlane, Triangle, Vector)
 from ashmath.plotting.layers import _Bytes
 
 
@@ -217,6 +218,18 @@ def step(A):
     return Circle(A, 2)
 
 
+def test_machines_and_trees():
+    p = Plot()
+    a = FiniteAutomaton({("odd", "a"): "even", ("even", "a"): "odd", ("even", "b"): "even"}, "even", "even")
+    words = [word[2] for word in about(p.draw(a), FLAT)["words"]]
+    assert sorted(words) == ["a", "a", "b", "even", "odd"]
+    trees = about(p.draw(Hydra("((()))").play()), FLAT)
+    assert [word[2] for word in trees["words"]] == [str(h.ordinal()) for h in Hydra("((()))").play()]
+    assert [word[2] for word in about(p.draw(Grammar("S -> a S | b").parse("ab")), FLAT)["words"]] == ["S", "a", "S", "b"]
+    for thing in (a, busy_beaver(2), Hydra("(())")):
+        raises(ValueError, Plot(3).draw, thing)
+
+
 def test_saving():
     p = Plot(title="Geometry")
     A = p.point("A", (0, 0))
@@ -234,6 +247,10 @@ def test_saving():
            Poset.subsets("ab"))
     p.draw(Graph([("a", "b", 2), ("b", "c", 2.5)], on="abcd"), DirectedGraph([(1, 2, 2), (2, 3), (3, 2), (3, 3), (1, 2)]),
            Graph.hypercube(3).subgraph(["000", "001"]))
+    even = FiniteAutomaton({("odd", "a"): "even", ("even", "a"): "odd", ("even", "b"): "even"}, "even", "even")
+    stack = PushdownAutomaton([(0, "a", "", 0, "A"), (0, "b", "A", 1, ""), (1, "", "Z", 1, "")], 0)
+    p.draw(even, stack, FiniteAutomaton.divisible_by(5, 2), busy_beaver(3),
+           Grammar("S -> a S b | ε").parse("aabb"), Hydra("((()))").play())
     A.value = 1, 1
     space = Plot(3)
     ball = SphericalPlane(2)

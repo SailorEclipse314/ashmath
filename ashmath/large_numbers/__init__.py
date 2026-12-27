@@ -1,7 +1,7 @@
 """Large numbers: hyperoperations, tetration and its inverses, Graham's number, the fast-growing hierarchy,
 and the notations for them: arrows, linear arrays (BEAF) and extended Hyper-E."""
 
-from .ordinals import Ordinal, omega
+from ..ordinal_theory.ordinals import Ordinal, omega          # its levels, which belong to ordinal_theory
 from .large_number import LargeNumber
 from .functions import (
     ackermann, beaf, fast_growing, graham_number, hyperfactorial, hyperoperation, iterated_log,
@@ -9,5 +9,4 @@ from .functions import (
 from .converting import Conversion, convert_notation
 
 __all__ = ["LargeNumber", "hyperoperation", "tetration", "super_log", "iterated_log", "super_sqrt",
-           "superfactorial", "hyperfactorial", "ackermann", "graham_number", "Ordinal", "omega",
-           "fast_growing", "beaf", "convert_notation", "Conversion"]
+           "superfactorial", "hyperfactorial", "ackermann", "graham_number", "fast_growing", "beaf", "convert_notation", "Conversion"]

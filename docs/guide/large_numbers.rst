@@ -119,7 +119,7 @@ The fast-growing hierarchy
 --------------------------
 
 ``f_0(n)`` is n + 1, and each level does the one before it n times. After all the whole numbers comes the level
-w, where ``f_w(n)`` is ``f_n(n)``, and it goes on with w + 1. These levels are ordinals:
+w, where ``f_w(n)`` is ``f_n(n)``, and it goes on with w + 1. These levels are :doc:`ordinals <ordinals>`:
 
 >>> [fast_growing(k, 3) for k in range(3)]
 [4, 6, 24]
@@ -128,7 +128,7 @@ Ordinal('w^2*3 + w + 1')
 >>> fast_growing(omega**2, 5) > fast_growing(omega * 4, 5)
 True
 
-Levels can be any ordinal below epsilon_0. Linear arrays and extended Hyper-E both get about as far as w^w. From there on
+Levels can be any `Ordinal`, also epsilon_0 and larger ones from `veblen`. Linear arrays and extended Hyper-E both get about as far as w^w. From there on
 a number often has only a lower bound, so it can be compared with smaller numbers, but not always with others
 like it.
 

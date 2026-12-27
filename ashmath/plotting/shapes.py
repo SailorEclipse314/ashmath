@@ -1,5 +1,5 @@
 """Drawing the objects of geometry: lines, circles, triangles, conics, planes, spheres, affine and projective
-maps, what is in the hyperbolic plane, on a sphere or in a finite metric space, Hasse diagrams, and graphs.
+maps, what is in the hyperbolic plane, on a sphere or in a finite metric space, Hasse diagrams, graphs, and machines with states.
 
 Each one is taken apart into lines, filled shapes, dots, words and faces, in ordinary floats.
 """
@@ -8,6 +8,7 @@ from array import array
 from itertools import combinations
 from math import asinh, atan2, ceil, cos, cosh, hypot, isfinite, pi, sin, sinh, sqrt
 
+from ..automata_theory.words import _Machine
 from ..core.num import Num
 from ..core.vector import cross, Vector
 from ..geometry.affine import AffineMap, AffineSubspace
@@ -20,7 +21,9 @@ from ..geometry.projective import _is_element, ProjectiveLine, ProjectiveMap, Pr
 from ..geometry.shapes import _Shape
 from ..graph_theory.layouts import _drawn_edges
 from ..graph_theory.networks import _Network
+from ..graph_theory.trees import _Tree
 from ..logic.orders import Poset
+from ..ordinal_theory.hydras import Hydra
 from .axes import ORDINARY
 from .drawing import _names_of, _tidy
 from .layers import _CURVE, _POINTS, Layer
@@ -33,7 +36,7 @@ __all__ = []
 _NONE = float("nan")
 _SHAPE = dict(_CURVE, fill=0, size=7)
 _FACES = {"color": None, "opacity": 0.7, "light": True, "mesh": 1, "label": None, "visible": True}
-_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace, Poset, _Network)
+_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace, Poset, _Network, _Machine, _Tree)
 
 
 def _floats(p):
@@ -65,7 +68,7 @@ class _Pieces:
 
     def __init__(self, dimensions, box, fine):
         self.dimensions, self.box, self.fine = dimensions, box, fine
-        self.lines, self.fills, self.dots, self.words = [], [], [], []
+        self.lines, self.fills, self.dots, self.words = [], [], [], []      # a third entry 1 in words puts them right there
         self.faces = []            # (points, their normals, triangles, edges)
         self.middle = [0.0] * dimensions if box is None else [(a + b) / 2 for a, b in box]
         self.reach = 1.0 if box is None else hypot(*[b - a for a, b in box])      # across all of it
@@ -426,6 +429,64 @@ class _Pieces:
             (p[0] + a * size,) + (p[1] + b * size,) + p[2:] for p in places for a, b in ((-0.2, -0.2), (0.4, 0.4))]
         self.words += [(place, _vertex(x)) for place, x in zip(places, thing.vertices)]
 
+    def tree(self, thing):
+        """A hydra grows up, and the tree of a word hangs down. Several of them in one layer stand next to each other."""
+        if self.dimensions != 2:
+            raise ValueError("draw a tree in a 2D plot")
+        texts, places, edges = thing._drawing()
+        up, start = isinstance(thing, Hydra), getattr(self, "trees_end", 0.0)
+        places = [(x + start, y if up else -y) for x, y in places]
+        self.trees_end = max(x for x, _ in places) + 2.5
+        self.dots += places
+        self.dots_seen = getattr(self, "dots_seen", []) + [(x + a, y + a) for x, y in places for a in (-0.9, 0.9)]
+        self.lines += [[places[i], places[j]] for i, j in edges]
+        self.words += [((x, y - 0.5), text, 1) if up else ((x, y), text) for (x, y), text in zip(places, texts) if text]
+
+    def machine(self, thing):
+        """States as dots, with what is read at the arrows. A state that accepts has a ring, and an arrow leads to the start."""
+        if self.dimensions != 2:
+            raise ValueError("draw a machine in a 2D plot")
+        graph, texts, starts, ends = thing._diagram()
+        places = graph._positions(2)
+        size = min((hypot(*[a - b for a, b in zip(places[i], places[j])]) for i, j in graph._pairs()), default=1.0)
+        middle = [sum(c) / len(places) for c in zip(*places)]
+        drawn = _drawn_edges(graph, places)
+        for line, k in drawn:
+            self.lines.append(line)
+            half = len(line) // 2
+            self.arrow(*(line if half == 1 else line[half:half + 2]), 0.08 * size)
+            p, q = line[0], line[-1]
+            if p == q:                                        # beyond the round end of a loop
+                far = line[half]
+                away = 1 + 0.12 * size / hypot(far[0] - p[0], far[1] - p[1])
+                at = p[0] + (far[0] - p[0]) * away, p[1] + (far[1] - p[1]) * away
+            else:                                             # beside the arrow, on the side to which it is bent
+                long = hypot(q[0] - p[0], q[1] - p[1])
+                aside = (p[1] - q[1]) / long, (q[0] - p[0]) / long
+                m = tuple(0.6 * a + 0.4 * b for a, b in zip(p, q)) if half == 1 else line[half - 1]
+                side = -1 if (m[0] - p[0]) * aside[0] + (m[1] - p[1]) * aside[1] < -1e-9 else 1
+                at = tuple(c + side * 0.08 * size * a for c, a in zip(m, aside))
+            self.words.append((at, texts[int(k) - 1], 1))
+        for x, p in zip(graph.vertices, places):
+            if x in ends:
+                r = 0.09 * size
+                self.lines.append([(p[0] + r * cos(pi * t / 20), p[1] + r * sin(pi * t / 20)) for t in range(41)])
+            if x in starts:                                   # from outside, where no other arrow is close
+                near = [line[1] if line[0] == p else line[-2] for line, _ in drawn if p in (line[0], line[-1])]
+                near += [line[len(line) // 2] for line, _ in drawn if line[0] == line[-1] == p]
+                near = [atan2(q[1] - p[1], q[0] - p[0]) for q in near]
+                away = atan2(p[1] - middle[1], p[0] - middle[0]) if hypot(p[0] - middle[0], p[1] - middle[1]) > 1e-9 else pi
+                way = max((away + s * pi / 8 for s in range(-8, 8)),
+                          key=lambda w: min((abs((w - v + pi) % (2 * pi) - pi) for v in near), default=0) - abs(w - away) / 6)
+                far, tip = [(p[0] + r * size * cos(way), p[1] + r * size * sin(way)) for r in (0.45, 0.1)]
+                self.lines.append([far, tip])
+                back = [(tip[0] + 0.09 * size * cos(way + s), tip[1] + 0.09 * size * sin(way + s)) for s in (0.45, -0.45)]
+                self.lines.append([back[0], tip, back[1]])
+        self.dots += places
+        self.dots_seen = getattr(self, "dots_seen", []) + [
+            (p[0] + a * size, p[1] + a * size) for p in places for a in (-0.5, 0.5)]
+        self.words += [(place, _vertex(x)) for place, x in zip(places, graph.vertices)]
+
     def arrow(self, p, q, size):
         long = hypot(*[b - a for a, b in zip(p, q)])
         if not long:
@@ -486,6 +547,10 @@ class _Pieces:
             self.hasse(thing)
         elif isinstance(thing, _Network):
             self.graph(thing)
+        elif isinstance(thing, _Machine):
+            self.machine(thing)
+        elif isinstance(thing, _Tree):
+            self.tree(thing)
         else:
             self.geodesic(thing)
 
@@ -573,7 +638,8 @@ def _word(thing):
     names = {"MetricBall": "metric ball", "AffineMap": "affine map", "AffineSubspace": "affine subspace",
              "ProjectivePoint": "projective point", "ProjectiveLine": "projective line", "ProjectiveMap": "projective map",
              "ProjectivePlane": "projective plane", "FiniteMetricSpace": "metric space",
-             "DirectedGraph": "directed graph"}
+             "DirectedGraph": "directed graph", "FiniteAutomaton": "finite automaton",
+             "PushdownAutomaton": "pushdown automaton", "TuringMachine": "Turing machine", "ParseTree": "parse tree"}
     name = type(thing).__name__
     return names.get(name, name.lower())
 
@@ -746,7 +812,7 @@ class _ShapeLayer(Layer):
             if found.dots:
                 frame["marks"] = [list(p) for p in shown(found.dots)]
             if found.words:
-                frame["words"] = [list(p) + [text] for p, (_, text) in zip(shown([p for p, _ in found.words]), found.words)]
+                frame["words"] = [list(p) + list(word[1:]) for p, word in zip(shown([word[0] for word in found.words]), found.words)]
         return frame
 
     def _nothing(self, view, out):
