@@ -1,5 +1,6 @@
 """Drawing the objects of geometry: lines, circles, triangles, conics, planes, spheres, affine and projective
-maps, what is in the hyperbolic plane, on a sphere or in a finite metric space, Hasse diagrams, graphs, and machines with states.
+maps, what is in the hyperbolic plane, on a sphere or in a finite metric space, Hasse diagrams, graphs, machines with states,
+Kripke models and proofs.
 
 Each one is taken apart into lines, filled shapes, dots, words and faces, in ordinary floats.
 """
@@ -639,7 +640,8 @@ def _word(thing):
              "ProjectivePoint": "projective point", "ProjectiveLine": "projective line", "ProjectiveMap": "projective map",
              "ProjectivePlane": "projective plane", "FiniteMetricSpace": "metric space",
              "DirectedGraph": "directed graph", "FiniteAutomaton": "finite automaton",
-             "PushdownAutomaton": "pushdown automaton", "TuringMachine": "Turing machine", "ParseTree": "parse tree"}
+             "PushdownAutomaton": "pushdown automaton", "TuringMachine": "Turing machine", "ParseTree": "parse tree",
+             "KripkeModel": "Kripke model", "LinearProof": "proof"}
     name = type(thing).__name__
     return names.get(name, name.lower())
 

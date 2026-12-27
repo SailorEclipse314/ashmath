@@ -41,6 +41,7 @@ class LambdaTerm:
     See Also
     --------
     TuringMachine, RecursiveFunction : Other ways to compute, which can do the same.
+    TypedProgram, TypeTheory : Functions with types.
 
     Notes
     -----

@@ -7,11 +7,14 @@ import re
 #     ("var", name)   ("true",)   ("false",)   ("not", a)
 #     ("and", a, b, ...)   ("or", a, b, ...)   ("xor", a, b, ...)
 #     ("->", a, b)   ("<->", a, b)
+# In modal logic also (("box", agent), a) and (("diamond", agent), a), where the agent is "" if there is only one.
 # An "and" is never directly inside another "and", and the same goes for "or"
 # and "xor", so a long chain is flat and doesn't need deep recursion.
 # ---------------------------------------------------------------------------
 
 _TOKEN = re.compile(r"\s*(<->|<=>|->|=>|&&|\|\||[^\W\d]\w*|[01](?!\w)|\S)")
+
+_MODAL_TOKEN = re.compile(r"\s*(\[\s*\w*\s*\]|<\s*\w*\s*>)")
 
 _WORDS = {"~": "not", "!": "not", "¬": "not", "&": "and", "&&": "and", "∧": "and", "|": "or", "||": "or",
           "∨": "or", "^": "xor", "⊕": "xor", "=>": "->", "→": "->", "⇒": "->", "implies": "->",
@@ -37,10 +40,19 @@ def _joined(op, parts):
     return (op, *flat)
 
 
-def _read(text):
+def _sign(token):
+    """What a sign of modal logic stands for, such as ("box", "a") for "[a]", or None if it is something else."""
+    if token in ("box", "□", "diamond", "◇"):
+        return ("box" if token in ("box", "□") else "diamond"), ""
+    if token[0] + token[-1] in ("[]", "<>"):
+        return ("box" if token[0] == "[" else "diamond"), token[1:-1].strip()
+    return None
+
+
+def _read(text, modal=False):
     tokens, end = [], 0
     while text[end:].strip():
-        found = _TOKEN.match(text, end)
+        found = modal and _MODAL_TOKEN.match(text, end) or _TOKEN.match(text, end)
         tokens.append((_WORDS.get(found[1], found[1]), found[1], found.start(1)))
         end = found.end()
     tokens.append(("", "", len(text)))
@@ -58,6 +70,10 @@ def _read(text):
             place += 1
             return ("not", operand())
         token = tokens[place][0]
+        sign = _sign(token) if modal and token not in ("", "<->") else None
+        if sign:
+            place += 1
+            return (sign, operand())
         if token == "(":
             place += 1
             tree = level(1)
@@ -121,6 +137,11 @@ def _write(tree, symbols=False):
         else:
             needed = part[0] in _STRENGTH and (op not in ("->", "<->") or _STRENGTH[part[0]] <= 2)
         texts.append(f"({text})" if needed else text)
+    if isinstance(op, tuple):
+        kind, agent = op
+        if symbols and not agent:
+            return ("□" if kind == "box" else "◇") + texts[0]
+        return (f"[{agent}]" if kind == "box" else f"<{agent}>") + texts[0]
     if op == "not":
         return ("¬" if symbols else "not ") + texts[0]
     return f" {_SYMBOLS[op] if symbols else op} ".join(texts)

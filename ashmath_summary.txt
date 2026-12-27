@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1193 public names in about 167,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 395 Python files in
-32 folders (section 23).
+It has 1201 public names in about 171,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 410 Python files in
+34 folders (section 23).
 
     from ashmath import *
 
@@ -1151,6 +1151,53 @@ gets stuck, to find the smaller theorems that it needs, and planning.py decides 
 for how long. A proof that was found is kept with the theory, so pickle and copy don't look
 for it again. RewriteSystem uses the same terms and orders (terms.py) and the method of Knuth and
 Bendix. solve_conditions is the SAT solver together with the simplex method in exact fractions.
+
+Other logics (folder nonclassical_logic):
+
+ModalFormula(text)        a Proposition with []p and <>p, or [a]p for an agent a
+                          is_valid  is_satisfiable  countermodel  model  logics
+                          is_equivalent  entails  first_order. The logics are
+                          K D T KB KDB B K4 D4 S4 GL K5 D5 K45 KD45 S5
+KripkeModel(worlds, arrows, values)
+                          where  holds  announce  common_knowledge  minimal
+                          is_bisimilar  properties  holds_for_any_values
+                          KripkeModel.knowledge(worlds, sees, values)
+IntuitionisticFormula(text)
+                          is_valid  proof  as_type  countermodel  is_classical
+                          to_modal  negative_translation
+ManyValuedLogic(name, count)
+                          kleene  priest  bochvar  belnap  lukasiewicz  godel
+                          or your own values, designated and operations
+                          value  truth_table  is_tautology  entails
+                          counterexample  is_equivalent
+LinearSequent(text)       "A, A -o B |- B", with * | & + -o ! ? ~ 1 0 top bottom
+                          is_provable  proof (rule, conclusion, parts)
+
+    ModalFormula("[]p -> p").logics()                    ('T', 'B', 'S4', 'S5')
+    IntuitionisticFormula("p or not p").is_valid()       False
+
+How it works: deciding.py asks the SAT solver what is true in a single world, where a box is a letter of
+its own, and makes the worlds that this needs. Where arrows only lead on, worlds are named after what must
+hold in them. Where they lead back, all worlds that could be needed go to the SAT solver at once.
+Proofs in intuitionistic logic come from Dyckhoff's rules, and countermodels from S4. Linear logic uses
+focusing (Andreoli), and each proof is checked rule by rule. Lukasiewicz's logic with all numbers uses solve_conditions.
+
+Types (folder type_theory):
+
+TypedProgram(text)        \x. a, let, let rec, if, pairs, lists, + - * / % < ==
+                          type  value
+TypeTheory()              dependent types: (x : A) -> B, (x : A) * B, A + B, a = b,
+                          Type 1, {x : A} for inputs that are found, _ for a hole
+    adding                define(name, term, type)  data(text)  assume(name, type)
+    asking                type  check  normal_form  is_equal  rests_on
+                          definition  names  copy
+TypingError               says why something has no type
+
+    TypedProgram("[1, 2]").type()                        'List Int'
+    T.check(r"\n. refl", "(n : Nat) -> 0 + n = n")        True
+
+filling_in.py turns a text into a term, and finds what was left out by making types the same. kernel.py then checks the
+result again from the beginning, so only that file and values.py must be right.
 
 
 17. PLOTS AND SIMULATIONS
@@ -2659,7 +2706,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2706,7 +2753,11 @@ separate scripts that are not part of the package.
   theorems from them.
 - A Theory finds many proofs of about a page in a book, and rarely longer ones. What it doesn't find
   can still be right. It is weaker with many axioms, as in ZFC. The logic is classical first-order logic: no types, and no
-  "for all" about functions or relations except with schemas.
+  "for all" about functions or relations except with schemas. TypeTheory has both.
+- For modal, intuitionistic and linear logic no quick method is known, so long formulas can take very long. With ! and ?
+  LinearSequent.is_provable can answer None, because no method can decide it.
+- TypeTheory doesn't look for proofs, and has no recursion but T.rec. It doesn't know that functions with the same values are
+  equal. Types with constructors that have a List of the same type as input aren't possible. Very large terms go too deep.
 - RewriteSystem.complete can go on forever or meet an equation without a simpler side, and then
   raises an ArithmeticError. solve_conditions can't use x*y, and can take long if there are many
   cases. With whole numbers that have no bounds it can also fail to decide, with an ArithmeticError.
@@ -3204,6 +3255,25 @@ ashmath_project/
             induction.py        finds smaller theorems for inductions
             planning.py         what to try, and for how long
             rewriting.py        RewriteSystem
+
+        nonclassical_logic/
+            __init__.py
+            deciding.py         finds models for formulas with boxes
+            modal.py            ModalFormula
+            kripke.py           KripkeModel
+            intuitionistic.py   IntuitionisticFormula
+            many_valued.py      ManyValuedLogic
+            linear.py           LinearSequent
+
+        type_theory/
+            __init__.py
+            programs.py         TypedProgram
+            values.py           terms, what they become, and when they are the same
+            kernel.py           the rules of type theory
+            filling_in.py       finds what was left out
+            reading.py          reads terms and types
+            writing.py          writes them
+            theory.py           TypeTheory, and what is there from the start
 
         physics/
             __init__.py

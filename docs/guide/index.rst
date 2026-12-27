@@ -35,6 +35,8 @@ Read :doc:`Getting started <../getting_started>` first. The
    ordinals
    proof_system
    automatic_proofs
+   nonclassical_logic
+   type_theory
    graph_theory
    automata
    computability

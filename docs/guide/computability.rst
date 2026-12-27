@@ -62,6 +62,8 @@ steps() shows how it goes. Some terms never end, such as OMEGA. Those with a typ
 >>> LambdaTerm("S").type()
 '(a -> b -> c) -> (a -> b) -> a -> c'
 
+:doc:`type_theory` goes on from there.
+
 Recursive functions
 -------------------
 

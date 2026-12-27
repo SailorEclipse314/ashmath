@@ -252,5 +252,5 @@ True
 
 .. note::
 
-   This is classical first-order logic with equality. No program can prove everything that is true. If a step is right but not
+   This is classical first-order logic with equality. For others see :doc:`nonclassical_logic` and :doc:`type_theory`. No program can prove everything that is true. If a step is right but not
    found, give more reasons or a step in between.

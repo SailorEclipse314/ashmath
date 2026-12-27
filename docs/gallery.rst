@@ -811,6 +811,43 @@ ashmath found most of their steps:
    p.draw(T.graph(), size=12)
    p.show()
 
+.. image:: _static/gallery/who_knows.png
+   :alt: Three worlds with arrows between them that have the names Ann and Bob on them
+
+Ann and Bob have a hat each, red (r) or not (n), and see only the other one's. Everyone knows that at least one is red. An arrow leads to a world
+that Ann or Bob can't tell apart from the first one. What is true is next to each world, a for "Ann's is red":
+
+.. code-block:: python
+
+   hats = KripkeModel.knowledge(["rr", "rn", "nr", "nn"], {"Ann": lambda w: w[1], "Bob": lambda w: w[0]},
+                                {"a": lambda w: w[0] == "r", "b": lambda w: w[1] == "r"})
+   p = Plot(title="Who knows what?", axes=False, grid=False, legend=False)
+   p.draw(hats.announce("a or b"), size=14)
+   p.show()
+
+.. image:: _static/gallery/not_yet_known.png
+   :alt: Worlds with arrows that lead to worlds where more is known
+
+Why "(p -> q) or (q -> p)" has no proof in intuitionistic logic, though it is always true in ordinary logic. In world 0 nothing is known yet, and later it can turn out
+that only p is true, or only q:
+
+.. code-block:: python
+
+   p = Plot(title="Nobody knows yet", axes=False, grid=False, legend=False)
+   p.draw(IntuitionisticFormula("(p -> q) or (q -> p)").countermodel(), size=14)
+   p.show()
+
+.. image:: _static/gallery/linear_proof.png
+   :alt: A tree of sequents, with A * (B + C) on top and A |- A at the ends
+
+A proof in linear logic, where everything is used exactly once. Each line follows from the ones below it:
+
+.. code-block:: python
+
+   p = Plot(title="A proof in linear logic", axes=False, grid=False, legend=False)
+   p.draw(LinearSequent("A * (B + C) |- (A * B) + (A * C)").proof())
+   p.show()
+
 Heat
 ----
 
