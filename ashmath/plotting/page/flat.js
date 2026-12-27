@@ -143,7 +143,8 @@ export function drawFlat(c, width, height, view, plot, data) {
     }
     if (part.words) {                         // names beside points
       c.font = `${settings.text_size}px ${FONT}`;
-      for (const [x, y, text] of part.words) outlined(c, text, dx + x * kx + 7, dy - y * ky - 5, "left", "bottom", look.ink, settings.background || look.paper);
+      for (const [x, y, text, middle] of part.words) outlined(c, text, dx + x * kx + (middle ? 0 : 7), dy - y * ky - (middle ? 0 : 5),
+        middle ? "center" : "left", middle ? "middle" : "bottom", look.ink, settings.background || look.paper);
       c.strokeStyle = c.fillStyle = colorOf(layer, k, settings.theme);
     }
     if (layer.drag) {                         // a ring around what can be dragged

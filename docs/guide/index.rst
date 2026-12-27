@@ -32,9 +32,12 @@ Read :doc:`Getting started <../getting_started>` first. The
    sets
    orders
    set_theory
+   ordinals
    proof_system
    automatic_proofs
    graph_theory
+   automata
+   computability
    measure_theory
    functional_analysis
    operator_theory

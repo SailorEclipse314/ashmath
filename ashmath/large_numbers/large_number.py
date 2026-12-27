@@ -5,7 +5,7 @@ import re
 from ..core.arithmetic import MAX_EXACT
 from ..core.num import Num
 from . import growth, sizes
-from .ordinals import Ordinal, _ordinal
+from ..ordinal_theory.ordinals import Ordinal, _ordinal
 
 __all__ = ["LargeNumber"]
 
@@ -556,7 +556,7 @@ def _below_1(a, level, y):
 
 
 def _growing_bound(level, number, n, to):
-    """f_level(n) for any level below epsilon_0. Those above w**w may have no upper bound."""
+    """f_level(n) for any level. Those above w**w may have no upper bound."""
     for _ in range(100):
         coefficients = level._coefficients()
         if coefficients is not None:

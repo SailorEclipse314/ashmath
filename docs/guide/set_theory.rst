@@ -86,3 +86,5 @@ structure can have it, whatever ``in`` means there:
 None
 
 That is why separation only gives the x that are in a set A that is already there.
+
+The sizes of infinite sets, and what the axioms don't say about them, are on the page :doc:`ordinals`.

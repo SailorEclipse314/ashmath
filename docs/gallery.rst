@@ -1582,6 +1582,71 @@ spectrum of an element of a rotation algebra:
                        p.points([(low, y), (high, y)], line=True, size=1, width=2, color="#3b6fd4")
    p.show()
 
+Ordinals, automata and computing
+--------------------------------
+
+.. image:: _static/gallery/hydra.png
+   :alt: Trees next to each other, the first with a tall neck and later ones with many short heads
+
+The game of Hercules and the Hydra. Every head that is cut off makes more grow, and still the ordinal below each one gets smaller, so
+the hydra always loses:
+
+.. code-block:: python
+
+   p = Plot(title="Each cut makes the ordinal smaller", axes=False, grid=False, legend=False)
+   p.draw(Hydra("((()(())))").play(3))
+   p.show()
+
+.. image:: _static/gallery/automaton.png
+   :alt: Three circles with arrows between them that have 0 or 1 on them
+
+A machine that reads a number in base 2 and accepts it if 3 divides it. The state is the remainder so far:
+
+.. code-block:: python
+
+   p = Plot(title="Is it divisible by 3?", axes=False, grid=False, legend=False)
+   p.draw(FiniteAutomaton.divisible_by(3, base=2), size=14)
+   p.show()
+
+.. image:: _static/gallery/parse_tree.png
+   :alt: A tree with E on top and the letters x + x * x at the ends
+
+How a grammar makes ``x+x*x``, with the product inside of the sum:
+
+.. code-block:: python
+
+   G = Grammar("""
+       E -> E + T | T
+       T -> T * F | F
+       F -> ( E ) | x""")
+   p = Plot(title="x + x * x", axes=False, grid=False, legend=False)
+   p.draw(G.parse("x+x*x"))
+   p.show()
+
+.. image:: _static/gallery/rule_30.png
+   :alt: A triangle with stripes on the left and disorder on the right
+
+Rule 30, from a single cell. Each row comes from the one above it by the same simple rule, and still the middle looks random:
+
+.. code-block:: python
+
+   rows = CellularAutomaton(30).run(steps=150)
+   p = Plot(title="Rule 30", x=(-150, 150), y=(-151, 0), axes=False, grid=False, legend=False)
+   p.heatmap(rows[::-1], x=(-150.5, 150.5), y=(-151, 0), colors="gray", smooth=False)
+   p.show()
+
+.. image:: _static/gallery/busy_beaver.png
+   :alt: A growing triangle of stripes, with time going down
+
+The tape of the busy beaver with 5 states in its first 2000 steps, with time going down. It stops only after 47176870 of them:
+
+.. code-block:: python
+
+   rows = busy_beaver(5).picture(steps=2000)
+   p = Plot(title="The busy beaver with 5 states", x=(0, len(rows[0])), y=(-2000, 0), axes=False, grid=False, legend=False)
+   p.heatmap(rows, x=(0, len(rows[0])), y=(-2000, 0), colors="viridis", smooth=False)
+   p.show()
+
 Fourier analysis
 ----------------
 

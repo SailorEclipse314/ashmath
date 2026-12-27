@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, proofs from axioms, measure theory, functional analysis, operator theory, spectral theory,
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, measure theory, functional analysis, operator theory, spectral theory,
 Banach and C*-algebras, Fourier analysis with wavelets, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
@@ -74,6 +74,12 @@ Written from scratch on top of Python's built-in int. No outside packages.
     Num('1.3862943611198906188344642429163531361510002687205')
     >>> tetration(3, 3), LargeNumber("3^^^4") < graham_number()   # large numbers
     (7625597484987, True)
+    >>> omega + 1 > 1 + omega == omega, Cardinal("aleph_0") < Cardinal("c")       # ordinals and cardinals
+    (True, True)
+    >>> FiniteAutomaton.divisible_by(3, base=2).regex()      # automata, regular expressions, grammars
+    RegularExpression('(0|1(01*0)*1)*')
+    >>> busy_beaver(4).run().steps                          # Turing machines and other ways to compute
+    107
     >>> convert_notation(graham_number(), "beaf")
     <between {3, 65, 1, 2} and {3, 66, 1, 2}>
     >>> q = q_series()                                    # q-series: this sum is a product
@@ -179,12 +185,13 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, proof_system, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, physics, relativity, plotting, simulations
+from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, physics, relativity, plotting, simulations
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
 from .calculus import *
 from .special import *
+from .ordinal_theory import *
 from .large_numbers import *
 from .constants import *
 from .differential_equations import *
@@ -198,6 +205,8 @@ from .abstract_algebra import *
 from .topology import *
 from .logic import *
 from .graph_theory import *
+from .automata_theory import *
+from .computability_theory import *
 from .proof_system import *
 from .measure_theory import *
 from .functional_analysis import *
@@ -212,7 +221,7 @@ from .simulations import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + proof_system.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__
 
 for _module in (
     core.integers,
@@ -285,7 +294,11 @@ for _module in (
     special.q_identities,
     special.elliptic,
     special.orthogonal,
-    large_numbers.ordinals,
+    ordinal_theory.ordinals,
+    ordinal_theory.cardinals,
+    ordinal_theory.hierarchies,
+    ordinal_theory.goodstein,
+    ordinal_theory.hydras,
     large_numbers.large_number,
     large_numbers.functions,
     large_numbers.converting,
@@ -409,7 +422,7 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
-for _folder in (proof_system, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
+for _folder in (automata_theory, computability_theory, proof_system, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
 for _name in relativity.__all__:

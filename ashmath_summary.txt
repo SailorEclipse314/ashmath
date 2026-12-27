@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1166 public names in about 159,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 366 Python files in
-29 folders (section 23).
+It has 1193 public names in about 167,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 395 Python files in
+32 folders (section 23).
 
     from ashmath import *
 
@@ -423,8 +423,7 @@ super_sqrt(x)             the y with y**y = x
 superfactorial(n)         1! * 2! * ... * n! (Sloane and Plouffe)
 hyperfactorial(n)         1**1 * 2**2 * ... * n**n
 ackermann(m, n)  graham_number(n=64)  beaf(a, b, c, ...)
-fast_growing(level, n)    f_level(n), for levels below epsilon_0
-Ordinal  omega            omega**2*3 + omega + 1, or Ordinal("w^2*3 + w + 1")
+fast_growing(level, n)    f_level(n), where a level is a number or an Ordinal
 LargeNumber(text)         keeps the definition of a number of any size, and
                           compares, adds, multiplies and takes powers. It reads
                           "3^4"  "3^^4"  "3{7}4"  "{3, 4, 2}"  "E100#100##100"
@@ -435,6 +434,27 @@ convert_notation(x, to)   to "beaf", "hyper-e", "arrows" or "fgh", as a Conversi
     LargeNumber("3^^^4") < graham_number()       True
     convert_notation("3^^^4", "beaf")            {3, 4, 3}
     convert_notation("G", "fgh")                 between f_{w + 1}(63) and f_{w + 1}(64)
+
+Ordinals and cardinals (folder ordinal_theory):
+
+Ordinal(text)  omega      omega**2*3 + omega + 1, or Ordinal("w^2*3 + w + 1").
+                          + - * // % ** and comparing. step(n) goes up to a limit
+                          predecessor  cofinality  is_finite  is_limit
+                          is_successor  is_indecomposable  is_epsilon_number
+                          natural_sum  natural_product  from_base(n, base)
+veblen(a, b, ...)         phi(1, 0) is epsilon_0, phi(1, 0, 0) is Gamma_0. All are
+                          below the small Veblen ordinal
+hardy(level, n)  slow_growing(level, n)
+                          two other hierarchies like fast_growing
+Cardinal(name)            "aleph_0", "beth_1", "c", or aleph(a), beth(a).
+                          + * **  compare  successor  cofinality  is_regular
+                          with_gch. < raises an error if ZFC doesn't decide it
+goodstein_sequence(n, count, ordinals=False)
+goodstein_end(n)          the first base that the sequence doesn't need
+Hydra(text)               "((()()))"  ordinal  heads  cut  play  graph  path(n)
+
+    veblen(1, 0) == omega**veblen(1, 0)          True
+    Cardinal("c").compare(Cardinal.aleph(1))     '>='
 
 
 9. ORTHOGONAL POLYNOMIALS AND GAUSS QUADRATURE
@@ -1032,6 +1052,55 @@ Plot().draw(G) draws it, without crossings if that is possible.
     Graph.petersen().chromatic_number()                 3
     Graph.complete(5).is_planar()                       False
     Graph.solid("cube").automorphism_group().order()    48
+
+Automata and languages (folder automata_theory):
+
+FiniteAutomaton(transitions, start, accept, alphabet)
+                          {(state, letter): next} or (state, letter, next). "" reads
+                          nothing
+    made from             from_words  containing  divisible_by
+    reading               accepts  run  words(count)  count_words(length)
+                          shortest_word  generating_function
+    others                determinize  minimal  trim  regex  grammar  graph
+                          reverse  star, and | & - ^ ~ + <=
+    checks                is_deterministic  is_complete  is_empty  is_finite
+                          is_universal  is_equivalent  difference_word
+                          pumping  syntactic_monoid  is_star_free
+RegularExpression(text)   | * + ? {2,4} [a-c] [^a] . and ε, ∅
+                          matches  automaton  words  derivative  is_equivalent
+Grammar(rules)            "S -> a S b | ε", a rule in each line
+                          generates  parse, which gives a ParseTree
+                          count_parses  words  count_words  ambiguous_word
+                          difference_word  is_empty  is_finite  trim
+                          chomsky_normal_form  first  follow  is_ll1
+                          automaton  pushdown  and | + & star reverse
+ParseTree                 symbol  children  word  height  derivation  graph
+PushdownAutomaton(transitions, start, accept, bottom)
+                          (state, letter, top, next, push)
+                          accepts  run  grammar  is_deterministic
+CellularAutomaton(rule)   0 to 255, or "B3/S23", also with more colors and reach
+                          step  run  table  automaton  garden_of_eden
+                          is_surjective  is_reversible
+Plot().draw(M) shows the states, and also a parse tree or a Hydra.
+
+Computability (folder computability_theory):
+
+TuringMachine(rules)      {(state, sign): (write, move, next)} or "1RB1LB_1LA1RZ"
+                          run (.tape .steps .halted .count)  halts  accepts
+                          history  picture
+busy_beaver(states, colors=2)      busy_beaver_search(states)
+LambdaTerm(text)          "\x y. y x", numbers, and names such as PLUS and Y
+                          normal_form  steps  step  is_equivalent  to_int
+                          to_bool  type  combinators  substitute
+RecursiveFunction         zero  successor  projection  of  recursion  smallest
+                          or ready: RecursiveFunction("multiply")
+RegisterMachine(program)  inc a, dec a else line, goto line, halt
+                          run(a=3)  number  from_number(n)
+fractran(fractions, n)    cantor_pair  cantor_unpair  encode_list  decode_list
+post_correspondence(pairs)
+
+    TuringMachine("1RB1LB_1LA1RZ").run().steps           6
+    LambdaTerm("TIMES 6 7").to_int()                     42
 
 Proofs from axioms (folder proof_system). help(Theory) shows how to write proofs.
 
@@ -2590,7 +2659,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2607,6 +2676,10 @@ separate scripts that are not part of the package.
 22. KNOWN LIMITS
 ================
 
+- Ordinals stop below the small Veblen ordinal, so all of them are countable, and Cardinal.aleph(a) needs such an
+  a. TuringMachine.halts finds machines that repeat themselves, but not others that never halt, so it can answer
+  None. ambiguous_word and difference_word of a Grammar only look at short words, because no method can
+  decide it for all. busy_beaver_search takes seconds for 3 states, and hours or more for 4.
 - Simulations use floats, so small errors grow with time, and faster in chaotic ones. Those with friction
   between things, or with bodies other than balls that bounce, aren't there yet. A simulation can't be
   saved as a Python program. In a HeatSimulation nothing melts, and air and water don't flow. A
@@ -2957,7 +3030,6 @@ ashmath_project/
             __init__.py
             sizes.py            one scale for all sizes, with sure steps on it
             growth.py           bounds for arrows, arrays, Hyper-E and f_a(n)
-            ordinals.py         Ordinal, omega
             large_number.py     LargeNumber
             reading.py          reads the notations
             functions.py        tetration, super_log, graham_number, beaf, ...
@@ -3089,6 +3161,34 @@ ashmath_project/
             symmetries.py       isomorphisms and automorphisms
             spectra.py          exact polynomials and eigenvalues of matrices
             layouts.py          where the vertices go in a picture
+            trees.py            pictures of hydras and parse trees
+
+        ordinal_theory/
+            __init__.py
+            ordinals.py         Ordinal, omega, veblen
+            cardinals.py        Cardinal
+            hierarchies.py      hardy, slow_growing
+            goodstein.py        goodstein_sequence, goodstein_end
+            hydras.py           Hydra
+
+        automata_theory/
+            __init__.py
+            words.py            words, and what machines have in common
+            finite.py           FiniteAutomaton
+            regular.py          RegularExpression
+            grammars.py         Grammar, ParseTree
+            pushdown.py         PushdownAutomaton
+            cellular.py         CellularAutomaton
+
+        computability_theory/
+            __init__.py
+            turing.py           TuringMachine
+            busy_beavers.py     busy_beaver, busy_beaver_search
+            lambda_calculus.py  LambdaTerm
+            recursive.py        RecursiveFunction
+            registers.py        RegisterMachine, fractran
+            numbering.py        cantor_pair, encode_list, ...
+            correspondence.py   post_correspondence
 
         proof_system/
             __init__.py

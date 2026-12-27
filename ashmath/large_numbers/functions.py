@@ -524,7 +524,7 @@ def fast_growing(level, n):
     Parameters
     ----------
     level : int, Ordinal or str
-        A whole number, or an ordinal below epsilon_0 such as ``omega + 1`` or "w^2+3".
+        A whole number, or an ordinal such as ``omega + 1``, "w^2+3" or "e_0".
     n : int or LargeNumber
         A whole number of 0 or more.
 
@@ -536,18 +536,19 @@ def fast_growing(level, n):
     Raises
     ------
     ValueError
-        If the level isn't an ordinal below epsilon_0, or n isn't a whole number of 0 or more.
+        If the level isn't an ordinal, or n isn't a whole number of 0 or more.
 
     See Also
     --------
     Ordinal, omega : The levels.
+    hardy, slow_growing : Two other hierarchies.
     ackermann : Grows about like f_w.
 
     Notes
     -----
     f_0(n) is n + 1, and f_(a+1)(n) does f_a n times, starting from n. For a limit a, f_a(n) is f_b(n),
     where b is step n on the way to a. These are the steps of the Wainer hierarchy: n for w, w*n for w^2,
-    w^n for w^w.
+    w^n for w^w. Ordinal.step gives them, also for epsilon_0 and beyond.
 
     From w^w on, there may only be a lower bound for the value. Such numbers can be compared with smaller
     ones, but often not with each other.

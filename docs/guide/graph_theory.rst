@@ -191,4 +191,5 @@ Other forms
 -----------
 
 relation gives a `Relation`, and poset turns a directed graph without cycles into a `Poset`. For a Graph,
-simplicial_complex gives its shape and metric_space its distances.
+simplicial_complex gives its shape and metric_space its distances. Graphs with letters at the arrows that read words
+are on the page :doc:`automata`.
