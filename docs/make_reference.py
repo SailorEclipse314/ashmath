@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -64,6 +64,9 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "fourier_analysis": "Fourier analysis", "lists": "Grids, cosines, signs and exact transforms", "signals": "Spectra and filters",
           "sums": "Kernels and Poisson summation", "generalized_functions": "Spikes and steps",
           "groups_and_spheres": "Groups and spheres",
+          "smoothness": "Test functions", "fundamental": "Solving equations with a spike",
+          "sparse": "Sparse matrices", "iterative": "Step by step", "large_eigenvalues": "A few eigenvalues", "errors": "How far off an answer is",
+          "counting": "Counting", "arrangements": "Orders and pairs",
           "quantities": "Numbers with units", "equations": "Equations",
           "lagrangian": "Lagrangian mechanics", "hamiltonian": "Hamiltonian mechanics",
           "rigid_body": "Rigid bodies", "many_bodies": "Three and more bodies",

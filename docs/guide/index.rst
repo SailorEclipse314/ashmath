@@ -14,7 +14,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    umbral
    fractional
    linear_algebra
+   numerical_algebra
    number_theory
+   discrete_mathematics
    large_numbers
    special_functions
    q_series
@@ -51,6 +53,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    spectral_theory
    operator_algebras
    fourier_analysis
+   distribution_theory
    physics
    analytical_mechanics
    celestial_mechanics

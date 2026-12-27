@@ -5,7 +5,7 @@ Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, probability, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
 Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
-Banach and C*-algebras, Fourier analysis with wavelets, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
+Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, discrete mathematics, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -57,6 +57,12 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), boundary={"all": 0},
     ...           initial=lambda x: sin(pi()*x))          # heat equation
     <solution of the heat equation ...: u = lambda t, x: exp(-pi()**2*t)*sin(pi()*x)>
+    >>> solve_recurrence(lambda a, n: 2*a(n-1) + 1, [0])     # a sequence as a formula
+    lambda n: 2**n - 1
+    >>> Distribution(abs).derivative(2)                # everything has a derivative
+    <distribution of x: 2*delta(x)>
+    >>> conjugate_gradient(SparseMatrix.grid_laplacian(3), [1, 0, 1]).x     # large systems step by step
+    Vector(1, 1, 1)
     >>> y = UnknownFunction("y")                       # calculus of variations
     >>> euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)     # what must be 0
     lambda x: 2*(y(x) - derivative(y, 2)(x))
@@ -202,7 +208,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, probability_theory, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, physics, relativity, plotting, simulations
+from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, probability_theory, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, physics, relativity, plotting, simulations
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -236,6 +242,9 @@ from .operator_theory import *
 from .spectral_theory import *
 from .operator_algebras import *
 from .fourier_analysis import *
+from .distribution_theory import *
+from .numerical_algebra import *
+from .discrete_mathematics import *
 from .physics import *
 from .relativity import *
 from .plotting import *
@@ -245,7 +254,7 @@ from .conjectures import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + probability_theory.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + probability_theory.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + distribution_theory.__all__ + numerical_algebra.__all__ + discrete_mathematics.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
 
 for _module in (
     core.integers,
@@ -449,7 +458,7 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
-for _folder in (probability_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
+for _folder in (probability_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
 for _name in relativity.__all__:

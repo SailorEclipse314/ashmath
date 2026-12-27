@@ -116,6 +116,12 @@ Arbitrary-precision math in pure Python, with no dependencies.
     CuntzAlgebra(2).generators()                 # Banach algebras and C*-algebras
     power_spectrum(data, rate=100).peaks()       # Fourier analysis: the strongest frequencies in data, filters, wavelets
     GeneralizedFunction(cos).fourier_transform() # pi()*delta(w - 1) + pi()*delta(w + 1)
+    Distribution(abs).derivative(2)              # 2*delta(x): everything has a derivative, also jumps and spikes
+    fundamental_solution(lambda D: D**2 + 1)     # sin(x) for x > 0: a spring that is hit once; also heat, waves, potentials
+    conjugate_gradient(SparseMatrix.grid_laplacian(50, 50), [1]*2500)    # large systems, step by step
+    proven_solve([[3, 1], [1, 7]], [1, 0])       # intervals that are sure to hold the solution
+    solve_recurrence(lambda a, n: 2*a(n-1) + 1, [0])    # lambda n: 2**n - 1
+    generating_function(fibonacci)               # lambda x: x/(1 - x - x**2)
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -356,6 +362,9 @@ Other coordinates and complex functions work too:
 | `spectral_theory` | the spectral theorem, functions of matrices, resolvents, pseudospectra, Riesz projections, perturbation theory, Jacobi operators, orthogonal polynomials, band spectra, heat traces |
 | `operator_algebras` | Wiener's algebra, group algebras, matrix algebras and their radicals and characters; C*-algebras, states, the GNS construction, completely positive maps, Cuntz and rotation algebras, AF algebras |
 | `fourier_analysis` | FFT of grids, cosine and sine transforms, exact transforms modulo a prime; spectra, windows, spectrograms, filters, resampling; sums of Fourier series without overshoot, Poisson summation; spikes, steps and waves with exact Fourier transforms; wavelets; functions on finite groups and on the sphere |
+| `distribution_theory` | functions with jumps, spikes and poles that always have derivatives, in one or several variables: products, convolutions, test functions, layers on curves and surfaces; fundamental solutions of ordinary equations, heat, waves and potentials |
+| `numerical_algebra` | sparse matrices and their elimination; conjugate gradients, MINRES, GMRES, BiCGSTAB, Gauss-Seidel and preconditioners; a few eigenvalues of large matrices; condition numbers, error bounds, and solutions and eigenvalues with proof |
+| `discrete_mathematics` | formulas for recurrences, the master theorem, generating functions, inclusion and exclusion, surjections, rook numbers, compositions, whole-number solutions, Gray codes, de Bruijn sequences, stable matchings |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
@@ -445,6 +454,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_spectral_theory.py    # spectra, resolvents, Jacobi operators, bands
     python tests/test_operator_algebras.py  # Banach algebras, C*-algebras, states, positive maps
     python tests/test_fourier_analysis.py   # spectra, wavelets, spikes, groups, spheres
+    python tests/test_distribution_theory.py    # derivatives, convolutions, fundamental solutions
+    python tests/test_numerical_algebra.py  # sparse matrices, step by step methods, error bounds
+    python tests/test_discrete_mathematics.py   # recurrences, generating functions, counting
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

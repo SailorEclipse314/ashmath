@@ -126,3 +126,8 @@ Modulo n
 
 >>> chinese_remainder([2, 3], [5, 7])
 (17, 35)
+
+Counting
+--------
+
+Recurrences, generating functions and inclusion-exclusion have their own page, :doc:`discrete mathematics <discrete_mathematics>`.

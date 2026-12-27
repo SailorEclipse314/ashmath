@@ -1010,6 +1010,18 @@ def _replaced(t, functions, memo):
 _REBUILD = {"+": _s_add, "-": _s_sub, "*": _s_mul, "/": _s_div, "**": _s_pow, "neg": _s_neg}
 
 
+def _put(t, x, memo):
+    """Formula t with the formulas x[0], x[1], ... in place of its variables. Unlike _evaluate this also
+    works with special functions, and nothing is worked out in decimals."""
+    if t.op == "x":
+        return x[t.args[0]]
+    if id(t) not in memo:
+        args = [_put(a, x, memo) if isinstance(a, Expr) else a for a in t.args]
+        new = _call(*args) if t.op == "f" else _REBUILD[t.op](*args) if t.op in _REBUILD else Expr(t.op, *args)
+        memo[id(t)] = t, new
+    return memo[id(t)][1]
+
+
 def _choices(functions, trees):
     """{name: function} from replace(), checked and written out, for _replaced."""
     there = _unknown_names(trees)

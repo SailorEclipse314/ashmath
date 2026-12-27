@@ -923,7 +923,7 @@ same pressure on both sides. At the top is the critical point:
        p.function(pressure(T), label=f"T = {T}")
    pairs = [gas.coexistence(1 - Num(k)**2/2000) for k in range(20, 0, -1)]
    dome = [(s.V, s.p) for s, _ in pairs] + [(1, 1)] + [(s.V, s.p) for _, s in pairs[::-1]]
-   p.points(dome, line=True, size=1, width=3, color="black", label="liquid + gas")
+   p.points(dome, line=True, size=4, width=3, color="black", label="liquid + gas")
    p.show()
 
 .. image:: _static/gallery/otto_cycle.png
@@ -1485,8 +1485,8 @@ pushes the innermost surfaces to the right:
    ring = TokamakEquilibrium("6.2 m", "2 m", "5.3 T", "15 MA", elongation=1.7, triangularity=0.33)
    p = Plot(title="Magnetic surfaces, R and z in m", x=(3, 9.4), y=(-3.8, 3.8), equal=True, legend=False)
    for part in (0.02, 0.1, 0.25, 0.45, 0.7):
-       p.points(ring.surface(part, 300), line=True, size=1, width=2, color="#1f77b4")
-   p.points(ring.surface(1, 300), line=True, size=1, width=4, color="black")
+       p.points(ring.surface(part, 300), line=True, size=4, width=2, color="#1f77b4")
+   p.points(ring.surface(1, 300), line=True, size=4, width=4, color="black")
    p.show()
 
 .. image:: _static/gallery/fusion.png
@@ -1544,11 +1544,11 @@ is where light can go around:
            v, r, theta, phi = ray(ray.end*n/80)
            points.append((r*cos(phi), r*sin(phi)))
        for side in (1, -1):                          # the same from the other side
-           p.points([(x, side*y) for x, y in points], line=True, size=1, width=2.5, color="#ff7f0e")
+           p.points([(x, side*y) for x, y in points], line=True, size=4, width=2.5, color="#ff7f0e")
    circle = [(cos(2*pi()*n/100), sin(2*pi()*n/100)) for n in range(101)]
-   p.points([(3*x, 3*y) for x, y in circle], line=True, size=1, width=1.5, color="gray")
+   p.points([(3*x, 3*y) for x, y in circle], line=True, size=4, width=1.5, color="gray")
    for k in range(1, 21):
-       p.points([(x*k/10, y*k/10) for x, y in circle], line=True, size=1, width=6, color="black")
+       p.points([(x*k/10, y*k/10) for x, y in circle], line=True, size=4, width=6, color="black")
    p.show()
 
 .. image:: _static/gallery/shadows.png
@@ -1590,7 +1590,7 @@ they are at their last stable orbit:
    end = pair.time_to_merger().value - Quantity("8 ms").to("s").value
    p = Plot(title="Strain in 1e-21, by time in s", x=(0, 0.3), y=(-2.6, 2.6), legend=False)
    times = [end*n/1200 for n in range(1201)]
-   p.points(times, [plus(t)*10**21 for t in times], line=True, size=1, width=2.5)
+   p.points(times, [plus(t)*10**21 for t in times], line=True, size=4, width=2.5)
    p.show()
 
 .. image:: _static/gallery/universes.png
@@ -1624,7 +1624,7 @@ everywhere:
    mu = cantor_measure()
    x = [Num(n)/729 for n in range(730)]
    p = Plot(title="The devil's staircase", x=(0, 1), y=(0, 1), legend=False)
-   p.points(x, [mu.cdf(t) for t in x], line=True, size=1, width=3)
+   p.points(x, [mu.cdf(t) for t in x], line=True, size=4, width=3)
    p.show()
 
 .. image:: _static/gallery/unit_balls.png
@@ -1685,7 +1685,7 @@ The lowest energies of a particle in the valley x**4, each with its wave:
    p.function(lambda x: x**4, width=4)
    x = [Num(n)/20 for n in range(-56, 57)]
    for energy, u in H.eigenfunctions(5):
-       p.points(x, [energy + 1.5*u(t) for t in x], line=True, size=1, width=3)
+       p.points(x, [energy + 1.5*u(t) for t in x], line=True, size=4, width=3)
    p.show()
 
 .. image:: _static/gallery/hofstadter.png
@@ -1702,7 +1702,7 @@ spectrum of an element of a rotation algebra:
            if gcd(k, q) == 1:
                for low, high in RotationAlgebra(f"{k}/{q}").bands():
                    for y in (Num(k)/q, 1 - Num(k)/q):
-                       p.points([(low, y), (high, y)], line=True, size=1, width=2, color="#3b6fd4")
+                       p.points([(low, y), (high, y)], line=True, size=4, width=2, color="#3b6fd4")
    p.show()
 
 Ordinals, automata and computing
@@ -1830,6 +1830,90 @@ Noise taken away with wavelets. The jumps stay sharp, which a filter for frequen
    p = Plot(title="Noise taken away with wavelets", x=(0, 512), y=(-1, 4.5))
    p.points(list(range(512)), data, size=3, opacity=0.5, label="data")
    p.points(list(range(512)), wavelet_transform(data).denoised(), line=True, size=3, width=3, label="without noise")
+   p.show()
+
+Distributions
+-------------
+
+.. image:: _static/gallery/square_convolutions.png
+   :alt: A square, a triangle and a round hill, each lower and wider than the one before
+
+A square pulse, its convolution with itself, and that with the square once more. Each one is smoother than the one before:
+
+.. code-block:: python
+
+   square = Distribution(1, on=(-0.5, 0.5))
+   triangle = square.convolve(square)
+   hill = triangle.convolve(square)
+   p = Plot(title="Convolutions of a square pulse", x=(-2, 2), y=(-0.1, 1.2))
+   for T, name in ((square, "square"), (triangle, "square * square"), (hill, "square * square * square")):
+       x = [Num(k)/50 + Num("0.001") for k in range(-100, 100)]
+       p.points(x, [T(v) for v in x], line=True, size=4, width=3, label=name)
+   p.show()
+
+.. image:: _static/gallery/pushed_spring.png
+   :alt: A curve that swings, higher after each of three short pushes
+
+A weight on a spring that is pushed three times. The answer is the convolution of the force with the answer to a single hit:
+
+.. code-block:: python
+
+   E = fundamental_solution(lambda D: D**2 + 1)
+   force = sum((Distribution(1, on=(a, a + 1)) for a in (1, 7, 13)), Distribution(0))
+   y = E.convolve(force)
+   x = [Num(k)/10 + Num("0.001") for k in range(250)]
+   p = Plot(title="Three pushes in step with a spring", x=(0, 25), y=(-3.5, 5))
+   p.points(x, [force(v) for v in x], line=True, size=4, width=2, label="force")
+   p.points(x, [y(v) for v in x], line=True, size=4, width=3, label="place")
+   p.show()
+
+Numerical algebra
+-----------------
+
+.. image:: _static/gallery/narrow_order.png
+   :alt: On the left points all over a square, on the right only along its diagonal
+
+Where the numbers of a sparse matrix are, on the left in a random order, and on the right with its rows and columns in a better one.
+Elimination only has to work inside the band:
+
+.. code-block:: python
+
+   set_seed(1)
+   A = SparseMatrix.grid_laplacian(12, 12)
+   A = A.permuted(random_sample(list(range(144)), 144))
+   B = A.permuted(A.narrow_order())
+   p = Plot(title="The same matrix in two orders", x=(-10, 320), y=(-160, 16), equal=True)
+   p.points([v for v in A.points()], size=3, label="random order")
+   p.points([(x + 165, y) for x, y in B.points()], size=3, label="narrow order")
+   p.show()
+
+.. image:: _static/gallery/conjugate_gradients.png
+   :alt: Three lines that go down, the one without help the slowest
+
+How far conjugate gradients are from solving 2500 equations after each step, as powers of 10. A preconditioner helps:
+
+.. code-block:: python
+
+   A = SparseMatrix.grid_laplacian(50, 50, fast=True)
+   p = Plot(title="Digits won with each step", x=(0, 115), y=(-14, 4))
+   for name, M in (("plain", None), ("incomplete", preconditioner(A)), ("ssor", preconditioner(A, "ssor", "1.8"))):
+       s = conjugate_gradient(A, [1]*2500, precondition=M)
+       p.points([(k, log(r)) for k, r in enumerate(s.residuals) if r], line=True, size=4, width=3, label=name)
+   p.show()
+
+Discrete mathematics
+--------------------
+
+.. image:: _static/gallery/josephus.png
+   :alt: Points on slanted lines that begin again and again at the bottom
+
+People stand in a circle, and every second or third one has to go until one is left. Which place is safe?
+
+.. code-block:: python
+
+   p = Plot(title="The safe place in the circle", x=(0, 130), y=(0, 165))
+   for step, name in ((2, "every second one goes"), (3, "every third one goes")):
+       p.points([(n, josephus(n, step)) for n in range(1, 129)], size=4, label=name)
    p.show()
 
 Surfaces
