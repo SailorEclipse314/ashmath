@@ -35,14 +35,23 @@ def _lex(m):
 _ORDERS = {"lex": _lex, "grlex": _grlex, "grevlex": _grevlex}
 
 
+def _rank_for(order):
+    """The key to compare terms with, and the number of the order for the C++ core. "block 3" compares the first three variables with grevlex, and only then the
+    others. So a Groebner basis for it has one for the ideal without these variables in it."""
+    if order in _ORDERS:
+        return _ORDERS[order], list(_ORDERS).index(order)
+    if isinstance(order, str) and order.startswith("block "):
+        k = int(order[6:])
+        return (lambda m: (_grevlex(m[:k]), _grevlex(m[k:]))), 2 + k
+    raise ValueError(f"the order must be one of {', '.join(_ORDERS)}")
+
+
 class ManyVariables(Ring):
     _zero = ()
 
     def __init__(self, base, names, order="grevlex"):
-        if order not in _ORDERS:
-            raise ValueError(f"the order must be one of {', '.join(_ORDERS)}")
         self.base, self.names, self.order_name = base, names, order
-        self._rank = _ORDERS[order]
+        self._rank, self._order_number = _rank_for(order)
         self._n = len(names)
         self._one = self._make({(0,) * self._n: base._one})
 
@@ -157,6 +166,10 @@ class ManyVariables(Ring):
         both = self.ideal(RingElement(self, a)).intersection(self.ideal(RingElement(self, b)))
         multiple, = both.groebner_basis()
         return RingElement(self, self._divide(self._mul(a, b), multiple.value)).monic().value
+
+    def _factor(self, a):
+        from .many_factoring import factor_many
+        return factor_many(self, a)
 
     def _evaluate(self, a, *x):
         if len(x) == 1 and isinstance(x[0], (list, tuple)):
@@ -467,7 +480,7 @@ def _groebner(P, values):
         work = _WholeWork(P)
         if not p:
             values = [[(f[0], f[1])] + f[2] for f in map(work.start, values)]
-        basis = _native.groebner_basis(values, P._n, list(_ORDERS).index(P.order_name), p)
+        basis = _native.groebner_basis(values, P._n, P._order_number, p)
         out = [P._make({m: QQ._divide(c, f[0][1]) if not p else c for m, c in f}) for f in basis]
     else:
         out = _buchberger(P, values)

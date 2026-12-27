@@ -1,6 +1,7 @@
 // Functions of abstract algebra: large gcds, factoring modulo a prime, subgroups, cosets and Groebner
 // bases. They expect sensible arguments; the files in ashmath/abstract_algebra check them.
 
+#include <algorithm>
 #include <cstring>
 
 #include "gcd.hpp"
@@ -140,8 +141,11 @@ PyObject* run_groebner(PyObject*, PyObject* args) {
         int order;
         if (!PyArg_ParseTuple(args, "OniO", &polynomials, &variables, &order, &p))
             throw PythonError();
-        if (variables < 1 || order < 0 || order > 2)
-            throw std::invalid_argument("needs variables and an order from 0 to 2");
+        if (variables < 1 || order < 0 || order - 2 > variables)
+            throw std::invalid_argument("needs variables, and an order from 0 to 2 plus their number");
+        // 2 is grevlex, and 2 + k the same with a first block of k variables
+        const std::size_t block = order > 2 ? (std::size_t)order - 2 : 0;
+        order = std::min(order, 2);
         limb prime = word_from(p);
         if (prime) prime = prime_from(p);
         auto given = read_all(polynomials, [&](PyObject* f) {
@@ -157,7 +161,7 @@ PyObject* run_groebner(PyObject*, PyObject* args) {
                 return std::pair(m, from_int(c));
             });
         });
-        auto basis = groebner_basis(given, (std::size_t)variables, (Order)order, prime);
+        auto basis = groebner_basis(given, (std::size_t)variables, (Order)order, prime, block);
         return list_of(basis, [&](Terms& terms) {
             return list_of(terms, [&](std::pair<Powers, BigInt>& term) {
                 Ref m(PyTuple_New((Py_ssize_t)term.first.size())), c(to_int(term.second));

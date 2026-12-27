@@ -52,6 +52,11 @@ Arbitrary-precision math in pure Python, with no dependencies.
     highest_weight_representation("G2", 1, 0)    # matrices of representations; branching, products of exponentials
     branching_rule("A4", (0, 1, 0, 0), remove=3) # <A2 x A1 x U(1): (3, 2)[-1] + (3*, 1)[4] + (1, 1)[-6]>
     a, b = GrassmannAlgebra("a b").generators()  # b*a is -a*b: functions, derivatives and integrals of such numbers
+    x, y, z = CliffordAlgebra(3).generators()    # x*x is 1 and y*x is -x*y: products of vectors that turn things
+    gamma_matrices(9, 1, basis="real")           # ten real 32 x 32 matrices; also spinors in any number of dimensions
+    irreducible_representations(symmetric_group(4))[4](g)    # the matrices of representations, exactly
+    clebsch_gordan(2, 1, 3, 2, 1, 3)             # 1: adding spins, also Wigner's 3j, 6j, 9j and D
+    R.ideal(x*z - y**2, x**3 - y*z).minimal_primes()    # the line and the curve that these equations describe
     split_complex(1, 2) * split_complex(3, 4)    # 11 + 10j, and dual, bicomplex or your own hypercomplex numbers
     NumberSystem(max, min, range(4)).describe()  # commutative semiring: your own rules for + and *, and their laws
     Base(3, {"T": -1, "0": 0, "1": 1}).write(5)  # 1TT: any base, with your own digits
@@ -378,6 +383,9 @@ Other coordinates and complex functions work too:
 | `matrix_groups` | GL, SL, O, SO, U, SU, Sp and the Lorentz group: their elements, random ones, dimension, pieces, loops, center, Lie algebra, logarithms and averages; Iwasawa and Bruhat decompositions; rotations and Lorentz transformations as 2 x 2 matrices |
 | `lie_theory` | the matrices of the representations of simple Lie algebras, their sums, products, powers and parts; branching to smaller Lie algebras; the Baker-Campbell-Hausdorff formula; which Lie algebra it is, compact forms; pictures of roots and weights |
 | `grassmann_algebra` | numbers that anticommute, their functions, derivatives and Berezin integrals, also over a ring; Pfaffians, Wick's theorem, fermion operators, supermatrices; lines and planes that meet |
+| `clifford_algebra` | products of vectors for any signature, rotors, mirror images, planes, lines and points; which matrices the algebra is; gamma matrices in any number of dimensions and their bases; spinors, Dirac's equation, which kinds of spinors there are |
+| `representation_theory` | exact matrices of all irreducible representations of a finite group, splitting and combining representations, maps between them, other fields; permutations and Young diagrams, Schur polynomials; Clebsch-Gordan coefficients, Wigner's symbols and matrices |
+| `commutative_algebra` | modules over polynomials, syzygies, free resolutions, Betti numbers, Hilbert series; primary decomposition, prime and radical ideals, multiplicities, singular points; rational functions and localization |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
@@ -475,6 +483,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_matrix_groups.py      # random elements, logarithms, averages, double covers
     python tests/test_lie_theory.py         # representations, branching, exponentials
     python tests/test_grassmann_algebra.py  # anticommuting numbers, integrals, Pfaffians
+    python tests/test_clifford_algebra.py   # rotors, gamma matrices, spinors
+    python tests/test_representation_theory.py  # matrices of groups, Young diagrams, spins
+    python tests/test_commutative_algebra.py    # syzygies, resolutions, primary decomposition, fractions
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

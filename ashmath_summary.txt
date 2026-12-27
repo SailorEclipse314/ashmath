@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1346 public names in about 201,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 483 Python files in
-47 folders (section 23).
+It has 1381 public names in about 206,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 500 Python files in
+50 folders (section 23).
 
     from ashmath import *
 
@@ -838,8 +838,10 @@ rings           ZZ  QQ  IntegersMod(n)  MatrixRing(R, n)  ProductRing(R, S)
                 QuadraticIntegers(d)     (Ring and RingElement are behind them)
                 units, zero divisors, nilpotents, idempotents, ideals, gcd
 ideals          Ideal, from R.ideal(...): Groebner bases, sums, products,
-                intersections, quotients, elimination, dimension, radicals
-polynomials     factor  cyclotomic_polynomial, and methods such as gcd, xgcd,
+                intersections, quotients, elimination, dimension, radicals,
+                primary_decomposition, minimal_primes, is_prime, saturation,
+                multiplicity, singular_locus, hilbert_series (see commutative_algebra)
+polynomials     factor (also in several variables)  cyclotomic_polynomial, and methods such as gcd, xgcd,
                 resultant, discriminant, is_irreducible
 fields          GF(q)  NumberField  QuadraticField  CyclotomicField
                 splitting_field  minimal_polynomial
@@ -1923,6 +1925,48 @@ Supermatrix(A, B, C, D, algebra)     + - @  .supertrace()  .berezinian()  .inver
     b*a                                                      -a*b
     (a*b + c*d).exp()                                        1 + a*b + c*d + a*b*c*d
 
+Clifford algebra and spinors (folder clifford_algebra)
+
+CliffordAlgebra(p, q, r, names, over)    p squares are 1, q are -1, r are 0.  .with_squares(...)
+    .generators()  .vector(numbers)  .basis(k)  .pseudoscalar()  .rotor(a, b)  .rotor_from_matrix(R)  .describe(even)  .from_matrix(M)
+CliffordNumber                           + - * / **  a ^ b  a | b  .grade(k)  .scalar  .even  .odd  .reverse()  .conjugate()  .involution()
+    .inverse()  .det()  .norm()  .unit()  .exp()  .ln()  .sqrt()  .turn(v)  .rotation_matrix()  .dual()  .meet(b)  .project(b)  .reject(b)
+    .factors()  .is_blade()  .is_versor()  .matrix()
+pauli_matrices()  gamma_matrices(p, q, basis)    basis "dirac", "weyl", "majorana" or "real"
+chirality_matrix(gammas)  charge_conjugation_matrix(gammas, sign)  spinor_kinds(p, q)  slash(v, gammas)
+spinor_from_direction(n)  direction_of_spinor(s)
+dirac_spinor(p, spin, antiparticle, basis)  spin_matrix(L, gammas)  spinor_bilinears(psi, basis)
+
+    x, y, z = CliffordAlgebra(3, names="x y z").generators()
+    (-pi()/4 * x*y).exp().turn(x)                            y
+    CliffordAlgebra(1, 3).describe()                         M2(H)
+
+Representation theory (folder representation_theory)
+
+GroupRepresentation(group, matrices, over)       also .trivial  .permutation  .regular  .induced
+    V(g)  V.matrix(g, unitary=True)  V + W  V * W  V**k  .dual()  .symmetric_power(k)  .exterior_power(k)  .restricted(H)  .over(K)  .whole()
+    .character()  .decompose()  .parts()  .is_irreducible()  .is_faithful()  .kernel()  .is_isomorphic(W)  .invariants()  .homomorphisms(W)
+    .count_invariants(n)  .composition_factors()  .unitary_basis()
+irreducible_representations(G)  representation_from_character(chi)  mckay_graph(V)
+specht_representation(shape, group)  littlewood_richardson(a, b)  kostka_number(shape, weight)  schur_polynomial(shape, n)
+clebsch_gordan(j1, j2, j, m1, m2, m)  wigner_3j  wigner_6j  wigner_9j  wigner_d_matrix(j, a, b, c)  spin_matrices(j)
+
+    [V.dimension for V in irreducible_representations(symmetric_group(4))]     [1, 1, 2, 3, 3]
+
+Commutative algebra (folder commutative_algebra; Ideal is in section 15)
+
+Ideal methods    .primary_decomposition()  .associated_primes()  .minimal_primes()  .radical()  .saturation(J)  .is_prime()  .is_primary()
+                 .is_maximal()  .is_radical()  .multiplicity(*point)  .degree()  .singular_locus()  .syzygies()  .free_resolution()  .hilbert_series()
+Submodule(R, *vectors, rank, degrees)    v in M  M + N  M & N  .groebner_basis()  .reduce(v)  .annihilator()  .fitting_ideal(k)
+                 .minimal_generators()  .syzygies()  .hilbert_series()  .dimension()
+syzygies(*elements)  algebraic_relations(*polynomials, names)
+free_resolution(M)                       a FreeResolution: .matrices  .ranks  .betti_numbers()  .betti_table()  .regularity()  .depth()
+HilbertSeries                            H[k]  .numerator  .dimension  .degree  .polynomial()  .arithmetic_genus()
+FractionField(R)  Localization(R, prime) or (R, powers_of=f)
+
+    R.ideal(x**2, x*y).primary_decomposition()               [(x), (x**2, y)]
+    syzygies(x*y, y*z, z*x).generators                       [[z, 0, -y], [0, x, -y]]
+
 Physics (folder physics)
 
 Quantity("5 m/s"), Quantity(5, "m/s")
@@ -2959,7 +3003,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3212,6 +3256,11 @@ separate scripts that are not part of the package.
   compact groups and functions with f(B A B^-1) = f(A). There is no nearest for SU(n).
 - The weights of a LieRepresentation need simple_lie_algebra, sl or sp. so and su don't know their e_i and f_i.
 - berezin_integral(x, a, b) does b first, so a*b gives -1. n generators make 2^n terms, so more than about 12 get slow.
+- An element of a CliffordAlgebra with n generators can have 2^n terms. describe is for algebras over the real numbers.
+- irreducible_representations needs the whole character table, so it's for groups with up to a few thousand elements. The entries come from
+  a cyclotomic field that can be larger than needed.
+- primary_decomposition and syzygies need coefficients from a field. Many variables or large degrees can take very long. The parts are
+  those over this field. Over a field like GF(2) with free variables, some ideals need roots of a variable, which raises an error.
 - The norm of a SequenceOperator with several diagonals is that of a finite part, so it's a bit too small.
 - IntegralOperator, SturmLiouvilleOperator and SchrodingerOperator need smooth functions, and give at most 15 digits.
 - MatrixAlgebra.characters works for commutative algebras, RotationAlgebra.bands and .norm for fractions.
@@ -3443,6 +3492,7 @@ ashmath_project/
             polynomial_rings.py PolynomialRing, factor
             factoring.py        how polynomials are factored
             many_variables.py   several variables, Groebner bases
+            many_factoring.py   factoring in several variables
             ideals.py           Ideal, QuotientRing
             fields.py           GF, NumberField, splitting_field
             quadratic.py        QuadraticIntegers, class_number
@@ -3757,6 +3807,28 @@ ashmath_project/
             anticommuting.py    GrassmannAlgebra, GrassmannNumber
             gaussians.py        berezin_integral, pfaffian, wick_average, fermion_operators
             supermatrices.py    Supermatrix
+
+        clifford_algebra/
+            __init__.py
+            geometric_numbers.py    CliffordAlgebra, CliffordNumber
+            gamma_matrices.py   gamma_matrices, pauli_matrices, spinor_kinds
+            spinors.py          dirac_spinor, spin_matrix, spinor_from_direction
+
+        representation_theory/
+            __init__.py
+            representations.py  GroupRepresentation, mckay_graph
+            irreducible.py      irreducible_representations, representation_from_character
+            symmetric_groups.py specht_representation, Schur polynomials
+            angular_momentum.py clebsch_gordan, wigner_3j, wigner_d_matrix
+            exact_matrices.py   linear algebra with exact numbers
+
+        commutative_algebra/
+            __init__.py
+            modules.py          Submodule, syzygies, algebraic_relations
+            resolutions.py      FreeResolution, free_resolution
+            hilbert.py          HilbertSeries
+            decomposition.py    primary decomposition, for Ideal
+            localization.py     Localization, FractionField
 
         relativity/
             __init__.py

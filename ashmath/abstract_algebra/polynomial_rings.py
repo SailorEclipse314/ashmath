@@ -43,6 +43,7 @@ def PolynomialRing(base, *names, order="grevlex"):
     -----
     A polynomial f in one variable has f.factor(), f.gcd(g), f.roots(), f.degree(), f.derivative(),
     f.discriminant() and f.resultant(g), and divmod(f, g) divides with remainder.
+    In several variables f.factor() needs coefficients from a field.
 
     Examples
     --------
@@ -550,11 +551,18 @@ def factor(f, field=None):
     (1, [(x**2 + 2, 1), (x**2 + 3, 1)])
     >>> factor(lambda x: x**4 - 4, QuadraticField(2))
     (1, [(x - sqrt(2), 1), (x + sqrt(2), 1), (x**2 + 2, 1)])
+
+    Several variables:
+
+    >>> x, y = PolynomialRing(QQ, "x", "y").variables
+    >>> factor(x**4 + 4*y**4)
+    (1, [(x**2 + 2*x*y + 2*y**2, 1), (x**2 - 2*x*y + 2*y**2, 1)])
     """
     if isinstance(f, RingElement):
         if field is None:
             return f.factor()
-        return PolynomialRing(field, getattr(f.ring, "name", "x"))(f).factor()
+        names = getattr(f.ring, "names", None) or (getattr(f.ring, "name", "x"),)
+        return PolynomialRing(field, *names)(f).factor()
     name = "x"
     if isinstance(f, Polynomial):
         name = f.var
