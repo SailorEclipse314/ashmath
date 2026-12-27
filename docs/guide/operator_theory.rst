@@ -77,6 +77,8 @@ Differential operators
 
 Both have ``eigenfunctions`` and ``weyl_count``, and the first one ``solve`` and ``green_function`` too.
 
+To solve equations with such integrals, and for Green's functions as formulas, see :doc:`integral_equations`.
+
 What to watch out for
 ---------------------
 

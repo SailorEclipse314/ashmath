@@ -154,6 +154,9 @@ You can check that one of them is right by applying the operator again. What com
 >>> round(H.apply(lambda Dt, Dx: Dt - Dx**2).pair(phi) - phi(0, 0), 8)
 Num('0')
 
+With walls or conditions at the ends the answer is called Green's function. The page about :doc:`integral equations <integral_equations>` has
+those.
+
 What to watch out for
 ---------------------
 

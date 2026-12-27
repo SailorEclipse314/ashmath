@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -97,6 +97,10 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "formal_mathematics": "Library of theorems", "library": "The library", "reading": "What goes wrong in a text",
           "knowledge": "What is known", "graph": "Knowledge graphs", "everything": "What ashmath knows",
           "conjectures": "Guessing theorems", "conjecture": "What a guess is", "laws": "Laws of a theory", "bounds": "Bounds and rules", "recurrences": "Formulas for sequences",
+          "expansions": "Series for large x", "large_integrals": "Integrals and sums with a large number", "perturbation": "Equations with a small number",
+          "semiclassical": "The WKB method", "thin_layers": "Boundary layers",
+          "integral_equations": "Integral equations and Green's functions", "kernels": "Kernels", "fredholm": "Fixed limits", "volterra": "Limits that move",
+          "green": "Green's functions with formulas", "images": "Mirror images", "table": "A table of Green's functions",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

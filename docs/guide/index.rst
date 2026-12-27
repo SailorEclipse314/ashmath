@@ -21,6 +21,8 @@ Read :doc:`Getting started <../getting_started>` first. The
    special_functions
    q_series
    differential_equations
+   asymptotic_analysis
+   integral_equations
    variations
    statistics
    probability

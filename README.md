@@ -122,6 +122,10 @@ Arbitrary-precision math in pure Python, with no dependencies.
     proven_solve([[3, 1], [1, 7]], [1, 0])       # intervals that are sure to hold the solution
     solve_recurrence(lambda a, n: 2*a(n-1) + 1, [0])    # lambda n: 2**n - 1
     generating_function(fibonacci)               # lambda x: x/(1 - x - x**2)
+    asymptotic_series(lambda x: sqrt(x**2 + x))  # x + 1/2 - 1/(8*x) + ...: what functions do for large x, also integrals and sums
+    wkb(lambda x: x)                             # small numbers in equations: WKB, boundary layers, slow changes
+    solve_volterra(lambda s, t: t - s, lambda s: s)     # f(s) = sin(s): integral equations
+    green_function(lambda D: -D**2)              # x*(1 - s) for x < s: a string that is pushed at s; also mirror images
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     Num.precision = 100                          # work with 100 digits
 
@@ -365,6 +369,8 @@ Other coordinates and complex functions work too:
 | `distribution_theory` | functions with jumps, spikes and poles that always have derivatives, in one or several variables: products, convolutions, test functions, layers on curves and surfaces; fundamental solutions of ordinary equations, heat, waves and potentials |
 | `numerical_algebra` | sparse matrices and their elimination; conjugate gradients, MINRES, GMRES, BiCGSTAB, Gauss-Seidel and preconditioners; a few eigenvalues of large matrices; condition numbers, error bounds, and solutions and eigenvalues with proof |
 | `discrete_mathematics` | formulas for recurrences, the master theorem, generating functions, inclusion and exclusion, surjections, rook numbers, compositions, whole-number solutions, Gray codes, de Bruijn sequences, stable matchings |
+| `asymptotic_analysis` | series for large x or close to a point, which function grows faster; Laplace's method, stationary phase, saddle points, sums with many terms; roots and differential equations with a small number, vibrations, multiple scales, boundary layers, the WKB method, energy levels and tunneling |
+| `integral_equations` | Fredholm, Volterra and Abel equations, also of the first kind and nonlinear ones, resolvent kernels; Green's functions as formulas, the method of images for walls, wedges, boxes, discs and balls, a table of 30 Green's functions |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
@@ -457,6 +463,8 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_distribution_theory.py    # derivatives, convolutions, fundamental solutions
     python tests/test_numerical_algebra.py  # sparse matrices, step by step methods, error bounds
     python tests/test_discrete_mathematics.py   # recurrences, generating functions, counting
+    python tests/test_asymptotic_analysis.py    # series, large integrals, WKB, small numbers in equations
+    python tests/test_integral_equations.py # integral equations, Green's functions, mirror images
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

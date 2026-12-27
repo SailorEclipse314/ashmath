@@ -155,6 +155,8 @@ Num('6.28318530717959i')
 
 By the residue theorem that is ``2*pi*i`` times the value of ``exp`` at 0.
 
+For large x, and for integrals with a large number in them, see :doc:`asymptotic_analysis`.
+
 Functions you don't know yet
 ----------------------------
 
