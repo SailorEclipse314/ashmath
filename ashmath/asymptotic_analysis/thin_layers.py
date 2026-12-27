@@ -43,8 +43,8 @@ class BoundaryLayerSolution:
     (True, Num('2.745'), True)
     """
 
-    def __init__(self, eps, outer, layers, digits):
-        self.eps, self._outer, self._layers, self._digits = eps, outer, layers, digits
+    def __init__(self, eps, on, outer, layers):
+        self.eps, self._on, self._outer, self._layers = eps, on, outer, layers
         self.sides = [side for side, _, _ in layers]
         self.widths = [width for _, width, _ in layers]
 
@@ -52,19 +52,26 @@ class BoundaryLayerSolution:
         parts = [f"at the {side}, {width:.3} wide" for side, width in zip(self.sides, self.widths)]
         return f"<solution with {'a layer' if len(parts) == 1 else 'layers'} {' and '.join(parts)}>"
 
+    def _place(self, x):
+        x = Num(x)
+        if not x.is_real() or not self._on[0] <= x <= self._on[1]:
+            raise ValueError("x must be between the ends")
+        return x
+
     def _shown(self, v):
         return _round_to(v, max(abs(v), Num(1)), _DIGITS)
 
     def outer(self, x):
         """The solution without its layers."""
-        return self._shown(self._outer(Num(x)))
+        return self._shown(self._outer(self._place(x)))
 
     def layer(self, x):
         """What the layers add."""
-        return self._shown(sum((f(Num(x)) for _, _, f in self._layers), Num(0)))
+        x = self._place(x)
+        return self._shown(sum((f(x) for _, _, f in self._layers), Num(0)))
 
     def __call__(self, x):
-        x = Num(x)
+        x = self._place(x)
         return self._shown(self._outer(x) + sum((f(x) for _, _, f in self._layers), Num(0)))
 
 
@@ -192,8 +199,8 @@ def _solution(a, b, f, left, right, eps, low, high, order, sign, n):
         z = _Curve(x, w, total(waves))
         area = _Curve(x, w, first_order([Num(1)] * (n + 1), [Num(0)] * (n + 1), A, layer, Num(0)))
         size = given[layer] - outer[layer]
-        return BoundaryLayerSolution(eps, _Curve(x, w, outer), [
-            ("left" if sign > 0 else "right", eps / abs(A[layer]), lambda t: size * z(t) * exp(-area(t) / eps))], _DIGITS)
+        return BoundaryLayerSolution(eps, (low, high), _Curve(x, w, outer), [
+            ("left" if sign > 0 else "right", eps / abs(A[layer]), lambda t: size * z(t) * exp(-area(t) / eps))])
     parts, r = [], F
     for k in range(order + 1):
         parts.append([v / c for v, c in zip(r, B)])
@@ -206,4 +213,4 @@ def _solution(a, b, f, left, right, eps, low, high, order, sign, n):
         def g(t, area=area, size=value - outer[end], top=roots[end], root=_Curve(x, w, roots)):
             return size * sqrt(top / root(t)) * exp(-abs(area(t)) / sqrt(eps))
         layers.append((side, sqrt(eps) / roots[end], g))
-    return BoundaryLayerSolution(eps, _Curve(x, w, outer), layers, _DIGITS)
+    return BoundaryLayerSolution(eps, (low, high), _Curve(x, w, outer), layers)

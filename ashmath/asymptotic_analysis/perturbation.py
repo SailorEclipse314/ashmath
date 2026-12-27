@@ -3,7 +3,7 @@
 from ..calculus.integrals import integral
 from ..calculus.roots import polyroots
 from ..core.expressions import _diff, _evaluate, _Formula, _K, _put, _simplify, _text, _trace, Expr
-from ..core.functions import atan2, cos, exp, sin, sqrt
+from ..core.functions import atan2, cos, sin, sqrt
 from ..core.num import Num
 from ..core.polynomial import _Q
 from ..core.precision import _round_to, _whole_number
@@ -11,7 +11,7 @@ from ..core.state import LIBRARY
 from ..core.vector import _is_function, Vector
 from ..differential_equations.ode import solve_ode
 from .expansions import _At, _count, _short, _tree, AsymptoticSeries
-from .growth_series import _0, _depends, _expand, _More, _ONE, _Sum, _TooHard, _Work
+from .growth_series import _0, _expand, _More, _Sum, _TooHard, _Work
 
 __all__ = ["perturbed_roots", "perturbed_ode", "PerturbedSolution", "lindstedt_series", "LindstedtSeries", "multiple_scales", "SlowVibration"]
 

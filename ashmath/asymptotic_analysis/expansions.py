@@ -7,7 +7,7 @@ from ..core.polynomial import _Q
 from ..core.precision import _round_to, _whole_number
 from ..core.state import LIBRARY
 from ..core.vector import _is_function
-from .growth_series import _0, _compare, _expand, _log, _LOG, _LOGLOG, _More, _name, _ONE, _SPARE, _Sum, _tiny, _TooHard, _Work
+from .growth_series import _0, _compare, _expand, _log, _More, _name, _ONE, _SPARE, _Sum, _tiny, _TooHard, _Work
 
 __all__ = ["AsymptoticSeries", "asymptotic_series", "compare_growth"]
 

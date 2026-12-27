@@ -166,6 +166,7 @@ def test_boundary_layers():
     raises(ValueError, boundary_layer_solution, lambda x: x - 0.5, 1, 0, 1, 1, 0.01)
     raises(ValueError, boundary_layer_solution, 0, 1, 0, 1, 1, 0.01)
     raises(ValueError, boundary_layer_solution, 1, 1, 0, 1, 1, -0.01)
+    raises(ValueError, boundary_layer_solution(1, 1, 0, 1, 1, 0.01), 2)
 
 
 def test_perturbed_roots():

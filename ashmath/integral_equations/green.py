@@ -459,8 +459,9 @@ def green_function(operator, on="[0, 1]", left=None, right=None):
             raise ValueError("a period must be finite")
         below, above = _periodic(c, order, high - low)
         return GreenFunction(c, (low, high), below, above, None, order)
-    if left == "initial" and right is None:
-        right = []
+    if left == "initial" and not right and not _infinite(low):
+        start = _read_conditions(left, order, [])
+        return GreenFunction(c, (low, high), _K(0), _later(c, order), (start, []), order)
     first, last = [], []
     if not _infinite(low):
         first = [{k: Num(1)} for k in range((order + 1) // 2)]

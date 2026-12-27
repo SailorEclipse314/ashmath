@@ -108,6 +108,7 @@ def test_abel():
     fits(solve_abel(lambda s: s**2, alpha=0.3), (1, 2), 10)
     fits(solve_abel(sin, alpha=0.7), (1,), 9)
     raises(ValueError, solve_abel, sin, 1)
+    raises(ValueError, solve_abel(sin), -1)
 
 
 def test_kernels():
@@ -149,6 +150,7 @@ def test_green_functions():
         (lambda D: D**2 + 3*D + 2, 2, (0, 1), None, lambda D: 1 + D),
         (lambda D: 2*D**2 + D + 5, 2, (0, 3), "initial", None),
         (lambda D: D + 3, 1, (0, 5), None, None),
+        (lambda D: D**2 - 2*D + 1, 2, (0, inf), "initial", None),
         (lambda D: D**3 - D, 3, (0, 1), None, None),
         (lambda D: D**4, 4, (0, 1), "clamped", "free"),
         (lambda D: D**4 + 4, 4, (0, 1), "hinged", None),

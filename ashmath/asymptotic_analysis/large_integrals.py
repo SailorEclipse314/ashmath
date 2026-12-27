@@ -3,14 +3,14 @@
 from ..calculus.derivatives import derivative
 from ..calculus.roots import find_root, polyroots
 from ..calculus.to_infinity import _as_infinity
-from ..core.expressions import _call, _evaluate, _Formula, _K, Expr
+from ..core.expressions import _Formula, _K
 from ..core.functions import exp
 from ..core.num import I, Num
 from ..core.polynomial import _Q
 from ..core.precision import _whole_number
 from ..core.state import LIBRARY
 from .expansions import _At, _count, _slope, _tree, AsymptoticSeries
-from .growth_series import _0, _bernoulli, _clean, _compare, _expand, _largest, _More, _ONE, _Sum, _tiny, _TooHard, _Work
+from .growth_series import _0, _bernoulli, _clean, _compare, _expand, _largest, _More, _Sum, _tiny, _TooHard, _Work
 
 __all__ = ["laplace_method", "stationary_phase", "saddle_points", "saddle_point_method", "asymptotic_sum"]
 

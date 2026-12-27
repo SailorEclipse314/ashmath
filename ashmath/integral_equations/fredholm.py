@@ -56,7 +56,11 @@ class IntegralEquationSolution:
 
     def _check(self, s):
         low, high = self._equation[3]
-        if not s.is_real() or self.formula is None and not (low <= s and (high is None or s <= high)):
+        if self._equation[5]:                             # a Volterra equation says nothing about what is before its start
+            wrong = s < low or high is not None and s > high
+        else:
+            wrong = self.formula is None and not low <= s <= high
+        if not s.is_real() or wrong:
             raise ValueError("s must be in the interval of the equation")
 
     def residual(self, s):
