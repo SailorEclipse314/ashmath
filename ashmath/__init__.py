@@ -273,6 +273,8 @@ for _module in (
     linear_algebra.row_reduction,
     linear_algebra.subspaces,
     linear_algebra.linear_maps,
+    linear_algebra.forms,
+    linear_algebra.complex_structures,
     linear_algebra.eigen,
     linear_algebra.orthogonality,
     linear_algebra.decompositions,
