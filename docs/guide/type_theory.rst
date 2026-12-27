@@ -107,6 +107,9 @@ First you say what to make for each number, then you make it for 0, and then for
 
 define raises an error if the proof is wrong, and says where. check only says True or False.
 
+Such proofs are easier to make one step at a time. With ``T.start_proof`` you see what is left after each step, and never have to write a ``rec``. See
+:doc:`interactive_proofs`.
+
 Types of your own
 -----------------
 
@@ -160,5 +163,5 @@ their level by themselves. For other names write it: ``List^1`` is for lists of 
 
 .. note::
 
-   There is no search for proofs here and no rule that two functions are equal if they give the same for every input. For proofs in ordinary logic where small steps are
+   Proofs are only searched for in small steps, with ``auto`` in :doc:`interactive_proofs`. There is no rule that two functions are equal if they give the same for every input. For proofs in ordinary logic where small steps are
    filled in, see :doc:`proof_system`.

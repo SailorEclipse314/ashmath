@@ -34,6 +34,7 @@ class ProofError(ValueError):
     See Also
     --------
     Theory.prove : Raises it.
+    InteractiveProof : So does this, also for a TypeTheory.
 
     Notes
     -----
@@ -114,6 +115,15 @@ def _read_term(text):
     return reader.whole(reader.term)
 
 
+def _statements(tree):
+    """The names in a formula that are a statement on their own, as p in "p and q"."""
+    if tree[0] == "rel":
+        return {tree[1]} if len(tree) == 2 else set()
+    if tree[0] in ("forall", "exists", "exists!"):
+        return _statements(tree[3])
+    return set() if tree[0] in ("=", "true", "false") else set().union(*map(_statements, tree[1:]))
+
+
 def _shown(tree):
     return f'"{_write(tree)}"'
 
@@ -147,6 +157,8 @@ def _in_order(p, others, k, goal):
 
 class _Script:
     """Checks one proof. theory gives it the names and the theorems it can use."""
+
+    seconds = None                                    # how long to look for one step. None is until all was tried
 
     def __init__(self, theory):
         self.theory = theory
@@ -198,6 +210,9 @@ class _Script:
         except ValueError as error:
             raise self.problem(str(error)) from None
         self.check_names(_free(tree), names)
+        thing = next((x for x in _statements(tree) if x in names or x in self.theory._constants), None)
+        if thing:
+            raise self.problem(f"{thing} is a thing here, and not a statement that can be true")
         return tree
 
     def term(self, text, names):
@@ -340,7 +355,7 @@ class _Script:
             if not here:
                 raise self.problem(f"{_shown(goal)} can be false, because no reasons are given", world)
             raise self.problem(f"{_shown(goal)} doesn't follow from {_listed(here)}. It can still be false", world)
-        found = search_proof(everything, goal, most=_MOST_FOR_A_STEP)
+        found = search_proof(everything, goal, self.seconds, _MOST_FOR_A_STEP)
         if found:
             return found.sequent
         if found is None:                             # for False it is certain that there is no proof
@@ -400,9 +415,10 @@ class _Script:
 
     # ----- a list of lines -----
 
-    def block(self, lines, goal, facts, names, head=None):
-        """A sequent that says the goal, by following the lines."""
-        facts, endings, k, chain, done = list(facts), [], 0, None, None
+    def block(self, lines, goal, facts, names, head=None, chain=None):
+        """A sequent that says the goal, by following the lines. If the first one can go on with a line before it, chain is
+        what that one showed."""
+        facts, endings, k, done = list(facts), [], 0, None
         while k < len(lines):
             line = self.line = lines[k]
             k += 1
@@ -467,12 +483,16 @@ class _Script:
                     p = self.step(FALSE, reasons, facts, names)
                     done = p if goal == FALSE else derive("anything follows from false", p, data=(goal,))
         if done is None:
-            self.line = None
-            self.end = f"at the end of the part under line {head.number}, \"{head.text}\"" if head else "at the end"
-            done = self.step(goal, None, facts, names)
+            done = self.at_end(goal, facts, names, head, chain)
         for ending in reversed(endings):
             done = ending(done)
         return done
+
+    def at_end(self, goal, facts, names, head, chain):
+        """After the last line, what is left to show must be a small step."""
+        self.line = None
+        self.end = f"at the end of the part under line {head.number}, \"{head.text}\"" if head else "at the end"
+        return self.step(goal, None, facts, names)
 
     def take(self, text, goal, facts, names, endings):
         written, _, place = text.partition(" in ")
