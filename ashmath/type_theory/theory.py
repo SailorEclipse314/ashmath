@@ -60,6 +60,7 @@ class TypeTheory:
     TypedProgram : Simpler types, which are found without any help.
     IntuitionisticFormula : Finds proofs without "for all", which can be checked here.
     Theory : Proofs in ordinary logic, line by line.
+    InteractiveProof : Proofs one step at a time, from start_proof.
     LambdaTerm : Functions without types.
 
     Notes
@@ -149,6 +150,11 @@ class TypeTheory:
         said, and the term is the proof. If something is wrong, this raises a TypingError and adds nothing."""
         self._new_name(name)
         self._define(name, term, type)
+
+    def start_proof(self, name, type):
+        """Make a term of this type one step at a time, and see what is missing after each step. Gives an InteractiveProof."""
+        from ..interactive_proofs import InteractiveProof
+        return InteractiveProof(self, name, type)
 
     def _define(self, name, term, type):
         term, kind = self._term(term, type)

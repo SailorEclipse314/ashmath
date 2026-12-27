@@ -227,6 +227,7 @@ class Theory:
     See Also
     --------
     Theorem : What prove and assume give.
+    InteractiveProof : Proofs one step at a time, from start_proof.
     ProofError : When a proof doesn't work.
     RewriteSystem : Rules that decide which terms are equal.
     zfc_axiom : The axioms of set theory.
@@ -416,6 +417,13 @@ class Theory:
                     other._sequent = derive("already proven", t._sequent, other._sequent)
         self._history.append(("prove", (name, str(t.statement), t._plan.saved() if t._plan else t.text or None)))
         return t
+
+    def start_proof(self, name, statement=None):
+        """Prove something one step at a time, and see what is left after each step. Gives an InteractiveProof.
+
+        For something that was assumed before, statement can be left out."""
+        from ..interactive_proofs import InteractiveProof
+        return InteractiveProof(self, name, statement)
 
     def _proven(self, name, tree, proof, old=None, seconds=10):
         script, plan = _Script(self), None

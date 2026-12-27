@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1201 public names in about 171,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 410 Python files in
-34 folders (section 23).
+It has 1203 public names in about 173,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 415 Python files in
+35 folders (section 23).
 
     from ashmath import *
 
@@ -1116,6 +1116,7 @@ Theory(name, axioms, constants, schemas)
                           define_unique(sign, theorem)    a name for the one
                           thing that a theorem says exists
                           extend(name, axioms)    a new theory with more axioms
+                          start_proof(name, statement)    one step at a time
     asking                follows  counterexample  model  consequences  graph
                           axioms  definitions  assumptions  theorems
 Theorem                   statement  rests_on  uses  assumptions  definitions
@@ -1189,6 +1190,7 @@ TypedProgram(text)        \x. a, let, let rec, if, pairs, lists, + - * / % < ==
 TypeTheory()              dependent types: (x : A) -> B, (x : A) * B, A + B, a = b,
                           Type 1, {x : A} for inputs that are found, _ for a hole
     adding                define(name, term, type)  data(text)  assume(name, type)
+                          start_proof(name, type)    one step at a time
     asking                type  check  normal_form  is_equal  rests_on
                           definition  names  copy
 TypingError               says why something has no type
@@ -1198,6 +1200,25 @@ TypingError               says why something has no type
 
 filling_in.py turns a text into a term, and finds what was left out by making types the same. kernel.py then checks the
 result again from the beginning, so only that file and values.py must be right.
+
+Proofs in steps (folder interactive_proofs). help(InteractiveProof) lists the steps.
+
+InteractiveProof          from T.start_proof, for a Theory or a TypeTheory
+    doing                 do(steps)  undo  redo  hint  finish  interact
+    asking                goals  is_done  steps  text  name  statement  theory
+    keeping               save(path)  InteractiveProof.load(theory, path)
+Goal                      names  known  statement
+
+Steps are take, suppose, by, show, apply, rewrite, split, left, right, use, cases, induction,
+contradiction, auto and focus, and for a Theory also obtain and formulas, for a TypeTheory simplify.
+
+    p = N.start_proof("zero plus", "forall n: 0 + n = n")
+    p.do("induction n").do("by add zero").do("by add next")      nothing left
+    p.finish()                           adds the theorem
+
+theory_steps.py turns each step into lines of an ordinary proof, and Theory.prove checks them. patterns.py finds
+where a theorem fits. type_steps.py puts a piece of a term in place of a goal, and the kernel of
+type_theory checks each piece and then the whole term. So a mistake in a step can't make a wrong theorem.
 
 
 17. PLOTS AND SIMULATIONS
@@ -2706,7 +2727,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -2756,7 +2777,7 @@ separate scripts that are not part of the package.
   "for all" about functions or relations except with schemas. TypeTheory has both.
 - For modal, intuitionistic and linear logic no quick method is known, so long formulas can take very long. With ! and ?
   LinearSequent.is_provable can answer None, because no method can decide it.
-- TypeTheory doesn't look for proofs, and has no recursion but T.rec. It doesn't know that functions with the same values are
+- TypeTheory looks for proofs only with the step auto, which finds easy ones, and has no recursion but T.rec. It doesn't know that functions with the same values are
   equal. Types with constructors that have a List of the same type as input aren't possible. Very large terms go too deep.
 - RewriteSystem.complete can go on forever or meet an equation without a simpler side, and then
   raises an ArithmeticError. solve_conditions can't use x*y, and can take long if there are many
@@ -3274,6 +3295,13 @@ ashmath_project/
             reading.py          reads terms and types
             writing.py          writes them
             theory.py           TypeTheory, and what is there from the start
+
+        interactive_proofs/
+            __init__.py
+            proof.py            InteractiveProof, Goal
+            theory_steps.py     the steps for a Theory
+            type_steps.py       the steps for a TypeTheory
+            patterns.py         finds where a theorem fits
 
         physics/
             __init__.py

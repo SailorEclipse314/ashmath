@@ -95,7 +95,8 @@ Larger steps in your own proofs
 -------------------------------
 
 The search also helps with proofs that you write. If a line is more than a small step, ashmath looks a bit longer for it, always for the
-same number of steps, so a proof works on every computer or on none. For a long proof, write the main ideas as lines and let
+same number of steps, so a proof works on every computer or on none.
+In an :doc:`interactive proof <interactive_proofs>`, the step ``auto`` does it for one goal. For a long proof, write the main ideas as lines and let
 ashmath do what is in between.
 
 Which expressions are equal?

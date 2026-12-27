@@ -90,6 +90,8 @@ This one uses many of them:
 
 ``by associative with x: a, y: b`` uses a "for all" for these terms, if ashmath doesn't find by itself which ones it needs.
 
+If you don't see yet how a proof goes, make it one step at a time, and look at what is left after each step. See :doc:`interactive_proofs`.
+
 Many theorems need no proof at all. Leave it out, and ashmath looks for one, as in :doc:`automatic_proofs`:
 
 >>> O.prove("less is transitive", "forall x, y, z: x < y and y < z -> x < z")
