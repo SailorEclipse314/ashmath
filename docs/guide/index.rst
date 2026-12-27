@@ -32,6 +32,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    sets
    orders
    set_theory
+   proof_system
    graph_theory
    measure_theory
    functional_analysis

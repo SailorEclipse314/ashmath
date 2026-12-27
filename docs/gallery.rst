@@ -779,6 +779,38 @@ The weather of tomorrow, with the probability on each arrow. A loop means that i
                         places={"rain": (0, 0), "sun": (2, 0)}), size=12)
    p.show()
 
+Proofs
+------
+
+.. image:: _static/gallery/theorems.png
+   :alt: The three axioms of a group at the bottom, with arrows up to five theorems
+
+The first theorems about groups. Each arrow goes from an axiom or theorem to one that uses it. All of these proofs are checked, and
+ashmath found most of their steps:
+
+.. code-block:: python
+
+   T = Theory.groups()
+   T.prove("right inverse", "forall x: x*inv(x) = e", """
+       take x
+       x*inv(x) = (inv(inv(x))*inv(x))*(x*inv(x))      by left inverse, left identity
+                = inv(inv(x))*((inv(x)*x)*inv(x))      by associative
+                = e                                    by left inverse, left identity
+   """)
+   T.prove("right identity", "forall x: x*e = x", "by right inverse, associative, left inverse, left identity")
+   T.prove("only one identity", "forall u: (forall x: x*u = x) -> u = e", "by left identity")
+   T.prove("only one inverse", "forall x, y: x*y = e -> y = inv(x)", """
+       take x, y
+       suppose x*y = e
+       y = (inv(x)*x)*y                                by left inverse, left identity
+         = inv(x)*e                                    by associative
+         = inv(x)                                      by right identity
+   """)
+   T.prove("inverse twice", "forall x: inv(inv(x)) = x", "by only one inverse, left inverse")
+   p = Plot(title="Theorems about groups", axes=False, grid=False, legend=False)
+   p.draw(T.graph(), size=12)
+   p.show()
+
 Heat
 ----
 

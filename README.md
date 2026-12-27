@@ -59,6 +59,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas
+    Theory.groups().prove("t", "forall x: inv(x)*(x*x) = x")    # theorems with proofs that are checked, from axioms such as ZFC or your own
     p = Plot(); p.function(sin); p.show()        # a plot in your browser, in 2D or 3D, with sliders
     GravitySimulation.solar_system().show()      # a simulation in your browser: planets, wind, water, light, circuits, cloth, cracks
     CustomSimulation(["m*x'' = -k*x"], {"x": "1 m"}, m="2 kg", k=("8 N/m", 0, 20)).show()      # your own equations, with units
@@ -320,6 +321,7 @@ Other coordinates and complex functions work too:
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
+| `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
 | `measure_theory` | sigma-algebras, measures with densities, points and Cantor parts, Lebesgue's integral, decompositions, conditional expectation, distances between measures, fractal dimension, ergodic means |
 | `functional_analysis` | sequence spaces, L^p, Sobolev, Holder, Lorentz, Orlicz, Hardy, Bergman, Fock and kernel spaces, duals, Hahn-Banach, Lax-Milgram, frames, 16 inequalities with both sides worked out, and 110 theorems in words |
 | `operator_theory` | norms, numerical range, dilations and other tools for matrices; shifts, Toeplitz operators, operators on functions, integral operators and Fredholm determinants, Sturm-Liouville and Schrödinger operators |
@@ -395,6 +397,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_model_theory.py       # finding and comparing structures
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
+    python tests/test_proof_system.py       # proofs from axioms, and that nothing false can be proven
     python tests/test_measure_theory.py     # measures and integrals
     python tests/test_functional_analysis.py    # spaces, inequalities, theorems
     python tests/test_operator_theory.py    # shifts, Toeplitz, integral and differential operators

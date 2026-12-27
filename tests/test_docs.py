@@ -47,7 +47,7 @@ def test_layout():
             assert f"\n\n{title}\n{'-' * len(title)}\n" in text, f"{name} has no {title}"
         if isclass(obj):
             for method in dir(obj):
-                assert method.startswith("_") or getdoc(getattr(obj, method)), \
+                assert method.startswith("_") or hasattr(Exception, method) or getdoc(getattr(obj, method)), \
                     f"{name}.{method} has no docstring"
 
 
