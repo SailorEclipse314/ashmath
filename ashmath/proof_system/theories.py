@@ -84,21 +84,23 @@ class Theorem:
                  "kind": "\"theorem\", \"axiom\", \"schema\" for an axiom for any formula, \"definition\" or \"assumed\".",
                  "text": "The proof as it was written. Empty if ashmath found it.",
                  "uses": "The names of what the proof uses directly.",
-                 **dict.fromkeys(("_theory", "_sequent", "_tree", "_letter", "_source"))}
+                 **dict.fromkeys(("_theory", "_sequent", "_tree", "_letter", "_source", "_plan"))}
 
     def __init__(self):
         raise TypeError("a Theorem comes from a Theory: use its prove or assume")
 
     @classmethod
-    def _make(cls, theory, name, kind, tree, sequent=None, text="", uses=(), letter=None, source=None):
+    def _make(cls, theory, name, kind, tree, sequent=None, text="", uses=(), letter=None, source=None,
+              plan=None):
         new = object.__new__(cls)
         new.name, new.kind, new.text, new.uses = name, kind, text, tuple(uses)
         new._theory, new._sequent, new._tree, new._letter, new._source = theory, sequent, tree, letter, source
+        new._plan = plan
         return new
 
     def _in(self, theory):
         return Theorem._make(theory, self.name, self.kind, self._tree, self._sequent, self.text, self.uses, self._letter,
-                             self._source)
+                             self._source, self._plan)
 
     @property
     def statement(self):
@@ -134,6 +136,22 @@ class Theorem:
         """Go through every step down to the axioms once more. True if they are all right."""
         return self.kind == "schema" or check(self._sequent)
 
+    def outline(self):
+        """The proof in short lines for people. If it was written, that is its text. For one that ashmath found, each line
+        shows in square brackets where it comes from: an axiom or theorem, or the lines before it.
+
+        The x, y, ... in a line are about all things. Other letters are names that were given on the way, so a line
+        with "suppose the opposite" is about some things for which the statement is false. ⊥ is a contradiction."""
+        if self.kind != "theorem":
+            return ""
+        if self._plan:
+            return self._plan.lines
+        text = self.text.expandtabs().strip("\n").rstrip()
+        if not text.strip():
+            return f"by {', '.join(self.uses)}" if self.uses else "by logic alone"
+        indent = min(len(line) - len(line.lstrip()) for line in text.split("\n") if line.strip())
+        return "\n".join(line[indent:] for line in text.split("\n"))
+
     def formal_proof(self):
         """Every single step of the proof as text, with the rule of logic that gives it and the steps that it needs."""
         if self._sequent is None or self.kind != "theorem":
@@ -157,12 +175,8 @@ class Theorem:
     def __str__(self):
         lines = [f"{self.name or 'Theorem'} ({_KINDS[self.kind]})", _write(self._tree, symbols=True)]
         if self.kind == "theorem":
-            text = self.text.expandtabs().strip("\n").rstrip()
-            if text.strip():
-                indent = min(len(line) - len(line.lstrip()) for line in text.split("\n") if line.strip())
-                lines += ["Proof:"] + ["    " + line[indent:] for line in text.split("\n")]
-            else:
-                lines.append("Proof: found by ashmath")
+            lines.append("Proof:" if self.text.strip() else "Proof, found by ashmath:")
+            lines += ["    " + line for line in self.outline().split("\n")]
             lines.append(f"Rests on: {', '.join(self.rests_on) or 'nothing but logic'}")
             if self.assumptions:
                 lines.append(f"Not proven yet: {', '.join(self.assumptions)}")
@@ -170,7 +184,7 @@ class Theorem:
 
     def __reduce__(self):      # for pickle and copy
         if self.name is None:
-            return _again, (self._theory, str(self.statement), self.text)
+            return _again, (self._theory, str(self.statement), self._plan.saved() if self._plan else self.text)
         return _get, (self._theory, self.name)
 
 
@@ -214,6 +228,7 @@ class Theory:
     --------
     Theorem : What prove and assume give.
     ProofError : When a proof doesn't work.
+    RewriteSystem : Rules that decide which terms are equal.
     zfc_axiom : The axioms of set theory.
 
     Notes
@@ -245,7 +260,10 @@ class Theory:
     ``by induction with P(n): 0 + n = n`` says which formula an axiom with P is about. If the goal is like the end of that
     axiom, as "for all n" is for induction, it finds the formula itself.
 
-    Without a proof, prove looks for one, which works for small theorems.
+    Without a proof, prove looks for one itself. It tries small steps first, then superposition, which is the method of the
+    strongest automatic provers, and inductions with smaller theorems that it finds on the way. That often works for
+    theorems that take a page in a book, and rarely for more. ``print(theorem)`` shows what it found, and ``seconds``
+    says how long to look.
 
     The logic is classical first-order logic with equality. ``x > y`` means ``y < x``, and other signs mean only what the
     axioms say.
@@ -275,6 +293,29 @@ class Theory:
     (False, ('associative', 'commutative'))
     >>> T.consequences("commutative")
     ['squares']
+
+    A proof that ashmath finds by itself:
+
+    >>> G = Theory.groups()
+    >>> print(G.prove("inverse of a product", "forall x, y: inv(x*y) = inv(y)*inv(x)"))
+    inverse of a product (theorem)
+    ∀x, y: inv(x*y) = inv(y)*inv(x)
+    Proof, found by ashmath:
+         1. e*x = x                        [left identity]
+         2. x*y*z = x*(y*z)                [associative]
+         3. inv(x)*x = e                   [left inverse]
+         4. inv(x)*(x*y) = y               [from 3, 2, 1]
+         5. inv(inv(x))*e = x              [from 3, 4]
+         6. inv(inv(inv(x)))*x = e         [from 5, 4]
+         7. inv(inv(x)) = x                [from 6, 4, 5]
+         8. x*e = x                        [from 5, 7]
+         9. x*inv(x) = e                   [from 7, 3]
+        10. x*(y*inv(x*y)) = e             [from 9, 2]
+        11. x*inv(y*x) = inv(y)            [from 10, 4, 8]
+        12. inv(x*y) = inv(y)*inv(x)       [from 11, 4]
+        13. inv(x1*y1) ≠ inv(y1)*inv(x1)   [suppose the opposite]
+        14. ⊥                              [from 13, 12]
+    Rests on: associative, left identity, left inverse
     """
 
     def __init__(self, name, axioms=None, constants=(), schemas=None):
@@ -345,11 +386,12 @@ class Theory:
         self._history.append(("assume", (name, str(t.statement))))
         return t
 
-    def prove(self, name, statement=None, proof=None):
+    def prove(self, name, statement=None, proof=None, seconds=10):
         """Check a proof and add the theorem, which it returns. The class shows how to write proofs.
 
-        Without a proof it looks for one with everything that is in the theory. For something that was assumed
-        before, statement can be left out. A ProofError tells which line doesn't work."""
+        Without a proof it looks for one with everything that is in the theory, for at most about so many seconds. For
+        something that was assumed before, statement can be left out. A ProofError tells which line doesn't work, or
+        that no proof was found."""
         old = self._entries.get(name)
         if old is None:
             self._new_name(name)
@@ -360,7 +402,7 @@ class Theory:
         tree = old._tree if statement is None else self._read(statement)
         if old is not None and same_form(tree) != same_form(old._tree):
             raise ValueError(f"{name} was assumed as {_write(old._tree)!r}, which is something else")
-        t = self._proven(name, tree, proof, old)
+        t = self._proven(name, tree, proof, old, seconds)
         if old is None:
             self._entries[name] = t
         else:
@@ -372,13 +414,15 @@ class Theory:
             for other in self._entries.values():
                 if other._sequent is not None and other is not t and form in other._sequent.given:
                     other._sequent = derive("already proven", t._sequent, other._sequent)
-        self._history.append(("prove", (name, str(t.statement), t.text or None)))
+        self._history.append(("prove", (name, str(t.statement), t._plan.saved() if t._plan else t.text or None)))
         return t
 
-    def _proven(self, name, tree, proof, old=None):
-        script = _Script(self)
+    def _proven(self, name, tree, proof, old=None, seconds=10):
+        script, plan = _Script(self), None
         if proof is None:
-            sequent = script.on_its_own(tree, [t for t in self._entries.values() if t is not old])
+            sequent, plan = script.on_its_own(tree, [t for t in self._entries.values() if t is not old], seconds)
+        elif isinstance(proof, tuple):                # a Plan that was saved
+            (sequent, plan), proof = script.again(proof), None
         else:
             if not isinstance(proof, str):
                 raise TypeError("a proof is text")
@@ -389,15 +433,16 @@ class Theory:
         if sequent.says != tree or any(sequent is t._sequent for t in self._entries.values()):
             sequent = derive("same meaning", sequent, data=(tree,))
         used = {script.cited[id(p)] for p in _own_steps(sequent, script.cited) if id(p) in script.cited}
-        return Theorem._make(self, name, "theorem", tree, sequent, proof or "", [n for n in self._entries if n in used])
+        return Theorem._make(self, name, "theorem", tree, sequent, proof or "", [n for n in self._entries if n in used], plan=plan)
 
-    def follows(self, statement, by=None):
+    def follows(self, statement, by=None, seconds=10):
         """Try to prove something without adding it. Gives a Theorem without a name, or None if it finds no proof.
 
-        by has names to use, as in a proof: "associative, identity". Otherwise it uses everything. None doesn't mean that
-        it is false, only that no short proof was found. counterexample can show that it doesn't follow."""
+        by has names to use, as in a proof: "associative, identity". Otherwise it uses everything, for at most about so
+        many seconds. None doesn't mean that it is false, only that no proof was found. counterexample can show that it
+        doesn't follow."""
         try:
-            return self._proven(None, self._read(statement), None if by is None else "by " + by)
+            return self._proven(None, self._read(statement), None if by is None else "by " + by, seconds=seconds)
         except ProofError:
             return None
 

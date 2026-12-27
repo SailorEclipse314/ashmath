@@ -94,12 +94,13 @@ def test_rules_are_right():
         for _ in range(6000):
             rule = rng.choice(list(RULES))
             count = {"assumption": 0, "true": 0, "equal to itself": 0, "both": 2, "so": 2, "contradiction": 2, "both ways": 2,
-                     "call it": 2, "put equal for equal": 2, "already proven": 2, "cases": 3}.get(rule, 1)
+                     "call it": 2, "call it a function": 2, "put equal for equal": 2, "already proven": 2, "cases": 3}.get(rule, 1)
             f, t, name, k = rng.choice(formulas), rng.choice(terms), rng.choice(NAMES), rng.randrange(3)
             p = rng.choice(pool)
             data = {"assumption": (f,), "anything follows from false": (f,), "same meaning": (f,), "one of both": (k,),
                     "at least one": (k, f), "suppose": (f,), "impossible": (f,), "the opposite is impossible": (f,),
                     "one way": (k,), "for any": (name, f), "for this one": (t,), "there is one": (t, f), "call it": (name,),
+                    "call it a function": ("f", 1),
                     "equal to itself": (t,), "put equal for equal": (name, f),
                     "for any relation": ("P", (rng.choice("xyz"),), f)}.get(rule, ())
             parents = [p] + [rng.choice(pool) for _ in range(count - 1)]
@@ -110,6 +111,16 @@ def test_rules_are_right():
             elif rule == "call it" and rng.random() < 0.9:
                 there = [s for s in pool if s.says[0] == "exists"]
                 parents = [rng.choice(there or pool), p]
+            elif rule == "call it a function":            # from A(f(t)) to "exists b: A(b)", or to anything else
+                every = ("forall", "a", None, ("exists", "b", None, f))
+                chosen = ("forall", "a", None, put_name(f, "b", ("call", "f", ("name", "a"))))
+                q = derive("for this one", assume(chosen), data=(t,))
+                some = ("exists", "z", None, put_name(put_name(f, "a", t), "b", "z"))
+                try:
+                    q = derive("there is one", q, data=(("call", "f", t), some))
+                except ValueError:
+                    pass
+                parents = [assume(every), derive("both", q, p) if rng.random() < 0.3 else q]
             elif rule in ("impossible", "the opposite is impossible", "suppose") and p.given and rng.random() < 0.7:
                 g = rng.choice(list(p.given.values()))
                 data = (g[1] if rule[0] == "t" and g[0] == "not" else g,)
@@ -136,9 +147,9 @@ def test_rules_are_right():
 
 
 def put_name(t, old, new):
-    """A name in place of another in all of the tree, if it isn't bound there."""
+    """A name or term in place of a name in all of the tree, if it isn't bound there."""
     from ashmath.logic.first_order import _put
-    return _put(t, {old: ("name", new)})
+    return _put(t, {old: ("name", new) if isinstance(new, str) else new})
 
 
 def test_rules_refuse():
@@ -152,6 +163,14 @@ def test_rules_refuse():
     some = assume(tree("exists x: P(x)"))
     raises(ValueError, derive, "call it", some, assume(P), data=("x",))            # it says something about x
     raises(ValueError, derive, "call it", some, derive("both", assume(P), assume(tree("Q(x)"))), data=("x",))
+    # A function that chooses something can't be one that is known already, and it can't stay in what is shown.
+    some, chosen = assume(tree("forall x: exists y: R(x, y)")), assume(tree("forall x: R(x, f(x))"))
+    good = derive("there is one", derive("for this one", chosen, data=(x,)), data=(("call", "f", x), tree("exists y: R(x, y)")))
+    assert list(derive("call it a function", some, good, data=("f", 1)).given.values()) == [some.says]
+    raises(ValueError, derive, "call it a function", some, chosen, data=("f", 1))
+    raises(ValueError, derive, "call it a function", some, derive("both", good, assume(tree("f(0) = 0"))), data=("f", 1))
+    for wrong in ("forall x: exists y: R(x, f(y))", "forall x: R(x, x)", "exists y: forall x: R(x, y)", "forall x, x: exists y: R(x, y)"):
+        raises(ValueError, derive, "call it a function", assume(tree(wrong)), good, data=("f", 1))
     raises(ValueError, derive, "so", assume(tree("p -> q")), assume(tree("q")))
     raises(ValueError, derive, "contradiction", assume(tree("not p")), assume(tree("q")))
     raises(ValueError, derive, "cases", assume(tree("p or q")), assume(tree("p")), assume(tree("q")))

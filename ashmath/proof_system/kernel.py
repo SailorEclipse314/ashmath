@@ -91,6 +91,12 @@ def _has_name(form, name):
     return any(isinstance(part, tuple) and _has_name(part, name) for part in form)
 
 
+def _has_function(form, name):
+    """Is there a function with this name in something that same_form gave?"""
+    return form[0] == "call" and form[1] == name or \
+        any(isinstance(part, tuple) and _has_function(part, name) for part in form)
+
+
 def put_relation(tree, name, inputs, formula):
     """The formula with another one in place of a relation: with inputs (x,) and formula x = 0, P(3) becomes 3 = 0."""
     op = tree[0]
@@ -275,6 +281,25 @@ def _call_it(parents, name):
     return {**there.given, **given}, p.says
 
 
+def _call_it_a_function(parents, name, count):
+    """For all x there is something, so call it f(x), with an f that nothing is known about. The x can be several.
+    This is right because any structure where the first sequent holds can choose one for each x, and call that f."""
+    there, p = parents
+    tree, xs = basic(there.says), []
+    _need(count > 0 and isinstance(name, str))
+    for _ in range(count):
+        _need(tree[0] == "forall" and tree[1] not in xs)
+        xs.append(tree[1])
+        tree = tree[3]
+    _need(tree[0] == "exists" and tree[1] not in xs)
+    chosen = _put(tree[3], {tree[1]: ("call", name, *(("name", x) for x in xs))})
+    for x in reversed(xs):
+        chosen = ("forall", x, None, chosen)
+    given = _without(p.given, chosen)
+    _need(not any(_has_function(form, name) for form in [*given, same_form(p.says), same_form(there.says)]))
+    return {**there.given, **given}, p.says
+
+
 def _equal(parents, term):
     return {}, ("=", term, term)
 
@@ -305,8 +330,9 @@ RULES = {"assumption": _assume, "true": _true, "anything follows from false": _a
          "both": _both, "one of both": _part, "at least one": _either, "cases": _cases, "suppose": _suppose,
          "so": _follow, "impossible": _impossible, "contradiction": _clash, "the opposite is impossible": _contradiction,
          "both ways": _two_ways, "one way": _one_way, "for any": _for_all, "for this one": _for_this,
-         "there is one": _there_is, "call it": _call_it, "equal to itself": _equal, "put equal for equal": _swap,
-         "already proven": _cut, "for any relation": _any_relation}
+         "there is one": _there_is, "call it": _call_it, "call it a function": _call_it_a_function,
+         "equal to itself": _equal, "put equal for equal": _swap, "already proven": _cut,
+         "for any relation": _any_relation}
 
 
 class Sequent:
