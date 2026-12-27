@@ -227,9 +227,11 @@ class Localization(Ring):
         return self.prime is not None and self.prime.is_zero()
 
     def is_integral_domain(self):
+        """Is no product 0 unless a factor is? Yes."""
         return True
 
     def characteristic(self):
+        """How many ones have the sum 0. It is 0 if none do."""
         return self.over.characteristic()
 
     def factor_polynomial(self, P, a):

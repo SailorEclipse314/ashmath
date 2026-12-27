@@ -723,6 +723,21 @@ The smallest projective plane has 7 points and 7 lines, one of which is drawn as
    p.draw(ProjectivePlane(2), width=3, size=14)
    p.show()
 
+.. image:: _static/gallery/two_surfaces.png
+   :alt: Two transparent curved surfaces that meet in a straight red line and a black curve
+
+Where do the surfaces ``z = x*y`` and ``x*z = y**2`` meet? ``R.ideal(z - x*y, x*z - y**2).minimal_primes()`` answers ``[(y, z), (x**2 - y, x*y - z, y**2 - x*z)]``: on a line, and
+on the curve (t, t^2, t^3):
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="Two surfaces", x=(-1.5, 1.5), y=(-1.5, 1.5), z=(-1.5, 1.5))
+   p.implicit(lambda x, y, z: z - x*y, opacity=0.5, label="z = x y")
+   p.implicit(lambda x, y, z: x*z - y**2, opacity=0.5, label="x z = y^2")
+   p.parametric(lambda t: [t, 0, 0], t=(-1.5, 1.5), color="red", width=7, label="the line")
+   p.parametric(lambda t: [t, t**2, t**3], t=(-1.14, 1.14), color="black", width=7, label="the curve")
+   p.show()
+
 Symmetry
 --------
 
@@ -756,6 +771,46 @@ The weights of a representation of SU(3) with 60 dimensions. The inner ones are 
    p = Plot(title="Weights of the representation (4, 2) of A2", y=(-5, 5.8), axes=False, grid=False, equal=True)
    for m, color in enumerate(["#9ecae1", "#4292c6", "#08306b"], 1):
        p.points([z for z in weights if weights[z] == m], size=6 + 5*m, color=color, label=f"{m} times")
+   p.show()
+
+.. image:: _static/gallery/hopf.png
+   :alt: Many colored circles, linked with each other, that lie on tori inside of each other
+
+All spinors for one direction make a circle, and two of these circles are always linked like those of a chain. This is Hopf's fibration of the
+sphere in four dimensions, seen in three. Each color belongs to one direction around the axis:
+
+.. code-block:: python
+
+   def circle(up, angle):
+       a, b = spinor_from_direction([sqrt(1 - up**2)*cos(angle), sqrt(1 - up**2)*sin(angle), up])
+       turns = [exp(2*pi()*I*k/72) for k in range(73)]
+       places = [((a*t).real, (a*t).imag, (b*t).real, (b*t).imag) for t in turns]
+       return [(x/(1 - w), y/(1 - w), z/(1 - w)) for x, y, z, w in places]
+   colors = ["#e6194b", "#f58231", "#ffe119", "#bfef45", "#3cb44b", "#42d4f4", "#4363d8", "#911eb4", "#f032e6"]
+   p = Plot(dimensions=3, title="Hopf's fibration", axes=False, grid=False, legend=False, equal=True)
+   for up in (Num("0"), Num("0.75")):
+       for k in range(18):
+           p.points(circle(up, 2*pi()*k/18 + Num("0.05")), line=True, size=0.5, width=3, color=colors[k//2])
+   p.show()
+
+.. image:: _static/gallery/mckay_e8.png
+   :alt: Nine dots with the numbers 1 to 6 and 4, 2, 3, in a row with one branch
+
+The rotations of an icosahedron, as 2 x 2 matrices, have nine irreducible representations. Multiply each by these matrices, and join it to what you get. That
+is the Dynkin diagram of E8 with one more vertex, as John McKay noticed. The numbers are the dimensions:
+
+.. code-block:: python
+
+   F = GF(5)
+   G = Group(MatrixRing(F, 2)([[1, 1], [0, 1]]), MatrixRing(F, 2)([[1, 0], [1, 1]]))
+   V = next(V for V in irreducible_representations(G) if V.dimension == 2)
+   sizes = [W.dimension for W in irreducible_representations(G)]
+   place = {0: (0, 0), 1: (1, 0), 4: (2, 0), 5: (3, 0), 7: (4, 0), 8: (5, 0), 6: (6, 0), 2: (7, 0), 3: (5, 1)}
+   p = Plot(title="McKay's graph for the icosahedron", x=(-0.7, 7.7), y=(-1, 1.8), axes=False, grid=False, legend=False, equal=True)
+   p.draw([Segment(place[i], place[j]) for i, j in mckay_graph(V).edges()], color="gray", width=3)
+   p.points(list(place.values()), size=38, color="#a9cdea")
+   for i, (x, y) in place.items():
+       p.text(str(sizes[i]), x, y, color="black", size=18, dot=False)
    p.show()
 
 .. image:: _static/gallery/random_unitary.png

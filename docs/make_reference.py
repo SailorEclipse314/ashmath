@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -105,6 +105,10 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "lie_theory": "Lie theory", "weight_representations": "Representations as matrices", "exponentials": "Exponentials", "kinds": "Kinds of Lie algebras",
           "branching": "Smaller Lie algebras inside", "coxeter_planes": "Pictures of roots",
           "grassmann_algebra": "Grassmann algebra", "anticommuting": "Numbers that anticommute", "gaussians": "Integrals, Pfaffians and electrons", "supermatrices": "Supermatrices",
+          "clifford_algebra": "Clifford algebra and spinors", "geometric_numbers": "Products of vectors", "gamma_matrices": "Gamma matrices", "spinors": "Spinors",
+          "representation_theory": "Representation theory", "representations": "Representations", "irreducible": "Irreducible representations", "symmetric_groups": "Permutations and Young diagrams",
+          "angular_momentum": "Adding spins",
+          "commutative_algebra": "Commutative algebra", "modules": "Modules and relations", "resolutions": "Resolutions", "hilbert": "Hilbert series", "localization": "Rings of fractions",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

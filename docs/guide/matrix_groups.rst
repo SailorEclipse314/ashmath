@@ -115,3 +115,5 @@ a `LorentzTransformation`:
 >>> A = sl2_from_lorentz(lorentz_boost([0, 0, "0.6"]))
 >>> LorentzTransformation(lorentz_from_sl2(A)) == lorentz_boost([0, 0, "0.6"])
 True
+
+The same for any number of dimensions, with spinors, is on the page about :doc:`Clifford algebra <clifford_algebra>`.

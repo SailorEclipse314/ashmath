@@ -5,7 +5,7 @@ Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, probability, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
 Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
-Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, discrete mathematics, asymptotic analysis and perturbation methods, integral equations and Green's functions, matrix groups, Lie theory, Grassmann algebra, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
+Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, discrete mathematics, asymptotic analysis and perturbation methods, integral equations and Green's functions, matrix groups, Lie theory, Grassmann algebra, Clifford algebras and spinors, representation theory, commutative algebra, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -139,6 +139,14 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> a, b = GrassmannAlgebra("a b").generators()        # numbers that change sign when you swap them
     >>> b*a, (2 + a*b).sqrt()**2
     (-a*b, 2 + a*b)
+    >>> x, y, z = CliffordAlgebra(3, names="x y z").generators()     # vectors with a product that turns things
+    >>> (-pi()/4 * x*y).exp().turn(x + z)
+    y + z
+    >>> [V.dimension for V in irreducible_representations(symmetric_group(4))]      # matrices of groups
+    [1, 1, 2, 3, 3]
+    >>> x, y, z = PolynomialRing(QQ, "x", "y", "z").variables        # what a set of equations consists of
+    >>> Ideal(x.ring, x*z - y**2, x**3 - y*z).minimal_primes()
+    [(x, y), (x**3 - y*z, x**2*y - z**2, y**2 - x*z)]
     >>> SimplicialComplex.klein_bottle().homology()       # topology
     [ZZ, ZZ x C2, 0]
     >>> RealSet("[0, 1)", 2).closure()

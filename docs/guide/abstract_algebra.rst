@@ -39,6 +39,12 @@ Polynomials
 >>> factor(lambda x: x**4 + 1, GF(5))
 (1, [(x**2 + 2, 1), (x**2 + 3, 1)])
 
+It also works with several variables:
+
+>>> x, y = PolynomialRing(QQ, "x", "y").variables
+>>> factor(x**4 + 4*y**4)
+(1, [(x**2 + 2*x*y + 2*y**2, 1), (x**2 - 2*x*y + 2*y**2, 1)])
+
 Equations in several variables go in an ideal. Its Groebner basis in the order "lex" gets rid of
 one variable after the other. Where do ``x**2 + y**2 = 5`` and ``x*y = 2`` meet?
 
@@ -53,7 +59,8 @@ The last one has only y in it, and it factors:
 >>> factor(lambda y: y**4 - 5*y**2 + 4)
 (1, [(y - 1, 1), (y + 1, 1), (y - 2, 1), (y + 2, 1)])
 
-So y is 1, -1, 2 or -2, and the first one gives the x for each.
+So y is 1, -1, 2 or -2, and the first one gives the x for each. The page about :doc:`commutative algebra <commutative_algebra>` shows how to take such a set
+of equations apart.
 
 Groups
 ------
@@ -74,6 +81,8 @@ X2      1          1     -1           1          -1
 X3      1         -1      1           1          -1
 X4      1         -1     -1           1           1
 X5      2          0      0          -2           0
+
+The matrices that belong to these characters are on the page about :doc:`representation theory <representation_theory>`.
 
 Permutation groups can be very large. All positions of a Rubik's cube:
 

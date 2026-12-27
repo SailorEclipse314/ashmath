@@ -112,4 +112,6 @@ A `Supermatrix` mixes ordinary and Grassmann numbers, with its own trace and det
 >>> M.supertrace(), M.berezinian()
 (-2, 0.5 - 0.0625*a*b)
 
+If the squares of the generators aren't 0, you have a :doc:`Clifford algebra <clifford_algebra>`, where products of vectors turn things.
+
 For the same product with functions, see `DifferentialForm` in :doc:`geometry`.

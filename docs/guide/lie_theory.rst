@@ -110,3 +110,5 @@ A picture
 
 >>> len(coxeter_plane("E8"))
 240
+
+For finite groups and for adding spins, see :doc:`representation theory <representation_theory>`.
