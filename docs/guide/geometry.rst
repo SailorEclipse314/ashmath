@@ -271,3 +271,5 @@ lambda x, y: -dx*dy
 lambda x, y: 0
 >>> potential(w)
 lambda x, y: x**2*y
+
+The same product without functions is on the page about :doc:`Grassmann algebra <grassmann_algebra>`.

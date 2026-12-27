@@ -279,6 +279,7 @@ class LieAlgebra:
         self._matrices = _matrices
         self._cache = {}
         self.root_system = None
+        self._generators = None                 # the places of e_i, f_i for the simple roots, where they are known
         if _check:
             self._jacobi()
 
@@ -897,8 +898,9 @@ def _dimension(n, what, least=1):
     return n
 
 
-def _made(matrices, names, kind=None):
+def _made(matrices, names, kind=None, generators=None):
     L = LieAlgebra.from_matrices(matrices, names, close=False)
+    L._generators = generators
     if kind:
         from .root_systems import RootSystem
         L.root_system = RootSystem(kind)
@@ -974,12 +976,12 @@ def sl(n):
     n = _dimension(n, "sl", 2)
     if n == 2:
         return _made([_e(2, (0, 1, 1)), _e(2, (1, 0, 1)), _e(2, (0, 0, 1), (1, 1, -1))],
-                     ["e", "f", "h"], "A1")
+                     ["e", "f", "h"], "A1", [(0, 1)])
     places = [(i, j) for i in range(n) for j in range(n) if i != j]
     return _made([_e(n, (i, j, 1)) for i, j in places]
                  + [_e(n, (i, i, 1), (i + 1, i + 1, -1)) for i in range(n - 1)],
                  [f"e{i + 1}{j + 1}" for i, j in places] + [f"h{i + 1}" for i in range(n - 1)],
-                 f"A{n - 1}")
+                 f"A{n - 1}", [(places.index((i, i + 1)), places.index((i + 1, i))) for i in range(n - 1)])
 
 
 def so(n):
@@ -1062,7 +1064,8 @@ def sp(n):
                 r2, s2 = (j, m + i) if letter == "b" else (m + j, i)
                 matrices.append(_e(n, (r, s, 1), (r2, s2, 1)))
                 names.append(f"{letter}{i + 1}{j + 1}")
-    return _made(matrices, names, f"C{m}" if m > 1 else "A1")
+    generators = [(i * m + i + 1, (i + 1) * m + i) for i in range(m - 1)] + [(len(matrices) - 2, len(matrices) - 1)]
+    return _made(matrices, names, f"C{m}" if m > 1 else "A1", generators)
 
 
 def su(n):
@@ -1223,6 +1226,9 @@ def simple_lie_algebra(name):
     R = name if isinstance(name, RootSystem) else RootSystem(name)
     L = _simply_laced(R) if R.is_simply_laced() else _folded(R)
     L.root_system = R
+    up = R.positive_roots()
+    places = [R.rank + up.index(r) for r in R.simple_roots()]
+    L._generators = [(k, k + len(up)) for k in places]
     return L
 
 

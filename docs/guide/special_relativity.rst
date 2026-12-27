@@ -43,6 +43,8 @@ Quantity(Vector(0.99447513812154696132596685082872928176795580110497, 0, 0), 'c'
 >>> f"{wigner_rotation(['0.6', 0, 0], [0, '0.6', 0]):.4}"
 '12.68 deg'
 
+The page about :doc:`matrix groups <matrix_groups>` has random Lorentz transformations, and writes them as 2 x 2 matrices.
+
 Particles
 ---------
 

@@ -347,6 +347,71 @@ class RootSystem:
                 out[x] = out.get(x, 0) + sign * m
         return dict(sorted(((x, m) for x, m in out.items() if m), reverse=True))
 
+    def dual_weight(self, *weight):
+        """The highest weight of the dual representation, which has the opposite weights."""
+        w = self._weight(weight)
+        return self._dominant(tuple(-x for x in w))[0]
+
+    def representation_type(self, *weight):
+        """"real" if all matrices of the representation can be real for the compact group, "quaternionic" if they are 2 x 2 blocks
+        of quaternions, or "complex" if it isn't even like its dual."""
+        w = self._weight(weight)
+        if self.dual_weight(w) != w:
+            return "complex"
+        odd = sum(2 * self._with_root(w, r) // self.length(r) for r in self.positive_roots())
+        return "quaternionic" if odd % 2 else "real"
+
+    def _casimir(self, w):
+        """(w, w + 2 rho) as a fraction, where short roots have the squared length 2."""
+        below = self._rows_of_inverse()
+        total = _Q(0)
+        for i, x in enumerate(w):
+            for j in range(self.rank):
+                # w is the sum of x_i * (row i of the inverse Cartan matrix), a sum of simple roots
+                total = total + _Q(x * (w[j] + 2) * self._lengths[j], 2) * below[i][j]
+        return total
+
+    def _rows_of_inverse(self):
+        if "inverse" not in self._cache:
+            n = self.rank
+            rows = [[_Q(x) for x in r] + [_Q(int(i == j)) for j in range(n)] for i, r in enumerate(self._cartan)]
+            for i in range(n):
+                k = next(k for k in range(i, n) if rows[k][i].p)
+                rows[i], rows[k] = rows[k], rows[i]
+                rows[i] = [x / rows[i][i] for x in rows[i]]
+                for k in range(n):
+                    if k != i and rows[k][i].p:
+                        c = rows[k][i]
+                        rows[k] = [x - c * y for x, y in zip(rows[k], rows[i])]
+            self._cache["inverse"] = [r[n:] for r in rows]
+        return self._cache["inverse"]
+
+    def casimir(self, *weight):
+        """The number that the Casimir operator is in this representation, a fraction. It is 1 for the Lie algebra itself, as for
+        LieAlgebra.casimir. For A1 it is s(s + 1)/2 with the spin s."""
+        from .rings import QQ, _simplify
+        w = self._weight(weight)
+        return QQ(_simplify(self._casimir(w) / self._casimir(self.adjoint_weight())))
+
+    def dynkin_index(self, *weight):
+        """The Dynkin index of a representation: how large the traces of products are, next to the smallest representation of A1,
+        which has 1. Indices add up for sums of representations."""
+        w = self._weight(weight)
+        # with long roots of squared length 2
+        c = self._casimir(w) * _Q(2, max(self._lengths)) * self.representation_dimension(w) / self.dimension()
+        return int(c.p) if c.q == 1 else c.num()
+
+    def character(self, weight, angles):
+        """The trace of exp(i*(t1*h1 + t2*h2 + ...)) in a representation, where the angles are t1, t2, ... It is the sum of
+        exp(i*(w1*t1 + w2*t2 + ...)) over its weights."""
+        from ..core.functions import exp
+        from ..core.num import I, Num
+        angles = [Num(t) for t in angles]
+        if len(angles) != self.rank:
+            raise ValueError(f"{self.name} needs {self.rank} angles")
+        return sum((m * exp(I * sum((x * t for x, t in zip(w, angles)), Num(0)))
+                    for w, m in self.weights(weight).items()), Num(0))
+
     def adjoint_weight(self):
         """The highest root in terms of the fundamental weights."""
         return self._as_weight(self.highest_root())

@@ -723,6 +723,82 @@ The smallest projective plane has 7 points and 7 lines, one of which is drawn as
    p.draw(ProjectivePlane(2), width=3, size=14)
    p.show()
 
+Symmetry
+--------
+
+.. image:: _static/gallery/e8_roots.png
+   :alt: 240 points on eight circles, joined by thousands of thin lines that make a pattern like a flower
+
+The 240 roots of the largest exceptional Lie algebra, E8. They live in eight dimensions, and `coxeter_plane` finds the direction from where
+their shadow looks most regular. Lines join the roots that are closest to each other:
+
+.. code-block:: python
+
+   E8 = RootSystem("E8")
+   roots, points = E8.roots(), list(coxeter_plane(E8))
+   place = dict(zip(roots, points))
+   close = [(r, s) for i, r in enumerate(roots) for s in roots[:i] if E8.inner(r, s) == 1]
+   p = Plot(title="The roots of E8", y=(-1.4, 1.6), axes=False, grid=False, legend=False, equal=True)
+   p.draw([Segment(place[r], place[s]) for r, s in close], color="#7fa8d1", width=0.5, opacity=0.4)
+   for k, color in enumerate(["#d62728", "#ff7f0e", "#bcbd22", "#2ca02c", "#17becf", "#1f77b4", "#9467bd", "#e377c2"]):
+       ring = sorted(points, key=lambda z: z[0]**2 + z[1]**2)[30*k:30*k + 30]
+       p.points(ring, color=color, size=7)
+   p.show()
+
+.. image:: _static/gallery/weight_diagram.png
+   :alt: Points in a hexagon with long and short sides, which get larger and darker toward the middle
+
+The weights of a representation of SU(3) with 60 dimensions. The inner ones are there several times:
+
+.. code-block:: python
+
+   weights = coxeter_plane("A2", 4, 2)
+   p = Plot(title="Weights of the representation (4, 2) of A2", y=(-5, 5.8), axes=False, grid=False, equal=True)
+   for m, color in enumerate(["#9ecae1", "#4292c6", "#08306b"], 1):
+       p.points([z for z in weights if weights[z] == m], size=6 + 5*m, color=color, label=f"{m} times")
+   p.show()
+
+.. image:: _static/gallery/random_unitary.png
+   :alt: Two circles of points: the inner ones are spread evenly, and the outer ones have clusters and gaps
+
+The eigenvalues of a random unitary matrix, inside, keep away from each other. Points that know nothing of each other, outside, don't:
+
+.. code-block:: python
+
+   set_seed(4)
+   values = eigenvalues(Matrix(MatrixGroup("U(50)").random(), fast=True))
+   angles = uniform_sample(50, 0, 2*pi())
+   p = Plot(title="50 points on a circle", x=(-1.8, 1.8), y=(-1.4, 2.1), axes=False, grid=False, equal=True)
+   p.points([(z.real, z.imag) for z in values], size=9, label="eigenvalues of a random matrix")
+   p.points([(1.3*cos(t), 1.3*sin(t)) for t in angles], size=9, label="random points")
+   p.show()
+
+.. image:: _static/gallery/pappus.png
+   :alt: Two black lines with three points each, six thin lines that join them crosswise, and a red line through the three points where those meet
+
+The theorem of Pappus: the three red points are always on a line. With Grassmann numbers, ``a*b`` is the line through two points and ``meet``
+gives the point where two lines cross:
+
+.. code-block:: python
+
+   G = GrassmannAlgebra("x y w")
+   def point(x, y):
+       return G.vector(x, y, 1)
+   def flat(a):
+       x, y, w = a.vector()
+       return x/w, y/w
+   A, B = [point(0, 0), point(2, 0.4), point(5, 1)], [point(0.5, 3), point(2.5, 3.5), point(4.5, 4)]
+   p = Plot(title="The theorem of Pappus", axes=False, grid=False, equal=True, legend=False)
+   crossings = []
+   for i, j in [(0, 1), (0, 2), (1, 2)]:
+       crossings.append(flat((A[i]*B[j]).meet(A[j]*B[i])))
+       p.points([flat(A[i]), flat(B[j])], line=True, color="gray", size=1, width=1)
+       p.points([flat(A[j]), flat(B[i])], line=True, color="gray", size=1, width=1)
+   for line in (A, B):
+       p.points([flat(a) for a in line], line=True, color="black", size=10, width=2)
+   p.points(crossings, line=True, color="red", size=10, width=3)
+   p.show()
+
 Orders
 ------
 
