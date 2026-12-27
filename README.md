@@ -59,6 +59,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     omega**veblen(1, 0) == veblen(1, 0)          # True: ordinals, also epsilon_0 and far beyond
     RegularExpression("(a|b)*abb").automaton().minimal()     # 4 states: automata, regular expressions and grammars
     busy_beaver(4).run().steps                   # 107: Turing machines, lambda calculus and other ways to compute
+    ModalFormula("[]p -> [][]p").logics()        # ('K4', 'D4', 'S4', ...): what must be, what is known, and other logics
+    IntuitionisticFormula("p and q -> q").proof()    # \p q x. second x: proofs that are programs
+    TypeTheory().type("add 1 (add 2 empty)")     # Vector Nat 2: types that can say anything, also what a proof proves
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas
@@ -220,7 +223,7 @@ and inequalities:
     p.show()
 
 `p.draw` draws lines, circles, triangles, conics, planes and spheres, and the objects of affine, projective,
-hyperbolic, spherical and metric geometry. It also draws graphs, Hasse diagrams, and machines with states. Give it a function of points and sliders for shapes that follow them:
+hyperbolic, spherical and metric geometry. It also draws graphs, Hasse diagrams, machines with states, and Kripke models. Give it a function of points and sliders for shapes that follow them:
 
     p = Plot()
     p.point("A", (0, 0)), p.point("B", (4, 0)), p.point("C", (1, 3))
@@ -331,6 +334,8 @@ Other coordinates and complex functions work too:
 | `automata_theory` | finite automata, regular expressions, context-free grammars with parse trees, pushdown automata, and cellular automata such as rule 30 and the game of life |
 | `computability_theory` | Turing machines and whether they halt, busy beavers, lambda calculus, recursive functions, register machines, FRACTRAN, numbers for programs, and Post's correspondence problem |
 | `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; proofs that ashmath finds by itself, also inductions; rewriting systems that decide what is equal; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
+| `nonclassical_logic` | modal logic with 15 systems from K to S5 and provability logic, Kripke models, who knows what, intuitionistic logic with proofs that are programs, many-valued and fuzzy logic, linear logic with proofs |
+| `type_theory` | programs whose types are found (Hindley and Milner), and dependent types: types of your own, induction, and proofs that are checked by a small kernel |
 | `measure_theory` | sigma-algebras, measures with densities, points and Cantor parts, Lebesgue's integral, decompositions, conditional expectation, distances between measures, fractal dimension, ergodic means |
 | `functional_analysis` | sequence spaces, L^p, Sobolev, Holder, Lorentz, Orlicz, Hardy, Bergman, Fock and kernel spaces, duals, Hahn-Banach, Lax-Milgram, frames, 16 inequalities with both sides worked out, and 110 theorems in words |
 | `operator_theory` | norms, numerical range, dilations and other tools for matrices; shifts, Toeplitz operators, operators on functions, integral operators and Fredholm determinants, Sturm-Liouville and Schrödinger operators |
@@ -411,6 +416,8 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_computability_theory.py   # Turing machines, lambda calculus, recursive functions
     python tests/test_proof_system.py       # proofs from axioms, and that nothing false can be proven
     python tests/test_theorem_proving.py    # proofs that ashmath finds, rewriting, conditions about numbers
+    python tests/test_nonclassical_logic.py # modal, intuitionistic, many-valued and linear logic
+    python tests/test_type_theory.py        # types of programs, dependent types, proofs
     python tests/test_measure_theory.py     # measures and integrals
     python tests/test_functional_analysis.py    # spaces, inequalities, theorems
     python tests/test_operator_theory.py    # shifts, Toeplitz, integral and differential operators

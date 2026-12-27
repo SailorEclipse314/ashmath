@@ -150,3 +150,5 @@ simplify never gives a longer statement, but there can be a shorter one that it 
 
 >>> Proposition("p and not q -> r").symbols()
 'p ∧ ¬q → r'
+
+There are also logics where statements can be known, unknown or used up, see :doc:`nonclassical_logic`.

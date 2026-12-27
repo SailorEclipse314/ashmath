@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, measure theory, functional analysis, operator theory, spectral theory,
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, nonclassical logic, type theory, measure theory, functional analysis, operator theory, spectral theory,
 Banach and C*-algebras, Fourier analysis with wavelets, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
@@ -126,6 +126,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     <theorem e: ∀x: inv(x)*(x*x) = x>
     >>> solve_conditions("x + y = 7 and x - y > 2 and y > 1", integers="x, y")      # conditions about numbers
     {'x': 5, 'y': 2}
+    >>> ModalFormula("[]p -> [][]p").logics()              # what must be, and what is known
+    ('K4', 'D4', 'S4', 'GL', 'K45', 'KD45', 'S5')
+    >>> TypeTheory().check("λn. refl", "(n : Nat) -> 0 + n = n")     # proofs as programs
+    True
     >>> cantor_measure()((0, Num(1)/3))                    # measure theory
     Num('0.5')
     >>> LebesgueSpace(4, "[0, 16]").norm(lambda x: 1)      # functional analysis
@@ -185,7 +189,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, physics, relativity, plotting, simulations
+from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, physics, relativity, plotting, simulations
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -208,6 +212,8 @@ from .graph_theory import *
 from .automata_theory import *
 from .computability_theory import *
 from .proof_system import *
+from .nonclassical_logic import *
+from .type_theory import *
 from .measure_theory import *
 from .functional_analysis import *
 from .operator_theory import *
@@ -221,7 +227,7 @@ from .simulations import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__
 
 for _module in (
     core.integers,
@@ -422,7 +428,7 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
-for _folder in (automata_theory, computability_theory, proof_system, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
+for _folder in (automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
 for _name in relativity.__all__:

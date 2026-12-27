@@ -37,6 +37,7 @@ class Proposition:
     --------
     TruthTable : What truth_table gives.
     solve_clauses : The solver behind this, for large puzzles.
+    ModalFormula, IntuitionisticFormula, ManyValuedLogic : Other logics.
 
     Notes
     -----

@@ -997,7 +997,9 @@ class Plot:
                              can draw it on top in another color. In 3D there are no names and weights
             machines         a FiniteAutomaton, PushdownAutomaton or TuringMachine, with what is read at the arrows.
                              A state that accepts has a ring around it, and an arrow from nowhere leads to the start
-            trees            a Hydra, and what Grammar.parse gives. Several in a list stand next to each other
+            logic            a KripkeModel: its worlds, with what is true in each. Arrows from every world to itself are left out
+            trees            a Hydra, what Grammar.parse gives, and a proof from LinearSequent. Several in a list stand
+                             next to each other
 
         Each thing is a layer of its own, and you get the layer, or a list of them. A list of things is one
         layer. In 3D it can't mix surfaces with lines and points.
