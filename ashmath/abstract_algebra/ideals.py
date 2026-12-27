@@ -21,11 +21,14 @@ class Ideal:
     --------
     QuotientRing : Divide by an ideal.
     Ideal.groebner_basis : How it works for several variables.
+    Submodule : The same with vectors.
 
     Notes
     -----
     You can also write ``R.ideal(f, g)``. ``x in I`` says if x is in it. ``I + J``, ``I * J``, ``I &
     J`` and ``I == J`` work. .generators has the generators, made as simple as possible.
+
+    primary_decomposition(), minimal_primes() and radical() take it apart, hilbert_series(), degree() and free_resolution() measure it.
 
     Examples
     --------
@@ -51,7 +54,7 @@ class Ideal:
             generators = tuple(generators[0])
         self.ring = ring
         values = [ring(g).value for g in generators]
-        self._basis = None
+        self._basis = self._primary = None
         if isinstance(ring, ManyVariables):
             self.generators = [RingElement(ring, v) for v in values if v]
         else:
@@ -136,7 +139,7 @@ class Ideal:
         t = "t"
         while t in R.names:
             t += "_"
-        S = ManyVariables(R.base, (t,) + R.names, "lex")
+        S = ManyVariables(R.base, (t,) + R.names, "block 1")
         t = S.variables[0]
         both = Ideal(S, *[t * S(g) for g in self.generators],
                      *[(1 - t) * S(g) for g in other.generators])
@@ -167,9 +170,9 @@ class Ideal:
         names = [str(n) for n in names]
         if not set(names) <= set(R.names):
             raise ValueError(f"the variables are {', '.join(R.names)}")
-        S = ManyVariables(R.base, tuple(names) + tuple(n for n in R.names if n not in names),
-                          "lex")
         k = len(names)
+        S = ManyVariables(R.base, tuple(names) + tuple(n for n in R.names if n not in names),
+                          f"block {k}")
         return Ideal(R, *[R(g) for g in Ideal(S, *self.generators).groebner_basis()
                           if not any(any(m[:k]) for m, _ in g.value)])
 
@@ -197,15 +200,141 @@ class Ideal:
     def is_prime(self):
         """If a*b is in it, is a or b too? (And is it not the whole ring?)"""
         if self._many:
-            raise TypeError("is_prime is not there for polynomials in several variables")
+            if self.is_everything():
+                return False
+            found = self.minimal_primes()
+            return len(found) == 1 and self.contains(found[0])
         return self.is_zero() and self.ring.is_integral_domain() \
             or bool(self.generators) and self.generators[0].is_irreducible()
 
     def is_maximal(self):
         """Is no other ideal between it and the whole ring?"""
         if self._many:
-            raise TypeError("is_maximal is not there for polynomials in several variables")
+            return not self.is_zero() and self.dimension() == 0 and self.is_prime()
         return bool(self.generators) and self.generators[0].is_irreducible()
+
+    def is_primary(self):
+        """If a*b is in it and a isn't, is a power of b in it? Then its radical is prime. (And is it not the whole ring?)"""
+        return len(self._parts()) == 1
+
+    def is_radical(self):
+        """Is everything in it that has a power in it?"""
+        return self.contains(self.radical())
+
+    def _parts(self):
+        """[(primary ideal, its prime), ...]"""
+        if self._many:
+            from ..commutative_algebra.decomposition import primary_parts
+            if self._primary is None:
+                self._primary = primary_parts(self)
+            return self._primary
+        if self.is_zero():
+            return [(self, self)]
+        return [(Ideal(self.ring, p ** k), Ideal(self.ring, p)) for p, k in self.generators[0].factor()[1]]
+
+    def primary_decomposition(self):
+        """Primary ideals whose intersection is this one, as few as possible. For whole numbers these are the prime powers in the number. For
+        polynomials they are the curves, surfaces and points where all are 0, with how often each counts.
+
+        >>> x, y = PolynomialRing(QQ, "x", "y").variables
+        >>> Ideal(x.ring, x**2, x*y).primary_decomposition()        # the line x = 0, and more at the point (0, 0)
+        [(x), (x**2, y)]
+        """
+        return [Q for Q, _ in self._parts()]
+
+    def associated_primes(self):
+        """The prime ideals that belong to the parts of primary_decomposition(), in the same order: their radicals."""
+        return [P for _, P in self._parts()]
+
+    def minimal_primes(self):
+        """The prime ideals that contain this one and have no other such ideal inside: one for each piece of the set where it is 0.
+
+        >>> x, y, z = PolynomialRing(QQ, "x", "y", "z").variables
+        >>> Ideal(x.ring, x*z - y**2, x**3 - y*z).minimal_primes()        # a line and a curve
+        [(x, y), (x**3 - y*z, x**2*y - z**2, y**2 - x*z)]
+        """
+        if self._many:
+            from ..commutative_algebra.decomposition import smallest_primes
+            return smallest_primes(self)
+        return self.associated_primes()
+
+    def radical(self):
+        """The ideal of everything that has a power in this one. For polynomials: all that are 0 wherever these are, as far as complex numbers go."""
+        if self._many:
+            from ..commutative_algebra.decomposition import radical_of
+            return radical_of(self)
+        out = self.ring.one
+        for _, P in self._parts():
+            out = out * (P.generators[0] if P.generators else 0)
+        return Ideal(self.ring, out)
+
+    def saturation(self, other):
+        """The elements that some power of the other ideal, or of an element, takes into this one. For polynomials that leaves out the zeros they have in common."""
+        other = other if isinstance(other, Ideal) else Ideal(self.ring, other)
+        if self._many:
+            from ..commutative_algebra.decomposition import saturated_by_ideal
+            return saturated_by_ideal(self, other)
+        out = self
+        while True:
+            bigger = out.quotient(other)
+            if bigger == out:
+                return out
+            out = bigger
+
+    def _needs_many(self):
+        if not self._many:
+            raise TypeError("this needs polynomials in several variables")
+
+    def is_homogeneous(self):
+        """Can it be made by polynomials whose terms all have the same degree?"""
+        self._needs_many()
+        return all(g.is_homogeneous() for g in self.groebner_basis("grevlex"))
+
+    def syzygies(self):
+        """All relations between the generators, as a `Submodule`: the lists c with c[0]*generators[0] + c[1]*generators[1] + ... = 0."""
+        from ..commutative_algebra.modules import Submodule, syzygies
+        self._needs_many()
+        return syzygies(*self.generators) if self.generators else Submodule(self.ring, rank=1)
+
+    def free_resolution(self):
+        """The relations between the generators, the relations between those, and so on, as a `FreeResolution`."""
+        from ..commutative_algebra.resolutions import free_resolution
+        self._needs_many()
+        return free_resolution(self)
+
+    def hilbert_series(self):
+        """The `HilbertSeries` of the ring modulo this ideal. If the ideal isn't homogeneous, H[k] counts how many polynomials more there are of degree
+        up to k than up to k - 1."""
+        from ..commutative_algebra.hilbert import HilbertSeries, monomial_numerator
+        self._needs_many()
+        return HilbertSeries(monomial_numerator([g.value[0][0] for g in self.groebner_basis("grevlex")]), len(self.ring.names))
+
+    def degree(self):
+        """In how many points a flat space of the right size meets the set of zeros: 3 for a curve of degree 3. For finitely many zeros it is their number. Zeros
+        that count several times do so here."""
+        return self.hilbert_series().degree
+
+    def multiplicity(self, *point):
+        """How often a point counts as a common zero, like 2 where a line only touches a circle. It must not be on a whole curve of zeros.
+
+        >>> x, y = PolynomialRing(QQ, "x", "y").variables
+        >>> Ideal(x.ring, y, y - x**3).multiplicity(0, 0)
+        3
+        """
+        from ..commutative_algebra.decomposition import multiplicity
+        self._needs_many()
+        return multiplicity(self, point)
+
+    def singular_locus(self):
+        """The ideal of the points where the set of zeros isn't smooth: corners, crossings and so on. All pieces must have the same dimension, and the ideal be a radical one.
+
+        >>> x, y = PolynomialRing(QQ, "x", "y").variables
+        >>> Ideal(x.ring, y**2 - x**3 - x**2).singular_locus().radical()        # this curve crosses itself at (0, 0)
+        (x, y)
+        """
+        from ..commutative_algebra.decomposition import singular_part
+        self._needs_many()
+        return singular_part(self)
 
     def _leads(self):
         return [g.value[0][0] for g in self.groebner_basis()]
@@ -250,7 +379,7 @@ class Ideal:
 
 
 def _without_first(R, ideal):
-    """The part of a lex Groebner basis without the first variable, in R."""
+    """The part of a Groebner basis without the first variable, in R."""
     return [RingElement(R, R._make({m[1:]: c for m, c in g.value}))
             for g in ideal.groebner_basis() if not any(m[0] for m, _ in g.value)]
 
@@ -427,14 +556,10 @@ class _Quotient(Ring):
         return out
 
     def is_field(self):
-        if isinstance(self.over, ManyVariables):
-            if self.is_finite():
-                return self.order() > 1 and all(a.is_unit() for a in self.elements() if a)
-            raise TypeError("can't tell if this quotient is a field")
         return self.ideal.is_maximal()
 
     def is_integral_domain(self):
-        return self.is_field()
+        return self.ideal.is_prime()
 
     def characteristic(self):
         if self._one == self._zero:

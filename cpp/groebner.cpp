@@ -19,7 +19,8 @@ using number = std::uint32_t;
 
 class Shape {
 public:
-    Shape(std::size_t variables, Order order) : variables_(variables), order_(order) {
+    Shape(std::size_t variables, Order order, std::size_t block)
+        : variables_(variables), block_(block), order_(order) {
         rank_ = order == Order::lex ? 0 : order == Order::grlex ? 1 : variables;
     }
     std::size_t width() const { return rank_ + variables_; }
@@ -29,9 +30,11 @@ public:
         number total = 0;
         for (std::size_t i = 0; i < variables_; i++) {
             row[rank_ + i] = m[i];
+            if (i == block_) total = 0;
             total += m[i];
-            // the sums of the first 1, 2, ... powers, the longest sum first
-            if (order_ == Order::grevlex) row[variables_ - 1 - i] = total;
+            // in each block the sums of the first 1, 2, ... powers, the longest sum first
+            if (order_ == Order::grevlex)
+                row[i < block_ ? block_ - 1 - i : block_ + variables_ - 1 - i] = total;
         }
         if (order_ == Order::grlex) row[0] = total;
     }
@@ -62,7 +65,7 @@ public:
     }
 
 private:
-    std::size_t variables_, rank_;
+    std::size_t variables_, block_, rank_;
     Order order_;
 };
 
@@ -403,8 +406,8 @@ private:
 }  // namespace
 
 std::vector<Terms> groebner_basis(const std::vector<Terms>& given, std::size_t variables,
-                                  Order order, limb p) {
-    const Shape shape(variables, order);
+                                  Order order, limb p, std::size_t block) {
+    const Shape shape(variables, order, block);
     if (p == 0) {
         const Modular<Prime> modular{Prime(2305843009213693951)};        // 2**61 - 1
         Buchberger<Modular<Prime>> shadow(shape, modular);

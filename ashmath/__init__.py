@@ -222,7 +222,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, probability_theory, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra, physics, relativity, plotting, simulations
+from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, probability_theory, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra, clifford_algebra, representation_theory, commutative_algebra, physics, relativity, plotting, simulations
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -264,6 +264,9 @@ from .integral_equations import *
 from .matrix_groups import *
 from .lie_theory import *
 from .grassmann_algebra import *
+from .clifford_algebra import *
+from .representation_theory import *
+from .commutative_algebra import *
 from .physics import *
 from .relativity import *
 from .plotting import *
@@ -273,7 +276,7 @@ from .conjectures import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + probability_theory.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + distribution_theory.__all__ + numerical_algebra.__all__ + discrete_mathematics.__all__ + asymptotic_analysis.__all__ + integral_equations.__all__ + matrix_groups.__all__ + lie_theory.__all__ + grassmann_algebra.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + probability_theory.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + distribution_theory.__all__ + numerical_algebra.__all__ + discrete_mathematics.__all__ + asymptotic_analysis.__all__ + integral_equations.__all__ + matrix_groups.__all__ + lie_theory.__all__ + grassmann_algebra.__all__ + clifford_algebra.__all__ + representation_theory.__all__ + commutative_algebra.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
 
 for _module in (
     core.integers,
@@ -477,7 +480,7 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
-for _folder in (probability_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra):
+for _folder in (probability_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra, clifford_algebra, representation_theory, commutative_algebra):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
 for _name in relativity.__all__:

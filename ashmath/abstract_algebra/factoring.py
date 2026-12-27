@@ -109,6 +109,9 @@ def factor_polynomial(P, a, step=1):
         return (c,), sorted(out, key=lambda t: (_sort_key(t[0]), t[1]))
     if not R.is_field():
         raise TypeError(f"can't factor polynomials over {R}")
+    if hasattr(R, "factor_polynomial"):                  # fractions of polynomials
+        unit, out = R.factor_polynomial(P, a)
+        return unit, sorted(out, key=lambda t: (_sort_key(t[0]), t[1]))
     lead = a[-1]
     a = P._scale(a, R._inverse(lead))
     if R.is_finite():
