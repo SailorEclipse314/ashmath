@@ -57,6 +57,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     irreducible_representations(symmetric_group(4))[4](g)    # the matrices of representations, exactly
     clebsch_gordan(2, 1, 3, 2, 1, 3)             # 1: adding spins, also Wigner's 3j, 6j, 9j and D
     R.ideal(x*z - y**2, x**3 - y*z).minimal_primes()    # the line and the curve that these equations describe
+    linear_program("3*x + 2*y", ["x + y <= 4", "x <= 3", "y >= 0"], maximize=True)    # <best value 11 at x = 3, y = 1>
+    DynamicalSystem.van_der_pol().limit_cycle(1, 0)     # <stable limit cycle with period 6.66329>, and chaos, bifurcations
+    best_polynomial(sin, 5, 0, pi()/2)           # the polynomial with the smallest error, 0.00000707
     split_complex(1, 2) * split_complex(3, 4)    # 11 + 10j, and dual, bicomplex or your own hypercomplex numbers
     NumberSystem(max, min, range(4)).describe()  # commutative semiring: your own rules for + and *, and their laws
     Base(3, {"T": -1, "0": 0, "1": 1}).write(5)  # 1TT: any base, with your own digits
@@ -386,6 +389,9 @@ Other coordinates and complex functions work too:
 | `clifford_algebra` | products of vectors for any signature, rotors, mirror images, planes, lines and points; which matrices the algebra is; gamma matrices in any number of dimensions and their bases; spinors, Dirac's equation, which kinds of spinors there are |
 | `representation_theory` | exact matrices of all irreducible representations of a finite group, splitting and combining representations, maps between them, other fields; permutations and Young diagrams, Schur polynomials; Clebsch-Gordan coefficients, Wigner's symbols and matrices |
 | `commutative_algebra` | modules over polynomials, syzygies, free resolutions, Betti numbers, Hilbert series; primary decomposition, prime and radical ideals, multiplicities, singular points; rational functions and localization |
+| `optimization_theory` | linear and quadratic programs with exact answers, whole numbers, duality and prices; packing and assignment; conditions of Lagrange, Karush, Kuhn and Tucker, all critical points in a box; convex functions with proof, Legendre transforms; semidefinite programs; the usual ways downhill, the lowest of many dips |
+| `dynamical_systems` | fixed points and their kinds, Lyapunov functions, conserved quantities, limit cycles, Poincaré sections, Lyapunov exponents; repeated maps with their cycles, rotation numbers and tangles; bifurcations; subshifts and entropy; the dimension of attractors |
+| `approximation_theory` | the best polynomials and fractions, with proven errors; Chebyshev series to calculate with; fractions that find their own degree, with poles; least squares for functions; B-splines and Bezier curves; polynomials with given slopes; bounds for errors |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
@@ -486,6 +492,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_clifford_algebra.py   # rotors, gamma matrices, spinors
     python tests/test_representation_theory.py  # matrices of groups, Young diagrams, spins
     python tests/test_commutative_algebra.py    # syzygies, resolutions, primary decomposition, fractions
+    python tests/test_optimization_theory.py    # programs and their duals, conditions for a minimum, ways downhill
+    python tests/test_dynamical_systems.py  # limit cycles, Lyapunov exponents, bifurcations, subshifts
+    python tests/test_approximation_theory.py   # best polynomials and fractions, Chebyshev series, B-splines
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

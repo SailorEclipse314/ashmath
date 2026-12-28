@@ -3,7 +3,7 @@
 from fractions import Fraction
 from math import lcm
 
-from .linear import _Standard, _Tableau, LinearProgram, OptimalSolution
+from .linear_programs import _Standard, _Tableau, LinearProgram, OptimalSolution
 from .reading import _exact, _Reader, _shown
 
 __all__ = ["quadratic_program", "linear_complementarity"]

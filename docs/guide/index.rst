@@ -36,6 +36,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    clifford_algebra
    representation_theory
    commutative_algebra
+   optimization_theory
+   dynamical_systems
+   approximation_theory
    topology
    logic
    first_order

@@ -140,6 +140,7 @@ What to watch out for
 ---------------------
 
 - Unknowns may be negative unless you say ``x >= 0``.
+- The answers are Python's fractions. To go on with one as a `Num`, write ``Num(a.numerator)/a.denominator``.
 - Linear and quadratic programs are exact, and made for up to about a hundred unknowns, not for thousands.
 - Whole numbers can make a program much harder. It then tries many cases.
 - `global_minimum` can miss a very narrow dip. If you need a proof, use `proven_minimum` from the page about :doc:`proofs <proofs>`.

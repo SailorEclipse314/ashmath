@@ -58,20 +58,20 @@ A series to calculate with
 
 A `ChebyshevSeries` stands for a smooth function on an interval. Once you have it, sums, products, derivatives, integrals and roots are quick:
 
->>> s = ChebyshevSeries(lambda x: exp(-x)*sin(x**2), 0, 4)
+>>> s = ChebyshevSeries(lambda x: exp(-x)*sin(x**2), 1, 4)
 >>> s
-<Chebyshev series of degree 91 on [0, 4]>
+<Chebyshev series of degree 82 on [1, 4]>
 >>> [f"{x:.10}" for x in s.roots()]
 ['1.772453851', '2.506628275', '3.069980124', '3.544907702', '3.963327298']
 >>> f"{s.integral():.20}"
-'0.2727423665549118282'
+'0.12182979933216743037'
 >>> s.maximum().x
 Num('1.0636607907478406611263789504422078488812508641803')
 
 The terms get small very fast for smooth functions, so it has nearly all digits. What is cut off, `.tail` adds up:
 
 >>> f"{s.tail(20):.2}"
-'0.0000072'
+'0.00000012'
 
 Small on average
 ----------------

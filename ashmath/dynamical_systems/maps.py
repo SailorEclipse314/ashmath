@@ -10,7 +10,7 @@ from ..core.precision import _round_to, _whole_number
 from ..core.vector import Vector
 from ..linear_algebra.eigen import eigenvalues
 from .base import _float_place, _Rule
-from .flows import _length, _orthogonal
+from .continuous import _length, _orthogonal
 from .resting_points import _place_text, FixedPoint
 
 __all__ = ["IteratedMap", "PeriodicOrbit"]

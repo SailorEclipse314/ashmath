@@ -143,7 +143,8 @@ something that has to be 0:
 Extremum(x=Vector(3, 4), value=Num('25'))
 
 `find_root` and `minimize` can miss a better answer that is far from where you start. The
-functions in :doc:`proofs` look everywhere.
+functions in :doc:`proofs` look everywhere. The page about :doc:`optimization theory <optimization_theory>` has linear programs, whole numbers, and
+ways to see if a point really is a minimum.
 
 In the complex plane
 --------------------
@@ -156,6 +157,7 @@ Num('6.28318530717959i')
 By the residue theorem that is ``2*pi*i`` times the value of ``exp`` at 0.
 
 For large x, and for integrals with a large number in them, see :doc:`asymptotic_analysis`.
+For polynomials that are close to a function on a whole interval, see :doc:`approximation theory <approximation_theory>`.
 
 Functions you don't know yet
 ----------------------------

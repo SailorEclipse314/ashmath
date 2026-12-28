@@ -327,7 +327,7 @@ class ChebyshevSeries:
                 t = t - step
             end = min(max(t, Num(-1)), Num(1))
             if abs(_clenshaw(self._c, t)) > Num(10) ** -min(self._p - 1, 13) * top or \
-                    t != end and abs(_clenshaw(self._c, end)) > small * 1000 * top:
+                    t != end and abs(_clenshaw(self._c, end)) > small * 10**5 * top:
                 continue
             out.append(end)
         out.sort()

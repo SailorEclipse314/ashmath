@@ -10,7 +10,7 @@ from ..core.num import Num
 from ..core.precision import _round_to
 from ..core.vector import _is_function, Vector
 from ..linear_algebra.eigen import eigenvalues
-from .linear import _Standard
+from .linear_programs import _Standard
 from .reading import _exact
 
 __all__ = ["check_optimum", "critical_points", "OptimumCheck"]

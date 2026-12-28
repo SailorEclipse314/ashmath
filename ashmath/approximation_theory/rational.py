@@ -217,7 +217,7 @@ def rational_approximation(f, lower=-1, upper=1, precision=13, degree=None, poin
     --------
     best_rational : The smallest error of all for given degrees.
     pade : Best near one point.
-    poles : The exact poles of a formula.
+    contour_integral : The integral around a pole, from its residue.
 
     Notes
     -----

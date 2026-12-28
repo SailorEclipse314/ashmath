@@ -2136,6 +2136,169 @@ A beam that is clamped at the left and pushed down at one place. Each curve is G
    p.points([(s, -G(s, s)) for s in (0.4, 0.7, 1)], size=10, color="black", label="the push")
    p.show()
 
+Optimization
+------------
+
+.. image:: _static/gallery/workshop.png
+   :alt: A colored region with four corners, slanted gray lines, and a red dot at its upper right corner
+
+A table brings 30 and a chair 20. The blue region is what 40 boards and 60 hours allow. On each gray line the money is the same, and the last line that still
+touches the region touches it at a corner:
+
+.. code-block:: python
+
+   P = LinearProgram("30*x + 20*y", ["2*x + y <= 40", "x + 2*y <= 60", "x >= 0", "y >= 0"], maximize=True)
+   best = P.solve()
+   p = Plot(title="Tables and chairs", x=(0, 30), y=(0, 40), x_label="tables", y_label="chairs")
+   p.region(lambda x, y: (2*x + y <= 40) & (x + 2*y <= 60) & (x >= 0) & (y >= 0), label="possible")
+   p.contours(lambda x, y: 30*x + 20*y, levels=[200, 400, 600], color="#999999", width=1, label="the same money")
+   p.contours(lambda x, y: 30*x + 20*y, levels=[float(best.value)], color="#d62728", width=3, label="the most money")
+   p.points([(float(c["x"]), float(c["y"])) for c in P.corners()], size=9, color="black", label="corners")
+   p.points([(float(best["x"]), float(best["y"]))], size=14, color="#d62728", label="the best one")
+   p.show()
+
+.. image:: _static/gallery/ways_downhill.png
+   :alt: Curved contour lines of a bent valley with four colored paths that lead to its lowest point
+
+Four ways to walk down into the banana valley of Rosenbrock. Newton's method and BFGS learn how the valley bends. The steepest way down goes to the bottom of the
+valley at once, but then goes on in tiny zigzags:
+
+.. code-block:: python
+
+   def banana(x, y):
+       return (1 - x)**2 + 100*(y - x**2)**2
+   p = Plot(title="Ways downhill", x=(-1.6, 1.4), y=(-0.5, 1.8))
+   p.contours(banana, levels=[1, 4, 15, 50, 150, 400], color="#bbbbbb", width=1, label="the same height")
+   for method, color in (("gradient", "#7f7f7f"), ("adam", "#ff7f0e"), ("bfgs", "#1f77b4"), ("newton", "#d62728")):
+       path = descend(banana, ["-1.2", 1], method, steps=300)
+       p.points(path.points, line=True, size=4, width=3, color=color, label=f"{method}: {path.steps} steps")
+   p.points([(1, 1)], size=13, color="black", label="the lowest place")
+   p.show()
+
+Dynamical systems
+-----------------
+
+.. image:: _static/gallery/limit_cycle.png
+   :alt: Paths from inside and outside that wind onto one closed black curve
+
+Van der Pol's oscillator. Every path ends on the same closed one:
+
+.. code-block:: python
+
+   system = DynamicalSystem.van_der_pol()
+   cycle = system.limit_cycle(1, 0)
+   p = Plot(title=f"Van der Pol's oscillator, period {cycle.period:.6}", x=(-4.2, 4.2), y=(-4.2, 4.2), x_label="x", y_label="speed", legend=False)
+   for start, color in (((0.05, 0), "#ff7f0e"), ((4, 4), "#1f77b4"), ((-4, -4), "#2ca02c"), ((-3, 4), "#9467bd"), ((3, -4), "#17becf")):
+       p.points(system.points(*start, time=25, count=1500), line=True, size=0.5, width=2, color=color)
+   p.points(cycle.points(400), line=True, size=0.5, width=6, color="black")
+   p.show()
+
+.. image:: _static/gallery/tangle.png
+   :alt: A red and a blue curve that leave two corners and cross each other in ever longer loops
+
+Where chaos comes from. A pendulum that is pushed at equal times rests upside down at the two black dots. Orbits leave them along the red curve and come to
+them along the blue one. The two cross once, so they must cross again and again, in loops that get longer and thinner. Henri Poincaré saw this in 1890, and
+didn't try to draw it:
+
+.. code-block:: python
+
+   f = IteratedMap.standard("1.2")
+   p = Plot(title="A homoclinic tangle", x=(-0.6, 6.9), y=(-3.4, 3.4), x_label="angle", y_label="speed", legend=False)
+   for x in (0, 2*pi()):
+       for paths, color in ((f.stable_paths([x, 0], 22), "#1f77b4"), (f.unstable_paths([x, 0], 22), "#d62728")):
+           for path in paths:
+               p.points(path, line=True, size=0.5, width=2, color=color)
+   p.points([(0, 0), (2*pi(), 0)], size=11, color="black")
+   p.show()
+
+.. image:: _static/gallery/rossler_section.png
+   :alt: Points that lie nearly on one curve with a single top, like a hill
+
+Each dot is one round of Rössler's system: how far out it is when it goes through a plane, and how far out the next time. The system has three unknowns, but
+the dots lie on a curve with one top, like the logistic map. That is why its rhythm doubles in the same way:
+
+.. code-block:: python
+
+   section = DynamicalSystem.rossler().poincare_section(1, 1, 0, coordinate="x", count=1200)
+   out = [-q[1] for q in section]
+   p = Plot(title="From one round to the next", x=(2, 12), y=(2, 12), x_label="this time", y_label="next time")
+   p.points(list(zip(out, out[1:])), size=5)
+   p.function(lambda x: x, color="#999999", width=1)
+   p.show()
+
+.. image:: _static/gallery/rolling_air.png
+   :alt: One line that splits into three branches, blue where stable and red where not
+
+Lorenz's system describes air that is heated from below. ``follow_fixed_points`` finds where it rests for each temperature. Blue is stable. At 1 the air begins to roll,
+to the left or to the right, and at 470/19 this gets unstable too. After that comes chaos:
+
+.. code-block:: python
+
+   def air(r, x, y, z):
+       return [10*(y - x), x*(r - z) - y, x*y - 8*z/3]
+   p = Plot(title="Rolling air", x=(0, 30), y=(-10, 10), x_label="temperature", y_label="rolling", legend=False)
+   for start, first in ([0, 0, 0], 0), ([2, 2, 2], "2.5"), ([-2, -2, 2], "2.5"):
+       for last in (30, "1.0001") if any(start) else (30,):
+           branch = follow_fixed_points(air, start, (first, last))
+           for stable, line in branch.pieces():
+               p.points(line, line=True, size=0.5, width=4, color="#1f77b4" if stable else "#d62728")
+           for b in branch.bifurcations:
+               p.points([(b.parameter, b.x[0])], size=11, color="black")
+               p.text(b.kind, b.parameter + Num("1.2"), b.x[0] + Num("0.9"), color="black", dot=False)
+   p.show()
+
+Approximation
+-------------
+
+.. image:: _static/gallery/equal_errors.png
+   :alt: A red wave whose seven tops and valleys all touch two thin lines, a blue wave that goes a little further, and a gray curve that shoots up at the right
+
+The error of three polynomials of degree 5 for the sine. Taylor's is perfect near 0 and bad far away. The best one spreads its error evenly: it touches the
+two lines seven times, and no other polynomial stays between them. A Chebyshev series that is cut off is almost as good:
+
+.. code-block:: python
+
+   end = pi()/2
+   best = best_polynomial(sin, 5, 0, end)
+   series = ChebyshevSeries(sin, 0, end).truncated(5)
+   million = 10**6
+   p = Plot(title="Errors in millionths", x=(0, 1.62), y=(-25, 25))
+   p.function(lambda x: (taylor(sin)(x) - sin(x))*million, x=(0, 1), color="#999999", label="Taylor")
+   p.function(lambda x: (series(x) - sin(x))*million, x=(0, end), color="#1f77b4", label="Chebyshev series")
+   p.function(lambda x: (best(x) - sin(x))*million, x=(0, end), color="#d62728", width=4, label="the best")
+   p.implicit(lambda x, y: abs(y) - best.error*million, color="black", width=1, label="its largest error")
+   p.show()
+
+.. image:: _static/gallery/poles_of_a_corner.png
+   :alt: Dots on the vertical axis that crowd together towards the middle
+
+A fraction of polynomials can be close to ``abs(x)``, though that has a corner. It does it with poles above and below the corner, which get closer and closer to it.
+So they are drawn with the logarithm of the distance:
+
+.. code-block:: python
+
+   p = Plot(title="Where the poles are", x=(0, 41), y=(-7, 1), x_label="number of the pole", y_label="log10 of its distance to the corner")
+   for degree, color in ((10, "#2ca02c"), (20, "#ff7f0e"), (40, "#1f77b4")):
+       r = rational_approximation(abs, degree=degree)
+       sizes = sorted((abs(q) for q in r.poles()), reverse=True)
+       p.points([(k + 1, ln(s)/ln(10)) for k, s in enumerate(sizes)], size=7, color=color, label=f"degree {degree}, error {r.error:.2}")
+   p.show()
+
+.. image:: _static/gallery/drawn_curve.png
+   :alt: A smooth red curve that follows a gray zigzag line of numbered points
+
+A curve that follows its control points, as in drawing programs. Move one, and only the curve nearby changes:
+
+.. code-block:: python
+
+   points = [(0, 0), (1, 3), (3, 3), (3, 0), (5, -1), (7, 1), (6, 4), (9, 4)]
+   curve = BSpline.clamped(points)
+   p = Plot(title="A B-spline curve", equal=True, x=(-1, 10), y=(-1.6, 4.6), legend=False)
+   p.points(points, line=True, size=9, width=1, color="#999999")
+   p.points([curve(Num(k)/200) for k in range(201)], line=True, size=0.5, width=5, color="#d62728")
+   p.points([curve(t) for t in curve.knots], size=9, color="black")
+   p.show()
+
 Surfaces
 --------
 
