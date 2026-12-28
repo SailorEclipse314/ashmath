@@ -1184,6 +1184,7 @@ ProofError                says which line doesn't work: line  counterexample
 A proof has a step in each line: a formula, with or without "by" and reasons, or
 take, suppose, obtain, use, show, case, by, contradiction. ashmath fills in the
 small steps. Without a proof it looks for one, for 10 seconds or as many as you say.
+The search goes the same way on every computer, only faster or slower.
 
     N = Theory.peano()
     N.prove("zero plus", "forall n: 0 + n = n", "by induction, add zero, add next")

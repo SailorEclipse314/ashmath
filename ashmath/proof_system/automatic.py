@@ -297,8 +297,9 @@ def search_proof(facts, goal, seconds=None, most=None):
     return next((found for found in turns(facts, goal, seconds, most) if found is not None), None)
 
 
-def turns(facts, goal, seconds=None, most=None):
-    """The same in small parts, to do something else in between: gives None after each part."""
+def turns(facts, goal, seconds=None, most=None, work=None):
+    """The same in small parts, to do something else in between: gives None after each part. work is a list with one
+    number, to which it adds how many clauses it looked at."""
     end = None if seconds is None else monotonic() + seconds
     try:
         problem = _Problem(facts, goal)
@@ -309,6 +310,7 @@ def turns(facts, goal, seconds=None, most=None):
         searches.append(problem.begin(make))
     while searches:
         for search in list(searches):
+            before = search.made + search.checks
             try:
                 last = search.run(end, share if most is None else min(share, most))
             except OutOfTime:
@@ -321,6 +323,9 @@ def turns(facts, goal, seconds=None, most=None):
             except RecursionError:
                 searches.remove(search)
                 continue
+            finally:
+                if work is not None:
+                    work[0] += search.made + search.checks - before
             if last is None:
                 if search.complete:
                     yield False
