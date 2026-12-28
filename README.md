@@ -275,6 +275,13 @@ hyperbolic, spherical and metric geometry. It also draws graphs, Hasse diagrams,
     p.draw(HyperbolicPlane().tiling(7, 3))       # heptagons, three at each corner
     p.show()
 
+A Turing machine can run in a plot, or show its tape after each step:
+
+    busy_beaver(4).animate(steps=107).show()     # press Play. The page can save it as a GIF
+    p = Plot()
+    p.tape(busy_beaver(5), steps=2000)           # a row for each step, with the head in orange
+    p.show()
+
 Differential equations are solved while you watch, so a slider changes the solution at once:
 
     p = Plot(dimensions=3)                       # the Lorenz attractor

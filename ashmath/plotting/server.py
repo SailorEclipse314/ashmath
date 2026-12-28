@@ -26,7 +26,7 @@ __all__ = []
 _PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
 _FILES = {"": ("index.html", "text/html"), "style.css": ("style.css", "text/css")}
 _FILES.update((name, (name, "text/javascript"))
-              for name in ("main.js", "flat.js", "space.js", "heat.js", "domain.js", "fractal.js", "ticks.js", "colors.js", "decimal.js", "export.js", "values.js"))
+              for name in ("main.js", "flat.js", "space.js", "heat.js", "tape.js", "domain.js", "fractal.js", "ticks.js", "colors.js", "decimal.js", "export.js", "values.js"))
 _RULES = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; "
           "img-src 'self' data: blob:; base-uri 'none'; form-action 'none'")
 _TOGETHER = "default-src 'none'; style-src 'self'; frame-src http://127.0.0.1:*; img-src data:; base-uri 'none'"
@@ -395,6 +395,7 @@ class _Asked:
 
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64        # the page asks for all its files at once, and Windows turns away what doesn't fit in the usual 5
 
     def __init__(self, plot):
         super().__init__(("127.0.0.1", 0), _Handler)

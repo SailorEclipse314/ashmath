@@ -2,6 +2,7 @@
 
 import { colorOf, themes } from "./colors.js";
 import { covers, drawBars, lengthsOf, levelColor, pictureCanvas, toneOf } from "./heat.js";
+import { drawTape, tapeKey } from "./tape.js";
 import { marksOf, nameOf, write } from "./ticks.js";
 import { drawNotes, sizeOfBody } from "./values.js";
 
@@ -55,7 +56,7 @@ export function drawFlat(c, width, height, view, plot, data) {
   const order = [...layers.keys()].sort((a, b) => !!layers[a].drag - !!layers[b].drag);
   order.forEach(k => {
     const layer = layers[k], part = data[k];
-    if (!layer.style.visible || !part || !(part.fill || part.points || part.curves || part.arrows)) return;
+    if (!layer.style.visible || !part || !(part.fill || part.points || part.curves || part.arrows || part.cells)) return;
     // From the view that the points were made for to this one.
     const [sx, sy] = part.scale, kx = width / (x1 - x0) / sx, ky = height / (y1 - y0) / sy;
     const dx = X(part.center[0]), dy = Y(part.center[1]), p = part.points;
@@ -73,6 +74,12 @@ export function drawFlat(c, width, height, view, plot, data) {
       c.stroke();
     };
     c.save();
+    if (part.cells) {
+      c.globalAlpha = layer.style.opacity;
+      drawTape(c, layer, k, part, x => dx + x * kx, y => dy - y * ky, width / (x1 - x0), height / (y1 - y0), height, settings, look, FONT, outlined);
+      c.restore();
+      return;
+    }
     c.strokeStyle = c.fillStyle = layer.style.orbit_color || colorOf(layer, k, settings.theme);
     if (part.fill) {                          // shapes with a NaN after each
       c.globalAlpha = layer.style.opacity * layer.style.fill;
@@ -357,7 +364,9 @@ function drawLegend(c, width, { settings, layers }, paper) {
     outlined(c, settings.title, width / 2, 10, "center", "top", look.ink, paper);
   }
   c.font = `${size}px ${FONT}`;
-  const shown = layers.map((layer, k) => [layer, k]).filter(([layer]) => layer.style.visible && layer.kind !== "text");
+  // A tape has a line for each sign, and the others have one.
+  const shown = layers.flatMap((layer, k) => !layer.style.visible || layer.kind === "text" ? [] : layer.kind !== "tape" ? [[layer, k]] :
+    layer.all ? tapeKey(layer, k, settings.theme, look).map(([label, paint]) => [{ ...layer, label, paint }, k]) : []);
   const top = settings.title ? 18 + size * 1.7 : 12;
   if (!settings.legend || !shown.length) return top;
   const line = size * 1.6, wide = Math.max(...shown.map(([l]) => c.measureText(l.label).width)) + 42;
@@ -377,6 +386,11 @@ function drawLegend(c, width, { settings, layers }, paper) {
       else if (layer.paints && !style.color) c.fillStyle = layer.paints[0];
       mark(c, x + 18, y, { shape: "circle", size: Math.max(5, Math.min(style.size, size)) });
       c.fill();
+    } else if (layer.paint) {
+      c.fillStyle = layer.paint;
+      c.fillRect(x + 11, y - size * 0.45, size * 0.9, size * 0.9);
+      c.lineWidth = 1; c.strokeStyle = look.soft;
+      c.strokeRect(x + 11, y - size * 0.45, size * 0.9, size * 0.9);
     } else if (layer.kind === "points") {
       mark(c, x + 18, y, { ...style, size: Math.min(style.size, size) });
       if (style.shape === "cross") { c.lineWidth = 2; c.stroke(); } else c.fill();

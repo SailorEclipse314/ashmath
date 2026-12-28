@@ -65,6 +65,7 @@ class TuringMachine(_Machine):
     FiniteAutomaton, PushdownAutomaton : Machines that can do less.
     LambdaTerm, RecursiveFunction, RegisterMachine : Other ways to compute, which can do the same.
     Plot.draw : Draws the states.
+    Plot.tape : Draws the tape, step by step. TuringMachine.animate lets it run.
 
     Notes
     -----
@@ -166,26 +167,49 @@ class TuringMachine(_Machine):
         return self._history(tape, steps)[0]
 
     def _history(self, tape, steps):
-        signs, table, cells, state = self._ready(tape)
-        now, head, found = dict(enumerate(cells)), 0, []
-        for done in range(_count(steps, "steps") + 1):
-            found.append((state, head, dict(now)))
-            rule = table[state + now.get(head, 0)]
-            if rule is None:
-                break
-            now[head], move, state = rule
-            head += move
+        signs, moments = self._moments(tape, steps)
+        found = [(state, head, dict(now)) for state, head, now in moments]
         low = min(min(h for _, h, _ in found), 0)
-        high = max(max(h for _, h, _ in found), max(now))
-        return [(self.states[s // len(signs)], h - low, tuple(signs[row.get(k, 0)] for k in range(low, high + 1)))
-                for s, h, row in found], signs
+        high = max(max(h for _, h, _ in found), max(found[-1][2]))
+        return [(state, h - low, tuple(signs[row.get(k, 0)] for k in range(low, high + 1))) for state, h, row in found], signs
+
+    def _moments(self, tape, steps):
+        """All signs, and an iterator with (state, head, cells) at the start and after each step. cells is one dict from places to
+        the numbers of signs, and it changes from step to step."""
+        signs, table, cells, state = self._ready(tape)
+        _count(steps, "steps")
+
+        def walk(state):
+            now, head = dict(enumerate(cells)), 0
+            for _ in range(steps + 1):
+                yield self.states[state // len(signs)], head, now
+                rule = table[state + now.get(head, 0)]
+                if rule is None:
+                    return
+                now[head], move, state = rule
+                head += move
+        return signs, walk(state)
 
     def picture(self, tape="", steps=100):
-        """Rows of numbers for Plot.heatmap, one for each step, the last one first so that time goes down. Each sign
-        has a number from 0 up."""
+        """The tape as rows of numbers, one for each step, the last one first. Each sign has a number from 0 up. To see the tape,
+        use Plot.tape, which also shows the head and the states."""
         rows, signs = self._history(tape, steps)
         place = {a: k for k, a in enumerate(signs)}
         return [[place[c] for c in cells] for _, _, cells in rows[::-1]]
+
+    def animate(self, tape="", steps=100, states=True, **settings):
+        """A plot in which the machine runs: its tape, the head, and the states with the rule that comes next.
+
+            TuringMachine("1RB1LB_1LA1RZ").animate().show()
+
+        Press Play in the page, or move the slider to go to any step. The page can also save it as a GIF. steps is how many
+        steps it has at most. states=False leaves out the picture of the states, which gets crowded if there are many. The
+        settings are those of Plot, such as title or theme."""
+        from ..plotting import Plot
+        p = Plot(**dict({"legend": False}, **settings))
+        last = max(1, sum(1 for _ in self._moments(tape, steps)[1]) - 1)
+        p.tape(self, tape, steps, at=p.slider("step", 0, low=0, high=last, step=1, loop=True), states=states)
+        return p
 
     def accepts(self, tape, steps=100_000):
         """Does it halt in an accepting state? None if it isn't known if it halts."""

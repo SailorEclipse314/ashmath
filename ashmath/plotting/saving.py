@@ -277,7 +277,7 @@ def _view(plot, write):
 # ---------------------------------------------------------------------------
 
 _PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
-_MODULES = ("colors", "ticks", "decimal", "values", "domain", "fractal", "heat", "flat", "space", "export", "main")  # used by later ones
+_MODULES = ("colors", "ticks", "decimal", "values", "domain", "fractal", "heat", "tape", "flat", "space", "export", "main")  # used by later ones
 _RULES = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; "
           "base-uri 'none'; form-action 'none'")
 _MOST = 40 << 20             # bytes of points, before they are packed

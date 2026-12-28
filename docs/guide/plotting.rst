@@ -73,6 +73,8 @@ What you can add
      - a point that you can drag, for use in functions
    * - ``p.draw(Circle((0, 0), 1))``
      - an object of :doc:`geometry <geometry>`: a line, triangle, conic, sphere, hyperbolic tiling and so on
+   * - ``p.tape(machine, "1011")``
+     - the tape of a :doc:`Turing machine <computability>`, step by step
    * - ``p.tangent(f, 1)``
      - the tangent line there, or in 3D the plane
    * - ``p.taylor(f, 0, degree=5)``

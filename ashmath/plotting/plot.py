@@ -31,6 +31,7 @@ from .statistics import (
     _AreaLayer, _BoxLayer, _CountLayer, _Distribution, _DistributionLayer, _fit, _GivenBars,
     _HistogramLayer, _joint, _JointLayer)
 from .systems import _BifurcationLayer, _FlowLayer, _RestingLayer, _SectionLayer
+from .tapes import _TapeLayer
 
 __all__ = ["Plot"]
 
@@ -116,6 +117,7 @@ class Plot:
         p.region(lambda x, y: x < y)       where an inequality holds, or a solid shape in 3D
         p.point("A", (1, 2))       a point that you can drag, for use in functions
         p.draw(Circle((0, 0), 1))  an object of geometry: a line, triangle, conic, sphere, tiling, ...
+        p.tape(machine, "1011")    the tape of a Turing machine, step by step
         p.tangent(f, 1)            the tangent there, or in 3D the plane
         p.taylor(f, 0, degree=5)   a Taylor polynomial
         p.riemann(f, x=(0, 1), n=10)       the bars of a Riemann sum
@@ -1014,6 +1016,33 @@ class Plot:
         for layer in made:
             self._add(layer)
         return made[0] if len(made) == 1 else made
+
+    @_kept
+    def tape(self, machine, tape="", steps=50, at=None, states=True, **style):
+        """The tape of a Turing machine: a row of cells for each step, and time goes down.
+
+            p.tape(TuringMachine("1RB1LB_1LA1RZ"))
+            p.tape(busy_beaver(5), steps=2000)
+            p.tape(add_one, "1011")                        # with an input
+
+        The head is orange. Large cells show their signs, and beside each row is the number of the step and the state. The
+        cells are drawn as shapes and not as an image, so they stay sharp when you zoom in. steps is how many steps it shows at
+        most, up to 20000. It ends earlier if the machine halts.
+
+        With at=3 you see only the tape after 3 steps, below the states and the rule that comes next. at can be a slider.
+        TuringMachine.animate makes one, so that the machine runs. states=False leaves out the states there. A tape with
+        more than 19 cells then moves along, with the head in the middle.
+
+        If the plot is empty, this turns off its axes and grid. The cell x has its middle at x, the first sign of the input is
+        at 0, and the row for step n is at y = -n.
+
+        Styles: color (of the first sign that isn't blank), opacity, label, visible."""
+        if self.dimensions != 2:
+            raise ValueError("a tape needs a 2D plot")
+        layer = _TapeLayer(machine, tape, steps, at, states, self._changed, style)
+        if not self.layers:
+            self.settings(axes=False, grid=False)
+        return self._add(layer)
 
     # ---- inequalities and calculus ----
 

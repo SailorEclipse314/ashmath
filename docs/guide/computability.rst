@@ -18,7 +18,25 @@ A `TuringMachine` has a tape. In each step it reads a sign, writes one, and move
 >>> run.tape, run.steps, run.halted
 ('1100', 8, True)
 
-history gives every step, and picture gives rows for ``p.heatmap``. ``p.draw(add_one)`` shows the states.
+history gives every step. There are three ways to see a machine:
+
+.. code-block:: python
+
+   add_one.animate("1011").show()           # it runs: press Play, or move the slider to any step
+
+   p = Plot()
+   p.tape(add_one, "1011")                  # all steps below each other, with the head in orange
+   p.show()
+
+   p = Plot()
+   p.draw(add_one)                          # the states, with an arrow for each rule
+   p.show()
+
+.. image:: ../_static/gallery/turing_steps.png
+   :alt: Nine rows of cells with 0 and 1, one for each step, with an orange frame around the head
+
+The page saves an animation as a GIF or a video. For long runs, such as ``p.tape(busy_beaver(5), steps=2000)``, the cells
+get small. They stay sharp when you zoom in, and show their signs as soon as there is room.
 
 Does it halt?
 -------------

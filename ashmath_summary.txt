@@ -1140,7 +1140,7 @@ Computability (folder computability_theory):
 
 TuringMachine(rules)      {(state, sign): (write, move, next)} or "1RB1LB_1LA1RZ"
                           run (.tape .steps .halted .count)  halts  accepts
-                          history  picture
+                          history  picture  animate, which makes a plot in which it runs
 busy_beaver(states, colors=2)      busy_beaver_search(states)
 LambdaTerm(text)          "\x y. y x", numbers, and names such as PLUS and Y
                           normal_form  steps  step  is_equivalent  to_int
@@ -1424,6 +1424,8 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     flow(F)                       lines along a vector field that fill the plot evenly
     resting_points(F)             where F is 0, filled if stable: node, spiral, saddle or center
     section(F, (1, 1, 1), z=27)   where a path in space goes up through a plane, up=False for down
+    tape(machine, "1011")         the tape of a Turing machine: a row for each step, with the head in
+                                  orange. at=3 shows one step with the states, and at can be a slider
     bifurcation(f, r=(2.5, 4))    where x ends up when it becomes f(r, x) again and again
     mandelbrot()                  the Mandelbrot set, or for power=3 and so on. In 2D, as the next five
     julia(-0.8 + 0.156*I)         the Julia set of a number, a pair such as (a, 0.1) or a point
@@ -4151,6 +4153,7 @@ ashmath_project/
             fractals.py         the Mandelbrot set, Newton's method and other fractals
             copies.py           shapes made of smaller copies of themselves
             shapes.py           the objects of geometry
+            tapes.py            the tape of a Turing machine
             movable.py          points that can be dragged
             saving.py           saves plots as Python and as one HTML file
             axes.py             axes that show a function of the numbers

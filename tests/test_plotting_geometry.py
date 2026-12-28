@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import tempfile
+from array import array
 from math import cos, hypot, isclose, log, pi
 
 from checks import raises, run
@@ -14,7 +15,7 @@ from test_plotting import drawn, FLAT, open_pages, SPACE
 from ashmath import (AffineMap, AffineSubspace, busy_beaver, Circle, Conic, cosh, DirectedGraph, FiniteAutomaton, FiniteMetricSpace,
                      Grammar, Graph, HyperbolicPlane, Hydra, inf, Line, ln, MetricBall, Num, Plane, Plot, Polygon, Poset,
                      ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint, PushdownAutomaton, Quadric, Ray, Segment,
-                     sinh, Sphere, SphericalPlane, Triangle, Vector)
+                     sinh, Sphere, SphericalPlane, Triangle, TuringMachine, Vector)
 from ashmath.plotting.layers import _Bytes
 
 
@@ -230,6 +231,64 @@ def test_machines_and_trees():
         raises(ValueError, Plot(3).draw, thing)
 
 
+def test_tapes():
+    """The cells and the head of Plot.tape against the history of the machine."""
+    add = [("right", "0", "0", "R", "right"), ("right", "1", "1", "R", "right"), ("right", "_", "_", "L", "carry"),
+           ("carry", "1", "0", "L", "carry"), ("carry", "0", "1", "N", "done"), ("carry", "_", "1", "N", "done")]
+    add = TuringMachine(add, accept="done")
+
+    def shown(layer, view):
+        """({(x, y): sign}, the rows as (x, y, state, step)), without blank cells."""
+        out = _Bytes()
+        part = layer.points(view, out)
+        numbers = array("f")
+        start, long = part["cells"]
+        numbers.frombytes(b"".join(out.pieces)[start:start + long])
+        (sx, sy), (cx, cy) = part["scale"], part["center"]
+        cells = {}
+        for a, b, y, sign in zip(*[iter(numbers)] * 4):
+            for x in range(round(a / sx + cx + 0.5), round(b / sx + cx + 0.5)):
+                cells[x, round(y / sy + cy)] = layer.signs[int(sign)]
+        return cells, [(round(x / sx + cx), round(y / sy + cy), *more) for x, y, *more in part["rows"]], part
+
+    view = {"ranges": [(-30, 30), (-30, 5)], "size": [1000, 600], "rough": False}
+    for machine, word, steps in ((add, "1011", 50), (add, "", 50), (busy_beaver(3), "", 50), (busy_beaver(2, 3), "", 20)):
+        history = machine.history(word, steps)
+        p = Plot()
+        cells, rows, part = shown(p.tape(machine, word, steps), view)
+        assert not p._settings["grid"] and not p._settings["x_axis"]
+        low = rows[0][0] - history[0][1]
+        assert cells == {(low + k, -n): c for n, (_, _, row) in enumerate(history) for k, c in enumerate(row) if c != machine.blank}
+        assert rows == [(low + head, -n, state, n) for n, (state, head, _) in enumerate(history)]
+        assert ("halts" in part["end"]) == machine.run(word, steps).halted
+        p = machine.animate(word, steps)
+        step = p.sliders["step"]
+        assert step.high == len(history) - 1
+        for n, (state, head, row) in enumerate(history):         # wherever the tape is, the head sees the same around it
+            step.value = n
+            cells, ((x, y, name, k),), part = shown(p.layers[0], view)
+            assert (y, name, k) == (0, state, n)
+            assert all(cells.get((x + d, 0), machine.blank) == (row[head + d] if 0 <= head + d < len(row) else machine.blank)
+                       for d in range(-4, 5) if abs(x + d) <= 4)
+            assert [s[2] for s in part["one"]["states"] if s[3]] == [state]
+            rule = machine.rules.get((state, row[head]))
+            assert sum(edge[4] for edge in part["one"]["edges"]) == (rule is not None)
+            assert part["one"]["text"][1].startswith("Halted" if rule is None else "In ")
+    assert part["one"]["text"][0] == "Step 20"
+    # rows of less than a pixel are left out, and so is what can't be seen
+    long = Plot().tape(busy_beaver(5), steps=2000)
+    assert len(shown(long, dict(view, ranges=[(-100, 100), (-2000, 0)]))[1]) <= 700 and long.uneven
+    assert len(shown(long, dict(view, ranges=[(-100, 100), (-1010, -1000)]))[1]) < 25
+    one = Plot(grid=True)
+    one.function(cosh)
+    one.tape(add, "1", at=0, states=False)
+    assert one._settings["grid"] and "states" not in shown(one.layers[1], view)[2]["one"]
+    raises(TypeError, Plot().tape, "1RB1LB_1LA1RZ")
+    raises(ValueError, Plot(3).tape, add)
+    raises(ValueError, Plot().tape, busy_beaver(5), steps=30_000)
+    raises(ValueError, Plot().tape, add, at=-1)
+
+
 def test_saving():
     p = Plot(title="Geometry")
     A = p.point("A", (0, 0))
@@ -251,6 +310,7 @@ def test_saving():
     stack = PushdownAutomaton([(0, "a", "", 0, "A"), (0, "b", "A", 1, ""), (1, "", "Z", 1, "")], 0)
     p.draw(even, stack, FiniteAutomaton.divisible_by(5, 2), busy_beaver(3),
            Grammar("S -> a S b | ε").parse("aabb"), Hydra("((()))").play())
+    p.tape(busy_beaver(3), "11", steps=30)
     A.value = 1, 1
     space = Plot(3)
     ball = SphericalPlane(2)
@@ -271,7 +331,7 @@ def test_saving():
             assert [str(layer) for layer in again.layers] == [str(layer) for layer in plot.layers]
             view = FLAT if plot is p else SPACE
             for a, b in zip(plot.layers, again.layers):
-                if "fill" not in about(a, view) and a.kind != "region":
+                if "fill" not in about(a, view) and a.kind not in ("region", "tape"):
                     assert drawn(a, view) == drawn(b, view), a
             page = os.path.join(folder, "page.html")
             plot.save(page, steps=0)
@@ -290,7 +350,8 @@ def test_pages():
            [(1, 2), (3, 4)], MetricBall((0, 0), 1, 1), Segment((0, 0), (1, 1)))
     q.draw(Sphere((0, 0, 0), 1), Plane((0, 0, 0), (0, 0, 1)), Line((0, 0, 0), (1, 1, 1)), (1, 1, 1),
            SphericalPlane().tiling(3, 5), Quadric(lambda x, y, z: x * y - z), MetricBall((0, 0, 0), 1, 1))
-    open_pages(p, q)
+    p.tape(busy_beaver(4), steps=30)
+    open_pages(p, q, busy_beaver(3).animate(theme="dark"))
 
 
 if __name__ == "__main__":
