@@ -32,6 +32,14 @@ Interval('-3.513905039', '-3.513905038')
 
 `minimize` could have ended in the higher one of the two valleys of this function. This one can't.
 
+Single numbers
+--------------
+
+`proven_value` takes as many digits as it needs until all that you want are sure:
+
+>>> proven_value(lambda: exp(pi()*sqrt(163)), 40)
+Num('262537412640768743.9999999999992500725972')
+
 Intervals by hand
 -----------------
 

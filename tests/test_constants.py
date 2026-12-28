@@ -159,7 +159,7 @@ def test_in_proofs():
     assert golden_ratio() in root
     root, = proven_roots(lambda x: x - reduced_planck_constant.value, -1, 1).proven
     assert reduced_planck_constant.value in root
-    raises(TypeError, proven_roots, lambda x: x - omega_constant(), 0, 1)
+    raises(TypeError, proven_roots, lambda x: x - khinchin_constant(), 2, 3)
 
 
 # physical.py

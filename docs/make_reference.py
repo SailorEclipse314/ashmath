@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -121,6 +121,9 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "summability_theory": "Sums of divergent series", "assigned_sums": "The sum by each method", "methods": "Methods as matrices", "reports": "All methods at once",
           "integro_differential_equations": "Integro-differential equations", "solutions": "Equations that remember their past",
           "symplectic_geometry": "Symplectic geometry", "manifolds": "Forms that change from place to place", "integrators": "Motions for a very long time", "toric": "Polytopes",
+          "enumerative_combinatorics": "Enumerative combinatorics", "classes": "Things made of smaller things", "symmetry": "The same up to symmetry", "permutation_statistics": "Permutations and patterns",
+          "clifford_theory": "Clifford theory", "clifford_theory.splitting": "Over a normal subgroup", "sources": "Characters from smaller groups",
+          "high_precision": "High-precision mathematics", "high_precision.relations": "What a number could be", "lattices": "Short vectors", "high_precision.sums": "Very many digits", "sure_digits": "Proven digits",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 
@@ -226,7 +229,7 @@ def summary(obj):
 # ---------------------------------------------------------------------------
 
 def title(name):
-    return TITLES.get(name) or name.replace("_", " ").capitalize()
+    return TITLES.get(".".join(name.split(".")[-2:])) or TITLES.get(name.split(".")[-1]) or name.split(".")[-1].replace("_", " ").capitalize()
 
 
 def heading(text, line="="):
@@ -307,7 +310,7 @@ def subject_page(subject, pages):
     page += ".. currentmodule:: ashmath\n\n"
     linked = []
     for module, names in files.items():
-        page += heading(title(module.split(".")[-1]), "-")
+        page += heading(title(module), "-")
         page += summary(sys.modules[module]) + "\n\n"
         constants = [n for n in names if isinstance(getattr(ashmath, n), PhysicalConstant)]
         names = [n for n in names if n not in constants]

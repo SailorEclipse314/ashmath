@@ -600,6 +600,10 @@ def nome(m):
     jtheta : Takes q.
     ellipk : The function K.
 
+    Notes
+    -----
+    m can also be a real Interval between 0 and 1. Then the answer is an Interval that is sure to hold every value.
+
     Examples
     --------
     >>> nome(0.5)

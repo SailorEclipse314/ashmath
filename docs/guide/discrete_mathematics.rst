@@ -5,7 +5,8 @@ Discrete mathematics
 
 Formulas for sequences whose numbers come from the ones before, generating functions, and counting. Primes, binomials and partitions
 are on the page about :doc:`number theory <number_theory>`, and there are pages about :doc:`graphs <graph_theory>`,
-:doc:`logic <logic>` and :doc:`automata <automata>`.
+:doc:`logic <logic>` and :doc:`automata <automata>`. Counting of trees, paths, permutations and colorings is on the page about
+:doc:`enumerative combinatorics <enumerative_combinatorics>`.
 
 Recurrences
 -----------

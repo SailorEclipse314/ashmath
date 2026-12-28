@@ -194,6 +194,10 @@ def erfinv(x):
     --------
     erf : The error function.
 
+    Notes
+    -----
+    x can also be a real Interval, with the C++ core. Then the answer is an Interval that is sure to hold every value.
+
     Examples
     --------
     >>> erfinv(0.5)

@@ -3,6 +3,7 @@
 from functools import wraps
 
 from ..core import state
+from ..core.complex_interval import ComplexInterval
 from ..core.functions import cos, coth, exp, ln, pi, e, sin, sinh, sqrt
 from ..core.integers import _digits
 from ..core.num import Num
@@ -36,7 +37,9 @@ def _to_any_precision(f):
     @wraps(f)
     def inner():
         if state._proving[0]:
-            raise TypeError(f"{name} doesn't work inside proofs or with intervals")
+            if name not in _ROOTS:
+                raise TypeError(f"{name} doesn't work inside proofs or with intervals")
+            return _proven_root(name, inner)
         old = Num.precision
         if _kept.get(name, (0,))[0] < old:
             # f is a plain number even where a formula is being read
@@ -51,6 +54,28 @@ def _to_any_precision(f):
             _kept[name] = old, value
         return _kept[name][1] + 0
     return inner
+
+
+# Constants that are roots: a rising function that is 0 there. So a proof only needs its sign on both sides of the number.
+_ROOTS = {"plastic_ratio": lambda x: x ** 3 - x - 1,
+          "omega_constant": lambda x: x * exp(x) - 1,
+          "dottie_number": lambda x: x - cos(x),
+          "soldner_constant": li,
+          "laplace_limit": lambda x: x * exp(sqrt(1 + x * x)) - 1 - sqrt(1 + x * x)}
+
+
+def _proven_root(name, constant):
+    """The constant as an interval, inside a proof."""
+    from ..special.proven import _enclosed, _outside_proof
+
+    def with_more_digits():
+        Num.precision += 20
+        try:
+            return constant()
+        finally:
+            Num.precision -= 20
+    found = _enclosed(_ROOTS[name], _outside_proof(with_more_digits))
+    return ComplexInterval(found) if state._proving_complex[0] else found
 
 
 def _with_a_formula(f):
