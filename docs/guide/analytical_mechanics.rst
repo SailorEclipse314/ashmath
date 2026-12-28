@@ -196,3 +196,4 @@ What to watch out for
 - Double pendulums and the like are chaotic. The digits are still checked, but far into the future this takes long, and there
   a tiny change at the start changes everything.
 - For fields, such as a string or a sheet, use `euler_lagrange`. See :doc:`variations`.
+- For motions over a very long time, and for the geometry behind Hamilton's way, see :doc:`symplectic geometry <symplectic_geometry>`.

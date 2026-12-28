@@ -130,3 +130,4 @@ What to watch out for
   "laplace".
 - Numbers without a formula have about 13 to 15 digits, and need kernels that are smooth, except where s = t.
 - `solve_volterra` can't do kernels that blow up at s = t, unless they depend only on s - t.
+- If the equation also has a derivative of the unknown function, use `solve_ide`. See :doc:`integro-differential equations <integro_differential_equations>`.

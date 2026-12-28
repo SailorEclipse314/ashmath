@@ -42,6 +42,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    stochastic_processes
    stochastic_calculus
    monte_carlo
+   summability_theory
+   integro_differential_equations
+   symplectic_geometry
    topology
    logic
    first_order

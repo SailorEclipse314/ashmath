@@ -162,10 +162,35 @@ def test_fast_eigenvalues():
     assert close([sum(values, Num(0))], [A.trace()])
     assert abs(sum((x * x for x in values), Num(0)) - (A @ A).trace()) < 1e-9
     for rows, wanted in [([[0, 1], [-1, 0]], ["-i", "i"]), ([[0, 0], [0, 0]], [0, 0]),
-                         ([[2, 1], [0, 2]], [2, 2]), ([[1e200, 0], [0, 1]], [0, 1e200]),
+                         ([[2, 1], [0, 2]], [2, 2]), ([[1e200, 0], [0, 1]], [1, 1e200]),
                          ([[0, 1, 0], [0, 0, 1], [1, 0, 0]], None)]:
         values = a.eigenvalues(Matrix(rows, fast=True))
         assert wanted is None or values == [Num(x) for x in wanted], values
+
+
+def test_fast_eigenvalues_of_different_sizes():
+    """Small eigenvalues next to large ones used to become 0."""
+    for rows, wanted in [([[1, 0], [0, 1e16]], [1, 1e16]), ([[1, 5], [0, 1e16]], [1, 1e16]), ([[1, 1], [1, 1e30]], [1, 1e30]),
+                         ([[1e-9, 0], [0, 1e9]], [1e-9, 1e9]), ([[1e16, 1e16, 1], [1e16, 1e16, 1], [1, 1, 1]], [0, 1, 2e16]),
+                         ([[0, 1e-9], [-1e-9, 0]], ["-1e-9i", "1e-9i"])]:
+        assert a.eigenvalues(Matrix(rows, fast=True)) == [Num(x) for x in wanted], rows
+    rng = random.Random(6)
+    for i in range(30):
+        n, top = rng.randint(2, 6), rng.choice([4, 8, 16])
+        A = [[rng.gauss(0, 1) * 10 ** rng.uniform(0, top) for _ in range(n)] for _ in range(n)]
+        if i % 3 == 0:                                # symmetric
+            A = [[A[max(j, k)][min(j, k)] for k in range(n)] for j in range(n)]
+        if i % 5 == 0:                                # in blocks, in a mixed order
+            order = rng.sample(range(n), n)
+            A = [[A[j][k] if order[j] // 2 <= order[k] // 2 else 0.0 for k in range(n)] for j in range(n)]
+        ours = a.eigenvalues(Matrix(A, fast=True))
+        assert len(ours) == n
+        for x in a.eigenvalues(Matrix(A)):
+            assert min(abs(x - y) for y in ours) <= 1e-7 * abs(x), (A, ours, x)
+    n = 40                                            # too large for more digits: right next to the largest
+    A = [[rng.gauss(0, 1) * 10 ** rng.uniform(0, 12) for _ in range(n)] for _ in range(n)]
+    values = a.eigenvalues(Matrix(A, fast=True))
+    assert abs(sum(values, Num(0)) - Matrix(A).trace()) < 1e-13 * max(abs(v) for v in values) * n
 
 
 def test_fast_limits():

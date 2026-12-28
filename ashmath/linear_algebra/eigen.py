@@ -2,7 +2,7 @@
 
 from ..core.num import Num
 from ..core.expressions import Expr, _Formula, _K, _s_add, _s_mul, _s_pow, _simplify
-from ..core.precision import _nice, _round_to
+from ..core.precision import _log10_size, _nice, _round_to
 from ..core.matrix import Matrix, _from_float, _mat_mul, _square
 from .row_reduction import _null_basis, _round_all
 from .subspaces import linear_combination
@@ -95,6 +95,22 @@ def _eigen_raw(A):
     return groups
 
 
+def _uneven_eigenvalues(A, rows):
+    """The eigenvalues of these rows and columns of a fast matrix, whose numbers have such different sizes that they need more
+    than 16 digits."""
+    block = [[Num(A[i, j]) for j in rows] for i in rows]
+    sizes = [abs(v) for row in block for v in row if v]
+    size, old = max(sizes), Num.precision
+    digits = 20 + 2 * _log10_size(size / min(sizes))
+    Num.precision = 2 * digits + 20 + 2 * len(rows)
+    try:
+        groups = _eigen_raw(Matrix([[v / size for v in row] for row in block]))
+        tiny = Num(10) ** -digits
+        return [_round_to(r * size, abs(r * size), 15) if abs(r) > tiny else Num(0) for r, m in groups for _ in range(m)]
+    finally:
+        Num.precision = old
+
+
 def eigenvalues(A):
     """The eigenvalues of a square matrix.
 
@@ -120,17 +136,28 @@ def eigenvalues(A):
     characteristic_polynomial : The polynomial they are the roots of.
     svd : Singular values, also for a matrix that isn't square.
 
+    Notes
+    -----
+    For a fast matrix they have about 15 digits, and what is only rounding becomes 0. If the sizes of the numbers in it are very
+    different, up to 20 rows are worked out with more digits, so that small eigenvalues are right too. In a larger matrix those
+    can be off by about 1e-15 times the largest one, unless they have a block of their own.
+
     Examples
     --------
     >>> eigenvalues(Matrix([[2, 1], [1, 2]]))
     [Num('1'), Num('3')]
     >>> eigenvalues(Matrix([[0, -1], [1, 0]]))
     [Num('-i'), Num('i')]
+    >>> [round(v, 12) for v in eigenvalues(Matrix([[1, 2], [3, 1e16]], fast=True))]
+    [Num('1'), Num('10000000000000000')]
     """
     A = _matrix_of(A, fast=None)
     _square(A, "eigenvalues")
     if A.is_fast and hasattr(A._floats, "eigenvalues"):      # only in C++
-        values = [_from_float(v) for v in A._floats.eigenvalues()]
+        values, hard = A._floats.eigenvalues()
+        values = [_from_float(v) for v in values]
+        for rows in hard:
+            values += _uneven_eigenvalues(A, rows)
         return (sorted(v for v in values if v.is_real()) +
                 sorted((v for v in values if not v.is_real()), key=lambda v: (v.real, v.imag)))
     A = Matrix(A, fast=False)

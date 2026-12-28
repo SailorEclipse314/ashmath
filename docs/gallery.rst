@@ -2407,6 +2407,88 @@ A walk through a density in the shape of a banana. It goes to each place as ofte
    p.points(chain.points[:12], line=True, size=8, width=2, color="#d62728", label="the first 12")
    p.show()
 
+Sums of divergent series
+------------------------
+
+.. image:: _static/gallery/divergent_averages.png
+   :alt: Gray dots that jump up and down further and further, red dots that jump between two heights, and blue dots that go to a line
+
+The running totals of 1 - 2 + 3 - 4 + ... in gray jump further and further. Their averages in red still jump, between 0 and 1/2. The averages of order 2 in blue go to
+1/4, which is the sum of the series by Cesaro's method:
+
+.. code-block:: python
+
+   term = lambda n: (-1)**(n - 1)*n
+   p = Plot(title=f"1 - 2 + 3 - 4 + ... = {cesaro_sum(term, 1)}", x=(0, 60), y=(-3, 3), x_label="terms", y_label="")
+   for order, color, label in ((0, "#999999", "totals"), (1, "#d62728", "averages"), (2, "#1f77b4", "averages of order 2")):
+       means = SummationMethod.cesaro(order).series_means(term, 60, 1)
+       p.points(list(enumerate(means, 1)), line=order == 1, width=1, size=7, color=color, label=label)
+   p.function(lambda n: 0*n + 0.25, color="black", width=1.5, label="1/4")
+   p.show()
+
+Integro-differential equations
+------------------------------
+
+.. image:: _static/gallery/poisoned_population.png
+   :alt: Four curves that start together, one goes up to a level and stays there, and the others go up and then down to zero
+
+A population in a closed box grows until there is no more room, as the gray curve shows. If its waste stays in the box and is poisonous, it dies out in the end, because y'
+depends on the integral of y over the whole past:
+
+.. code-block:: python
+
+   p = Plot(title="y' = y*(1 - y - c*(integral of y)), y(0) = 0.05", x=(0, 20), y=(0, 1.1), x_label="time", y_label="population")
+   for c, color in (("0", "#999999"), ("0.05", "#2ca02c"), ("0.2", "#1f77b4"), ("1", "#d62728")):
+       y = solve_ide(lambda t, y, z: y*(1 - y - Num(c)*z), 1, 0, 0.05)
+       p.points([(Num(k)/5, y(Num(k)/5)) for k in range(101)], line=True, size=4, width=3, color=color, label=f"c = {c}")
+   p.show()
+
+Symplectic geometry
+-------------------
+
+.. image:: _static/gallery/kept_area.png
+   :alt: A disc of dots, and the same dots later, bent into a longer and longer shape around the center
+
+A disc of pendulums that start with slightly different angles and speeds. The motion bends the disc more and more, but its area never changes, because the motion of an
+energy keeps the symplectic form:
+
+.. code-block:: python
+
+   pendulum = lambda q, p: p**2/2 - cos(q)
+   start = [(1.3 + 0.5*r*cos(a), 0.5*r*sin(a)) for r in (0.2, 0.4, 0.6, 0.8, 1) for a in (2*pi()*k/60 for k in range(60))]
+   ends = [symplectic_flow(pendulum, point, 18, 360).points for point in start]
+   p = Plot(title="The same area after 0, 2, 5.5 and 18 seconds", x=(-3.1, 3.1), y=(-2.2, 2.2), x_label="angle", y_label="speed")
+   for k, color, label in ((0, "black", "0 s"), (40, "#1f77b4", "2 s"), (110, "#2ca02c", "5.5 s"), (360, "#d62728", "18 s")):
+       p.points([path[k] for path in ends], size=3.5, color=color, label=label)
+   p.show()
+
+.. image:: _static/gallery/energy_drift.png
+   :alt: A red line that climbs steadily and a blue line that stays flat
+
+A planet for about 160 rounds, with about 126 steps each. With an ordinary method (Runge-Kutta, in red) the error of the energy grows with every round. With symplectic steps of the same
+order it only goes up and down by less than half a millionth:
+
+.. code-block:: python
+
+   planet = lambda x, y, px, py: (px**2 + py**2)/2 - 1/sqrt(x**2 + y**2)
+   time, steps = 628.0, 20000
+   path = symplectic_flow(planet, [1, 0, 0, 0.8], time, steps)
+   force = lambda v: (v[2], v[3], -v[0]/(v[0]**2 + v[1]**2)**1.5, -v[1]/(v[0]**2 + v[1]**2)**1.5)
+   step = lambda v, k, h: tuple(a + h*b for a, b in zip(v, k))
+   v, h, usual = (1.0, 0.0, 0.0, 0.8), time/steps, []
+   for n in range(steps):
+       if n % 100 == 0:
+           usual.append((n*h, abs((v[2]**2 + v[3]**2)/2 - (v[0]**2 + v[1]**2)**-0.5 + 0.68)*1e6))
+       a = force(v)
+       b = force(step(v, a, h/2))
+       c = force(step(v, b, h/2))
+       d = force(step(v, c, h))
+       v = tuple(x + h/6*(k + 2*l + 2*m + n) for x, k, l, m, n in zip(v, a, b, c, d))
+   p = Plot(title="Error of the energy, in millionths", x=(0, time), y=(-8, 160), x_label="time", y_label="")
+   p.points(usual, line=True, size=4, width=3, color="#d62728", label="Runge-Kutta")
+   p.points([(t, abs(e + 0.68)*10**6) for t, e in list(zip(path.times, path.energies))[::100]], line=True, size=4, width=3, color="#1f77b4", label="symplectic")
+   p.show()
+
 Surfaces
 --------
 

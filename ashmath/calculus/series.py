@@ -471,6 +471,7 @@ def nsum(f, start, end=inf):
     nprod : Products.
     limit : Limits.
     shanks, richardson, levin : Speed up a list of running totals yourself.
+    summability : Sums for series that don't converge.
 
     Notes
     -----
