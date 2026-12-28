@@ -193,6 +193,8 @@ In a `RandomWalkSimulation` the average of the square of the distance grows even
    RandomWalkSimulation(2000).chart("square distance", "expected").show()
    RandomWalkSimulation(5, step=0.2).show()          # with trails, and steps along the axes
 
+The page about :doc:`stochastic processes <stochastic_processes>` has the formulas: `RandomWalk` and `BrownianMotion`.
+
 Wind and smoke
 --------------
 

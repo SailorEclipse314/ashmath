@@ -2299,6 +2299,114 @@ A curve that follows its control points, as in drawing programs. Move one, and o
    p.points([curve(t) for t in curve.knots], size=9, color="black")
    p.show()
 
+Stochastic processes
+--------------------
+
+.. image:: _static/gallery/gambler.png
+   :alt: Many zigzag lines that start at the same height and end at an upper or a lower line
+
+Twelve players begin with 10 coins and bet one at a time until they have 30 or none. The game is fair, and on average one of three gets rich. It takes 200
+bets on average:
+
+.. code-block:: python
+
+   game = MarkovChain.gamblers_ruin(30)
+   chance, bets = game.hitting_chances(30)[10], game.hitting_times([0, 30])[10]
+   p = Plot(title=f"Chance to win {chance}, and {bets} bets on average", x=(-25, 500), y=(-2, 34), x_label="bets", y_label="coins", legend=False)
+   for seed in range(12):
+       coins = game.simulate(10, 500, seed=seed)
+       end = next((k for k, c in enumerate(coins) if c in (0, 30)), 500)
+       color = "#2ca02c" if coins[end] == 30 else "#d62728" if coins[end] == 0 else "#999999"
+       p.points(list(enumerate(coins[:end + 1])), line=True, size=0.5, width=2, color=color)
+       p.points([(end, coins[end])], size=9, color=color)
+   p.show()
+
+.. image:: _static/gallery/random_curves.png
+   :alt: A black curve through five dots inside a gray band that gets thin at the dots, with thin colored curves
+
+Five points of a curve are known. A Gaussian process tells what the rest can look like. At each time it is between the gray lines with a chance of 95 %. Black is the
+mean, and the thin lines are random curves that fit:
+
+.. code-block:: python
+
+   times, values = [0, 1, "2.5", 4, 6], [0, "1.2", "0.3", -1, "0.5"]
+   curve = GaussianProcess.smooth(1).given(times, values)
+   grid = [Num(k)/10 for k in range(-10, 81)]
+   middle, sizes = [curve.mean(t) for t in grid], [2*curve.sd(t) for t in grid]
+   p = Plot(title="What lies between five points", x=(-1, 8), y=(-3, 3), legend=False)
+   p.points([(t, m + s) for t, m, s in zip(grid, middle, sizes)], line=True, size=0.5, width=2, color="#999999")
+   p.points([(t, m - s) for t, m, s in zip(grid, middle, sizes)], line=True, size=0.5, width=2, color="#999999")
+   for seed, color in enumerate(("#1f77b4", "#ff7f0e", "#2ca02c", "#9467bd")):
+       p.points(curve.simulate(grid, seed=seed + 1), line=True, size=0.5, width=1.5, color=color)
+   p.points(list(zip(grid, middle)), line=True, size=0.5, width=4, color="black")
+   p.points(list(zip(times, values)), size=12, color="#d62728")
+   p.show()
+
+.. image:: _static/gallery/two_valleys.png
+   :alt: A jagged path that stays near 1 for a while, then jumps to -1 and back
+
+Something in a valley with two lowest places, 1 and -1, that is pushed at random. It stays in one of them for a long time, and then a few pushes in a row bring it to the
+other one. ``ItoProcess.time_between`` works out how long that takes on average:
+
+.. code-block:: python
+
+   X = ItoProcess(lambda t, x: x - x**3, "0.5")
+   path = X.simulate(200, 1, 6000, seed=5)
+   wait = X.time_between(4, 0, 1)
+   p = Plot(title=f"From one valley to the hill between them: {wait:.3} on average", x=(0, 200), y=(-2, 2), x_label="time", legend=False)
+   p.points(path, line=True, size=0.5, width=1, color="#1f77b4")
+   p.function(lambda t: 0*t, color="#d62728", width=2)
+   p.show()
+
+.. image:: _static/gallery/stock_paths.png
+   :alt: Blue zigzag lines that spread out from one point, and two red curves around them
+
+A stock that goes up 8 % a year on average with a volatility of 25 %, forty times. Ninety of 100 paths are between the red lines at each time, and black is the
+average:
+
+.. code-block:: python
+
+   stock = ItoProcess.geometric("0.08", "0.25")
+   p = Plot(title="Forty ways for a price to go", x=(0, 3), y=(0, 280), x_label="years", y_label="price", legend=False)
+   for seed in range(40):
+       p.points(stock.simulate(3, 100, 300, seed=seed), line=True, size=0.5, width=1, color="#9ecae1")
+   times = [Num(k)/20 for k in range(1, 61)]
+   for part in ("0.05", "0.95"):
+       p.points([(0, 100)] + [(t, stock.at(t, 100).quantile(part)) for t in times], line=True, size=0.5, width=3, color="#d62728")
+   p.points([(t, stock.mean(t, 100)) for t in times], line=True, size=0.5, width=3, color="black")
+   p.show()
+
+Monte Carlo methods
+-------------------
+
+.. image:: _static/gallery/even_points.png
+   :alt: Two squares with 512 dots each, on the left with holes and heaps, on the right evenly spread
+
+Chance makes heaps and holes. Sobol's points on the right avoid both, which is why integrals from them are much better:
+
+.. code-block:: python
+
+   set_seed(3)
+   dots = uniform_sample(1024)
+   p = Plot(title="512 random points, and 512 even ones", x=(-0.1, 2.3), y=(-0.1, 1.2), legend=False, grid=False)
+   p.points(list(zip(dots[::2], dots[1::2])), size=5, color="#d62728")
+   p.points([(x + 1.2, y) for x, y in sobol_points(512, 2)], size=5, color="#1f77b4")
+   p.show()
+
+.. image:: _static/gallery/walk_in_a_density.png
+   :alt: Blue dots that fill a bent banana shape
+
+A walk through a density in the shape of a banana. It goes to each place as often as the density says, though it only knows its logarithm up to a constant:
+
+.. code-block:: python
+
+   banana = lambda x, y: -x**2/2 - 5*(y - x**2/2)**2
+   chain = hamiltonian_sample(banana, [0, 0], count=3000, seed=1)
+   p = Plot(title="3000 points from a banana", x=(-4, 4), y=(-1.5, 7))
+   p.points(chain.points, size=3, color="#1f77b4", label="points")
+   p.points(chain.points[:12], line=True, size=8, width=2, color="#d62728", label="the first 12")
+   p.show()
+
 Surfaces
 --------
 

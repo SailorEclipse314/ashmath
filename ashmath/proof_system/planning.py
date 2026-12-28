@@ -1,6 +1,6 @@
 """Decides what to try, and for how long, to prove a theorem in a theory without help."""
 
-from time import monotonic, thread_time
+from time import monotonic
 
 from ..logic.first_order import _write
 from .automatic import Found, rebuild, turns
@@ -16,6 +16,10 @@ from .search import find_proof
 # where the record is what automatic.rebuild needs to make it again. A Plan with
 # all parts can be saved, and gives the same proof without looking for it.
 # ---------------------------------------------------------------------------
+
+# About how many clauses a search looks at in a second. The searches take turns by this number and not by the clock, so that slow and fast
+# computers find the same proofs, only not after the same time.
+_IN_A_SECOND = 12000
 
 
 class DoesNotFollow(Exception):
@@ -89,16 +93,16 @@ class Planner:
         """A sequent for the goal. None if it finds none in this time, and DoesNotFollow if there is none."""
         end = monotonic() + seconds
         ways = self.ways(goal)
-        running = [(way, turns(way[2], way[3], seconds)) for way in ways]
-        first = min(1.0 if len(ways) == 1 else 0.4, seconds / (4 * len(ways)))
+        running = [self.begin(way, seconds) for way in ways]
+        first = _IN_A_SECOND * min(1.0 if len(ways) == 1 else 0.4, seconds / (4 * len(ways)))
         p = self.take_turns(goal, running, first, end)
-        self.short, self.missed = 0.4, False
+        self.short, self.missed = 0.4 * _IN_A_SECOND, False
         if p is None and len(ways) > 1:
             p = self.more_lemmas(goal, end)
         while p is None and (running or self.missed) and monotonic() < end:
             first *= 2
             p = self.take_turns(goal, running, first, end)
-            if p is None and self.missed:             # a slow computer may have missed a small theorem that it needs
+            if p is None and self.missed:             # it may have missed a small theorem that needs a longer search
                 self.short *= 2
                 p = self.more_lemmas(goal, end)
         return p
@@ -108,12 +112,17 @@ class Planner:
         self.tried, self.missed = {same_form(goal)}, False
         return self.with_lemmas(goal, 3, monotonic() + (end - monotonic()) / 2)
 
-    def take_turns(self, goal, running, seconds, end):
-        """Go on with each search for some time, not counting the time that the computer spends on other programs."""
+    def begin(self, way, seconds):
+        """(way, the search for it, a list with how many clauses it looked at)"""
+        work = [0]
+        return way, turns(way[2], way[3], seconds, work=work), work
+
+    def take_turns(self, goal, running, clauses, end):
+        """Go on with each search until it looked at this many more clauses."""
         for pair in list(running):
-            way, search = pair
-            stop = thread_time() + seconds
-            while thread_time() < stop and monotonic() < end:
+            way, search, work = pair
+            stop = work[0] + clauses
+            while work[0] < stop and monotonic() < end:
                 found = next(search, "over")
                 if found is None:
                     continue
@@ -161,7 +170,7 @@ class Planner:
 
     def one(self, goal, way, end):
         """The same in only one way, for a short time."""
-        running = [(way, turns(way[2], way[3], end - monotonic()))]
+        running = [self.begin(way, end - monotonic())]
         p = self.take_turns(goal, running, self.short, end)
         self.missed |= p is None and bool(running)        # it could still find one with more time
         return p

@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1428 public names in about 213,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 524 Python files in
-53 folders (section 23).
+It has 1471 public names in about 220,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 544 Python files in
+56 folders (section 23).
 
     from ashmath import *
 
@@ -1184,6 +1184,7 @@ ProofError                says which line doesn't work: line  counterexample
 A proof has a step in each line: a formula, with or without "by" and reasons, or
 take, suppose, obtain, use, show, case, by, contradiction. ashmath fills in the
 small steps. Without a proof it looks for one, for 10 seconds or as many as you say.
+The search goes the same way on every computer, only faster or slower.
 
     N = Theory.peano()
     N.prove("zero plus", "forall n: 0 + n = n", "by induction, add zero, add next")
@@ -2013,6 +2014,55 @@ interpolation_points(n, lower, upper, kind)  lebesgue_constant(points)  interpol
 modulus_of_continuity(f, distance)  jackson_bound(f, degree, derivatives=k)
 
     best_polynomial(exp, 2)                                  <best polynomial of degree 2 on [-1, 1], error 0.0450174>
+
+Stochastic processes (folder stochastic_processes)
+
+MarkovChain(chances, states)             a matrix, or {state: {next: chance}}. Also .from_sequence  .random_walk(graph)  .gamblers_ruin(n, p)  .ehrenfest(n)
+    .after(steps, start)  .stationary()  .limit(start)  .hitting_chances(targets)  .hitting_times(targets)  .absorption_chances(start)  .expected_visits(start)
+    .first_passage  .return_times()  .classes()  .period()  .is_reversible()  .mixing_time()  .entropy_rate()  .is_martingale(f)  .simulate(start, steps, seed)
+optimal_stopping(chain, reward, cost, discount)          a StoppingRule: .stop  .values
+MarkovProcess(rates, states)             the same at any time    .after(time, start)  .stationary()  .transitions(time)  .hitting_times
+BirthDeathProcess(birth, death)          .chance(n)  .mean()  .extinction_chance(start)  .extinction_time(start)
+BranchingProcess(children)               .extinction_chance()  .extinct_by(n)  .generation_chances(n, most)  .total_chances(most)
+RandomWalk(steps)                        .after(n)  .first_returns(n)  .first_passage(place, n)  .maximum(n)  .chance_before(high, low)  .ever_reaches(place)
+lattice_return_chance(dimensions)
+PoissonProcess(rate, jumps)              .count(a, b)  .arrival_time(k)  .total_mean(a, b)  .total_chances(time, most)
+RenewalProcess(wait)                     .rate  .gap_around()  .wait_from_now()  .mean(time)
+Queue(arrivals, service, servers, room)  .customers  .time  .waiting_time  .chance(n)  .chance_lost    QueueNetwork(arrivals, services, routes)
+BrownianMotion(drift, sd, start)         .at(t)  .maximum(t)  .hitting_time(level)  .chance_before(high, low)  .zero_chance(a, b)
+GaussianProcess(covariance, mean)        also .brownian  .bridge  .ornstein_uhlenbeck  .fractional_brownian  .smooth    .given(times, values, sd)  .at(t)  .joint(*times)
+HiddenMarkovModel(chain, signals)        .chance(seen)  .now(seen)  .states(seen)  .most_likely_path(seen)  .fit(seen)
+
+    MarkovChain.gamblers_ruin(10).hitting_chances(10)[3]     Fraction(3, 10)
+    Queue(4, 5).customers                                    Fraction(4, 1)
+
+Stochastic calculus (folder stochastic_calculus)
+
+ItoProcess(drift, diffusion)             dX = drift dt + diffusion dW, functions of t, X and letters. Also .brownian  .geometric  .ornstein_uhlenbeck  .square_root
+                                         .bessel  .heston  .from_stratonovich
+    .ito(f)  .generator(f)  .is_martingale(f)  .solution(start)  .changed(f, inverse)  .girsanov(drift)  .fokker_planck()  .put(mu=1)
+    .mean(time, start)  .variance  .expected(f, time, start)  .at(time, start)  .density(...)  .stationary()  .chance_before(high, low, start)  .time_between
+    .simulate(time, start, steps, seed)  .sample(time, start, count)
+ito_integral(f)                          an ItoIntegral: .formula  .rest  .variance(time)  .along(path)
+iterated_ito_integral(n)  quadratic_variation(path)
+black_scholes(price, strike, time, rate, volatility, kind, dividend)      an OptionPrice: .value  .delta  .gamma  .vega  .theta  .rho
+implied_volatility(value, ...)  american_option(price, strike, time, rate, volatility, kind)
+
+    ItoProcess.geometric().ito(ln)                           <dY = (mu - sigma**2/2) dt + sigma dW>
+    ito_integral(lambda W: W)                                <integral of W dW = (W**2 - t)/2>
+
+Monte Carlo methods (folder monte_carlo)
+
+monte_carlo_integral(f, *ranges, where, count, method, seed)              "sobol", "random", "antithetic" or "vegas". Gives a MonteCarloEstimate:
+    .value  .error  .count  .interval(level)
+monte_carlo_mean(f, source, count, control, control_mean)  importance_sampling(f, density, source)  rejection_sample(density, *ranges)
+multilevel_monte_carlo(process, payoff, time, start, error)
+sobol_points(count, dimensions, seed)  halton_points  latin_hypercube  discrepancy(points)
+metropolis(log_density, start)  hamiltonian_sample  gibbs_sample(conditionals, start)      a SampledChain: .mean(f)  .sd()  .interval()  .effective_size()
+gelman_rubin(chains)
+simulated_annealing(cost, change, start)  particle_filter(move, weight, seen, start)
+
+    monte_carlo_integral(lambda x, y: exp(-x*y), (0, 1), (0, 1), seed=1)      <0.7966110 +- 0.0000083 from 65536 points>
 
 Physics (folder physics)
 
@@ -3050,7 +3100,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3315,6 +3365,10 @@ separate scripts that are not part of the package.
   depend on the time.
 - best_rational can fail for high degrees. rational_approximation hardly ever does, but can have a pole that doesn't belong there.
 - A ChebyshevSeries needs a smooth function, unless you give a degree.
+- MarkovChain and MarkovProcess have finitely many states, up to about a hundred. QueueNetwork needs queues with exponential times.
+- ItoProcess.solution finds a formula only for equations that depend on W(t) alone, not on its whole path. ItoProcess.mean and .variance need averages that
+  close, as with a linear drift. .density is for one variable, and like the paths it has about 3 right digits.
+- Monte Carlo methods calculate with floats. Their errors know only what the points have seen, so a narrow peak can be missed. "sobol" goes to 21 variables.
 - The norm of a SequenceOperator with several diagonals is that of a finite part, so it's a bit too small.
 - IntegralOperator, SturmLiouvilleOperator and SchrodingerOperator need smooth functions, and give at most 15 digits.
 - MatrixAlgebra.characters works for commutative algebras, RotationAlgebra.bands and .norm for fractions.
@@ -3913,6 +3967,32 @@ ashmath_project/
             least_squares.py    least_squares_approximation
             pieces.py           BSpline, hermite_interpolate
             error_bounds.py     error bounds, bernstein_polynomial, interpolation_points
+
+        stochastic_processes/
+            __init__.py
+            chances.py          chances as fractions, random seeds
+            markov_chains.py    MarkovChain, optimal_stopping
+            jump_processes.py   MarkovProcess, BirthDeathProcess
+            branching_processes.py  BranchingProcess
+            integer_walks.py    RandomWalk, lattice_return_chance
+            arrivals.py         PoissonProcess, RenewalProcess
+            queueing.py         Queue, QueueNetwork
+            gaussian_processes.py  BrownianMotion, GaussianProcess
+            hidden_chains.py    HiddenMarkovModel
+
+        stochastic_calculus/
+            __init__.py
+            ito_formulas.py     what the others share about formulas
+            ito_processes.py    ItoProcess, ItoDifferential
+            ito_integrals.py    ito_integral, iterated_ito_integral, quadratic_variation
+            option_prices.py    black_scholes, implied_volatility, american_option
+
+        monte_carlo/
+            __init__.py
+            averages.py         monte_carlo_integral, monte_carlo_mean and so on
+            even_points.py      sobol_points, halton_points, latin_hypercube, discrepancy
+            walking_samples.py  metropolis, hamiltonian_sample, gibbs_sample
+            searching.py        simulated_annealing, particle_filter
 
         relativity/
             __init__.py
