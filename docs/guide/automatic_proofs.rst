@@ -72,7 +72,7 @@ With an axiom like induction, it tries an induction for each variable. Often tha
 those by looking at where an induction gets stuck, as a person would:
 
 >>> N = Theory.peano()
->>> t = N.prove("commutative", "forall m, n: m + n = n + m", seconds=60)
+>>> t = N.prove("commutative", "forall m, n: m + n = n + m", seconds=300)
 >>> for line in t.outline().split("\n"):
 ...     if "by induction" in line:
 ...         print(line)
