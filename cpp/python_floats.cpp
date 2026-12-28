@@ -155,8 +155,12 @@ PyObject* run_eigenvalues(PyObject* self, PyObject*) {
     return guard([&] {
         const Floats& a = floats_of(self);
         need(a.rows == a.columns);
-        auto values = eigenvalues(a);
-        return list_of(values, [](std::complex<double>& z) { return to_python(z); });
+        Eigenvalues found = eigenvalues(a);
+        Ref values(list_of(found.values, [](std::complex<double>& z) { return to_python(z); }));
+        Ref hard(list_of(found.hard, [](std::vector<std::size_t>& group) {
+            return list_of(group, [](std::size_t& i) { return PyLong_FromSize_t(i); });
+        }));
+        return Py_BuildValue("(OO)", values.get(), hard.get());
     });
 }
 
@@ -171,7 +175,8 @@ PyMethodDef methods[] = {
     {"multiply", run_multiply, METH_O, "The matrix product."},
     {"solve", run_solve, METH_O, "The X with self X = other."},
     {"det", run_det, METH_NOARGS, "(f, e) where the determinant is f * 2**e; 0 if singular."},
-    {"eigenvalues", run_eigenvalues, METH_NOARGS, nullptr},
+    {"eigenvalues", run_eigenvalues, METH_NOARGS,
+     "(values, groups): some eigenvalues, and the rows of blocks that need more digits for theirs."},
     {nullptr, nullptr, 0, nullptr},
 };
 

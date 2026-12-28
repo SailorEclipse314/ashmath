@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1471 public names in about 220,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 544 Python files in
-56 folders (section 23).
+It has 1489 public names in about 222,000 lines of Python and 21,400 of C++.
+It began as one file, num.py, and is now a package of 556 Python files in
+59 folders (section 23).
 
     from ashmath import *
 
@@ -2064,6 +2064,38 @@ simulated_annealing(cost, change, start)  particle_filter(move, weight, seen, st
 
     monte_carlo_integral(lambda x, y: exp(-x*y), (0, 1), (0, 1), seed=1)      <0.7966110 +- 0.0000083 from 65536 points>
 
+Sums of divergent series (folder summability_theory)
+
+summability(f, start)                    tries all methods, and gives a Summability: .converges  .value  .order  .methods  .problems
+cesaro_sum(f, start, order)  abel_sum(f, start)  euler_sum(f, start, q)  borel_sum(f, start, order, side)  ramanujan_sum(f, start, a)
+SummationMethod(numbers)                 a method as an infinite matrix. Also .cesaro  .holder  .euler  .riesz  .norlund  .hausdorff
+    .matrix(n)  .means(values)  .series_means(f, count)  A*B  .is_regular()  .why_not_regular()  .includes(other)
+
+    summability(lambda n: (-1)**n*(n + 1))                   <diverges, but has the sum 0.25 by (C, 2), Abel, Euler, Borel>
+    borel_sum(lambda n: (-1)**n*factorial(n))                0.596347362323194
+
+Integro-differential equations (folder integro_differential_equations)
+
+solve_ide(f, kernel, t0, initial, on, conditions)      y' = f(t, y, z), where z is the integral of kernel(t, s)*y(s) from t0 to t, or over the interval on.
+    Gives an IntegroDifferentialSolution: y(t)  .formula  .rates  .state(t)  .residual(t)
+
+    solve_ide(lambda t, y, z: 1 - z, 1, 0, 0)                <solution y(t) = sin(t)>
+
+Symplectic geometry (folder symplectic_geometry)
+
+SymplecticSpace(n or matrix)             V(u, v)  .basis  .complement(...)  .kind(...)  .darboux_basis(...)  .in_basis(...)  .reduced(...)  .keeps(M)
+    .transvection(v)  .quadratic_moment(A)  .complex_structure()
+williamson(A)  symplectic_eigenvalues(A)  gromov_width(A)
+SymplecticManifold(form)                 Also .cotangent  .sphere  .projective  .half_plane
+    .at(point)  .vector_field(H)  .hamiltonian(V)  .bracket(f, g)  .flow(H, start)  .is_symplectic_field(V)  .is_symplectic_map(f)  .kind(f)
+    .moment_map(fields)  .reduced(moments, chart, values)  .darboux_coordinates()  .volume_form()
+MomentPolytope(...)                      Also .simplex  .box  .hirzebruch
+    .corners  .is_simple()  .is_delzant()  .why_not_delzant()  .volume()  .symplectic_volume()  .betti_numbers()  .euler_characteristic()
+symplectic_flow(H, start, time, steps, order)          a SymplecticPath: .times  .points  .end  .energies  .energy_error()  path["q"]
+
+    symplectic_eigenvalues([[2, -1, 0, 0], [-1, 2, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])          [1, sqrt(3)]
+    SymplecticManifold.sphere().darboux_coordinates()        phi and cos(theta)
+
 Physics (folder physics)
 
 Quantity("5 m/s"), Quantity(5, "m/s")
@@ -3100,7 +3132,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3369,6 +3401,11 @@ separate scripts that are not part of the package.
 - ItoProcess.solution finds a formula only for equations that depend on W(t) alone, not on its whole path. ItoProcess.mean and .variance need averages that
   close, as with a linear drift. .density is for one variable, and like the paths it has about 3 right digits.
 - Monte Carlo methods calculate with floats. Their errors know only what the points have seen, so a narrow peak can be missed. "sobol" goes to 21 variables.
+- summability, is_regular and includes go by finitely many terms, so they are evidence and not a proof. borel_sum needs exact terms.
+- solve_ide needs a kernel that is smooth for s below t, unless it finds a formula. Long times get slow, because each step goes over the whole past again.
+- A SymplecticManifold has one set of coordinates. darboux_coordinates needs integrals that have formulas. symplectic_flow uses floats.
+- eigenvalues of a fast matrix whose rows have very different sizes are worked out with more digits, in groups of up to 20 rows. In larger groups the smallest
+  ones are only right to about 1e-15 of the largest. Without fast=True all have their digits.
 - The norm of a SequenceOperator with several diagonals is that of a finite part, so it's a bit too small.
 - IntegralOperator, SturmLiouvilleOperator and SchrodingerOperator need smooth functions, and give at most 15 digits.
 - MatrixAlgebra.characters works for commutative algebras, RotationAlgebra.bands and .norm for fractions.
@@ -3993,6 +4030,24 @@ ashmath_project/
             even_points.py      sobol_points, halton_points, latin_hypercube, discrepancy
             walking_samples.py  metropolis, hamiltonian_sample, gibbs_sample
             searching.py        simulated_annealing, particle_filter
+
+        summability_theory/
+            __init__.py
+            assigned_sums.py    cesaro_sum, abel_sum, euler_sum, borel_sum, ramanujan_sum
+            methods.py          SummationMethod
+            reports.py          summability, Summability
+
+        integro_differential_equations/
+            __init__.py
+            solutions.py        solve_ide, IntegroDifferentialSolution
+            by_numbers.py       the numbers, if there is no formula
+
+        symplectic_geometry/
+            __init__.py
+            spaces.py           SymplecticSpace, williamson, symplectic_eigenvalues, gromov_width
+            manifolds.py        SymplecticManifold
+            integrators.py      symplectic_flow, SymplecticPath
+            toric.py            MomentPolytope
 
         relativity/
             __init__.py

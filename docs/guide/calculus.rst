@@ -63,6 +63,8 @@ x + x**3/3 + 2*x**5/15 + 17*x**7/315 + 62*x**9/2835 + 1382*x**11/155925 + ...
 >>> s[15]
 929569/638512875
 
+For a series that doesn't converge, such as 1 - 2 + 3 - 4 + ..., see :doc:`sums of divergent series <summability_theory>`.
+
 Exact sums and differences
 --------------------------
 

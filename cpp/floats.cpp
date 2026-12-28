@@ -12,6 +12,7 @@ namespace {
 using Pair = std::complex<double>;
 
 constexpr double EPSILON = 2.3e-16;
+constexpr std::size_t MOST_WITH_MORE_DIGITS = 20;   // with 40 rows Python would need 6 seconds
 
 // std::complex checks for infinities on every multiplication, which is slow.
 double times(double x, double y) { return x * y; }
@@ -170,6 +171,193 @@ void make_hessenberg(std::vector<Pair>& a, std::size_t n) {
     }
 }
 
+// The rows and columns in groups, so that each group on its own has some of the eigenvalues: with
+// the groups in the right order, there are only zeros below their blocks. Two rows are in the same
+// group if a chain of nonzero numbers leads from each to the other (Tarjan's algorithm).
+std::vector<std::vector<std::size_t>> separate(const std::vector<Pair>& a, std::size_t n) {
+    constexpr std::size_t NEW = (std::size_t)-1;
+    std::vector<std::vector<std::size_t>> groups;
+    std::vector<std::size_t> found(n, NEW), low(n), next(n), path, open;
+    std::vector<bool> waiting(n);
+    std::size_t count = 0;
+    for (std::size_t first = 0; first < n; first++) {
+        if (found[first] != NEW) continue;
+        path.push_back(first);
+        while (!path.empty()) {
+            std::size_t i = path.back();
+            if (found[i] == NEW) {
+                found[i] = low[i] = count++;
+                open.push_back(i);
+                waiting[i] = true;
+            }
+            bool deeper = false;
+            for (; next[i] < n && !deeper; next[i]++) {
+                std::size_t j = next[i];
+                if (a[i * n + j] == Pair(0)) continue;
+                if (found[j] == NEW) {
+                    path.push_back(j);
+                    deeper = true;
+                    break;                // comes back to j when its row is done
+                }
+                if (waiting[j]) low[i] = std::min(low[i], low[j]);
+            }
+            if (deeper) continue;
+            path.pop_back();
+            if (low[i] != found[i]) continue;
+            groups.emplace_back();
+            for (std::size_t j = NEW; j != i;) {
+                j = open.back();
+                open.pop_back();
+                waiting[j] = false;
+                groups.back().push_back(j);
+            }
+            std::sort(groups.back().begin(), groups.back().end());
+        }
+    }
+    return groups;
+}
+
+// Multiply each row by a power of 2 and divide the column by it, until both are about equally
+// large. That keeps the eigenvalues, and small ones no longer drown in the rounding of large numbers.
+void balance(std::vector<Pair>& a, std::size_t n) {
+    bool changed = true;
+    for (int round = 0; changed && round < 100; round++) {
+        changed = false;
+        for (std::size_t i = 0; i < n; i++) {
+            double row = 0, column = 0;
+            for (std::size_t j = 0; j < n; j++) {
+                if (j == i) continue;
+                row = std::max(row, std::abs(a[i * n + j]));
+                column = std::max(column, std::abs(a[j * n + i]));
+            }
+            if (row == 0 || column == 0) continue;
+            int up = 0, down = 0;
+            std::frexp(column, &up);
+            std::frexp(row, &down);
+            int e = (up - down) / 2;
+            if (e == 0) continue;
+            changed = true;
+            for (std::size_t j = 0; j < n; j++) {
+                if (j == i) continue;
+                Pair &x = a[i * n + j], &y = a[j * n + i];
+                x = {std::ldexp(x.real(), e), std::ldexp(x.imag(), e)};
+                y = {std::ldexp(y.real(), -e), std::ldexp(y.imag(), -e)};
+            }
+        }
+    }
+}
+
+// The QR algorithm with Wilkinson's shifts, for a matrix that separate() can't take apart.
+// Returns false if 16 digits may be too few, and the group is small enough to work with more.
+bool eigenvalues_of_group(std::vector<Pair> a, std::size_t n, bool real, bool hermitian,
+                          std::vector<Pair>& values) {
+    if (n == 1) {
+        values = a;
+        return true;
+    }
+    balance(a, n);
+    std::vector<double> sizes(n);         // of each row and its column
+    for (std::size_t i = 0; i < n; i++)
+        for (std::size_t j = 0; j < n; j++)
+            sizes[i] = std::max({sizes[i], std::abs(a[i * n + j]), std::abs(a[j * n + i])});
+    double size = *std::max_element(sizes.begin(), sizes.end());
+    double least = *std::min_element(sizes.begin(), sizes.end()) / size;
+    bool uneven = least < 1e-2;
+    if (uneven && n <= MOST_WITH_MORE_DIGITS) return false;
+    values.assign(n, 0);
+    if (uneven) {                         // with the large rows first, the small ones keep their digits
+        std::vector<std::size_t> order(n);
+        for (std::size_t i = 0; i < n; i++) order[i] = i;
+        std::stable_sort(order.begin(), order.end(),
+                         [&](std::size_t i, std::size_t j) { return sizes[i] > sizes[j]; });
+        std::vector<Pair> sorted(n * n);
+        for (std::size_t i = 0; i < n; i++)
+            for (std::size_t j = 0; j < n; j++) sorted[i * n + j] = a[order[i] * n + order[j]];
+        a = std::move(sorted);
+    }
+    int e = 0;
+    std::frexp(size, &e);
+    for (Pair& z : a) z = {std::ldexp(z.real(), -e), std::ldexp(z.imag(), -e)};
+    make_hessenberg(a, n);
+
+    std::vector<double> cosines(n);
+    std::vector<Pair> sines(n);
+    std::size_t end = n;              // rows from end on are done
+    for (int tries = 0; end;) {
+        check_interrupt();
+        std::size_t last = end - 1, start = last;
+        for (; start; start--) {      // the block to work on starts after a 0
+            double near = std::abs(a[start * n + start]) + std::abs(a[(start - 1) * n + start - 1]);
+            double below = std::abs(a[start * n + start - 1]);
+            if (below > EPSILON * (near > 0 ? near : 1)) continue;
+            if (!uneven || tries > 100) break;
+            // Next to a much larger number that isn't enough: it must not change the smaller one either.
+            const Pair &p = a[(start - 1) * n + start - 1], &s = a[start * n + start];
+            double small = std::min(std::abs(p), std::abs(s));
+            if (below * std::abs(a[(start - 1) * n + start]) <= EPSILON * small * std::abs(p - s)) break;
+        }
+        if (start == last) {
+            values[last] = a[last * n + last];
+            end--;
+            tries = 0;
+            continue;
+        }
+        if (++tries > 300) throw std::invalid_argument("the eigenvalues didn't settle");
+        Pair p = a[(last - 1) * n + last - 1], q = a[(last - 1) * n + last];
+        Pair r = a[last * n + last - 1], s = a[last * n + last];
+        Pair half = (p - s) / 2.0, root = std::sqrt(half * half + q * r);
+        if (std::real(std::conj(half) * root) < 0) root = -root;
+        Pair shift = half + root == Pair(0) ? s : s - q * r / (half + root);
+        if (tries % 10 == 0) shift = s + std::abs(r);   // break out of a cycle
+
+        for (std::size_t i = start; i < end; i++) a[i * n + i] -= shift;
+        for (std::size_t k = start; k < last; k++) {
+            Pair *top = &a[k * n], *low = top + n, x = top[k], y = low[k];
+            double length = std::sqrt(std::norm(x) + std::norm(y)), size_x = std::abs(x);
+            double c = length > 0 ? size_x / length : 1;
+            Pair w = length > 0 ? (size_x > 0 ? x / size_x : Pair(1)) * std::conj(y) / length : 0;
+            cosines[k] = c;
+            sines[k] = w;
+            for (std::size_t j = k; j < end; j++) {
+                Pair u = top[j], v = low[j];
+                top[j] = c * u + times(w, v);
+                low[j] = c * v - times(std::conj(w), u);
+            }
+        }
+        for (std::size_t i = start; i < end; i++) {
+            Pair* row = &a[i * n];
+            for (std::size_t k = i ? std::max(start, i - 1) : start; k < last; k++) {
+                Pair u = row[k], v = row[k + 1];
+                row[k] = cosines[k] * u + times(std::conj(sines[k]), v);
+                row[k + 1] = cosines[k] * v - times(sines[k], u);
+            }
+        }
+        for (std::size_t i = start; i < end; i++) a[i * n + i] += shift;
+    }
+    if (real)                         // then they come in conjugate pairs
+        for (Pair& z : values) {
+            if (z.imag() <= 0) continue;
+            auto gap = [&](const Pair& w) {
+                return w.imag() < 0 ? std::abs(std::conj(w) - z) : INFINITY;
+            };
+            Pair& w = *std::min_element(values.begin(), values.end(),
+                [&](const Pair& u, const Pair& v) { return gap(u) < gap(v); });
+            if (gap(w) < 1e-6) {
+                z = (z + std::conj(w)) / 2.0;
+                w = std::conj(z);
+            }
+        }
+    // What is only rounding becomes 0. It is as large as the last digits of the matrix, whose size is
+    // about 1 here, or of the eigenvalue itself if the rows have very different sizes.
+    for (Pair& z : values) {
+        double noise = 1e-15 * (double)n * (uneven ? std::max(least * least, std::abs(z)) : 1);
+        if (hermitian || std::fabs(z.imag()) <= noise) z.imag(0);
+        if (std::fabs(z.real()) <= noise) z.real(0);
+        z = {std::ldexp(z.real(), e), std::ldexp(z.imag(), e)};
+    }
+    return true;
+}
+
 }  // namespace
 
 Floats::Floats(std::size_t rows_, std::size_t columns_, bool complex)
@@ -228,92 +416,28 @@ Scaled determinant(const Floats& a) {
     return a.is_real() ? determinant_as<double>(a) : determinant_as<Pair>(a);
 }
 
-// The QR algorithm with Wilkinson's shifts.
-std::vector<Pair> eigenvalues(const Floats& matrix) {
+Eigenvalues eigenvalues(const Floats& matrix) {
     std::size_t n = matrix.rows;
-    std::vector<Pair> a = numbers<Pair>(matrix), values(n);
-    double size = 0;
+    std::vector<Pair> a = numbers<Pair>(matrix), found;
+    Eigenvalues result;
     bool hermitian = true;
     for (std::size_t i = 0; i < n; i++)
         for (std::size_t j = 0; j < n; j++) {
-            size = std::max(size, std::abs(a[i * n + j]));
+            double size = std::abs(a[i * n + j]);
+            if (!(size - size == 0)) throw std::invalid_argument("the matrix has infinite numbers in it");
             hermitian = hermitian && a[i * n + j] == std::conj(a[j * n + i]);
         }
-    if (!(size - size == 0)) throw std::invalid_argument("the matrix has infinite numbers in it");
-    if (size == 0) return values;
-    int e = 0;
-    std::frexp(size, &e);
-    for (Pair& z : a) z = {std::ldexp(z.real(), -e), std::ldexp(z.imag(), -e)};
-    make_hessenberg(a, n);
-
-    std::vector<double> cosines(n);
-    std::vector<Pair> sines(n);
-    std::size_t end = n;              // rows from end on are done
-    for (int tries = 0; end;) {
-        check_interrupt();
-        std::size_t last = end - 1, start = last;
-        for (; start; start--) {      // the block to work on starts after a 0
-            double near = std::abs(a[start * n + start]) + std::abs(a[(start - 1) * n + start - 1]);
-            if (std::abs(a[start * n + start - 1]) <= EPSILON * (near > 0 ? near : 1)) break;
-        }
-        if (start == last) {
-            values[last] = a[last * n + last];
-            end--;
-            tries = 0;
-            continue;
-        }
-        if (++tries > 300) throw std::invalid_argument("the eigenvalues didn't settle");
-        Pair p = a[(last - 1) * n + last - 1], q = a[(last - 1) * n + last];
-        Pair r = a[last * n + last - 1], s = a[last * n + last];
-        Pair half = (p - s) / 2.0, root = std::sqrt(half * half + q * r);
-        if (std::real(std::conj(half) * root) < 0) root = -root;
-        Pair shift = half + root == Pair(0) ? s : s - q * r / (half + root);
-        if (tries % 10 == 0) shift = s + std::abs(r);   // break out of a cycle
-
-        for (std::size_t i = start; i < end; i++) a[i * n + i] -= shift;
-        for (std::size_t k = start; k < last; k++) {
-            Pair *top = &a[k * n], *low = top + n, x = top[k], y = low[k];
-            double length = std::sqrt(std::norm(x) + std::norm(y)), size_x = std::abs(x);
-            double c = length > 0 ? size_x / length : 1;
-            Pair w = length > 0 ? (size_x > 0 ? x / size_x : Pair(1)) * std::conj(y) / length : 0;
-            cosines[k] = c;
-            sines[k] = w;
-            for (std::size_t j = k; j < end; j++) {
-                Pair u = top[j], v = low[j];
-                top[j] = c * u + times(w, v);
-                low[j] = c * v - times(std::conj(w), u);
-            }
-        }
-        for (std::size_t i = start; i < end; i++) {
-            Pair* row = &a[i * n];
-            for (std::size_t k = i ? std::max(start, i - 1) : start; k < last; k++) {
-                Pair u = row[k], v = row[k + 1];
-                row[k] = cosines[k] * u + times(std::conj(sines[k]), v);
-                row[k + 1] = cosines[k] * v - times(sines[k], u);
-            }
-        }
-        for (std::size_t i = start; i < end; i++) a[i * n + i] += shift;
+    for (const auto& group : separate(a, n)) {
+        std::size_t m = group.size();
+        std::vector<Pair> part(m * m);
+        for (std::size_t i = 0; i < m; i++)
+            for (std::size_t j = 0; j < m; j++) part[i * m + j] = a[group[i] * n + group[j]];
+        if (eigenvalues_of_group(std::move(part), m, matrix.is_real(), hermitian, found))
+            result.values.insert(result.values.end(), found.begin(), found.end());
+        else
+            result.hard.push_back(group);
     }
-    if (matrix.is_real())             // then they come in conjugate pairs
-        for (Pair& z : values) {
-            if (z.imag() <= 0) continue;
-            auto gap = [&](const Pair& w) {
-                return w.imag() < 0 ? std::abs(std::conj(w) - z) : INFINITY;
-            };
-            Pair& w = *std::min_element(values.begin(), values.end(),
-                [&](const Pair& u, const Pair& v) { return gap(u) < gap(v); });
-            if (gap(w) < 1e-6) {
-                z = (z + std::conj(w)) / 2.0;
-                w = std::conj(z);
-            }
-        }
-    double noise = 1e-15 * (double)n;   // next to the size of the matrix, which is 1 here
-    for (Pair& z : values) {
-        if (hermitian || std::fabs(z.imag()) <= noise) z.imag(0);
-        if (std::fabs(z.real()) <= noise) z.real(0);
-        z = {std::ldexp(z.real(), e), std::ldexp(z.imag(), e)};
-    }
-    return values;
+    return result;
 }
 
 }  // namespace ash

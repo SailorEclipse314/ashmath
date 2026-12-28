@@ -86,3 +86,5 @@ Equations with a random push all the time need :doc:`Itô calculus <stochastic_c
 
 To see a solution, draw it: :doc:`plotting`. For a partial differential equation, that is
 ``Plot().pde(u)``, or ``Plot().pde(...)`` with the equation itself.
+
+If the equation also has an integral over the past, see :doc:`integro-differential equations <integro_differential_equations>`.

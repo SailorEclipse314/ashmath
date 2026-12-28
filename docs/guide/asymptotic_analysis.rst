@@ -135,3 +135,4 @@ What to watch out for
 - `asymptotic_series` needs a formula, and a leading term with powers, logarithms and exponentials. ``exp(sin(x))`` has none.
 - A series in a small number says nothing about a large one. Compare the last terms, or solve the equation with `solve_ode`.
 - `boundary_layer_solution` is for linear equations whose layers are at the ends.
+- `borel_sum` can give the whole function back from a series whose terms grow like n!. See :doc:`sums of divergent series <summability_theory>`.

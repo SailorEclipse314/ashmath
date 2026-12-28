@@ -5,7 +5,7 @@ Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, probability, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
 Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
-Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, discrete mathematics, asymptotic analysis and perturbation methods, integral equations and Green's functions, matrix groups, Lie theory, Grassmann algebra, Clifford algebras and spinors, representation theory, commutative algebra, optimization theory, dynamical systems, approximation theory, stochastic processes, Itô calculus, Monte Carlo methods, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
+Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, discrete mathematics, asymptotic analysis and perturbation methods, integral equations and Green's functions, matrix groups, Lie theory, Grassmann algebra, Clifford algebras and spinors, representation theory, commutative algebra, optimization theory, dynamical systems, approximation theory, stochastic processes, Itô calculus, Monte Carlo methods, sums of divergent series, integro-differential equations, symplectic geometry, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -159,6 +159,12 @@ Written from scratch on top of Python's built-in int. No outside packages.
     <dY = 3*X dt + 3*X**2 dW>
     >>> monte_carlo_integral(lambda x, y, z: exp(-x*y*z), *[(0, 1)]*3, seed=1)        # integrals from random points
     <0.8912123 +- 0.0000063 from 65536 points>
+    >>> summability(lambda n: (-1)**n*(n + 1))            # 1 - 2 + 3 - 4 + ...
+    <diverges, but has the sum 0.25 by (C, 2), Abel, Euler, Borel>
+    >>> solve_ide(lambda t, y, z: 1 - z, 1, 0, 0)         # y' = 1 - z, where z is the integral of y
+    <solution y(t) = sin(t)>
+    >>> SymplecticManifold.sphere().darboux_coordinates()       # areas on a sphere depend only on the height
+    [(lambda theta, phi: phi, lambda theta, phi: cos(theta))]
     >>> SimplicialComplex.klein_bottle().homology()       # topology
     [ZZ, ZZ x C2, 0]
     >>> RealSet("[0, 1)", 2).closure()
@@ -242,7 +248,7 @@ Good to know
 
 # The order matters: each folder may use the ones before it. (Where a file
 # needs something from a later one, it imports it inside the function.)
-from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, probability_theory, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra, clifford_algebra, representation_theory, commutative_algebra, optimization_theory, dynamical_systems, approximation_theory, stochastic_processes, stochastic_calculus, monte_carlo, physics, relativity, plotting, simulations
+from . import core, number_theory, linear_algebra, calculus, special, ordinal_theory, large_numbers, constants, differential_equations, statistics, probability_theory, fitting, transforms, tensors, variations, geometry, abstract_algebra, topology, logic, graph_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra, clifford_algebra, representation_theory, commutative_algebra, optimization_theory, dynamical_systems, approximation_theory, stochastic_processes, stochastic_calculus, monte_carlo, summability_theory, integro_differential_equations, symplectic_geometry, physics, relativity, plotting, simulations
 from .core import *
 from .number_theory import *
 from .linear_algebra import *
@@ -293,6 +299,9 @@ from .approximation_theory import *
 from .stochastic_processes import *
 from .stochastic_calculus import *
 from .monte_carlo import *
+from .summability_theory import *
+from .integro_differential_equations import *
+from .symplectic_geometry import *
 from .physics import *
 from .relativity import *
 from .plotting import *
@@ -302,7 +311,7 @@ from .conjectures import *
 
 __version__ = "0.1.0"
 
-__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + probability_theory.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + distribution_theory.__all__ + numerical_algebra.__all__ + discrete_mathematics.__all__ + asymptotic_analysis.__all__ + integral_equations.__all__ + matrix_groups.__all__ + lie_theory.__all__ + grassmann_algebra.__all__ + clifford_algebra.__all__ + representation_theory.__all__ + commutative_algebra.__all__ + optimization_theory.__all__ + dynamical_systems.__all__ + approximation_theory.__all__ + stochastic_processes.__all__ + stochastic_calculus.__all__ + monte_carlo.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
+__all__ = core.__all__ + number_theory.__all__ + linear_algebra.__all__ + calculus.__all__ + special.__all__ + ordinal_theory.__all__ + large_numbers.__all__ + constants.__all__ + differential_equations.__all__ + statistics.__all__ + probability_theory.__all__ + fitting.__all__ + transforms.__all__ + tensors.__all__ + variations.__all__ + geometry.__all__ + abstract_algebra.__all__ + topology.__all__ + logic.__all__ + graph_theory.__all__ + automata_theory.__all__ + computability_theory.__all__ + proof_system.__all__ + nonclassical_logic.__all__ + type_theory.__all__ + interactive_proofs.__all__ + formal_mathematics.__all__ + measure_theory.__all__ + functional_analysis.__all__ + operator_theory.__all__ + spectral_theory.__all__ + operator_algebras.__all__ + fourier_analysis.__all__ + distribution_theory.__all__ + numerical_algebra.__all__ + discrete_mathematics.__all__ + asymptotic_analysis.__all__ + integral_equations.__all__ + matrix_groups.__all__ + lie_theory.__all__ + grassmann_algebra.__all__ + clifford_algebra.__all__ + representation_theory.__all__ + commutative_algebra.__all__ + optimization_theory.__all__ + dynamical_systems.__all__ + approximation_theory.__all__ + stochastic_processes.__all__ + stochastic_calculus.__all__ + monte_carlo.__all__ + summability_theory.__all__ + integro_differential_equations.__all__ + symplectic_geometry.__all__ + physics.__all__ + relativity.__all__ + plotting.__all__ + simulations.__all__ + knowledge.__all__ + conjectures.__all__
 
 for _module in (
     core.integers,
@@ -506,7 +515,7 @@ for _module in (
             core.state.LIBRARY[_name] = _value
 for _name in physics.__all__:             # its files have helpers with ordinary names
     core.state.LIBRARY[_name] = getattr(physics, _name)
-for _folder in (probability_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra, clifford_algebra, representation_theory, commutative_algebra, optimization_theory, dynamical_systems, approximation_theory, stochastic_processes, stochastic_calculus, monte_carlo):
+for _folder in (probability_theory, automata_theory, computability_theory, proof_system, nonclassical_logic, type_theory, interactive_proofs, formal_mathematics, knowledge, conjectures, measure_theory, functional_analysis, operator_theory, spectral_theory, operator_algebras, fourier_analysis, distribution_theory, numerical_algebra, discrete_mathematics, asymptotic_analysis, integral_equations, matrix_groups, lie_theory, grassmann_algebra, clifford_algebra, representation_theory, commutative_algebra, optimization_theory, dynamical_systems, approximation_theory, stochastic_processes, stochastic_calculus, monte_carlo, summability_theory, integro_differential_equations, symplectic_geometry):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
 for _name in relativity.__all__:

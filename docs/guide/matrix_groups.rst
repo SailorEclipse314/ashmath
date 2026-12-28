@@ -117,3 +117,4 @@ a `LorentzTransformation`:
 True
 
 The same for any number of dimensions, with spinors, is on the page about :doc:`Clifford algebra <clifford_algebra>`.
+The matrices of ``MatrixGroup("Sp(4)")`` keep a form that measures areas. That is what :doc:`symplectic geometry <symplectic_geometry>` is about.

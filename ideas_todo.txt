@@ -16,5 +16,6 @@ IDEAS TODO
 - Category theory
 - Algebraic topology
 - Euclidean and analytic geometry
+- Symplectic geometry (spaces, moment maps, reduction, polytopes and symplectic steps are done)
 - Numerical analysis (numerical algebra, asymptotic analysis, integral equations and approximation theory are done)
 - Symbolic calculus

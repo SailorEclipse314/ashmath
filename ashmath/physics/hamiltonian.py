@@ -216,6 +216,7 @@ class Hamiltonian:
     Lagrangian : The same with velocities. Its hamiltonian() makes one of these.
     poisson_bracket : The bracket of any two functions.
     Plot.flow : Draws all motions of one coordinate and its momentum.
+    symplectic_flow : Steps that keep the energy for a very long time.
 
     Notes
     -----

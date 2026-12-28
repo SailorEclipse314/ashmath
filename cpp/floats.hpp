@@ -34,6 +34,13 @@ struct Scaled {   // fraction * 2**exponent, which may be too large for a float
     long exponent = 0;
 };
 Scaled determinant(const Floats& a);
-std::vector<std::complex<double>> eigenvalues(const Floats& a);
+
+struct Eigenvalues {
+    std::vector<std::complex<double>> values;
+    // Rows and columns whose block has the other eigenvalues, but numbers of such different sizes
+    // that it needs more than 16 digits.
+    std::vector<std::vector<std::size_t>> hard;
+};
+Eigenvalues eigenvalues(const Floats& a);
 
 }  // namespace ash

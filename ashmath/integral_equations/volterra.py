@@ -374,6 +374,7 @@ def solve_volterra(kernel, g, z=1, start=0, end=None, kind=2):
     solve_fredholm : For fixed limits.
     resolvent_kernel : Solves the equation for all g at once.
     solve_ode : Differential equations. A Volterra equation is one that remembers all of the past.
+    solve_ide : Equations that also have a derivative of f.
 
     Notes
     -----
