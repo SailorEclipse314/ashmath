@@ -1896,9 +1896,33 @@ The tape of the busy beaver with 5 states in its first 2000 steps, with time goi
 
 .. code-block:: python
 
-   rows = busy_beaver(5).picture(steps=2000)
-   p = Plot(title="The busy beaver with 5 states", x=(0, len(rows[0])), y=(-2000, 0), axes=False, grid=False, legend=False)
-   p.heatmap(rows, x=(0, len(rows[0])), y=(-2000, 0), colors="viridis", smooth=False)
+   p = Plot(title="The busy beaver with 5 states")
+   p.tape(busy_beaver(5), steps=2000)
+   p.show()
+
+.. image:: _static/gallery/turing_steps.png
+   :alt: Nine rows of cells with 0 and 1, one for each step, with an orange frame around the head
+
+A Turing machine that adds 1 to a binary number. It goes to the right end, and then carries to the left:
+
+.. code-block:: python
+
+   add_one = TuringMachine({("right", "0"): ("0", "R", "right"), ("right", "1"): ("1", "R", "right"),
+                            ("right", "_"): ("_", "L", "carry"), ("carry", "1"): ("0", "L", "carry"),
+                            ("carry", "0"): ("1", "N", "done"), ("carry", "_"): ("1", "N", "done")}, accept="done")
+   p = Plot(title="1011 + 1 = 1100")
+   p.tape(add_one, "1011")
+   p.show()
+
+.. image:: _static/gallery/turing_running.png
+   :alt: Circles for the states with arrows, and below them a tape with a marker at the head
+
+The busy beaver with 4 states while it runs. In the page, press Play:
+
+.. code-block:: python
+
+   p = busy_beaver(4).animate(steps=107, title="The busy beaver with 4 states")
+   p.sliders["step"].value = 60
    p.show()
 
 Fourier analysis

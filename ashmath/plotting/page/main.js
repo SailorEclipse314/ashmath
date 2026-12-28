@@ -90,7 +90,7 @@ async function getPoints(rough) {
   for (const part of parts) {
     if (part.problem || part.note) problems.push(`${plot.layers[part.layer].label}: ${part.problem || part.note}`);
     const numbers = ([from, size], type = Float32Array) => new type(bytes, start + from, size / 4);
-    for (const name of ["points", "vertices", "values", "spots", "fill", "sticks", "radii"]) if (part[name]) part[name] = numbers(part[name]);
+    for (const name of ["points", "vertices", "values", "spots", "fill", "sticks", "radii", "cells"]) if (part[name]) part[name] = numbers(part[name]);
     for (const name of ["corners", "lines"]) if (part[name]) part[name] = numbers(part[name], Uint32Array);
     for (const one of [...part.pictures || [], ...part.cloud ? [part.cloud] : [], ...part.paint ? [part.paint] : []]) one.values = numbers(one.values);
     if (part.arrows) {
@@ -787,7 +787,7 @@ function buildSliders() {
     const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
     let played = slider.value;                // a saved page only shows some of these
     const go = before => now => {
-      const way = playing.get(slider.name);
+      const way = playing.get(slider.name), whole = plot.layers.some(l => l.at === slider.name);      // steps of a machine
       if (!way || plot.sliders.every(s => s !== slider)) return;
       let value = played + way * (slider.high - slider.low) * Math.min(now - before, 100) / 8000;
       if (slider.loop && value >= slider.high) value = played >= slider.high ? slider.low : slider.high;
@@ -795,9 +795,11 @@ function buildSliders() {
         value = Math.max(slider.low, Math.min(slider.high, value));
         playing.set(slider.name, -way);
       }
-      range.value = played = value;
-      number.value = Number(value.toPrecision(4));
-      set(value);
+      played = value;
+      if (whole) value = Math.round(value);
+      range.value = value;
+      number.value = Number(value.toPrecision(whole ? 12 : 4));
+      if (!whole || value !== slider.value) set(value);
       requestAnimationFrame(go(now));
     };
     play.onclick = () => {
