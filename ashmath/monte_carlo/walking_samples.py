@@ -368,7 +368,7 @@ def hamiltonian_sample(log_density, start, count=2000, warmup=None, length=None,
     See Also
     --------
     metropolis : For any density.
-    HamiltonianSystem : The mechanics behind it.
+    Hamiltonian : The mechanics behind it.
 
     Notes
     -----

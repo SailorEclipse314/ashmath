@@ -39,6 +39,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    optimization_theory
    dynamical_systems
    approximation_theory
+   stochastic_processes
+   stochastic_calculus
+   monte_carlo
    topology
    logic
    first_order

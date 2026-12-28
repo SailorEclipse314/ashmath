@@ -610,19 +610,68 @@ class ItoProcess:
         except (ArithmeticError, ValueError):
             raise ValueError("the integral of the density is infinite, so there is no long run") from None
 
-    def _scale(self, high, low):
-        """The slope of the scale function s, and s, from low to high, as Chebyshev series."""
-        from ..approximation_theory.chebyshev_series import ChebyshevSeries
+    def _side(self, x, end, digits):
+        """For the way between x and one end: the integral of the scale function's slope, and that of 2 * exp(-power) / diffusion**2 times its integral from the end.
+
+        The slope is exp(power), with power 0 at x. Everything that is added is above 0, so nothing is lost even if the sizes are very different."""
+        push, spread = (_named(_put(t, [_K(0), Expr("x", 0)], {}), ["x"]) for t in (self._push(), self._spread[0][0]))
+        nodes, table = _cumulative_rule(16)
+        way = end - x
+        trouble = ValueError("the diffusion must be above 0 from low to high, also at the ends, and the numbers there not too large")
+
+        def read(a, b):
+            """Drift and diffusion on a piece, and how much the power changes there."""
+            places = [x + way * (a + (b - a) * t) for t in nodes]
+            pushes, sizes = [push(y) * way * (b - a) for y in places], [spread(y) for y in places]
+            if any(v.imag or v <= 0 for v in sizes) or any(v.imag for v in pushes):
+                raise trouble
+            return a, b, pushes, sizes
+        try:
+            if not spread(end) > 0 or not spread(x) > 0:
+                raise trouble
+            push(end)
+            pieces, waiting = [], [(Num(k) / 4, Num(k + 1) / 4) for k in range(3, -1, -1)]
+            while waiting:
+                a, b = waiting.pop()
+                piece = read(a, b)
+                if max(abs(v) for v in piece[2]) > 4:
+                    waiting += [((a + b) / 2, b), (a, (a + b) / 2)]
+                else:
+                    pieces.append(piece)
+                if len(pieces) + len(waiting) > 4000:
+                    raise trouble
+            before = None
+            for _ in range(6):
+                power, rows = Num(0), []
+                for a, b, pushes, sizes in pieces:
+                    powers = [power - _product(row, pushes) for row in table]
+                    power = powers.pop()
+                    rows.append((abs(way) * (b - a), [exp(v) for v in powers], sizes))
+                total, times = Num(0), Num(0)
+                for wide, slopes, sizes in reversed(rows):
+                    whole = _product(table[-1], slopes)
+                    sums = [total + wide * (whole - _product(row, slopes)) for row in table[:-1]]
+                    times += wide * _product(table[-1], [2 * v / (e * d) for v, e, d in zip(sums, slopes, sizes)])
+                    total += wide * whole
+                now = total, times
+                if before and all(abs(v - w) <= v * Num(10) ** -digits for v, w in zip(now, before)):
+                    return now
+                before = now
+                pieces = [read(*half) for a, b, *_ in pieces for half in ((a, (a + b) / 2), ((a + b) / 2, b))]
+        except ArithmeticError:
+            pass
+        raise trouble
+
+    def _sides(self, high, low, start):
+        x, high, low = self._between(high, low, start)
         self._timeless()
         self._needs_numbers()
-        push = _named(_put(self._push(), [_K(0), Expr("x", 0)], {}), ["x"])
+        old = Num.precision
         try:
-            # Each one has fewer digits than the one before, so that its last digits aren't noise.
-            power = ChebyshevSeries(push, low, high, precision=32).antiderivative()
-            slope = ChebyshevSeries(_only_numbers(lambda x: exp(-power(x))), low, high, precision=24)
-        except (ArithmeticError, ValueError):
-            raise ValueError("the diffusion must be above 0 from low to high, also at the ends, and the numbers there not too large") from None
-        return power, slope, slope.antiderivative()
+            Num.precision = 24
+            return self._side(x, high, 16), self._side(x, low, 16)
+        finally:
+            Num.precision = old
 
     def _between(self, high, low, start):
         (x,), high, low = self._start(start), Num(high), Num(low)
@@ -632,33 +681,13 @@ class ItoProcess:
 
     def chance_before(self, high, low, start):
         """The chance to get to high before it gets to low, with 15 digits."""
-        x, high, low = self._between(high, low, start)
-        old = Num.precision
-        try:
-            Num.precision = 40
-            _, _, s = self._scale(high, low)
-            out = (s(x) - s(low)) / (s(high) - s(low))
-        finally:
-            Num.precision = old
-        return Num(f"{out:.15}")
+        (up, _), (down, _) = self._sides(high, low, start)
+        return Num(f"{down / (up + down):.15}")
 
     def time_between(self, high, low, start):
-        """How long it takes on average to get to one of these two places, with 14 digits."""
-        from ..approximation_theory.chebyshev_series import ChebyshevSeries
-        x, high, low = self._between(high, low, start)
-        old = Num.precision
-        try:
-            Num.precision = 40
-            power, slope, s = self._scale(high, low)
-            spread = _named(_put(self._spread[0][0], [_K(0), Expr("x", 0)], {}), ["x"])
-            speed = ChebyshevSeries(_only_numbers(lambda y: 2 * exp(power(y)) / spread(y)), low, high, precision=24)
-            first = speed.antiderivative()               # u' = slope*(c - first), and u is 0 at both ends
-            u = (slope * first).antiderivative()
-            c = (u(high) - u(low)) / (s(high) - s(low))
-            out = c * (s(x) - s(low)) - (u(x) - u(low))
-        finally:
-            Num.precision = old
-        return Num(f"{out:.14}")
+        """How long it takes on average to get to one of these two places, with 15 digits."""
+        (up, first), (down, second) = self._sides(high, low, start)
+        return Num(f"{(down * first + up * second) / (up + down):.15}")
 
     # ----- in floats -----
 
@@ -837,10 +866,24 @@ def _in_variable(g, X):
     return RandomVariable._of_tree(_simplify(_put(g.tree, [X._tree], {})), X._sources)
 
 
-def _only_numbers(f):
-    """f, but not written out as a formula, which would be endlessly long for a series."""
-    def g(x):
-        if isinstance(x, Expr):
-            raise TypeError("only for numbers")
-        return f(x)
-    return g
+def _product(a, b):
+    return sum((v * w for v, w in zip(a, b)), Num(0))
+
+
+def _cumulative_rule(n):
+    """(n places between 0 and 1, and a table that gives the integrals from 0 to each of them and to 1 from the values there)."""
+    from ..calculus.quadrature import gauss_rule
+    places, weights = gauss_rule("legendre", n)
+
+    def polynomials(t):
+        out = [Num(1), t]
+        for k in range(1, n):
+            out.append(((2 * k + 1) * t * out[k] - k * out[k - 1]) / (k + 1))
+        return out
+    known = [polynomials(t) for t in places]
+    table = []
+    for t in [*places, Num(1)]:
+        p = polynomials(t)
+        areas = [t + 1] + [p[k + 1] - p[k - 1] for k in range(1, n)]
+        table.append([w * _product(areas, q) / 4 for w, q in zip(weights, known)])
+    return [(t + 1) / 2 for t in places], table

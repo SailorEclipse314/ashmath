@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -114,6 +114,10 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "changes": "Bifurcations", "letters": "Systems made of letters", "attractor_dimensions": "Dimensions of attractors",
           "approximation_theory": "Approximation theory", "best": "The smallest error", "chebyshev_series": "Chebyshev series", "rational": "Fractions with the degree they need",
           "least_squares": "Small errors on average", "pieces": "B-splines and given slopes",
+          "stochastic_processes": "Stochastic processes", "markov_chains": "Markov chains", "jump_processes": "Jumps at any time", "branching_processes": "Families", "integer_walks": "Random walks",
+          "arrivals": "Arrivals", "queueing": "Queues", "gaussian_processes": "Brownian motion and random curves", "hidden_chains": "Hidden Markov models",
+          "stochastic_calculus": "Itô calculus", "ito_processes": "Stochastic differential equations", "ito_integrals": "Itô integrals", "option_prices": "Prices of options",
+          "monte_carlo": "Monte Carlo methods", "averages": "Integrals and averages", "even_points": "Points that are spread evenly", "walking_samples": "Points from a density", "searching": "Searching and following",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

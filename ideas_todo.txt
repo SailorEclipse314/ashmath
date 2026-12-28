@@ -5,7 +5,7 @@ IDEAS TODO
 - Complete calculus
 - scientific computing
 - Geometry
-- Stochastic processes
+- Stochastic processes (Markov chains, queues, random walks, Brownian and Gaussian processes, Itô calculus and Monte Carlo methods are done)
 - combinatorics (recurrences, generating functions, inclusion-exclusion and counting are done)
 - optimization (linear, whole-number, quadratic, convex and semidefinite programs are done)
 - plotting

@@ -167,3 +167,6 @@ work out from data:
 
 `fisher_information` says how much one number of data can tell at most. The hypothesis tests are in
 :doc:`statistics`, and measures without a density are in :doc:`measure_theory`.
+
+Random things that go on in time, such as Markov chains, queues and Brownian motion, are on the page about :doc:`stochastic processes <stochastic_processes>`.
+If a chance or an average is too hard to work out, :doc:`Monte Carlo methods <monte_carlo>` find it with random points.

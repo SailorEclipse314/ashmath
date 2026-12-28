@@ -172,7 +172,7 @@ def monte_carlo_integral(f, *ranges, where=None, count=100000, method="sobol", s
 
     See Also
     --------
-    integral, double_integral : Many more digits, for a few variables.
+    integral, gauss_quadrature : Many more digits, for a few variables.
     monte_carlo_mean : Averages of random things.
     importance_sampling : If you know where the function is large.
 

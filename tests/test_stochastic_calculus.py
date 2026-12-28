@@ -73,6 +73,21 @@ def test_ends():
     G = ItoProcess.geometric("0.1", "0.3")
     p = 1 - 2*Num("0.1")/Num("0.09")                          # S**p is a fair game
     close(G.chance_before(150, 50, 100), (Num(100)**p - Num(50)**p) / (Num(150)**p - Num(50)**p), 12)
+    # Two valleys. Far up there is a wall, so it doesn't matter where exactly the upper end is, though the numbers there are huge
+    valleys = ItoProcess(lambda t, x: x - x**3, "0.5")
+    close(valleys.time_between(5, 0, 1), valleys.time_between(4, 0, 1), 11)
+    assert abs(sum(valleys_time(valleys, seed) for seed in range(300))/300 - 18.4) < 3
+    # With small pushes it takes about pi/sqrt(2) * exp(height/...) (Kramers)
+    slow = ItoProcess(lambda t, x: x - x**3, "0.1").time_between(3, 0, 1)
+    assert abs(slow/(pi()/sqrt(2)*exp(50)) - 1) < Num("0.02")
+    close(ItoProcess.bessel(3).chance_before(2, "0.1", 1), Num(18)/19, 14)
+    raises(ValueError, ItoProcess.bessel(3).chance_before, 2, 0, 1)
+
+
+def valleys_time(process, seed):
+    """When a random path gets to 0. It sees only its steps, so it needs small ones."""
+    path = process.simulate(150, 1, 15000, seed=seed)
+    return next((t for t, x in path if x <= 0), 150)
 
 
 def test_densities():
