@@ -395,6 +395,7 @@ class _Asked:
 
 class _Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 64        # the page asks for all its files at once, and Windows turns away what doesn't fit in the usual 5
 
     def __init__(self, plot):
         super().__init__(("127.0.0.1", 0), _Handler)
