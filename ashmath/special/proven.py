@@ -306,6 +306,18 @@ def _ellipk(m):
     return _hyper(m, [_over(1, 2)] * 2, [1]) * pi() / 2
 
 
+@_rule("agm")
+def _agm(a, b=1):
+    some = a if isinstance(a, _Symbol) else b
+    a, b = some._other(a), some._other(b)
+    return pi() * (a + b) / (4 * _ellipk(((a - b) / (a + b)) ** 2))      # where K has no value, neither has this
+
+
+@_rule("nome")
+def _nome(m):
+    return exp(-pi() * _ellipk(1 - m) / _ellipk(m))
+
+
 @_rule("ellipe")
 def _ellipe(m, *more):
     if more:
@@ -457,12 +469,98 @@ def _polynomial(f, n, *rest):
 
 
 # ---------------------------------------------------------------------------
+# Inverse functions, for intervals. y is the inverse at x if f(y) = x, where f goes up. So it is enough to find a number y, however
+# it was worked out, and to prove that f(y - tiny) < x < f(y + tiny).
+# ---------------------------------------------------------------------------
+
+INVERSES = {"lambertw": lambda y: y * exp(y), "erfinv": lambda y: _call_by_name("erf", y)}
+
+
+def _call_by_name(name, y):
+    from ..core.state import LIBRARY
+    return LIBRARY[name](y)
+
+
+def _enclosed(f, y, x=0):
+    """An Interval that is sure to hold the place where the rising function f is x. y is about that place."""
+    p = Num.precision
+    Num.precision = p + 15
+    try:
+        for digits in (p + 5, p, p * 3 // 4, p // 2):
+            tiny = Num(10) ** -digits * max(abs(y), Num(10) ** -p)
+            low, high = Interval(y - tiny), Interval(y + tiny)
+            if f(low).upper < x < f(high).lower:
+                return Interval._make((_round(low._ends[0], p, DOWN), _round(high._ends[1], p, UP)))
+    finally:
+        Num.precision = p
+    raise ValueError("these are too few digits to prove where this is")
+
+
+def _inverse_of_box(f, x, *rest):
+    """f(x) for one of the INVERSES and an Interval x."""
+    name = f.__name__
+    if any(isinstance(v, _Taylor) for v in (x,) + rest):
+        raise TypeError(f"{name} works with intervals, but not where a proof needs its derivative")
+    if isinstance(x, (int, float, Num)) and Num(x).is_real():
+        x = Interval(x)
+    if not isinstance(x, Interval) or any(rest):
+        raise TypeError(f"{name} only works with real intervals" + (" and k = 0" if name == "lambertw" else ""))
+    if name == "erfinv" and not (x.lower > -1 and x.upper < 1):
+        raise ValueError("erfinv needs an interval between -1 and 1")
+    if name == "lambertw" and not (x.lower >= 0 or (x.lower * Interval.e()).lower > -1):
+        raise ValueError("lambertw needs an interval above -1/e")
+
+    def number(v):
+        old = Num.precision
+        Num.precision = old + 20
+        try:
+            return _outside_proof(f, v)
+        finally:
+            Num.precision = old
+    ends = [Interval(0) if not v else _enclosed(INVERSES[name], number(v), v) for v in (x.lower, x.upper)]
+    found = Interval(ends[0].lower, ends[1].upper)
+    return ComplexInterval(found) if _proving_complex[0] else found
+
+
+def _mean(a, b):
+    """agm(a, b) for intervals above 0. It always lies between the two means, and with rounding outwards so do the intervals."""
+    while True:
+        new = (a + b) / 2, sqrt(a * b)
+        found = new[0] | new[1]
+        if found.width >= (a | b).width:
+            return a | b
+        a, b = new
+
+
+def _mean_of_boxes(name, args, kwargs):
+    """agm or nome for real intervals above 0, or None if these are others."""
+    if kwargs or any(not isinstance(x, (Interval, int, float, Num)) or isinstance(x, Num) and not x.is_real() for x in args):
+        return None
+    x = [Interval(v) for v in args]
+    if name == "agm" and len(x) <= 2 and all(v.lower > 0 for v in x):
+        a, b = x if len(x) == 2 else (x[0], Interval(1))
+        return Interval(_mean(Interval(a.lower), Interval(b.lower)).lower, _mean(Interval(a.upper), Interval(b.upper)).upper)
+    if name == "nome" and len(x) == 1 and x[0].lower > 0 and x[0].upper < 1:
+        one, ends = Interval(1), []
+        for m in (Interval(x[0].lower), Interval(x[0].upper)):                  # it goes up
+            ends.append(exp(-Interval.pi() * _mean(one, sqrt(1 - m)) / _mean(one, sqrt(m))))
+        return Interval(ends[0].lower, ends[1].upper)
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Calling them
 # ---------------------------------------------------------------------------
 
 def _proven(f, args, kwargs):
     """f(*args, **kwargs) for a special function f, inside a proof or with intervals."""
     name = f.__name__
+    if name in INVERSES:
+        return _inverse_of_box(f, *args, *kwargs.values())
+    if name in ("agm", "nome") and not _proving_complex[0]:
+        found = _mean_of_boxes(name, args, kwargs)
+        if found is not None:
+            return found
     if name in POLYNOMIALS:
         count = {"laguerre": 3, "gegenbauer": 3, "jacobi": 4}.get(name, 2)
         if len(args) < count and "x" not in kwargs:
@@ -487,7 +585,7 @@ def _proven(f, args, kwargs):
         r = [_proven(_RGAMMA, (x,), {}) for x in (a + b, a, b)]
         return r[0] / (r[1] * r[2])
     boxes = [i for i, x in enumerate(args) if isinstance(x, (Interval, ComplexInterval))]
-    place = varying[0] if varying else boxes[0] if boxes and name == "beta" else place % len(args)
+    place = varying[0] if varying else boxes[0] if boxes and name in ("beta", "agm") else place % len(args)
     z = args[place]
     series = isinstance(z, _Taylor)
     box = ComplexInterval(z.c[0] if series else z)

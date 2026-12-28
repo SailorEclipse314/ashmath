@@ -45,6 +45,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    summability_theory
    integro_differential_equations
    symplectic_geometry
+   enumerative_combinatorics
+   clifford_theory
+   high_precision
    topology
    logic
    first_order

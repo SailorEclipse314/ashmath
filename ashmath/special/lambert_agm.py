@@ -38,6 +38,8 @@ def lambertw(z, k=0):
     Branch 0 is real for z of -1/e or more. Branch -1 is real for z from -1/e up to 0, and gives the
     other real solution there.
 
+    z can also be a real Interval, for branch 0. Then the answer is an Interval that is sure to hold every value.
+
     Examples
     --------
     >>> lambertw(1)
@@ -124,6 +126,8 @@ def agm(a, b=1):
     Notes
     -----
     For complex numbers, each step takes the square root that is closer to (a + b)/2.
+
+    Positive real Intervals work too. Then the answer is an Interval that is sure to hold every value.
 
     Examples
     --------

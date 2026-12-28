@@ -7,6 +7,7 @@ from ..core.functions import cos, exp, ln
 from ..core.precision import _is_pole, _log10_size, _special_guard, _whole_number
 from ..number_theory.sequences import _bernoulli_fraction
 from .gamma_family import digamma, gamma, loggamma, _rgamma, _sinpi
+from .splitting import _catalan, _zeta3
 
 try:
     from .. import _native
@@ -130,6 +131,8 @@ def zeta(s):
         n = int(s)
         if n == 0:
             return Num(-1) / 2
+        if n == 3:
+            return _zeta3()
         if n < 0:
             if n % 2 == 0:
                 return Num(0)                        # the trivial zeros
@@ -517,6 +520,8 @@ def dirichlet_beta(s):
     s = Num(s)
     if s == 1:
         return Num.pi() / 4
+    if s == 2:
+        return _catalan()
     Num.precision += _cancel_guard(s)
     return exp(-s * ln(Num(4))) * (_hurwitz(s, Num(1) / 4) - _hurwitz(s, Num(3) / 4))
 

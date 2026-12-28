@@ -138,4 +138,6 @@ together with its own spin 1/2, has the spin 3/2 in two of three cases here:
 
 `wigner_3j` is the same with more symmetry. `wigner_6j` and `wigner_9j` are for three and four spins.
 
+How a representation splits over a normal subgroup is on the page about :doc:`Clifford theory <clifford_theory>`.
+
 The representations of Lie algebras such as those of SU(3) or E8 are on the page about :doc:`Lie theory <lie_theory>`.

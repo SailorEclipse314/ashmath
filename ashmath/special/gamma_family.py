@@ -2,12 +2,13 @@
 
 from ..core.integers import _digits
 from ..core.arithmetic import _to_int
-from ..core.state import _naming, _tracing
+from ..core.state import _naming, _proving, _tracing
 from ..core.num import Num
 from ..core.functions import cos, exp, ln, sin
 from ..core.expressions import Expr, _as_expr, _call
 from ..core.precision import _is_pole, _special, _whole_number
 from ..number_theory.sequences import _bernoulli_fraction
+from .splitting import _euler
 
 try:
     from .. import _native
@@ -349,7 +350,7 @@ def euler_gamma():
     """
     if _naming[0] and _tracing[0]:
         return Expr("euler_gamma")
-    return -polygamma(0, 1)
+    return -polygamma(0, 1) if _proving[0] else _euler()
 
 
 # ---- incomplete gamma ----

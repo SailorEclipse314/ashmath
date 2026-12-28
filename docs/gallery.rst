@@ -2489,6 +2489,93 @@ order it only goes up and down by less than half a millionth:
    p.points([(t, abs(e + 0.68)*10**6) for t, e in list(zip(path.times, path.energies))[::100]], line=True, size=4, width=3, color="#1f77b4", label="symplectic")
    p.show()
 
+Counting
+--------
+
+.. image:: _static/gallery/bracelets.png
+   :alt: Thirteen rings of six beads in red and blue, sorted by the number of blue beads
+
+All bracelets of 6 beads in two colors, if turning one around or over makes no difference:
+
+.. code-block:: python
+
+   p = Plot(title="The 13 bracelets of 6 beads", x=(-0.8, 6.8), y=(-2.9, 0.9), axes=False, grid=False, legend=False, equal=True)
+   rings = sorted(necklaces(6, 2, flips=True), key=sum)
+   for i, ring in enumerate(rings):
+       x, y = (i % 7, 0) if i < 7 else (i - 7 + 0.5, -1.5)
+       places = [(x + 0.35*sin(pi()*k/3), y + 0.35*cos(pi()*k/3)) for k in range(6)]
+       p.points(places + places[:1], line=True, size=1, width=2, color="#999999")
+       for bead, color in enumerate(("#d62728", "#1f77b4")):
+           some = [place for place, b in zip(places, ring) if b == bead]
+           if some:
+               p.points(some, size=13, color=color)
+   p.show()
+
+.. image:: _static/gallery/random_trees.png
+   :alt: Three jagged mountain ranges in different colors that begin and end at height 0
+
+Three trees with 1000 vertices, where all trees of this size had the same chance. Walk around a tree and draw how far you are from the root:
+
+.. code-block:: python
+
+   Z = CombinatorialClass()
+   trees = CombinatorialClass.recursive(lambda T: Z * T.sequences())
+   p = Plot(title="Walks around random trees with 1000 vertices", x=(0, 2000), y=(0, 75), x_label="steps", y_label="distance from the root", legend=False)
+   for seed, color in ((1, "#1f77b4"), (4, "#d62728"), (5, "#2ca02c")):
+       heights, waiting = [], [(trees.random(1000, seed=seed), 0)]
+       while waiting:
+           tree, height = waiting.pop()
+           heights.append(height)
+           if tree:
+               for branch in reversed(tree[1]):
+                   waiting += [(None, height), (branch, height + 1)]
+       p.points(list(enumerate(heights)), line=True, size=0.5, width=1.5, color=color)
+   p.show()
+
+Clifford theory
+---------------
+
+.. image:: _static/gallery/clifford_splitting.png
+   :alt: Seven vertices above, five below in three groups, and lines from each one above to those below that are in it
+
+The characters of SL(2, 3) above, and those of the quaternion group inside it below, with their degrees. Lines show what is in a character if only the subgroup is left. The last
+three below are turned into each other by the whole group, so a character above has all or none of them:
+
+.. code-block:: python
+
+   G = special_linear_group(2, 3)
+   C = CliffordTheory(G, next(N for N in G.normal_subgroups() if N.order() == 8))
+   above, below = list(G.character_table()), [theta for orbit in C.orbits() for theta in orbit]
+   p = Plot(title="Characters of SL(2, 3) over Q8", x=(-0.6, 6.8), y=(-0.5, 2.7), axes=False, grid=False, legend=False)
+   place = dict(zip(sorted(below, key=lambda t: (len(C.orbit(t)), t.degree)), [1, 3.5, 5.2, 5.8, 6.4]))
+   order = sorted(above, key=lambda chi: place[C.split(chi).orbit[0]])
+   for i, chi in enumerate(order):
+       for theta in C.split(chi).orbit:
+           p.points([(i, 2), (place[theta], 0)], line=True, size=1, width=2, color="#999999")
+   for i, chi in enumerate(order):
+       p.text(str(chi.degree), i, 2)
+       p.points([(i, 2)], size=16, color="#1f77b4")
+   for theta, x in place.items():
+       p.text(str(theta.degree), x, 0)
+       p.points([(x, 0)], size=16, color="#d62728" if len(C.orbit(theta)) > 1 else "#2ca02c")
+   p.show()
+
+High precision
+--------------
+
+.. image:: _static/gallery/digits_lost.png
+   :alt: A red line that goes down from 50 to 0, and a blue line at 0
+
+Two formulas for the same function. The first takes the difference of two numbers that are nearly the same for a small x, and loses two digits each time x gets 10 times
+smaller. With 50 digits, nothing is left when x gets to about 10**-25. Here x is 10**k/3:
+
+.. code-block:: python
+
+   p = Plot(title="Wrong digits out of 50, for x = 10**k/3", x=(-31, 11), y=(-4, 72), x_label="k")
+   for f, color, label in ((lambda x: 1 - cos(x), "#d62728", "1 - cos(x)"), (lambda x: 2*sin(x/2)**2, "#1f77b4", "2 sin(x/2)**2")):
+       p.points([(k, digits_lost(f, Num(10)**k/3)) for k in range(-30, 1)], line=True, size=7, width=2, color=color, label=label)
+   p.show()
+
 Surfaces
 --------
 

@@ -83,6 +83,8 @@ Num('3.1415926535897932384626433832795028841971693993751')
 >>> golden_ratio()
 Num('1.6180339887498948482045868343656381177203091798058')
 
+If you have a number and want to know what it is, see :doc:`high-precision mathematics <high_precision>`.
+
 Physical constants have a unit, and know how well they have been measured:
 
 >>> speed_of_light()
