@@ -107,3 +107,5 @@ x**2 + 1
 >>> s = spline([0, 1, 2, 3], [0, 1, 0, 1])
 >>> s(1.5)
 Num('0.5')
+
+If you have a function instead of points, see :doc:`approximation theory <approximation_theory>`.

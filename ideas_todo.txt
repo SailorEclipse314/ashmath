@@ -7,7 +7,7 @@ IDEAS TODO
 - Geometry
 - Stochastic processes
 - combinatorics (recurrences, generating functions, inclusion-exclusion and counting are done)
-- optimization
+- optimization (linear, whole-number, quadratic, convex and semidefinite programs are done)
 - plotting
 - backends
 - Mathematical output
@@ -16,5 +16,5 @@ IDEAS TODO
 - Category theory
 - Algebraic topology
 - Euclidean and analytic geometry
-- Numerical analysis (numerical algebra, asymptotic analysis and integral equations are done)
+- Numerical analysis (numerical algebra, asymptotic analysis, integral equations and approximation theory are done)
 - Symbolic calculus

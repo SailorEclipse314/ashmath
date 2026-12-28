@@ -1,5 +1,5 @@
 ASHMATH - PROJECT SUMMARY
-As of December 27, 2026
+As of December 28, 2026
 
 
 1. WHAT IT IS
@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1381 public names in about 206,000 lines of Python and 21,200 of C++.
-It began as one file, num.py, and is now a package of 500 Python files in
-50 folders (section 23).
+It has 1428 public names in about 213,000 lines of Python and 21,200 of C++.
+It began as one file, num.py, and is now a package of 524 Python files in
+53 folders (section 23).
 
     from ashmath import *
 
@@ -1967,6 +1967,53 @@ FractionField(R)  Localization(R, prime) or (R, powers_of=f)
     R.ideal(x**2, x*y).primary_decomposition()               [(x), (x**2, y)]
     syzygies(x*y, y*z, z*x).generators                       [[z, 0, -y], [0, x, -y]]
 
+Optimization theory (folder optimization_theory; minimize and maximize are in calculus)
+
+linear_program(goal, conditions, maximize, integers)     goal and conditions are texts. Gives an OptimalSolution:
+    .value  s["x"]  .values  .prices  .status  .reason   (exact fractions)
+LinearProgram(...)  .from_matrix(c, A, b)                .solve()  .dual()  .corners()  .holds(values)  .is_unique()  .right_side_ranges()
+quadratic_program(goal, conditions, maximize)  linear_complementarity(M, q)
+knapsack(values, weights, capacity, copies)  assignment(costs, maximize)
+check_optimum(f, point, zero, nonnegative)               an OptimumCheck: .kind  .value  .multipliers  .zero_multipliers  .curvatures
+critical_points(f, *ranges, zero, nonnegative)           all of them in a box
+is_convex(f, *ranges)  convex_conjugate(f, lower, upper) with g(p) and g.argmax(p)
+semidefinite_program(C, A, b)  lovasz_number(graph)
+descend(f, start, method)                                "gradient", "momentum", "nesterov", "adam", "conjugate", "bfgs", "newton", "nelder-mead"
+global_minimum(f, *ranges, seed)
+
+    linear_program("30*t + 20*c", ["2*t + c <= 40", "t + 2*c <= 60", "t >= 0", "c >= 0"], maximize=True)     <best value 2200/3 at t = 20/3, c = 80/3>
+
+Dynamical systems theory (folder dynamical_systems)
+
+DynamicalSystem(f)                       x' = f(x). Also .lorenz  .rossler  .van_der_pol  .lotka_volterra  .brusselator
+    .fixed_points(*ranges)  .fixed_point(*near)  .jacobian  .limit_cycle(*start)  .lyapunov_exponents(*start)  .poincare_section(*start)
+    .lyapunov_function(*near)  .is_conserved(g)  .rate(g)  .divergence()  .backward()  .path(*start)  .points(*start)
+    .stable_paths(point)  .unstable_paths(point)
+IteratedMap(f, inverse)                  x -> f(x). Also .logistic  .henon  .standard  .circle
+    .orbit(start, n)  .points  .cobweb  .fixed_points  .cycles(n, *ranges)  .lyapunov_exponents  .rotation_number  .stable_paths  .unstable_paths
+FixedPoint  .x  .kind  .stable  .eigenvalues  .eigenvectors
+follow_fixed_points(f, start, (from, to), is_map)        a FixedPointBranch: .bifurcations  .pieces()
+Subshift(A)  Subshift.without(*words)    .entropy()  .zeta_function()  .count_periodic(n)  .words(n)  .is_mixing()  .parry_measure()
+kaplan_yorke_dimension(exponents)  correlation_dimension(points)  box_dimension(points)
+
+    DynamicalSystem.van_der_pol().limit_cycle(1, 0)          <stable limit cycle with period 6.66329>
+    follow_fixed_points(lambda r, x: r*x - x**3, 0, (-1, 1)).bifurcations     [<supercritical pitchfork at 0, x = 0>]
+
+Approximation theory (folder approximation_theory; interpolate, spline, polyfit and pade are in fitting)
+
+best_polynomial(f, degree, lower, upper, weight)  best_rational(f, top, bottom, ...)
+                                         a BestApproximation: .error  .points  .numerator  .denominator  .proven_error()
+ChebyshevSeries(f, lower, upper)         + - *  .coefficients  .derivative()  .antiderivative()  .integral()  .roots()  .maximum()  .minimum()
+                                         .truncated(n)  .tail(n)  .polynomial()
+rational_approximation(f, lower, upper, precision)       .degree  .error  .poles()  .residues()  .zeros()
+least_squares_approximation(f, degree or functions, lower, upper, weight)
+BSpline(knots, coefficients, degree)     also .bezier(points)  .clamped(points)  .fit(xs, ys, pieces)    .derivative()  .integral()  .with_knot(x)
+hermite_interpolate(xs, values)  bernstein_polynomial(f, degree)
+interpolation_points(n, lower, upper, kind)  lebesgue_constant(points)  interpolation_error_bound(f, points)
+modulus_of_continuity(f, distance)  jackson_bound(f, degree, derivatives=k)
+
+    best_polynomial(exp, 2)                                  <best polynomial of degree 2 on [-1, 1], error 0.0450174>
+
 Physics (folder physics)
 
 Quantity("5 m/s"), Quantity(5, "m/s")
@@ -3003,7 +3050,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3261,6 +3308,13 @@ separate scripts that are not part of the package.
   a cyclotomic field that can be larger than needed.
 - primary_decomposition and syzygies need coefficients from a field. Many variables or large degrees can take very long. The parts are
   those over this field. Over a field like GF(2) with free variables, some ideals need roots of a variable, which raises an error.
+- linear_program and quadratic_program are exact, for up to about a hundred unknowns. Whole numbers can take much longer. quadratic_program needs a
+  convex goal. semidefinite_program gives about 15 digits.
+- global_minimum, critical_points and DynamicalSystem.fixed_points search a box and can miss something very narrow. They are no proof.
+- Lyapunov exponents, correlation_dimension and box_dimension are averages over a finite time, with about 2 right digits. A DynamicalSystem doesn't
+  depend on the time.
+- best_rational can fail for high degrees. rational_approximation hardly ever does, but can have a pole that doesn't belong there.
+- A ChebyshevSeries needs a smooth function, unless you give a degree.
 - The norm of a SequenceOperator with several diagonals is that of a finite part, so it's a bit too small.
 - IntegralOperator, SturmLiouvilleOperator and SchrodingerOperator need smooth functions, and give at most 15 digits.
 - MatrixAlgebra.characters works for commutative algebras, RotationAlgebra.bands and .norm for fractions.
@@ -3345,6 +3399,7 @@ ashmath_project/
             systems.py          find_root for several equations
             optimization.py     minimize, maximize
             constraints.py      minimize and maximize with constraints
+            float_code.py       formulas as fast code for floats, for the folders that need many values
             contours.py         contour_integral, circle, arc, Path
             vector_calculus.py  VectorField, gradient, curl, line_integral
             series.py           inf, nsum, nprod, shanks, richardson, levin
@@ -3829,6 +3884,35 @@ ashmath_project/
             hilbert.py          HilbertSeries
             decomposition.py    primary decomposition, for Ideal
             localization.py     Localization, FractionField
+
+        optimization_theory/
+            __init__.py
+            reading.py          goals and conditions as text
+            linear_programs.py  linear_program, LinearProgram, knapsack, assignment
+            quadratic_programs.py  quadratic_program, linear_complementarity
+            optimality.py       check_optimum, critical_points
+            convex.py           is_convex, convex_conjugate
+            semidefinite.py     semidefinite_program, lovasz_number
+            descent.py          descend, global_minimum
+
+        dynamical_systems/
+            __init__.py
+            base.py             what flows and maps share
+            resting_points.py   FixedPoint
+            continuous.py       DynamicalSystem, LimitCycle
+            maps.py             IteratedMap, PeriodicOrbit
+            changes.py          follow_fixed_points, Bifurcation
+            letters.py          Subshift
+            attractor_dimensions.py  kaplan_yorke_dimension, correlation_dimension, box_dimension
+
+        approximation_theory/
+            __init__.py
+            best.py             best_polynomial, best_rational
+            chebyshev_series.py ChebyshevSeries
+            rational.py         rational_approximation
+            least_squares.py    least_squares_approximation
+            pieces.py           BSpline, hermite_interpolate
+            error_bounds.py     error bounds, bernstein_polynomial, interpolation_points
 
         relativity/
             __init__.py

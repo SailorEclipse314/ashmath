@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "physics", "relativity", "plotting", "simulations", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -109,6 +109,11 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "representation_theory": "Representation theory", "representations": "Representations", "irreducible": "Irreducible representations", "symmetric_groups": "Permutations and Young diagrams",
           "angular_momentum": "Adding spins",
           "commutative_algebra": "Commutative algebra", "modules": "Modules and relations", "resolutions": "Resolutions", "hilbert": "Hilbert series", "localization": "Rings of fractions",
+          "optimization_theory": "Optimization theory", "optimality": "Conditions for a minimum", "quadratic_programs": "Quadratic programs", "convex": "Convex functions", "semidefinite": "Semidefinite programs", "descent": "Ways downhill",
+          "dynamical_systems": "Dynamical systems", "resting_points": "Fixed points", "continuous": "Differential equations in the long run", "maps": "Maps that are repeated",
+          "changes": "Bifurcations", "letters": "Systems made of letters", "attractor_dimensions": "Dimensions of attractors",
+          "approximation_theory": "Approximation theory", "best": "The smallest error", "chebyshev_series": "Chebyshev series", "rational": "Fractions with the degree they need",
+          "least_squares": "Small errors on average", "pieces": "B-splines and given slopes",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

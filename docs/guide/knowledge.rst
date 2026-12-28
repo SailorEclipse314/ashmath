@@ -13,7 +13,7 @@ search looks for words in the names, the formulas and in what things say in word
 
 >>> K = knowledge_graph()
 >>> K.search("fixed point")
-[<function fixed_point in functional_analysis>, <theorem Banach fixed point in functional analysis>, <theorem Schauder fixed point in functional analysis>, <theorem knaster and tarski in complete orders>]
+[<function fixed_point in functional_analysis>, <function follow_fixed_points in dynamical_systems>, <theorem Banach fixed point in functional analysis>, <theorem Schauder fixed point in functional analysis>, <class FixedPoint in dynamical_systems>, <class FixedPointBranch in dynamical_systems>, <class Bifurcation in dynamical_systems>, <theorem knaster and tarski in complete orders>]
 >>> K.search("speed of sound", kind="equation", count=2)
 [<equation speed_of_sound_in_air in sound>, <equation speed_of_sound_in_an_ideal_gas in sound>]
 
