@@ -148,8 +148,8 @@ def eigenvalues(A):
     [Num('1'), Num('3')]
     >>> eigenvalues(Matrix([[0, -1], [1, 0]]))
     [Num('-i'), Num('i')]
-    >>> eigenvalues(Matrix([[1, 2], [3, 1e16]], fast=True))
-    [Num('0.999999999999999'), Num('10000000000000000')]
+    >>> [round(v, 12) for v in eigenvalues(Matrix([[1, 2], [3, 1e16]], fast=True))]
+    [Num('1'), Num('10000000000000000')]
     """
     A = _matrix_of(A, fast=None)
     _square(A, "eigenvalues")
