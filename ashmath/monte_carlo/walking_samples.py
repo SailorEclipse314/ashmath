@@ -41,9 +41,9 @@ class SampledChain:
     --------
     >>> chain = metropolis(lambda x: -x**2/2, 0, seed=1)
     >>> chain
-    <chain of 10000 points, worth 2373 independent ones>
+    <chain of 10000 points, worth 2179 independent ones>
     >>> chain.mean()
-    <0.005 +- 0.021 from 10000 points>
+    <0.026 +- 0.021 from 10000 points>
     """
 
     def __init__(self, points, accepted=None):
@@ -274,7 +274,7 @@ def metropolis(log_density, start, count=10000, warmup=None, step=None, seed=Non
     ...     return -len(data)*ln(s) - sum((x - m)**2 for x in data)/(2*s**2)
     >>> chain = metropolis(log_density, [5, 1], count=5000, seed=1)
     >>> round(chain.mean(0).value, 1), 0.6 < chain.mean(1).value < 1.4
-    (Num('5.1'), True)
+    (Num('5.2'), True)
     """
     x, several = _beginning(start, log_density)
     n, count = len(x), _count_of(count, "count", 4)
@@ -306,8 +306,8 @@ def metropolis(log_density, start, count=10000, warmup=None, step=None, seed=Non
             taken += k >= warmup
         if k >= warmup:
             points.append(tuple(x) if several else x[0])
-        elif step is None:                               # learn the size, and in the second part the shape (Haario)
-            scale *= _exp((chance - goal) * min(1.0, 8.0 / _root(k + 1)))
+        elif step is None:                               # learn the size, and in the second part the shape (Haario). Rounded, so that every computer gets the same
+            scale *= _exp((round(chance, 6) - goal) * min(1.0, 8.0 / _root(k + 1)))
             if k >= warmup // 4:
                 seen += 1
                 before = [v - m for v, m in zip(x, middle)]
@@ -430,7 +430,7 @@ def hamiltonian_sample(log_density, start, count=2000, warmup=None, length=None,
             points.append(tuple(x) if several else x[0])
             continue
         count_h += 1
-        behind += (0.8 - chance - behind) / (count_h + 10)
+        behind += (0.8 - round(chance, 6) - behind) / (count_h + 10)
         here = center - _root(count_h) / 0.05 * behind
         smooth += count_h ** -0.75 * (here - smooth)
         h = _exp(max(min(here, 50.0), -50.0))

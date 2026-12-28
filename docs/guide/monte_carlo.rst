@@ -73,9 +73,9 @@ needs only the logarithm of the density:
 ...     return -len(data)*ln(s) - sum((x - m)**2 for x in data)/(2*s**2)
 >>> chain = metropolis(log_density, [5, 1], count=5000, seed=1)
 >>> chain
-<chain of 5000 points, worth 243 independent ones>
+<chain of 5000 points, worth 161 independent ones>
 >>> [f"{x:.2f}" for x in chain.interval(f=0)]        # the mean behind the data, with 95 % chance
-['4.08', '6.00']
+['4.08', '6.14']
 
 Neighbors in a chain are alike, so it is worth fewer points than it has. The error takes care of that. `hamiltonian_sample` goes further each time, for densities that are
 smooth, and `gibbs_sample` changes one variable after the other.
