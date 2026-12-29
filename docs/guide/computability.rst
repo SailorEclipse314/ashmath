@@ -35,8 +35,12 @@ history gives every step. There are three ways to see a machine:
 .. image:: ../_static/gallery/turing_steps.png
    :alt: Nine rows of cells with 0 and 1, one for each step, with an orange frame around the head
 
-The page saves an animation as a GIF or a video. For long runs, such as ``p.tape(busy_beaver(5), steps=2000)``, the cells
-get small. They stay sharp when you zoom in, and show their signs as soon as there is room.
+The page saves an animation as a GIF or a video.
+
+There is no limit to the steps. ``p.tape(busy_beaver(5))`` starts with the first 100, and works out more when you move down or
+zoom out. ``p.tape(busy_beaver(5), steps=50_000_000)`` shows the whole run until it halts. The cells get small then, but they stay
+sharp when you zoom in, and show their signs as soon as there is room. ``busy_beaver(5).animate()`` goes on for as long as it
+plays. Choose a higher speed, or type a step such as 47176860 into the box beside the slider to go there at once.
 
 Does it halt?
 -------------

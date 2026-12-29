@@ -76,7 +76,7 @@ export function drawFlat(c, width, height, view, plot, data) {
     c.save();
     if (part.cells) {
       c.globalAlpha = layer.style.opacity;
-      drawTape(c, layer, k, part, x => dx + x * kx, y => dy - y * ky, width / (x1 - x0), height / (y1 - y0), height, settings, look, FONT, outlined);
+      drawTape(c, layer, k, part, x => dx + x * kx, y => dy - y * ky, width / (x1 - x0), height / (y1 - y0), width, height, settings, look, FONT, outlined);
       c.restore();
       return;
     }

@@ -50,6 +50,7 @@ button:hover { border-color: var(--accent); }
 .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .row input[type="text"] { width: 150px; }
 .row input[type="number"] { width: 84px; }
+.row input.long { width: 124px; }
 .slider { margin-bottom: 12px; }
 .slider .row { margin-bottom: 2px; }
 .slider .playing { margin-top: 4px; color: var(--soft); font-size: 13px; }

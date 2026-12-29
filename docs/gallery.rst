@@ -1892,12 +1892,13 @@ Rule 30, from a single cell. Each row comes from the one above it by the same si
 .. image:: _static/gallery/busy_beaver.png
    :alt: A growing triangle of stripes, with time going down
 
-The tape of the busy beaver with 5 states in its first 2000 steps, with time going down. It stops only after 47176870 of them:
+The tape of the busy beaver with 5 states in all of its 47176870 steps, with time going down. In the page you can zoom in on
+any of them:
 
 .. code-block:: python
 
    p = Plot(title="The busy beaver with 5 states")
-   p.tape(busy_beaver(5), steps=2000)
+   p.tape(busy_beaver(5), steps=50_000_000)
    p.show()
 
 .. image:: _static/gallery/turing_steps.png

@@ -1039,16 +1039,21 @@ class Plot:
         return made[0] if len(made) == 1 else made
 
     @_kept
-    def tape(self, machine, tape="", steps=50, at=None, states=True, **style):
+    def tape(self, machine, tape="", steps=None, at=None, states=True, **style):
         """The tape of a Turing machine: a row of cells for each step, and time goes down.
 
             p.tape(TuringMachine("1RB1LB_1LA1RZ"))
-            p.tape(busy_beaver(5), steps=2000)
+            p.tape(busy_beaver(5))                         # zoom out or move down for more and more steps
+            p.tape(busy_beaver(5), steps=50_000_000)       # all of it, and it halts after 47176870
             p.tape(add_one, "1011")                        # with an input
 
         The head is orange. Large cells show their signs, and beside each row is the number of the step and the state. The
-        cells are drawn as shapes and not as an image, so they stay sharp when you zoom in. steps is how many steps it shows at
-        most, up to 20000. It ends earlier if the machine halts.
+        cells are drawn as shapes and not as an image, so they stay sharp when you zoom in.
+
+        There is no limit to the steps. A machine that halts within 1000 is shown whole. Of others you see the first 100, and the
+        plot works out more when you move down or zoom out. With steps=2000 the picture ends there and shows all of it. Millions
+        of steps take less than a second. If the rows get lower than a pixel, some are left out until you zoom in. It only has to stop if the head has been
+        in 100 million cells.
 
         With at=3 you see only the tape after 3 steps, below the states and the rule that comes next. at can be a slider.
         TuringMachine.animate makes one, so that the machine runs. states=False leaves out the states there. A tape with
