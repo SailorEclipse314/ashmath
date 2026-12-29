@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ashmath"
 version = "0.1.0"
-description = "Arbitrary-precision math in pure Python, with no dependencies"
+description = "a library of many different math and physics topics in python with a C++ core"
 readme = "README.md"
 requires-python = ">=3.8"
 dependencies = []
