@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ashmath"
 version = "0.1.0"
-description = "a library of many different math and physics topics in python with a C++ core"
+description = "An advanced mathematics library for Python"
 readme = "README.md"
 requires-python = ">=3.8"
 dependencies = []
