@@ -279,9 +279,9 @@ hyperbolic, spherical and metric geometry. It also draws graphs, Hasse diagrams,
 
 A Turing machine can run in a plot, or show its tape after each step:
 
-    busy_beaver(4).animate(steps=107).show()     # press Play. The page can save it as a GIF
+    busy_beaver(4).animate().show()              # press Play. The page can save it as a GIF
     p = Plot()
-    p.tape(busy_beaver(5), steps=2000)           # a row for each step, with the head in orange
+    p.tape(busy_beaver(5), steps=50_000_000)     # all 47176870 steps until it halts. Zoom in on any of them
     p.show()
 
 Differential equations are solved while you watch, so a slider changes the solution at once:

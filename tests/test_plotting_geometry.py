@@ -8,6 +8,7 @@ import shutil
 import tempfile
 from array import array
 from math import cos, hypot, isclose, log, pi
+from random import Random
 
 from checks import raises, run
 from test_plotting import drawn, FLAT, open_pages, SPACE
@@ -17,6 +18,7 @@ from ashmath import (AffineMap, AffineSubspace, busy_beaver, Circle, Conic, cosh
                      ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint, PushdownAutomaton, Quadric, Ray, Segment,
                      sinh, Sphere, SphericalPlane, Triangle, TuringMachine, Vector)
 from ashmath.plotting.layers import _Bytes
+from ashmath.plotting.tapes import _Run
 
 
 def on(layer, view=FLAT):
@@ -277,7 +279,7 @@ def test_tapes():
     assert part["one"]["text"][0] == "Step 20"
     # rows of less than a pixel are left out, and so is what can't be seen
     long = Plot().tape(busy_beaver(5), steps=2000)
-    assert len(shown(long, dict(view, ranges=[(-100, 100), (-2000, 0)]))[1]) <= 700 and long.uneven
+    assert len(shown(long, dict(view, ranges=[(-100, 100), (-2000, 0)]))[1]) <= 1100 and long.uneven
     assert len(shown(long, dict(view, ranges=[(-100, 100), (-1010, -1000)]))[1]) < 25
     one = Plot(grid=True)
     one.function(cosh)
@@ -285,8 +287,76 @@ def test_tapes():
     assert one._settings["grid"] and "states" not in shown(one.layers[1], view)[2]["one"]
     raises(TypeError, Plot().tape, "1RB1LB_1LA1RZ")
     raises(ValueError, Plot(3).tape, add)
-    raises(ValueError, Plot().tape, busy_beaver(5), steps=30_000)
+    raises(ValueError, Plot().tape, add, steps=-1)
     raises(ValueError, Plot().tape, add, at=-1)
+
+
+def test_tapes_without_a_limit():
+    def look(layer, x, y):
+        out = _Bytes()
+        part = layer.points({"ranges": [x, y], "size": [1000, 600], "rough": False}, out)
+        numbers = array("f")
+        numbers.frombytes(b"".join(out.pieces))
+        return part, list(zip(*[iter(numbers)] * 4))
+
+    def all_of(layer, x, y):
+        """As the page does it: ask again as long as there is more to work out."""
+        part, cells = look(layer, x, y)
+        while part.get("more"):
+            part, cells = look(layer, x, y)
+        return part, cells
+    five = Plot().tape(busy_beaver(5))
+    assert five.run.last is None and five.some_points([None, None], None)[1][1] > -200
+    part, _ = all_of(five, (-50, 50), (-3_000_100, -3_000_000))
+    steps = [row[3] for row in part["rows"]]
+    assert steps[0] <= 3_000_000 and steps[-1] >= 3_000_100 and part["end"] == ""
+    # back and forth, and near both ends of the run, it is where a simple run is
+    machine, slider = busy_beaver(5), Plot().slider("step", 0, low=0, high=100)
+    layer = Plot().tape(machine, at=slider)
+    for k in (60_000, 5, 4097, 4096, 4095, 59_999, 0, 33_333):
+        run = machine.run(steps=k)
+        slider.value = k
+        part, cells = all_of(layer, (-10, 10), (-3, 10))
+        (_, _, state, step), = part["rows"]
+        assert (step, state) == (k, run.state)
+        found = {}
+        for a, b, _, sign in cells:
+            for x in range(round(a / part["scale"][0] + 0.5), round(b / part["scale"][0] + 0.5)):
+                found[x] = layer.signs[int(sign)]
+        near = {d: run.cells[run.head - run.left + d] for d in range(-9, 10) if 0 <= run.head - run.left + d < len(run.cells)}
+        assert found == {d: c for d, c in near.items() if c != "0"}, k
+    slider.value = 1e300                                         # no matter how far, it ends where the machine halts
+    part, _ = all_of(layer, (-10, 10), (-3, 10))
+    assert part["one"]["last"] == 47_176_870 and part["one"]["text"] == ["Step 47176870", "Halted in Z"]
+    whole = Plot().tape(machine, steps=50_000_000)
+    part, cells = all_of(whole, (-13_000, 1000), (-48_000_000, 0))
+    assert part["end"] == "halts after 47176870 steps" and 300 < len(part["rows"]) < 1300 and len(cells) < 1_000_000
+    p = machine.animate()
+    assert (p.sliders["step"].high, p.sliders["step"].end) == (100, "grow")
+    p = busy_beaver(4).animate()
+    assert (p.sliders["step"].high, p.sliders["step"].end) == (107, "loop")
+    # one that never halts, and gets only as far as it is asked to
+    right = Plot().tape(TuringMachine({("A", "_"): ("x", "R", "A")}))
+    part, _ = all_of(right, (999_990, 1_000_010), (-1_000_010, -999_990))
+    assert next(row for row in part["rows"] if row[3] == 1_000_000)[0] == 0 and right.run.last is None
+    # many signs and states, against the history
+    random = Random(5)
+    for _ in range(100):
+        signs, states = random.randint(2, 5), random.randint(1, 5)
+        machine = TuringMachine([(q, a, random.randrange(signs), random.choice("LRN"), random.randrange(states))
+                                 for q in range(states) for a in range(signs) if random.random() < 0.95 or not q + a], 0, blank=0)
+        word = [random.randrange(signs) for _ in range(random.randint(0, 6))]
+        run, history = _Run(machine, word, 300), machine.history(word, 300)
+        assert run.last == len(history) - 1
+        for k in random.sample(range(len(history)), min(20, len(history))):
+            step, state, head, low, high, reads, halted, _ = run.go(k)
+            name, place, cells = history[k]
+            assert (step, machine.states[state], run.signs[reads]) == (k, name, cells[place])
+            shown = [0] * len(cells)
+            for a, b, sign in zip(*[iter(run.cells(head - place, head - place + len(cells) - 1, 1))] * 3):
+                for x in range(int(a), int(b) + 1):
+                    shown[x - head + place] = run.signs[int(sign)]
+            assert tuple(shown) == cells and halted == ((name, cells[place]) not in machine.rules)
 
 
 def test_saving():
@@ -311,6 +381,7 @@ def test_saving():
     p.draw(even, stack, FiniteAutomaton.divisible_by(5, 2), busy_beaver(3),
            Grammar("S -> a S b | ε").parse("aabb"), Hydra("((()))").play())
     p.tape(busy_beaver(3), "11", steps=30)
+    p.tape(busy_beaver(5))
     A.value = 1, 1
     space = Plot(3)
     ball = SphericalPlane(2)

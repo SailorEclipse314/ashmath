@@ -13,15 +13,15 @@ export const tapeKey = (layer, k, theme, look) =>
   [...layer.signs.slice(0, 12).map((sign, n) => [n ? sign : `${sign} (blank)`, paintOf(layer, k, n, theme, look)]), ["head", HEAD[theme]]];
 
 // X and Y turn what Python sent into pixels. wide and high are the size of a cell.
-export function drawTape(c, layer, k, part, X, Y, wide, high, height, settings, look, font, outlined) {
+export function drawTape(c, layer, k, part, X, Y, wide, high, width, height, settings, look, font, outlined) {
   const { theme } = settings, head = HEAD[theme], paper = settings.background || look.paper, size = settings.text_size;
   const { cells, rows, every } = part, half = high * every / 2, least = Math.min(wide, high), large = least >= 13;
   const colors = layer.signs.map((_, n) => paintOf(layer, k, n, theme, look));
   const [left, right] = [X(part.area[0][0]), X(part.area[1][0])], [top, bottom] = [Y(part.area[0][1]), Y(part.area[1][1])];
   // Edges are at whole pixels, so that neighbors meet without a blurred line.
   const box = (x0, x1, y0, y1) => {
-    const a = Math.round(x0), b = Math.round(y0);
-    c.fillRect(a, b, Math.max(1, Math.round(x1) - a), Math.max(1, Math.round(y1) - b));
+    const [a, d, b, e] = [x0, x1, y0, y1].map(v => Math.round(v + 0.003));       // so that x.5 always goes the same way
+    c.fillRect(a, b, Math.max(1, d - a), Math.max(1, e - b));
   };
   const seen = y => y > -high * every && y < height + high * every;
   c.fillStyle = colors[0];
@@ -35,8 +35,9 @@ export function drawTape(c, layer, k, part, X, Y, wide, high, height, settings, 
   if (least >= 7) {                           // lines between the cells
     c.beginPath();
     const from = Math.max(top, -high), to = Math.min(bottom, height + high);
-    for (let x = left; x < right + wide / 2; x += wide) { c.moveTo(Math.round(x), from); c.lineTo(Math.round(x), to); }
-    for (let y = top; y < bottom + high / 2; y += high) if (seen(y)) { c.moveTo(left, Math.round(y)); c.lineTo(right, Math.round(y)); }
+    const start = (edge, size) => edge + Math.max(0, Math.floor(-edge / size) - 1) * size;      // the first one in sight
+    for (let x = start(left, wide); x < Math.min(right, width) + wide / 2; x += wide) { c.moveTo(Math.round(x), from); c.lineTo(Math.round(x), to); }
+    for (let y = start(top, high); y < Math.min(bottom, height) + high / 2; y += high) if (seen(y)) { c.moveTo(left, Math.round(y)); c.lineTo(right, Math.round(y)); }
     c.lineCap = "butt"; c.lineWidth = 1; c.strokeStyle = theme === "dark" ? look.grid : "#c3cbd6"; c.stroke();
   }
   if (large) drawSigns(c, layer, part, X, Y, wide, high, left, right, seen, look, font);
@@ -53,7 +54,7 @@ export function drawTape(c, layer, k, part, X, Y, wide, high, height, settings, 
     }
   }
   if (part.one) drawOne(c, part.one, rows[0], X, Y, high, size, head, paper, look, font, outlined);
-  else drawNumbers(c, rows, part, Y, left, right, top, bottom, high, height, size, head, paper, look, font, outlined);
+  else drawNumbers(c, rows, part, Y, left, right, top, bottom, high, width, height, size, head, paper, look, font, outlined);
 }
 
 function drawSigns(c, layer, part, X, Y, wide, high, left, right, seen, look, font) {
@@ -81,28 +82,35 @@ function drawSigns(c, layer, part, X, Y, wide, high, left, right, seen, look, fo
 }
 
 // The steps and the states beside the rows, and how it ends.
-function drawNumbers(c, rows, part, Y, left, right, top, bottom, high, height, size, head, paper, look, font, outlined) {
+function drawNumbers(c, rows, part, Y, left, right, top, bottom, high, width, height, size, head, paper, look, font, outlined) {
   const small = Math.min(size, Math.max(9, high * 0.75)), named = high >= 12;
   c.font = `600 ${small}px ${font}`;
   const wide = named ? Math.max(...rows.map(([, , state]) => c.measureText(state).width), 0) : 0;
-  const aside = left - 10 - (named ? Math.max(wide, small * 2.5) + 12 : 0);
+  const last = rows.length ? rows[rows.length - 1][3] : 0, long = Math.max(c.measureText(String(last)).width, 26);
+  const beside = named ? Math.max(wide, small * 2.5) + 12 : 0;
+  const edge = Math.max(left - 10, beside + long + 8), aside = edge - beside;      // in sight, also if the tape starts further left
+  if (edge > left - 10) {                     // over the cells, so that the numbers can be read
+    c.globalAlpha *= 0.85; c.fillStyle = paper;
+    c.fillRect(0, 0, edge + 6, height);
+    c.globalAlpha /= 0.85;
+  }
   let apart = 1;                              // 1, 2, 5, 10, ... steps, so that the numbers have room
   for (let k = 0; apart * high < (named ? small : 28); k++) apart = [1, 2, 5][k % 3] * 10 ** Math.floor(k / 3);
-  let last = -Infinity;
-  for (const [, y, state, step] of rows) {
-    const py = Y(y);
-    if (py < -size || py > height + size) continue;
-    if (named) { c.font = `600 ${small}px ${font}`; outlined(c, state, left - 10, py, "right", "middle", head, paper); }
-    if (Math.floor(step / apart) === last) continue;
-    last = Math.floor(step / apart);
-    c.font = `${small}px ${font}`;
-    outlined(c, String(step), aside, py, "right", "middle", look.soft, paper);
+  if (named) {
+    c.font = `600 ${small}px ${font}`;
+    for (const [, y, state] of rows) if (Y(y) > -size && Y(y) < height + size) outlined(c, state, edge, Y(y), "right", "middle", head, paper);
+  }
+  c.font = `${small}px ${font}`;
+  for (let step = Math.max(0, Math.ceil((-size - top) / high / apart)) * apart; step <= last; step += apart) {
+    const y = top + (step + 0.5) * high;
+    if (y > height + size) break;
+    outlined(c, String(step), aside, y, "right", "middle", look.soft, paper);
   }
   c.font = `${size * 0.85}px ${font}`;
   outlined(c, "step", aside, top - 6, "right", "bottom", look.soft, paper);
-  if (named) outlined(c, "state", left - 10, top - 6, "right", "bottom", look.soft, paper);
+  if (named) outlined(c, "state", edge, top - 6, "right", "bottom", look.soft, paper);
   c.font = `${size}px ${font}`;
-  outlined(c, part.end, (left + right) / 2, bottom + 8, "center", "top", look.ink, paper);
+  if (part.end) outlined(c, part.end, (Math.max(left, 0) + Math.min(right, width)) / 2, bottom + 8, "center", "top", look.ink, paper);
 }
 
 // A name in a box with round ends.

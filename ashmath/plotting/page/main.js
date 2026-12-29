@@ -53,6 +53,7 @@ function newValues() {
   return Object.fromEntries(changed.map(s => [s.name, s.value]));
 }
 
+let unfinished = false;                     // does some layer need more time? Then the page asks again
 async function getPoints(rough) {
   const box = stage.getBoundingClientRect();
   const layers = plot.layers.map((l, k) => k).filter(k => plot.layers[k].style.visible);
@@ -77,6 +78,7 @@ async function getPoints(rough) {
   const parts = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, length)));
   const start = 4 + length;
   const problems = [], far = [];
+  unfinished = false;
   const more = parts.pop();                 // about the axes
   plot.ticks = more.ticks;
   if (more.ranges && !touched.view) view.ranges = more.ranges;      // it moves along with a simulation
@@ -98,6 +100,7 @@ async function getPoints(rough) {
       part.arrows = numbers(part.arrows);
       part.values = Float32Array.from({ length: part.arrows.length / one }, (_, k) => part.arrows[one * k + one - 1]);
     }
+    if (part.more) unfinished = true;
     if (part.called) plot.layers[part.layer].names = part.called;
     if (part.label) {                       // it has a number that changes with the sliders
       const name = $("layers").children[part.layer]?.querySelector(".name");
@@ -164,6 +167,7 @@ async function refresh(rough = false) {
   try { await getPoints(rough); } catch (problem) { say(problem.message, "points"); }
   busy = false;
   if (waiting !== null) { const next = waiting; waiting = null; refresh(next); }
+  else if (unfinished && !still && !filming) { unfinished = false; setTimeout(() => refresh(false), 20); }
 }
 
 // While something moves the points are rough, and they get fine once it stops.
@@ -440,7 +444,7 @@ async function saveVideo() {
         slider.show();
         moved = slider.name;
         while (busy) await new Promise(done => setTimeout(done, 5));
-        await refresh(false);
+        do await refresh(false); while (unfinished && filming);
       } else if (run) {
         if (k) { seconds += 1 / perSecond; await frame({ film: true }); }
         while (busy) await new Promise(done => setTimeout(done, 5));
@@ -776,7 +780,10 @@ function buildSliders() {
       if (plot.events.includes("slider")) news.set(slider.name, slider.value);
       moving();
     };
-    slider.show = () => { range.value = slider.value; number.value = Number(slider.value.toPrecision(5)); };
+    const steps = plot.layers.findIndex(l => l.at === slider.name);       // the layer with a machine whose steps these are
+    slider.show = () => { range.value = slider.value; number.value = Number(slider.value.toPrecision(steps < 0 ? 5 : 15)); };
+    if (steps >= 0) number.className = "long";
+    slider.wide ??= slider.high - slider.low;            // typing a number outside doesn't make one that grows faster
     range.oninput = () => {
       const steps = Math.round((Number(range.value) - slider.low) / slider.step);
       const value = Math.min(slider.high, Number((slider.low + steps * slider.step).toPrecision(12)));
@@ -797,10 +804,10 @@ function buildSliders() {
     const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
     let played = slider.value;                // a saved page only shows some of these
     const go = before => now => {
-      const way = playing.get(slider.name), whole = plot.layers.some(l => l.at === slider.name);      // steps of a machine
+      const way = playing.get(slider.name), whole = steps >= 0;
       if (!way || plot.sliders.every(s => s !== slider)) return;
       const { low, high } = slider, end = endOf(slider);
-      const step = slider.speed * (slider.endless ? 1 : (high - low) / 8) * Math.min(now - before, 100) / 1000;
+      const step = slider.speed * (slider.endless ? 1 : (end === "grow" ? slider.wide : high - low) / 8) * Math.min(now - before, 100) / 1000;
       let value = Math.min(played + way * step, 1e300);
       if (end === "loop" && value >= high) value = played < high && step < (high - low) / 4 ? high : low + (value - low) % (high - low);
       else if (end === "stop" && value >= high) { value = high; playing.delete(slider.name); show(); }
@@ -808,10 +815,12 @@ function buildSliders() {
         value = Math.max(low, Math.min(high, value));
         playing.set(slider.name, value === high ? -1 : 1);
       }
+      const over = whole && end === "grow" ? data[steps]?.one?.last ?? null : null;
+      if (over !== null && value >= over) { value = over; playing.delete(slider.name); show(); }      // nothing comes after that
       played = value;
       if (whole) value = Math.round(value);
       range.value = value;
-      number.value = Number(value.toPrecision(whole ? 12 : 4));
+      number.value = Number(value.toPrecision(whole ? 15 : 4));
       if (value !== slider.value) set(value);
       requestAnimationFrame(go(now));
     };

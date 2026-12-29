@@ -1430,7 +1430,8 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     resting_points(F)             where F is 0, filled if stable: node, spiral, saddle or center
     section(F, (1, 1, 1), z=27)   where a path in space goes up through a plane, up=False for down
     tape(machine, "1011")         the tape of a Turing machine: a row for each step, with the head in
-                                  orange. at=3 shows one step with the states, and at can be a slider
+                                  orange, for any number of steps. at=3 shows one step with the states,
+                                  and at can be a slider
     bifurcation(f, r=(2.5, 4))    where x ends up when it becomes f(r, x) again and again
     mandelbrot()                  the Mandelbrot set, or for power=3 and so on. In 2D, as the next five
     julia(-0.8 + 0.156*I)         the Julia set of a number, a pair such as (a, 0.1) or a point
@@ -3014,7 +3015,7 @@ same answers as the Python version and is used for:
                    light, charges, magnets, circuits, solids, cloth, atoms, black holes,
                    quantum waves and your own equations, with ordinary floats
     plots          the points and triangles, and solving differential equations
-                   for them, with ordinary floats
+                   for them, with ordinary floats, and the steps of Turing machines
 
 Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
 installs as Python only. To see which one you have:
