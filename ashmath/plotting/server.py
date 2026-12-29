@@ -108,7 +108,7 @@ class _Handler(BaseHTTPRequestHandler):
         answers = server.answers
         work = {"about": answers.about, "points": answers.points, "fit": answers.fit, "scale": answers.scale,
                 "add": answers.add, "event": answers.event, "run": answers.run, "program": answers.program,
-                "html": answers.html, "shown": server.shown}.get(path)
+                "html": answers.html, "playing": answers.playing, "shown": server.shown}.get(path)
         try:
             length = int(self.headers.get("Content-Length", ""))
         except ValueError:
@@ -215,7 +215,7 @@ class _Asked:
                                for d, (a, text) in enumerate(zip(plot._scales, plain))],
                     "functions": AXIS_FUNCTIONS,
                     "sliders": [{"name": s.name, "value": s.value, "low": s.low, "high": s.high,
-                                 "step": s.step, "loop": s.loop, "unit": s.unit, "choices": s.choices, "point": s.how == "point"} for s in plot.sliders.values()]}
+                                 "step": s.step, "speed": s.speed, "end": s.end, "box": s.box, "endless": s._endless, "unit": s.unit, "choices": s.choices, "point": s.how == "point"} for s in plot.sliders.values()]}
             return "application/json", json.dumps(data).encode()
 
     def points(self, view):
@@ -298,7 +298,22 @@ class _Asked:
         plot = self.plot
         return "application/json", json.dumps(dict(
             more, version=plot._version, shape=plot._shape,
-            sliders={s.name: s.value for s in plot.sliders.values()})).encode()
+            sliders={s.name: s.value for s in plot.sliders.values()},
+            playing={s.name: [s.speed, s.end, s.box] for s in plot.sliders.values() if s.how != "point"})).encode()
+
+    def playing(self, asked):
+        """The page has another speed for a slider, another end, or a box instead of it."""
+        with self.lock:
+            slider = self.plot.sliders[asked["name"]]
+            changed, slider._changed = slider._changed, lambda: None      # this page already knows
+            try:
+                slider.speed, slider.end, slider.box = asked["speed"], asked["end"], asked["box"]
+            finally:
+                slider._changed = changed
+            for plot in self.plot._group.plots:
+                if plot is not self.plot:
+                    plot._version += 1
+            return self._state()
 
     def event(self, asked):
         """Something happened in the page, so the user's function for that runs."""

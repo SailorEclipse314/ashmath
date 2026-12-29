@@ -2,11 +2,9 @@
 
 from .axes import ORDINARY
 from .layers import _PointsLayer
-from .sliders import _real, Slider
+from .sliders import _FAR, _real, Slider
 
 __all__ = []
-
-_FAR = 1e300                 # these have no ends
 
 
 class _MovablePoint(_PointsLayer):

@@ -52,6 +52,10 @@ button:hover { border-color: var(--accent); }
 .row input[type="number"] { width: 84px; }
 .slider { margin-bottom: 12px; }
 .slider .row { margin-bottom: 2px; }
+.slider .playing { margin-top: 4px; color: var(--soft); font-size: 13px; }
+.slider .playing input { width: 58px; }
+.slider .playing :is(input, select, button) { padding: 3px 6px; }
+.slider .playing select { min-width: 0; flex: 1; }
 .slider .name { font-weight: 600; color: var(--ink); }
 input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
 input[type="checkbox"] { accent-color: var(--accent); }

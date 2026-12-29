@@ -273,6 +273,41 @@ def test_events():
         p.close()
 
 
+def test_playing_sliders():
+    p = Plot()
+    a, b = p.slider("a", 1, low=0, high=5, speed=2, end="stop"), p.slider("b", 1, 0, 5, loop=True)
+    n = p.input_box("n", 3)
+    m = p.input_box("m", 3, low=0, high=9)
+    p.function(lambda x: a * x**n + b + m)
+    assert (a.speed, a.end, a.box, a.loop) == (2, "stop", False, False) and (b.speed, b.end, b.loop) == (1, "loop", True)
+    assert n.box and n.end == "grow" and m.box and m.end == "back" and (m.low, m.high) == (0, 9)
+    n.value = 1e6
+    n.box = False
+    assert n.box, "it has no ends for a slider"
+    n.value, a.value = 3, 50                      # as if it kept growing
+    for wrong in (lambda: p.slider("c", end="up"), lambda: p.slider("c", speed=-1), lambda: p.input_box("a"),
+                  lambda: setattr(a, "end", "up"), lambda: setattr(a, "speed", float("inf"))):
+        raises(ValueError, wrong)
+    assert "c" not in p.sliders
+    p.show(wait=False, browser=False)
+    try:
+        about = json.loads(ask(p._server.address + "about", {}))
+        assert about["settings"]["click_points"] is False
+        assert [(s["speed"], s["end"], s["box"], s["endless"]) for s in about["sliders"]] == [
+            (2, "stop", False, False), (1, "loop", False, False), (1, "grow", True, True), (1, "back", True, False)]
+        state = json.loads(ask(p._server.address + "playing", {"name": "b", "speed": 0.5, "end": "grow", "box": True}))
+        assert state["playing"]["b"] == [0.5, "grow", True] and (b.speed, b.end, b.box) == (0.5, "grow", True)
+    finally:
+        p.close()
+    with tempfile.TemporaryDirectory() as folder:
+        p.save(os.path.join(folder, "a.py"))
+        again = Plot.open(os.path.join(folder, "a.py"))
+        p.save(os.path.join(folder, "a.html"), steps=3)
+    for name, slider in p.sliders.items():
+        assert [getattr(again.sliders[name], k) for k in ("value", "low", "high", "speed", "end", "box")] == [
+            getattr(slider, k) for k in ("value", "low", "high", "speed", "end", "box")]
+
+
 def test_in_a_browser():
     flat, space = Plot(), Plot(3)
     flat.key_points(sin, lambda x: x / 3)

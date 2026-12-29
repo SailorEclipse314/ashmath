@@ -241,7 +241,9 @@ installs, but as Python only. After changing a file in `cpp/`, run
 This opens a page in your browser. Drag to turn a 3D plot (hold Shift to move it) or to
 move a 2D one, and scroll to zoom. The page has the sliders, the settings, buttons to go
 back to the first view or to the origin, undo, and a box for Python code. The label at the
-mouse shows the values there, and a click pins them. "Copy changes as code" gives the Python for what you
+mouse shows the values there, and with `p.settings(click_points=True)` a click leaves them there as a point. Play moves a
+slider at the speed you choose, and then it goes back, starts again, stops or keeps growing (`speed=2, end="grow"`).
+`p.input_box("a", 1)` is a box to type a number in. "Copy changes as code" gives the Python for what you
 changed there. The program goes on when you close the page.
 
 The page saves pictures (PNG, SVG), videos (GIF, WebM), and the plot itself, and so can you:

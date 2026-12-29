@@ -108,6 +108,31 @@ uses it is worked out again, also solutions of differential equations:
    p.function(lambda x, y: sin(a*x) * cos(y), colors="plasma")
    p.show()
 
+Play moves a slider by itself, in 8 seconds from ``low`` to ``high``. Below each slider the page has its speed, which is 1
+at first and can be any number from 0, and what happens at the end. You can set both in your program too:
+
+.. code-block:: python
+
+   a = p.slider("a", 1, low=0, high=3, speed=2, end="loop")
+
+================== ==============================================================
+``end="back"``     it goes back to ``low``, then up again, and so on (the usual)
+``end="loop"``     it starts again at ``low``. ``loop=True`` is the same
+``end="stop"``     it stops at ``high``
+``end="grow"``     it never stops, and the number gets larger and larger
+================== ==============================================================
+
+``p.input_box`` makes a number that you type into a box, without a slider. It can be any number, and Play makes it grow by
+its speed each second:
+
+.. code-block:: python
+
+   n = p.input_box("n", 2)
+   p.function(lambda x: cos(n*x))
+
+The button "Box" in the page turns a slider into such a box, and "Slider" turns it back. ``p.sliders`` has all of them, so
+``p.sliders["a"].speed = 3``, ``.end = "stop"`` and ``.box = True`` also change those that something else made.
+
 Points that you can drag
 ------------------------
 
@@ -383,14 +408,16 @@ or where a 3D plot turns around. It also saves these two, and so does your progr
    p = Plot.open("waves.py")
 
 The .html file works without Python. It can be moved, turned and zoomed, and its sliders have
-20 places each, or as many as ``steps`` says. Points can't be dragged in it. The .py file has all plots
+20 places each, or as many as ``steps`` says. A number from ``input_box`` without ends stays as it is, and nothing can grow
+beyond its slider. Points can't be dragged in it. The .py file has all plots
 beside each other, and the .html file only the one that you save. It has only the part of the plot around what you saw.
 
 In the page
 -----------
 
 Drag to move a 2D plot or to turn a 3D one, and scroll to zoom. The label at the mouse has the values
-there, and a click pins them, or takes the pin away. Ctrl+Z undoes what you changed in the page, and Ctrl+Shift+Z does it
+there. With the setting "Clicks add points", or ``p.settings(click_points=True)``, a click on a curve or a surface leaves a point
+there with its values, and another click takes it away. Ctrl+Z undoes what you changed in the page, and Ctrl+Shift+Z does it
 again. The page also has the settings, and "Copy changes as code" gives the Python for what you changed there.
 
 The :doc:`gallery <../gallery>` has more pictures, with the code for each.

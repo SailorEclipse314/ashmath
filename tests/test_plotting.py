@@ -418,6 +418,23 @@ def arrows(layer, view):
              list(flat[i + n:i + 2 * n]), flat[i + 2 * n]) for i in range(0, len(flat), size)]
 
 
+def test_density_of_arrows():
+    """Each number gives exactly that many arrows across, also after the plot was moved."""
+    p, q = Plot(), Plot(3)
+    for x in ((-10, 10), (0, 6), (-1.7, 5.23)):
+        view = {"ranges": [x, (-3, 4)], "size": [800, 500], "rough": False}
+        for density in range(1, 61):
+            layer = p.field(lambda x, y: [1, x + 0.123], density=density)
+            seen = {round(at, 6) for (at, _), _, _ in arrows(layer, view) if x[0] < at < x[1]}
+            assert len(seen) == density
+            step = (x[1] - x[0]) / density
+            moved = dict(view, ranges=[(x[0] + 0.5 * step, x[1] + 0.5 * step), (-3, 4)])
+            later = {round(at, 6) for (at, _), _, _ in arrows(layer, moved) if x[0] < at < x[1]}
+            assert all(min(abs(at - old) for old in seen) < 1e-4 for at in later) and len(later) >= density - 1, "they stay there"
+    for density in range(1, 13):
+        assert len(arrows(q.field(lambda x, y, z: [1, x, y], density=density), SPACE)) == density**3
+
+
 def test_fields():
     p, q = Plot(), Plot(3)
     a = p.slider("a", 2, 0, 5)
@@ -425,7 +442,6 @@ def test_fields():
         found = arrows(p.field(f), FLAT)
         assert 300 < len(found) < 700
         for (x, y), (u, v), much in found:
-            assert abs(x - round(x)) < 1e-5 and abs(y - round(y)) < 1e-5      # round places
             assert abs(much - (4 * y * y + x * x) ** 0.5) < 1e-4
             assert abs(u + 2 * y / much) < 1e-4 and abs(v - x / much) < 1e-4
     assert not any(abs(x) + abs(y) < 0.5 for (x, y), _, _ in found), "no arrow where the field is 0"

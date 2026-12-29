@@ -29,6 +29,22 @@ def test_examples_of_methods():
     method_examples(*CLASSES)
 
 
+def test_input_boxes():
+    s = Simulation(lambda t, x, v, k: [v, -k * x], [1, 0], k=(4, 0, 10))
+    assert s.input_box("k") is s and s._sliders["k"].box
+    raises(ValueError, s.input_box, "mass")
+    if not Drawer:                               # plots need the C++ core
+        return
+    assert s.input_box("speed").plot.sliders["speed"].box
+    sliders = s.plot.sliders
+    assert sliders["k"].box and not s.input_box("k", False).plot.sliders["k"].box
+    sliders["k"].speed, sliders["k"].end = 3, "grow"
+    pull = SpringSimulation.weight()
+    for name in list(pull.plot.sliders):
+        pull.input_box(name)
+    assert all(slider.box for slider in pull.plot.sliders.values())
+
+
 def test_your_own_rules():
     s = Simulation(lambda t, x, v: [v, -x + cos(3 * t)], [0, 1])
     s.run(5)                                     # x = (cos(t) - cos(3*t))/8 + sin(t)

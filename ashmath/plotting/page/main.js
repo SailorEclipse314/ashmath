@@ -18,7 +18,7 @@ let view = null;                    // ranges, and in 3D the angle and the sides
 let data = [];                      // the points of each layer
 let version = null, shape = null;
 const still = $("still") && JSON.parse($("still").textContent);    // a saved page has its numbers in it
-const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {}, added: [], cuts: false };    // for "Copy as code"
+const touched = { settings: {}, styles: {}, view: false, sliders: {}, scales: {}, added: [], cuts: false, playing: {} };    // for "Copy as code"
 
 // ---- talking to Python ----
 
@@ -124,6 +124,13 @@ async function follow(state) {
     if (value === undefined || (slider.value !== slider.known && slider.value !== value)) continue;    // it has moved on here
     slider.known = value;
     if (value !== slider.value) { slider.value = value; slider.show?.(); }
+  }
+  for (const slider of plot.sliders) {        // how they play, if that is new in Python
+    const now = state.playing?.[slider.name];
+    if (!now || JSON.stringify(now) === JSON.stringify(slider.heard)) continue;
+    slider.heard = now;
+    [slider.speed, slider.end, slider.box] = now;
+    slider.choose?.();
   }
 }
 
@@ -429,7 +436,7 @@ async function saveVideo() {
   try {
     for (let k = 0; k < many && filming; k++) {
       if (slider) {
-        slider.value = slider.low + (slider.high - slider.low) * k / (slider.loop ? many : many - 1);
+        slider.value = slider.low + (slider.high - slider.low) * k / (slider.end === "loop" ? many : many - 1);
         slider.show();
         moved = slider.name;
         while (busy) await new Promise(done => setTimeout(done, 5));
@@ -620,7 +627,7 @@ function hover(now) {
   $("here").firstElementChild.textContent = now.words;
 }
 
-// A click pins the values that the mouse shows, or takes that pin away. Or it runs the user's function.
+// A click runs the user's function. Or if that is switched on, it pins the values that the mouse shows, or takes that pin away.
 async function click(at) {
   const here = pick(at);
   if (plot.events.includes("click")) {
@@ -631,7 +638,7 @@ async function click(at) {
     refresh(false);
     return;
   }
-  if (!here) return;
+  if (!here || !plot.settings.click_points) return;
   const near = pin => pin.k === here.k && pin.place.every((v, d) => Math.abs(v - here.place[d]) < (view.ranges[d][1] - view.ranges[d][0]) * 0.012);
   const old = plot.pins.findIndex(near);
   if (old >= 0) plot.pins.splice(old, 1); else plot.pins.push({ k: here.k, place: here.place, words: here.words });
@@ -746,6 +753,9 @@ function control(name, value, change, { choices, low, high, step, type } = {}) {
 }
 
 const playing = new Map();          // the names of the sliders that move by themselves, and which way
+const ENDS = [["back", "go back"], ["loop", "loop"], ["stop", "stop"], ["grow", "keep growing"]];
+// A saved page has nothing beyond the end, so there it can't keep growing.
+const endOf = slider => slider.endless ? "grow" : still && slider.end === "grow" ? "stop" : slider.end;
 
 function buildSliders() {
   const shown = plot.sliders.filter(s => !s.point);      // points are dragged in the plot
@@ -782,33 +792,70 @@ function buildSliders() {
       range.value = value;
       set(value);
     };
-    // Playing takes 8 seconds from one end to the other. Then it goes back or starts again.
+    // At speed 1, playing takes 8 seconds from one end to the other, or adds 1 each second if there are no ends.
     const play = make("button", { textContent: "Play", ariaLabel: `Play ${slider.name}` });
     const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
     let played = slider.value;                // a saved page only shows some of these
     const go = before => now => {
       const way = playing.get(slider.name), whole = plot.layers.some(l => l.at === slider.name);      // steps of a machine
       if (!way || plot.sliders.every(s => s !== slider)) return;
-      let value = played + way * (slider.high - slider.low) * Math.min(now - before, 100) / 8000;
-      if (slider.loop && value >= slider.high) value = played >= slider.high ? slider.low : slider.high;
-      else if (value >= slider.high || value <= slider.low) {
-        value = Math.max(slider.low, Math.min(slider.high, value));
-        playing.set(slider.name, -way);
+      const { low, high } = slider, end = endOf(slider);
+      const step = slider.speed * (slider.endless ? 1 : (high - low) / 8) * Math.min(now - before, 100) / 1000;
+      let value = Math.min(played + way * step, 1e300);
+      if (end === "loop" && value >= high) value = played < high && step < (high - low) / 4 ? high : low + (value - low) % (high - low);
+      else if (end === "stop" && value >= high) { value = high; playing.delete(slider.name); show(); }
+      else if (end === "back" && step && (value >= high || value <= low)) {
+        value = Math.max(low, Math.min(high, value));
+        playing.set(slider.name, value === high ? -1 : 1);
       }
       played = value;
       if (whole) value = Math.round(value);
       range.value = value;
       number.value = Number(value.toPrecision(whole ? 12 : 4));
-      if (!whole || value !== slider.value) set(value);
+      if (value !== slider.value) set(value);
       requestAnimationFrame(go(now));
     };
     play.onclick = () => {
-      if (!playing.delete(slider.name)) { playing.set(slider.name, 1); played = slider.value; requestAnimationFrame(go(performance.now())); }
+      if (!playing.delete(slider.name)) {
+        playing.set(slider.name, 1);
+        played = endOf(slider) === "stop" && slider.value >= slider.high ? slider.low : slider.value;
+        requestAnimationFrame(go(performance.now()));
+      }
       show();
     };
     show();
     if (playing.has(slider.name)) requestAnimationFrame(go(performance.now()));
-    return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.unit ? `${slider.name} (${slider.unit})` : slider.name }), number, play), range);
+    // How it plays, and whether it's a slider or only the box. Python hears about it too.
+    const change = (what, value) => {
+      slider[what] = value;
+      (touched.playing[slider.name] ||= {})[what] = value;
+      if (what === "end" && playing.has(slider.name)) playing.set(slider.name, 1);
+      slider.choose();
+      ask("playing", { name: slider.name, speed: slider.speed, end: slider.end, box: slider.box }).catch(problem => say(problem.message, "playing"));
+    };
+    const speed = make("input", { type: "number", min: 0, step: "any", value: slider.speed, ariaLabel: `Speed of ${slider.name}` });
+    speed.onchange = () => {
+      const value = Number(speed.value);
+      if (speed.value === "" || !Number.isFinite(value) || value < 0) speed.value = slider.speed; else change("speed", value);
+    };
+    const ends = make("select", { ariaLabel: `What ${slider.name} does at the end`, title: "What Play does at the end" },
+      ...ENDS.filter(([v]) => !still || v !== "grow").map(([value, textContent]) => make("option", { value, textContent })));
+    ends.onchange = () => change("end", ends.value);
+    const swap = make("button", { className: "swap" });
+    swap.onclick = () => change("box", !slider.box);
+    slider.choose = () => {
+      speed.value = slider.speed;
+      ends.value = endOf(slider);
+      range.hidden = slider.box && !still;
+      swap.textContent = slider.box ? "Slider" : "Box";
+      swap.title = slider.box ? "Show a slider" : "Show only a box to type the number in";
+    };
+    slider.choose();
+    play.hidden = !!still && slider.endless;            // a saved page has only one place of it
+    ends.hidden = slider.endless;                       // it can only grow
+    swap.hidden = !!still || slider.endless;
+    return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.unit ? `${slider.name} (${slider.unit})` : slider.name }), number, play), range,
+      make("div", { className: "row playing", hidden: play.hidden }, make("label", {}, "Speed ", speed), ends, swap));
   }));
 }
 
@@ -894,10 +941,10 @@ function buildLayers() {
     if (style.filled !== undefined) more.push(control("Fill", style.filled, change("filled", true)));
     if (style.labels !== undefined) more.push(control("Values on lines", style.labels, change("labels")));
     if (style.density !== undefined) {
-      number("Arrows across", "density", 1, 100, 1, true);
-      number("Length", "length", 0.01, 20, 0.1);
+      number(layer.kind === "flow" ? "Lines across" : "Arrows across", "density", 1, 100, 1, true);
+      if (style.length !== undefined) number("Length", "length", 0.01, 20, 0.1);
       number("Head", "head", 0, 100, 1);
-      more.push(control("All equally long", style.normalize, change("normalize")));
+      if (style.normalize !== undefined) more.push(control("All equally long", style.normalize, change("normalize")));
     }
     if (style.fill !== undefined) number("Fill", "fill", 0, 1, 0.05);
     if (style.size !== undefined) number("Size", "size", 0.5, 200, 1);
@@ -995,7 +1042,7 @@ function buildSettings() {
     ...axes.map(a => row(`${a} axis`, `${a}_axis`)), ...(still ? [] : axes.map(scaleRow)), row("Numbers", "numbers"),
     row("Grid", "grid"), ...(space ? [row("Box", "box"), row("Perspective", "perspective")] : [row("Small grid", "small_grid"), row("Polar grid", "polar_grid")]),
     row("Legend", "legend"), ...axes.map(a => row(`Name of ${a}`, `${a}_label`)),
-    row("Text size", "text_size", { low: 5, high: 60, step: 1 }),
+    row("Text size", "text_size", { low: 5, high: 60, step: 1 }), row("Clicks add points", "click_points"),
     ...axes.map(a => row(`Numbers on ${a}`, `${a}_ticks`, { choices: [["", "ordinary"], ["pi", "multiples of \u03c0"]] })),
     ...(plot.scales.some(s => s.plain !== undefined) ? [row("True numbers", "true_numbers")] : []), ...ranges, ...(space ? cuts : []), equal);
   fillRanges();
@@ -1020,6 +1067,7 @@ function code(whole = false) {
   const words = o => Object.entries(o).map(([name, v]) => `${name}=${write(v)}`).join(", ");
   const lines = [];
   if (!whole) for (const s of plot.sliders) if (touched.sliders[s.name]) lines.push(`p.sliders["${s.name}"].value = ${Number(s.value.toPrecision(6))}`);
+  if (!whole) for (const [name, how] of Object.entries(touched.playing)) for (const [what, v] of Object.entries(how)) lines.push(`p.sliders["${name}"].${what} = ${write(v)}`);
   // First this, because the ranges are in the numbers of the axes.
   const scales = Object.entries(touched.scales).filter(([, v]) => v)
     .map(([name, [factor, f]]) => `${name}=${!f ? factor : factor === 1 ? f : `(${factor}, ${f})`}`);
@@ -1130,7 +1178,7 @@ async function load() {
     layer.mesh = layer.style.mesh;
   }
   if (space) space.shapes.forEach((_, k) => space.load(k, "", null));
-  next.sliders.forEach(s => { s.start = s.known = s.value; });
+  next.sliders.forEach(s => { s.start = s.known = s.value; s.heard = [s.speed, s.end, s.box]; });
   next.given = null;                          // what Python says about cuts
   next.cuts = touched.cuts && plot ? plot.cuts : next.cuts || null;     // a saved page brings its own
   // Pins stay where they are as long as the same things are in the plot.
@@ -1168,7 +1216,7 @@ function build() {
   for (const id of ["fit", "html", "python", "code"]) $(id).hidden = !!still;
   $("svg").hidden = !!space;
   $("along").hidden = !space;
-  const choices = [...plot.events.includes("restart") ? [[" run", "the simulation"]] : [], ...plot.sliders.filter(s => !s.point && !s.choices).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
+  const choices = [...plot.events.includes("restart") ? [[" run", "the simulation"]] : [], ...plot.sliders.filter(s => !s.point && !s.choices && !s.endless).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
   $("what").replaceChildren(...choices.map(([value, text]) => make("option", { value, textContent: text })));
   if (choices.some(([v]) => v === before)) $("what").value = before;
   $("video-row").hidden = !choices.length;

@@ -6,6 +6,9 @@ from ..core.state import _Live, _tracing
 
 __all__ = []
 
+_ENDS = ("back", "loop", "stop", "grow")       # what Play does at the end
+_FAR = 1e300                                   # as far as something without ends goes
+
 
 def _real(x, what="this"):
     """x, a number of any kind or a Slider, as an ordinary float."""
@@ -27,14 +30,20 @@ class Slider(_Live):
         p.function(lambda x: sin(a*x))
 
     a.value is the number now. The page changes it, and so can you: a.value = 2
+
+    a.speed says how fast Play moves it. 1 takes 8 seconds from low to high, or goes up by 1 each second if
+    it has no ends. a.end is what happens then: "back", "loop", "stop" or "grow". a.box = True shows a box to
+    type the number in, without the slider.
     """
 
-    __slots__ = ("name", "low", "high", "step", "loop", "how", "unit", "choices", "_value", "_changed")
+    __slots__ = ("name", "low", "high", "step", "how", "unit", "choices", "_value", "_changed", "_speed", "_end", "_box")
 
-    def __init__(self, name, value, low, high, step, changed, loop=False):
+    def __init__(self, name, value, low, high, step, changed, loop=False, speed=1, end=None, box=False):
         if not isinstance(name, str) or not name.isidentifier():
             raise ValueError(f"{name!r} can't be a name, use something like 'a'")
         value = _real(value, "a slider's value")
+        if box and low is None and high is None:
+            low, high, step, end = -_FAR, _FAR, 1 if step is None else step, end or "grow"
         if low is None:
             low = min(2 * value, 0) if value else -10
         if high is None:
@@ -48,10 +57,12 @@ class Slider(_Live):
         if step <= 0:
             raise ValueError("step must be more than 0")
         self.name, self.low, self.high, self.step = name, low, high, step
-        self.loop = bool(loop)           # does playing start again at low, or go back?
         self.unit, self.choices = "", None        # choices: names, and the value is the number of one
         self.how = "slider"              # None if something else made it, such as p.pde
-        self._value, self._changed = value, changed
+        self._value, self._changed = value, lambda: None
+        self.speed, self.box = speed, box
+        self.end = end if end is not None else "loop" if loop else "back"
+        self._changed = changed
 
     @property
     def value(self):
@@ -61,6 +72,55 @@ class Slider(_Live):
     def value(self, value):
         self._value = _real(value, "a slider's value")
         self._changed()
+
+    @property
+    def speed(self):
+        """How fast Play moves it, from 0."""
+        return self._speed
+
+    @speed.setter
+    def speed(self, speed):
+        speed = _real(speed, "the speed")
+        if speed < 0:
+            raise ValueError("the speed can't be less than 0")
+        self._speed = speed
+        self._changed()
+
+    @property
+    def end(self):
+        """What Play does at the end: "back", "loop", "stop" or "grow"."""
+        return self._end
+
+    @end.setter
+    def end(self, end):
+        if end not in _ENDS:
+            raise ValueError(f"end must be one of {', '.join(_ENDS)}, not {end!r}")
+        self._end = end
+        self._changed()
+
+    @property
+    def box(self):
+        """Is it a box to type in, without the slider?"""
+        return self._box
+
+    @box.setter
+    def box(self, box):
+        self._box = bool(box) or self._endless
+        self._changed()
+
+    @property
+    def loop(self):
+        """Does Play start again at low?"""
+        return self._end == "loop"
+
+    @loop.setter
+    def loop(self, loop):
+        self.end = "loop" if loop else "back"
+
+    @property
+    def _endless(self):
+        """Has it no lowest and highest value? Then there can't be a slider."""
+        return self.high - self.low >= _FAR
 
     @property
     def _written_name(self):
@@ -73,6 +133,8 @@ class Slider(_Live):
         return Expr("u", self.name, (), ()) if _tracing[0] else Num(self._value)
 
     def __repr__(self):
+        if self._endless:
+            return f"<input box {self.name} = {self._value:g}>"
         return f"<slider {self.name} = {self._value:g}, from {self.low:g} to {self.high:g}>"
 
     def __float__(self):
