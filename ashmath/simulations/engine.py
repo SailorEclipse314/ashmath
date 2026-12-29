@@ -341,6 +341,40 @@ class Simulation:
         if len(self._plot._group.plots) > 1:
             self._touched()
 
+    def input_box(self, name, box=True):
+        """Show a box to type a number in, instead of its slider.
+
+        Every simulation has this for each of its sliders, and for ``"speed"``. The page can switch between the two as well.
+
+        Parameters
+        ----------
+        name : str
+            The name of the slider.
+        box : bool, optional
+            False brings the slider back.
+
+        Returns
+        -------
+        Simulation
+            This one, so that you can go on with ``.show()``.
+
+        Notes
+        -----
+        ``plot.sliders[name]`` has more to change: ``speed`` is how fast its Play button moves it, and ``end`` what happens at the
+        end: "back", "loop", "stop" or "grow".
+
+        Examples
+        --------
+        >>> s = Simulation(lambda t, x, v, k: [v, -k*x], [1, 0], k=(4, 0, 10))
+        >>> s.input_box("k")
+        <Simulation: x = 1, v = 0 at t = 0>
+        """
+        sliders = self.plot.sliders if name == "speed" else self._all_sliders()
+        if name not in sliders or sliders[name].choices:
+            raise ValueError(f"there is no slider {name}, only {', '.join([k for k, s in sliders.items() if not s.choices] + ['speed'])}")
+        sliders[name].box = box
+        return self
+
     def _hold(self, which, place):
         """Something is dragged to a place, or let go if that is None."""
         now = time.monotonic()

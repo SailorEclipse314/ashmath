@@ -65,6 +65,10 @@ strong:
 <GravitySimulation: 2 bodies at t = 0>
 >>> s.strength = 2
 
+Play moves a slider by itself. Below it you can choose how fast, and whether it goes back at the end, starts again, stops, or keeps growing.
+``s.input_box("strength")`` shows a box to type the number in instead of that slider, and so does the button "Box" in the page. From Python,
+``s.plot.sliders["strength"]`` has ``speed``, ``end`` and ``box``, as in :doc:`plots <plotting>`.
+
 The page has one more slider, ``speed``, for how fast time passes. ``pace=`` sets how much time passes in each second when that
 is 1.
 

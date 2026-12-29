@@ -210,7 +210,7 @@ class _FlowLayer(Layer):
         steps = [w / (b - a) for w, (a, b) in zip(size, ranges)]
         f = self._along(steps)
         apart = max(6.0, size[0] / self._style["density"])
-        density = max(2, int(size[0] / apart))
+        density = max(2, round(size[0] / apart))
         if view["rough"] or not f.fast:
             density = max(2, density // 2)
             apart *= 2
@@ -218,7 +218,7 @@ class _FlowLayer(Layer):
 
         def spot(p):
             return tuple(floor((v - r[0]) * s / cell) for v, r, s in zip(p, ranges, steps))
-        counts = [max(2, int(w / apart)) for w in size]
+        counts = [max(2, int(w / apart + 1e-6)) for w in size]
         seeds = [()]
         for (a, b), many in zip(ranges, counts):
             seeds = [s + (a + (b - a) * (k + 0.5) / many,) for s in seeds for k in range(many)]

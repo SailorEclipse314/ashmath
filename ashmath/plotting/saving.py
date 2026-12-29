@@ -206,8 +206,15 @@ def _program(group, usual):
     for name, slider in group.sliders.items():
         if slider.how != "slider":           # p.pde or p.point made it, and does so again
             continue
-        lines.append(f'{name} = p.slider("{name}", {slider.value!r}, low={slider.low!r}, high={slider.high!r}, '
-                     f"step={slider.step!r}{', loop=True' if slider.loop else ''})")
+        speed = f", speed={slider.speed!r}" if slider.speed != 1 else ""
+        if slider._endless:
+            lines.append(f'{name} = p.input_box("{name}", {slider.value!r}{speed})')
+        else:
+            inside = min(max(slider.value, slider.low), slider.high)          # it may have grown out of it
+            end = f', end="{slider.end}"' if slider.end != "back" else ""
+            lines.append(f'{name} = p.slider("{name}", {inside!r}, low={slider.low!r}, high={slider.high!r}, '
+                         f"step={slider.step!r}{speed}{end})")
+            lines += [f"{name}.box = True"] * slider.box + [f"{name}.value = {slider.value!r}"] * (inside != slider.value)
         made.add(name)
     for write.me, plot in zip(names, plots):
         changes = {k: v for k, v in plot._settings.items() if v != usual[k]}
@@ -246,8 +253,9 @@ def _program(group, usual):
             places[me] += 1
     lines += last                    # they may use points that were made later
     for name, slider in group.sliders.items():
-        if name not in made and slider.how != "point" and slider.value != slider.low:
-            lines.append(f'p.sliders["{name}"].value = {slider.value!r}')
+        if name not in made and slider.how != "point":
+            now = [("value", slider.value, slider.low), ("speed", slider.speed, 1), ("end", slider.end, "loop"), ("box", slider.box, False)]
+            lines += [f'p.sliders["{name}"].{what} = {v!r}' for what, v, usual_ in now if v != usual_]
     for write.me, plot in zip(names, plots):
         lines += _view(plot, write)
     before = "".join(f"\n\n{text}\n" for text in write.before)
@@ -322,7 +330,7 @@ def _standalone(about, points, view, steps):
     frames, total = {"": packed(first)}, len(first)
     sliders = about["sliders"] = about["sliders"] if steps else []
     for slider in sliders:
-        if slider.get("point"):             # that would take a lot of numbers, so it stays where it is
+        if slider.get("point") or slider.get("endless"):   # that would take a lot of numbers, so it stays where it is
             continue
         low, high = slider["low"], slider["high"]
         frames[slider["name"]] = []

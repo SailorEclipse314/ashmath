@@ -1360,9 +1360,13 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     p.function(lambda x: sin(a*x), color="red")
     p.show()
 
-    slider(name, value, low, high, step)
+    slider(name, value, low, high, step, speed=1, end="back")
                      a number for your functions that you can change in the page.
-                     Play moves it back and forth, or with loop=True always up
+                     Play moves it, at speed 1 in 8 seconds from low to high. At the
+                     end it goes "back", starts again ("loop"), stops ("stop") or never
+                     stops ("grow"). p.sliders["a"].speed, .end and .box change it later
+    input_box(name, value)        the same, but with a box to type any number in. Play makes
+                                  it grow by speed each second
     function(f, x=(0, 5))         y = f(x), or z = f(x, y) in 3D
     parametric(f, t=(0, 1))       the points f(t), or the surface f(u, v) in 3D.
                                   Curve and Surface work too
@@ -1373,7 +1377,8 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
     heatmap(f), heatmap(rows)     colors for the values of a function or of data. In 3D on
                                   cuts, at=(0, None, 1), or show="cloud"
     field(F)                      arrows for a VectorField or lambda x, y: [-y, x], with
-                                  density, length, head, normalize, colors by magnitude
+                                  density (exactly how many across), length, head, normalize,
+                                  colors by magnitude
     slopes(f)                     the slope field of y' = f(x, y)
     solution(f, (0, 1, 0))        y(t) for y'' = f(t, y, y'), y(0) = 1, y'(0) = 0, written
                                   as for solve_ode. A system gives a list of lines
@@ -1444,7 +1449,8 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   function says where one goes, also as lambda z: (1 + I)*z/2.
                                   weights says how often each is used. colors="copies" or a color
                                   map, points for how many dots
-    text("words", 1, 2)           words at a place. A click in the page pins the values there
+    text("words", 1, 2)           words at a place. With settings(click_points=True) a click
+                                  in the page leaves a point with the values there
     on("click", f)                runs f(x, y) for a click, f(name, value) for "slider"
                                   (with a point's name and place when you drag it), and
                                   f(seconds) again and again for "frame", f() for "restart"
@@ -1489,6 +1495,8 @@ but slower.
 
 Simulations run in the browser with Pause, Start again, sliders and a video, and bodies can be dragged
 and thrown. They use ordinary floats.
+.input_box("k") shows a box to type a number in instead of a slider, and .plot.sliders["k"] has
+speed, end and box, as in plots.
 
 GravitySimulation(masses, positions, velocities, G=, softening=, names=, colors=, pace=, trail=)
                                   .solar_system(date, bodies), .figure_eight(), .cluster(n),

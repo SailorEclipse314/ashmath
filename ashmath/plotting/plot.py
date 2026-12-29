@@ -40,7 +40,7 @@ _SETTINGS = {
     "polar_grid": None,
     "x_axis": True, "y_axis": True, "z_axis": True, "x_label": "x", "y_label": "y", "z_label": "z",
     "numbers": True, "text_size": 13, "legend": True, "box": True, "perspective": True,
-    "equal": None, "code_box": True, "x_ticks": None, "y_ticks": None, "z_ticks": None, "true_numbers": False,
+    "equal": None, "code_box": True, "click_points": False, "x_ticks": None, "y_ticks": None, "z_ticks": None, "true_numbers": False,
 }
 _ALONG = {"x": (0.0, 0.0), "y": (-90.0, 0.0), "z": (-90.0, 90.0)}      # the angles for looking along an axis
 _THEMES = ("light", "dark")
@@ -191,7 +191,7 @@ class Plot:
 
     # ---- what is in it ----
 
-    def slider(self, name, value=1, low=None, high=None, step=None, loop=False):
+    def slider(self, name, value=1, low=None, high=None, step=None, loop=False, speed=1, end=None):
         """A number that you can change in the page. Use it in functions like any other:
 
             a = p.slider("a", 1, low=0, high=5)
@@ -201,11 +201,32 @@ class Plot:
         t=(0, a), and as a coordinate of a point. Don't use it in an if statement if you
         can avoid it: that is slower.
 
-        Its Play button moves it from low to high and then back. With loop=True it starts again
-        at low instead."""
+        Its Play button moves it up, which takes 8 seconds from low to high. speed=2 is twice as fast, and
+        it can be any number from 0. end says what happens at high:
+
+            "back"      it goes back to low, then up again, and so on
+            "loop"      it starts again at low, the same as loop=True
+            "stop"      it stops there
+            "grow"      it never stops, and the number gets larger and larger
+
+        The page can change both, and show a box to type the number in instead of the slider. So can you:
+        a.speed = 3, a.end = "stop" and a.box = True. That works for every slider in p.sliders."""
+        return self._new_slider(Slider(name, value, low, high, step, self._moved, loop, speed, end))
+
+    def input_box(self, name, value=1, low=None, high=None, speed=1, end=None):
+        """A number that you type into a box in the page, instead of moving a slider.
+
+            a = p.input_box("a", 1)
+            p.function(lambda x: a*x**2)
+
+        It works in functions like a slider(). Without low and high it can be any number, and Play makes it
+        grow by speed each second. With both, the box can become a slider in the page, and Play and end work as for one."""
+        return self._new_slider(Slider(name, value, low, high, None, self._moved, speed=speed, end=end, box=True))
+
+    def _new_slider(self, made):
+        name = made.name
         if name in self.sliders:
             raise ValueError(f"there is already a slider {name}")
-        made = Slider(name, value, low, high, step, self._moved, loop)
         self.sliders[name] = made
         for plot in self._group.plots:
             plot._changed()
@@ -1519,6 +1540,8 @@ class Plot:
         equal               is 1 as long on each axis? Without it the plot chooses
         box, perspective    only in 3D: the edges around it, and whether far away is smaller
         code_box            may the page run Python? See show()
+        click_points        does a click on a curve or a surface leave a point there, with its values? A
+                            click on that point takes it away. It's off unless you switch it on
         x_ticks, y_ticks, z_ticks   "pi" for numbers like pi/2 along that axis, or None
         true_numbers        on an axis with a scale(), show the numbers themselves: 100 and not 2
         """

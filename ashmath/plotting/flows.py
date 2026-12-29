@@ -1,7 +1,7 @@
 """Layers for vector fields and for the solutions of differential equations."""
 
 from array import array
-from math import floor, log10
+from math import ceil, floor
 
 from ..core.num import Num
 from ..core.state import _Live
@@ -35,6 +35,7 @@ class _ArrowLayer(Layer):
         super().__init__(changed, style)
         self.dimensions, self.ranges, self.f, self.slopes = dimensions, ranges, f, slopes
         self._follow = follow
+        self._grid = {}                     # for each axis how far the arrows are apart, and where they start
         self.paths = None                   # a layer for the solutions that add() starts
         names = _names(f)
         if len(names) != dimensions:
@@ -71,19 +72,20 @@ class _ArrowLayer(Layer):
         center = [(a + b) / 2 for a, b in view["ranges"]]
         scale = [n / (b - a) for n, (a, b) in zip(size, view["ranges"])]
         frame = {"center": center, "scale": scale}
-        # In 2D the arrows are as far apart up as across. They stay where they are when the
-        # plot moves, because their places are multiples of the distance.
+        # In 2D the arrows are as far apart up as across. They stay where they are when the plot moves.
         places, apart = [], []
         for d, (a, b) in enumerate(view["ranges"]):
             along = size[0] / self._style["density"] if flat else 2 / self._style["density"]
-            step = _round(along / scale[d])
+            step = along / scale[d]
             room = (b - a) * 0.15 if flat else 0
             low, high = a - room, b + room
             if self.ranges[d] is not None:
                 ends = [axes.shown(d, v) for v in _ends(self.ranges[d])]
                 low, high = max(low, ends[0]), min(high, ends[1])
-            first = floor(low / step + 1e-9) + (0 if low / step - floor(low / step + 1e-9) < 1e-6 else 1)
-            places.append([k * step for k in range(first, first + 500) if k * step <= high + 1e-9 * step])
+            step, start = self._start(d, a, step)
+            first = ceil((low - start) / step - 1e-6)
+            last = floor((high - start) / step + 1e-6)
+            places.append([start + k * step for k in range(first, min(last + 1, first + 500))])
             apart.append(step * scale[d])
         frame["apart"] = min(apart)
         spots = [[]]
@@ -108,14 +110,18 @@ class _ArrowLayer(Layer):
                 arrows.append(much)
         return dict(frame, arrows=out.add(_small_floats(arrows)))
 
+    def _start(self, d, a, step):
+        """How far the arrows are apart along axis d, and the place of one of them, for a view that begins at a."""
+        old = self._grid.get(d)
+        if old is None or abs(old[0] - step) > 1e-9 * step:      # else the view has only moved, so they stay
+            # 0 is the place of one, or the middle between two if one would be right at the edge. So there are
+            # exactly as many as density says.
+            edge = abs(a / step - round(a / step)) < 1e-6
+            old = self._grid[d] = step, step / 2 if edge else 0.0
+        return old
+
     def some_points(self, ranges, axes):
         return [[] if r is None else list(axes.sight(d, *_ends(r))) for d, r in enumerate(self.ranges)]
-
-
-def _round(step):
-    """The closest of 1, 2, 2.5 and 5 times a power of 10."""
-    size = 10.0 ** floor(log10(step))
-    return min((m * size for m in (1, 2, 2.5, 5, 10)), key=lambda v: abs(log10(v / step)))
 
 
 def _slopes_of_axis(axes, d, places):
