@@ -4203,8 +4203,3 @@ ashmath_project/
             rules.py            reads its equations, checks units, and turns them into steps
 
 
-24. IDEAS NOT DONE YET
-======================
-
-- Riemann's R(x)
-- Elliptic curve groups
