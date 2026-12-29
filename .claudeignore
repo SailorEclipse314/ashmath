@@ -1,0 +1,30 @@
+# Compiled C++ artifacts & Python caches
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+*.dylib
+*.dll
+*.obj
+*.o
+
+# Generated documentation & gallery outputs
+docs/_build/
+docs/gallery/
+*.html
+
+# Git & IDE metadata
+.git/
+.github/
+.vscode/
+.idea/
+
+# Large non-code assets
+*.png
+*.svg
+*.gif
+*.webm
+*.pdf
