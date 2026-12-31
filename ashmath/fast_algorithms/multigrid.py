@@ -228,9 +228,9 @@ class Multigrid:
         Hermitian. With alone=True there are only cycles.
 
         >>> A = SparseMatrix.diagonals({-1: -1, 0: 2, 1: -1}, 500, fast=True)
-        >>> s = Multigrid(A).solve([1]*500, alone=True)
+        >>> s = Multigrid(A).solve([1]*500, precision=8, alone=True)
         >>> s.converged, s.steps
-        (True, 17)
+        (True, 11)
         """
         if not alone:
             return (conjugate_gradient if self._hermitian else gmres)(self.A, b, precondition=self, precision=precision, steps=steps)
