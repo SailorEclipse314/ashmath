@@ -960,6 +960,8 @@ def ready_ones():
 
 def test_inputs():
     """All numbers that a simulation was made with can change while it runs."""
+    if not Drawer:                               # plots need the C++ core
+        return
     for name, s in ready_ones():
         s.settings(title="mine", theme="dark")
         sliders = s.plot.sliders
@@ -984,6 +986,8 @@ def test_inputs():
 
 
 def test_changes():
+    if not Drawer:                               # plots need the C++ core
+        return
     s = PendulumSimulation([90, 120], lengths=[1, 0.5]).run(1)
     other = PendulumSimulation([90, 120], lengths=[1, 0.5], masses=3)
     plot, slider = s.plot, s.plot.sliders["masses"]

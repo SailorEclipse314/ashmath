@@ -33,6 +33,7 @@ I                    the imaginary unit
     Num.precision = 100          work with 100 digits
 
 Use quotes for decimals: Num("0.1"), so no digits are lost.
+A Num prints as its digits, also in lists and formulas: polyroots([1, 0, -4]) shows [-2, 2].
 
 Functions (all take real or complex numbers):
     powers, logs   sqrt  root(z, n)  exp  ln  log(z, base=10)

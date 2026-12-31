@@ -387,6 +387,11 @@ class Simulation:
         Simulation
             This one, so that you can go on with ``.show()``.
 
+        Raises
+        ------
+        RuntimeError
+            Without the C++ core, which plots need.
+
         Notes
         -----
         ``plot`` has the rest: ``s.plot.view(...)`` changes the part that you see, and ``s.plot.layers`` are the things in it, each with

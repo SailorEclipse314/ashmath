@@ -43,6 +43,9 @@ class Num(Number):
     ``+ - * **`` on whole numbers stay exact, also when they have more digits than that. Division
     is always rounded.
 
+    A Num prints as its digits, also inside a list. Those of a formula do too, so read a long one back with ``Num("...")``: Python
+    keeps only 16 digits of what it reads without quotes.
+
     A float is read the way it prints, so Num(0.1) is exactly 0.1. But Num(1/3) has only the 16
     digits that Python's own 1/3 has. Write Num(1)/3 for all of them.
 
