@@ -3,6 +3,7 @@
 from .arithmetic import MAX_EXACT, _norm, _round, _top
 from .num import Num
 from .dual import _Dual
+from .flows import _rounded_slopes, _slopes_of_det, _slopes_of_product, _slopes_of_solution
 from .expressions import Expr
 from .vector import Vector, _is_function
 from .floats import Floats, product
@@ -466,12 +467,24 @@ def _with_sums(by_sums, by_steps, *args):
         return by_steps(*args)
 
 
+def _carries_slopes(*rows):
+    """Is this inside derivative() or something like it, and only that?"""
+    return any(isinstance(c, _Dual) for a in rows for r in a for c in r) and all(isinstance(c, (_Dual, Num, int)) for a in rows for r in a for c in r)
+
+
 def _products(a, b):
     """The product of two matrices given as lists of rows."""
     if _all_nums(a) and _all_nums(b):
         return _mat_mul(a, b)
+    if _carries_slopes(a, b):
+        return _slopes_of_product(a, b, _of_any_numbers(_products))
     columns = list(zip(*b))
     return [[_sum_products(r, c) for c in columns] for r in a]
+
+
+def _of_any_numbers(f):
+    """f for rows that may also have plain whole numbers in them."""
+    return lambda *rows: f(*[[[Num(c) if isinstance(c, int) else c for c in r] for r in a] for a in rows])
 
 
 def _sum_products(a, b):
@@ -703,6 +716,8 @@ def _rounded_to(digits, x):
 def _rounded(x):
     if isinstance(x, Num):
         return x + 0                     # rounds to the current precision
+    if isinstance(x, _Dual):
+        return _rounded_slopes(x)
     if isinstance(x, Vector):
         return Vector([_rounded(c) for c in x])
     if isinstance(x, Matrix) and not x.is_fast:
@@ -757,6 +772,16 @@ def det(A):
             return Num(f.real, f.imag) * Num(2) ** e + 0
         finally:
             Num.precision = old
+
+    if _carries_slopes(A.entries):
+        def cofactors(rows):
+            try:
+                value, back = det(Matrix(rows)), inverse(Matrix(rows)).T
+                return [[value * c for c in r] for r in back.entries]
+            except ZeroDivisionError:
+                from ..linear_algebra.decompositions import adjugate
+                return adjugate(Matrix(rows)).T.entries
+        return _slopes_of_det(A.entries, lambda rows: det(Matrix(rows)), cofactors)
 
     def work(lu, order, sign):
         total = Num(sign)
@@ -820,6 +845,8 @@ def solve(A, b):
             raise ValueError(f"b has {len(b)} parts but A is {n}x{n}")
         if A.is_fast and _all_nums([b.parts]):
             return solve(A, Matrix([[c] for c in b])).column(0)
+        if _carries_slopes(A.entries, [b.parts]):
+            return solve(A, Matrix([[c] for c in b])).column(0)
         found = _solve_surely(A, [[c] for c in b])
         if found:
             return Vector([r[0] for r in found])
@@ -829,6 +856,8 @@ def solve(A, b):
             raise ValueError(f"b has {b.shape[0]} rows but A is {n}x{n}")
         if A.is_fast or b.is_fast:
             return Matrix._of_floats(A._as_floats().solve(b._as_floats()))
+        if _carries_slopes(A.entries, b.entries):
+            return Matrix(_slopes_of_solution(A.entries, b.entries, _of_any_numbers(lambda a, b: solve(Matrix(a), Matrix(b)).entries), _of_any_numbers(_products)))
         found = _solve_surely(A, b.entries)
         return Matrix(found) if found else \
             _with_lu(A, lambda lu, order, _: Matrix(_lu_solve_rows(lu, order, b.entries)))

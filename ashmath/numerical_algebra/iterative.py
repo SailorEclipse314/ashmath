@@ -32,8 +32,13 @@ class _System:
     """A x = b, ready for a method: the matrix as a function of lists, its kind of numbers, and where to stop."""
 
     def __init__(self, A, b, start, precondition, precision, steps, square=True):
-        self.function = None
-        if callable(A) and not isinstance(A, (Matrix, SparseMatrix)):
+        self.function, self.lists = None, False       # lists: the function works with lists of floats or Nums
+        if hasattr(A, "_times") and hasattr(A, "is_fast"):       # a matrix that knows a fast way to multiply, from fast_algorithms
+            self.function, self.fast, (self.m, self.n) = A._times, A.is_fast, A.shape
+            self.lists = True
+            if self.n != self.m:
+                raise ValueError(f"this needs a square matrix, not {self.m}x{self.n}")
+        elif callable(A) and not isinstance(A, (Matrix, SparseMatrix)):
             if not square:
                 raise TypeError("this needs a matrix")
             self.function, self.fast = A, False
@@ -58,6 +63,8 @@ class _System:
     def times(self, x):
         if self.function is None:
             return _times(self.A._rows, x, self.zero)
+        if self.lists:
+            return self.function(x)
         return _numbers(self.function(Vector(x)), self.n, False, "the answer of the function")
 
     def eased(self, r):
@@ -65,6 +72,8 @@ class _System:
         P = self.precondition
         if P is None:
             return r
+        if hasattr(P, "_eased") and P.is_fast == self.fast:       # it works with the same lists
+            return P._eased(r)
         if isinstance(P, (Preconditioner, SparseLU)):
             if P._A.shape[0] != self.n:
                 raise ValueError("the preconditioner belongs to a matrix of another size")

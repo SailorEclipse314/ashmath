@@ -141,6 +141,9 @@ Arbitrary-precision math in pure Python, with no dependencies.
     GeneralizedFunction(cos).fourier_transform() # pi()*delta(w - 1) + pi()*delta(w + 1)
     Distribution(abs).derivative(2)              # 2*delta(x): everything has a derivative, also jumps and spikes
     fundamental_solution(lambda D: D**2 + 1)     # sin(x) for x > 0: a spring that is hit once; also heat, waves, potentials
+    value_and_gradient(det, A)                   # a number and how it depends on all inputs, also through find_root, integral, ...
+    Multigrid(A).solve(b)                        # large systems in a few steps, and fast multipoles, tensor trains, Toeplitz matrices
+    split_graph(A, 8)                            # equations in 8 parts, speedup laws, schedules, simulated clusters
     conjugate_gradient(SparseMatrix.grid_laplacian(50, 50), [1]*2500)    # large systems, step by step
     proven_solve([[3, 1], [1, 7]], [1, 0])       # intervals that are sure to hold the solution
     solve_recurrence(lambda a, n: 2*a(n-1) + 1, [0])    # lambda n: 2**n - 1
@@ -403,6 +406,7 @@ Other coordinates and complex functions work too:
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, graphs, points and sliders |
 | `simulations` | simulations that run in the browser, with sliders and things to drag: gravity from orbits to galaxies, pendulums, springs, collisions, spinning bodies, thrown things, heat in plates of any material, gases with pressure and entropy, random walks, wind tunnels with drag and lift, smoke, waves on water, splashing drops, light in lenses and slits, charges in fields, magnets, circuits with switches and transistors, solids that bend and crack, cloth in the wind, atoms that freeze and melt, black holes and what they look like, things near the speed of light, quantum waves, your own forces and rules, and your own equations as text, with units, sliders, and switches from one formula to another. Every number that a simulation was made with has a slider in the page (or `s.change(masses=3)`), and `s.settings(theme="dark")` changes how it looks |
 | `parallel_computing` | your own functions on all cores with all digits, sums, how many cores to use; long lists of floats and products of fast matrices on a graphics card, with the driver it already has |
+| `distributed_mathematics` | the mathematics of splitting up work: laws of speedup, tasks and plans, sums and random experiments on all cores, simulated clusters with messages, matrix products on them, equations split into parts, time split into parts, averages in networks |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
@@ -423,6 +427,8 @@ Other coordinates and complex functions work too:
 | `fourier_analysis` | FFT of grids, cosine and sine transforms, exact transforms modulo a prime; spectra, windows, spectrograms, filters, resampling; sums of Fourier series without overshoot, Poisson summation; spikes, steps and waves with exact Fourier transforms; wavelets; functions on finite groups and on the sphere |
 | `distribution_theory` | functions with jumps, spikes and poles that always have derivatives, in one or several variables: products, convolutions, test functions, layers on curves and surfaces; fundamental solutions of ordinary equations, heat, waves and potentials |
 | `numerical_algebra` | sparse matrices and their elimination; conjugate gradients, MINRES, GMRES, BiCGSTAB, Gauss-Seidel and preconditioners; a few eigenvalues of large matrices; condition numbers, error bounds, and solutions and eigenvalues with proof |
+| `automatic_differentiation` | the slopes of a function by all of its inputs at once, through loops, matrices, integrals, roots, minima and differential equations; products with first and second derivatives, sparse tables of slopes, your own rules |
+| `fast_algorithms` | multigrid; the fast multipole method; matrices of low rank and hierarchical ones; tensor trains and integrals over many variables; Toeplitz and circulant matrices; Fourier sums at any points |
 | `discrete_mathematics` | formulas for recurrences, the master theorem, generating functions, inclusion and exclusion, surjections, rook numbers, compositions, whole-number solutions, Gray codes, de Bruijn sequences, stable matchings |
 | `asymptotic_analysis` | series for large x or close to a point, which function grows faster; Laplace's method, stationary phase, saddle points, sums with many terms; roots and differential equations with a small number, vibrations, multiple scales, boundary layers, the WKB method, energy levels and tunneling |
 | `integral_equations` | Fredholm, Volterra and Abel equations, also of the first kind and nonlinear ones, resolvent kernels; Green's functions as formulas, the method of images for walls, wedges, boxes, discs and balls, a table of 30 Green's functions |
@@ -535,6 +541,8 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_fourier_analysis.py   # spectra, wavelets, spikes, groups, spheres
     python tests/test_distribution_theory.py    # derivatives, convolutions, fundamental solutions
     python tests/test_numerical_algebra.py  # sparse matrices, step by step methods, error bounds
+    python tests/test_automatic_differentiation.py  # slopes against formulas, also through solvers
+    python tests/test_fast_algorithms.py    # multigrid, multipoles, tensor trains against the slow way
     python tests/test_discrete_mathematics.py   # recurrences, generating functions, counting
     python tests/test_asymptotic_analysis.py    # series, large integrals, WKB, small numbers in equations
     python tests/test_integral_equations.py # integral equations, Green's functions, mirror images
@@ -570,6 +578,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_relativity.py         # special and general relativity
     python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_parallel_computing.py # other processes, arrays, and graphics cards if there is an OpenCL driver
+    python tests/test_distributed_mathematics.py    # speedup laws, plans, simulated clusters, equations in parts
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 

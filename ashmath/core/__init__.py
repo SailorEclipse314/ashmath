@@ -16,6 +16,7 @@ from .interval import Interval
 from .complex_interval import ComplexInterval
 from . import taylor
 from . import dual
+from . import flows
 from . import expressions
 from . import slopes
 from . import precision

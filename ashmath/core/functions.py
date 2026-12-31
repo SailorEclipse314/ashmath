@@ -1245,6 +1245,8 @@ def real(z):
         return _call("real", z)
     if isinstance(z, _Dual):
         return _dual(z.tag, real(z.val), real(z.eps))
+    if isinstance(z, _Flow):
+        return z.part("real")
     if isinstance(z, ComplexInterval):
         return z.real
     return Num(z).real
@@ -1279,6 +1281,8 @@ def imag(z):
         return _call("imag", z)
     if isinstance(z, _Dual):
         return _dual(z.tag, imag(z.val), imag(z.eps))
+    if isinstance(z, _Flow):
+        return z.part("imag")
     if isinstance(z, ComplexInterval):
         return z.imag
     return Num(z).imag
@@ -1316,6 +1320,8 @@ def conjugate(z):
         return _call("conjugate", z)
     if isinstance(z, _Dual):
         return _dual(z.tag, conjugate(z.val), conjugate(z.eps))
+    if isinstance(z, _Flow):
+        return z.part("conjugate")
     if isinstance(z, ComplexInterval):
         return z.conjugate()
     return Num(z).conjugate()
@@ -1486,4 +1492,5 @@ from .interval import Interval   # noqa: E402
 from .complex_interval import ComplexInterval   # noqa: E402
 from .taylor import _Taylor   # noqa: E402
 from .dual import _Dual, _dual, _primal, _times   # noqa: E402
+from .flows import _Flow   # noqa: E402
 from .expressions import _CantWrite, Expr, _as_expr, _call   # noqa: E402

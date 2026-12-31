@@ -155,4 +155,5 @@ Large matrices
 
 If 15 digits are enough, ``Matrix(rows, fast=True)`` uses ordinary floats, which is far faster. A graphics card can multiply
 the largest ones, see :doc:`several cores and graphics cards <parallel_computing>`. For matrices
-that are mostly 0, for systems too large for elimination, and for error bounds, see :doc:`numerical algebra <numerical_algebra>`.
+that are mostly 0, for systems too large for elimination, and for error bounds, see :doc:`numerical algebra <numerical_algebra>`, and for those
+with a pattern, :doc:`fast and structured algorithms <fast_algorithms>`.

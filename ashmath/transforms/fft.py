@@ -2,6 +2,8 @@
 
 from ..core.integers import _digits
 from ..core.num import I, Num
+from ..core.dual import _Dual
+from ..core.flows import _linear_map
 from ..core.functions import cos, sin
 from ..core.precision import _round_to
 from ..core.vector import Vector
@@ -155,6 +157,8 @@ def fft(values):
     [10, -2 + 2i, -2, -2 - 2i]
     """
     x = _numbers(values, "fft")
+    if any(isinstance(v, _Dual) for v in x):
+        return _linear_map(fft, fft, x)
     return _with_extra(lambda: _transform(x, _roots(len(x))),
                        lambda: sum((abs(v) for v in x), Num(0)), len(x))
 
@@ -187,6 +191,8 @@ def ifft(values):
     [1, 2, 3, 4]
     """
     x = _numbers(values, "ifft")
+    if any(isinstance(v, _Dual) for v in x):
+        return _linear_map(ifft, ifft, x)
     n = len(x)
 
     def work():
@@ -237,6 +243,9 @@ def convolve(a, b):
     size = 1
     while size < n:
         size *= 2
+
+    if any(isinstance(v, _Dual) for v in a + b):
+        return ifft([u * v for u, v in zip(fft(a + [Num(0)] * (size - len(a))), fft(b + [Num(0)] * (size - len(b))))])[:n]
 
     def work():
         return _around(a + [Num(0)] * (size - len(a)), b + [Num(0)] * (size - len(b)))[:n]

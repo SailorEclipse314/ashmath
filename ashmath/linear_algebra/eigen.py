@@ -1,6 +1,8 @@
 """Eigenvalues, eigenvectors, diagonalization and Jordan form."""
 
 from ..core.num import Num
+from ..core.dual import _Dual, _dual
+from ..core.flows import _apart, _combined, _flat, _outer_tag, _rows
 from ..core.expressions import Expr, _Formula, _K, _s_add, _s_mul, _s_pow, _simplify
 from ..core.precision import _log10_size, _nice, _round_to
 from ..core.matrix import Matrix, _from_float, _mat_mul, _square
@@ -160,6 +162,8 @@ def eigenvalues(A):
         return (sorted(v for v in values if v.is_real()) +
                 sorted((v for v in values if not v.is_real()), key=lambda v: (v.real, v.imag)))
     A = Matrix(A, fast=False)
+    if any(isinstance(v, _Dual) for row in A.entries for v in row):
+        return _with_slopes(A)
     old = Num.precision
     Num.precision = 2 * old + 20 + 2 * A.shape[0]
     try:
@@ -170,6 +174,24 @@ def eigenvalues(A):
     for r, m in groups:
         out += [_round_to(r, abs(r) + 1, Num.precision) if abs(r) < Num(10) ** -(old - 3) else r + 0] * m
     return out
+
+
+def _with_slopes(A):
+    """The eigenvalues of a matrix whose numbers carry slopes: a change dA moves an eigenvalue by w dA v/(w v), with its vectors w on the left and v on the
+    right."""
+    tag, n = _outer_tag(_flat(A.entries)), A.shape[0]
+    inside, slopes = _apart(_flat(A.entries), tag)
+    if any(isinstance(v, _Dual) for v in inside):               # slopes of slopes
+        from ..calculus.roots import polyroots
+        return polyroots(_char_coefficients(A))
+    inside, found = Matrix(_rows(inside, n)), []
+    for (value, times, right), (_, _, left) in zip(eigenvectors(inside), eigenvectors(inside.T)):
+        if times > 1:
+            raise ZeroDivisionError("a repeated eigenvalue has no derivative")
+        v, w = right[0], left[0]
+        size = sum((a * b for a, b in zip(v, w)), Num(0))
+        found.append(_dual(tag, value, _combined([a * b / size for a in w for b in v], slopes)))
+    return found
 
 
 def eigenvectors(A):

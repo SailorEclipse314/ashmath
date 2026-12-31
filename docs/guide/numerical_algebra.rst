@@ -126,6 +126,13 @@ Vector(2.5, 4, 4.5, 4, 2.5)
 >>> 1/Num(3) + 1 in proven_solve([[3]], [4])[0]
 True
 
+Even larger systems
+-------------------
+
+For equations on a grid, `Multigrid` needs about the same few steps however fine the grid is. It is one of the :doc:`fast and structured algorithms <fast_algorithms>`, together
+with matrices of low rank and those with the same number along each diagonal. How to split a system between processors is in
+:doc:`parallel and distributed mathematics <distributed_mathematics>`.
+
 What to watch out for
 ---------------------
 
