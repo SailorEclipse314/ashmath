@@ -4,7 +4,7 @@ from functools import wraps
 from inspect import signature
 
 from .arithmetic import _top
-from .state import _naming, _proving, _tracing
+from .state import _naming, _proving, _tracing, _Uncertain
 from .num import Num
 from .interval import Interval
 from .complex_interval import ComplexInterval
@@ -177,6 +177,9 @@ def _slopes_too(f):
             return _proven(f, args, kwargs)
         if _has_slope(args, kwargs):
             return _carry_slopes(f, args, kwargs)
+        if any(isinstance(x, _Uncertain) for x in args) or kwargs and any(isinstance(x, _Uncertain) for x in kwargs.values()):
+            from ..error_propagation.propagating import _of_function
+            return _of_function(inner, args, kwargs)
         if _naming[0] and _tracing[0]:
             written = _in_formula(f, args, kwargs)
             if written is not None:

@@ -47,6 +47,12 @@ class _WithUnits:
     __slots__ = ()
 
 
+class _Uncertain(_WithUnits):
+    """A number with an uncertainty, and maybe a unit. Special functions work out their slope for it."""
+
+    __slots__ = ()
+
+
 def _keeps_units(z):
     """Does z have a unit that sin(z) and so on should see, instead of writing out a formula?"""
     return isinstance(z, _WithUnits) and (_units[0] or not _tracing[0])

@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "automatic_differentiation", "fast_algorithms", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "relativity", "plotting", "simulations", "parallel_computing", "distributed_mathematics", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "automatic_differentiation", "fast_algorithms", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "error_propagation", "data_tables", "scientists_toolbox", "relativity", "plotting", "simulations", "parallel_computing", "distributed_mathematics", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -131,6 +131,10 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "clusters": "Simulated clusters", "cluster_algebra": "Matrices on a cluster", "distributed_mathematics.splitting": "Equations in parts", "slices_of_time": "Time in parts", "agreement": "Averages in networks",
           "fast_algorithms": "Fast and structured algorithms", "multigrid": "Multigrid", "multipole": "The fast multipole method", "low_rank": "Matrices of low rank", "hierarchical": "Hierarchical matrices",
           "tensor_trains": "Tensor trains", "toeplitz": "Toeplitz and circulant matrices", "uneven_fourier": "Fourier sums at any points",
+          "error_propagation": "Measurements and error propagation", "measurement": "Numbers with an uncertainty", "together": "Several measurements", "propagating": "Any function",
+          "data_tables": "Data tables and files", "columns": "Columns", "tables": "Tables", "files": "CSV and JSON",
+          "scientists_toolbox": "Scientist's toolbox", "fit_reports": "Fits with a full report", "designs": "Which experiments to do", "effects": "What the results say", "scientists_toolbox.planning": "How many measurements",
+          "latex": "LaTeX", "notebooks": "Notebooks",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

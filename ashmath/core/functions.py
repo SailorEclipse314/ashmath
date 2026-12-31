@@ -3,7 +3,7 @@
 from inspect import cleandoc
 
 from .arithmetic import _to_int, _top
-from .state import _WithUnits, _drawing, _keeps_units, _proving, _proving_complex, _tracing
+from .state import _Uncertain, _WithUnits, _drawing, _keeps_units, _proving, _proving_complex, _tracing
 from .num import Num
 
 __all__ = ["sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc", "cot",
@@ -946,6 +946,9 @@ def atan2(y, x):
     if any(isinstance(v, (Interval, _Taylor)) for v in (x, y)) or (
             _proving[0] and not _proving_complex[0]):
         return _angle_of_box(y, x)
+    if isinstance(x, _Uncertain) or isinstance(y, _Uncertain):
+        from ..error_propagation.propagating import propagate_errors
+        return propagate_errors(atan2, y, x)
     if not all(is_real(v) for v in (x, y) if not isinstance(v, (Expr, ComplexInterval))):
         raise ValueError("atan2 needs real numbers")
     if _proving_complex[0]:

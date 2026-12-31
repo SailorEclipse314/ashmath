@@ -89,24 +89,26 @@ _LOW = 40                    # digits used while getting close
 
 
 class _Curve:
-    def __init__(self, f, n, xs, ys):
-        self.n, self.xs, self.ys = n, xs, ys
+    def __init__(self, f, n, xs, ys, weights=None):
+        """weights are 1/uncertainty for each y. Without them all count the same."""
+        self.n, self.xs, self.ys, self.weights = n, xs, ys, weights
         self.f = _compiled(f, n + 1)
         self.first = [_slope(f, j + 1) for j in range(n)]
         self.second = [[_compiled(_slope(self.first[j], k + 1), n + 1) for k in range(j + 1)]
                        for j in range(n)]
         self.first = [_compiled(s, n + 1) for s in self.first]
-        self.height = sqrt(sum((y * y for y in ys), Num(0))) or Num(1)
+        heights = ys if weights is None else [y * w for y, w in zip(ys, weights)]
+        self.height = sqrt(sum((y * y for y in heights), Num(0))) or Num(1)
 
     def gaps(self, p):
-        """f - y at each point, or None if f has no real value at one."""
+        """f - y at each point, times its weight, or None if f has no real value at one."""
         out = []
         for x, y in zip(self.xs, self.ys):
             value = _value(self.f, x, *p)
             if value is None:
                 return None
             out.append(value - y)
-        return out
+        return out if self.weights is None else [r * w for r, w in zip(out, self.weights)]
 
     def equations(self, p, gaps, bends):
         """(H, g, scale) for the next step, where H d = -g and d is in units of scale."""
@@ -116,7 +118,7 @@ class _Curve:
             if None in column:
                 raise ArithmeticError("couldn't fit the curve: it has no slope at "
                                       f"{_shown(p)}")
-            slopes.append(column)
+            slopes.append(column if self.weights is None else [s * w for s, w in zip(column, self.weights)])
         scale = [sqrt(sum((s * s for s in column), Num(0))) or Num(1) for column in slopes]
         g = [sum((s * r for s, r in zip(column, gaps)), Num(0)) / size
              for column, size in zip(slopes, scale)]
@@ -126,8 +128,8 @@ class _Curve:
             for k in range(j + 1):
                 total = sum((a * b for a, b in zip(slopes[j], slopes[k])), Num(0))
                 if bends:
-                    total += sum((r * Num(self.second[j][k](x, *p)).real
-                                  for x, r in zip(self.xs, gaps) if r), Num(0))
+                    total += sum((r * w * Num(self.second[j][k](x, *p)).real
+                                  for x, r, w in zip(self.xs, gaps, self.weights or [1] * len(gaps)) if r), Num(0))
                 row.append(total / (scale[j] * scale[k]))
             H.append(row)
         return H, g, scale
@@ -181,8 +183,8 @@ class _Curve:
                               f"near {_shown(p)}. Two of them may do the same thing, or another "
                               "start may help")
 
-    def spreads(self, p, gaps, digits):
-        """The diagonal of the inverse of (slopes^T slopes)."""
+    def inverse(self, p, gaps, digits):
+        """The inverse of (slopes^T slopes), a list of columns."""
         H, _, scale = self.equations(p, gaps, False)
         out = []
         for j in range(self.n):
@@ -191,8 +193,12 @@ class _Curve:
             if column is None:
                 raise ArithmeticError("couldn't fit the curve: many choices of parameters are "
                                       "equally good. Two of them may do the same thing")
-            out.append(column[j] / scale[j] ** 2)
+            out.append([c / (scale[j] * s) for c, s in zip(column, scale)])
         return out
+
+    def spreads(self, p, gaps, digits):
+        """The diagonal of that inverse."""
+        return [column[j] for j, column in enumerate(self.inverse(p, gaps, digits))]
 
 
 def _squares(gaps):
@@ -288,6 +294,7 @@ def curve_fit(f, xs, ys, start, precision=None):
     See Also
     --------
     linear_regression, polyfit : Easier, and they need no guess.
+    fit_report : Takes the errors of the points into account, and gives the parameters with their uncertainties.
     minimize : Finds the lowest point of any function.
 
     Notes

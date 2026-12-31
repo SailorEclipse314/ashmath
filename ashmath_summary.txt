@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1584 public names in about 236,000 lines of Python and 23,000 of C++.
-It began as one file, num.py, and is now a package of 608 Python files in
-66 folders (section 23).
+It has 1620 public names in about 242,000 lines of Python and 23,000 of C++.
+It began as one file, num.py, and is now a package of 626 Python files in
+69 folders (section 23).
 
     from ashmath import *
 
@@ -578,6 +578,8 @@ near a point     pade(f, m, n, at=0)          a fraction of polynomials with
     fit = curve_fit(lambda x, a, b: a*exp(b*x), xs, ys, [1, 1])
     fit.parameters, fit.standard_errors, fit(4)
     pade(exp, 2, 2)                (x**2 + 6*x + 12)/(x**2 - 6*x + 12)
+
+Fits to points with uncertainties: fit_report, under "Scientist's toolbox" in section 18.
 
 
 12. TRANSFORMS
@@ -2477,6 +2479,49 @@ ParkerWind(temperature, mass)        .speed(r)  .critical_radius  .sound_speed  
     ScrewPinch("1 cm", "100 kA").field_around("1 cm")        2 T
     TokamakEquilibrium(3, 1, 3, 1e6).safety_factor(1)        6.149...
 
+Measurements and error propagation (folder error_propagation)
+
+Measurement("9.81 +- 0.02 m/s^2")        also "9.81(2) m/s^2", Measurement(9.81, "2%", "m/s^2", name), Measurement(electron_mass)
+    + - * / ** and all functions, also gamma, erf, ...: the uncertainty goes along, and what shares an input is correlated (x - x is 0)
+    .value  .uncertainty  .unit  .relative  .quantity  .to(unit)  .si()  .interval(level)  .sigmas_from(other)  .budget()  .named(name)  .degrees_of_freedom
+    .report(style, digits)               "+-", "±", "()" or "latex"; digits=2, or "pdg" for the rule of the Particle Data Group
+Measurement.from_readings(readings, unit, resolution, instrument)      Measurement.between(low, high, shape)
+correlated_measurements(values, uncertainties, correlations, covariance, units, names)
+measurement_covariance(*measurements)  measurement_correlation(a, b)
+weighted_mean(measurements)              a WeightedMean: .mean  .scaled  .weights  .chi_square  .df  .p_value  .scale
+propagate_errors(f, *inputs)             any function, also with find_root or integral inside, and with several answers
+propagate_randomly(f, *inputs, count, seed)      a RandomPropagation: .mean  .uncertainty  .median  .interval(level, shortest)  .values
+
+Data tables and files (folder data_tables)
+
+Table({"mass [kg]": [...], "name": [...]}, units)      a Table never changes; every method gives a new one
+    t["x"]  t["x", "y"]  t[0]  t[2:5]  t[t["x"] > 2]  .columns  .units  .rows  .head(n)  .sort(*names, descending)  .filter(lambda x, y: ...)
+    .with_column(name, function or values, unit)  .without(*names)  .rename({old: new})  .to_units({name: unit})  .stack(*others)
+    .drop_missing(*names)  .fill_missing({name: value})  .unique(*names)  .describe()  .summary(...)
+    .group(*names)                       a TableGroups: .summary(n="count", m=("x", "mean"))  .apply(f), or for key, part in ...
+    .join(other, on, how)  .wide(rows, columns, values, how)  .long(columns)
+    .plot(x, y, by, kind)  .to_csv(path)  .to_json(path)  .to_text(rows, digits)  .to_markdown()
+Column(values, unit, name)               + - * / ** and comparing for all values at once, None is missing
+    .numbers  .uncertainties  .unit  .kind  .count  .mean()  .median()  .sum()  .min()  .max()  .quantile(p)  .variance()  .standard_deviation()
+    .standard_error()  .measurement()  .counts()  .unique()  .is_in(values)  .is_missing()  .fill_missing(v)  .apply(f)  .to(unit)
+read_csv(path, delimiter, decimal, header, types, units, missing, skip, comment, encoding)      parse_csv(text, ...)
+read_json(path, units)  parse_json(text, units)
+
+Scientist's toolbox (folder scientists_toolbox)
+
+fit_report(f, xs, ys, start, y_errors, x_errors, names, units, scale)      f can also be the degree of a polynomial. A FitReport: print it, or
+    fit["a"]  .parameters  .values  .covariance  .correlations  .chi_square  .reduced_chi_square  .df  .p_value  .r_squared  .aic  .bic  .sigma  .p_values
+    .interval(name, level)  .predict(x)  .band(level, points)  .residuals  .standardized_residuals  .plot(level)  .table()
+compare_fits({name: fit})                a Table, the best first
+factorial_design(factors, center, copies, seed)  fractional_design(factors, generators)  design_aliases(factors, generators)
+plackett_burman_design(factors)  central_composite_design(factors, distance, center)  box_behnken_design(factors, center)
+latin_square_design(treatments)  block_design(treatments, blocks)  latin_hypercube_design(factors, runs)  optimal_design(model, candidates, runs)
+factor_effects(table, response, factors, order)        a Table of effects with uncertainties and p-values
+response_surface(table, response)        a ResponseSurface: .best  .value  .kind  .inside  .r_squared
+sample_size(difference, deviation, power, level, groups, sides)  power_of_test(count, difference, deviation, ...)
+to_latex(x, digits, name)                numbers, formulas, matrices, Measurements, Tables, FitReports
+notebook_math(on)                        formulas look like in a book in Jupyter. Tables and plots show up there by themselves
+
 Relativity (folder relativity, with c = G = 1 for plain numbers)
 
 FourVector(t, x, y, z)               a place and time, or an energy and a momentum, also with units
@@ -3269,7 +3314,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3555,6 +3600,11 @@ separate scripts that are not part of the package.
   ode_gradient for the first. A repeated eigenvalue, a double root or a corner has no slope and raises an error. Slopes through integral have 15 digits.
 - cross_approximation and TensorTrain.from_function look at a small part of the numbers, so they can miss a narrow peak. fast_multipole is for the plane.
   Multigrid is made for matrices like that of heat, with the opposite sign next to the diagonal. HierarchicalMatrix has no determinant.
+- A Measurement is a single real number. Its uncertainty comes from slopes, so it is wrong if the function bends a lot over its size: then use propagate_randomly.
+  Different physical constants count as independent. CSV and JSON files keep uncertainties, but not how they are correlated.
+- read_csv leaves dates as text and reads the whole file at once. Every value is a Num, so tables are for thousands of rows, not for millions.
+- fit_report turns errors in x into errors in y with the slope, and takes the errors of different points as independent. There is no exchange with NumPy.
+- box_behnken_design is for 3 to 5 factors. optimal_design finds a very good design, but doesn't prove that it is the best.
 - A Cluster is simulated in one process: it counts time, but doesn't save any. schwarz_solve needs a positive definite matrix.
 - On a graphics card there are only 15 digits, or 7 on some. zeta and the incomplete gamma and beta functions don't run there, and solving, det and eigenvalues of
   fast matrices stay on the processor. FloatArray.apply needs a function without an if. The cards were tested with an OpenCL driver for processors.
@@ -4244,6 +4294,30 @@ ashmath_project/
             lattices.py         lattice_reduction
             sums.py             split_sum, bbp_digits
             sure_digits.py      proven_value, digits_lost
+
+        error_propagation/
+            __init__.py
+            measurement.py      Measurement
+            writing.py          reads and writes 9.81 +- 0.02 and 9.81(2)
+            propagating.py      propagate_errors, propagate_randomly, RandomPropagation
+            together.py         correlated_measurements, weighted_mean, covariances
+
+        data_tables/
+            __init__.py
+            columns.py          Column
+            tables.py           Table, TableGroups
+            files.py            read_csv, parse_csv, read_json, parse_json
+            showing.py          tables as text, Markdown and HTML
+            drawing.py          plots of columns
+
+        scientists_toolbox/
+            __init__.py
+            fit_reports.py      fit_report, FitReport, compare_fits
+            designs.py          factorial_design, optimal_design and the other designs
+            effects.py          factor_effects, response_surface
+            planning.py         sample_size, power_of_test
+            latex.py            to_latex
+            notebooks.py        notebook_math
 
         relativity/
             __init__.py

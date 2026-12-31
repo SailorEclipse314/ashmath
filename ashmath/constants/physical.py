@@ -37,6 +37,7 @@ class PhysicalConstant:
     See Also
     --------
     physical_constants : Finds the constants that ashmath has.
+    Measurement : Keeps the uncertainty in a calculation.
 
     Notes
     -----
@@ -46,6 +47,9 @@ class PhysicalConstant:
 
     ``+ - * / **`` and comparing also work without calling it, and .to converts it. Functions such as
     sqrt need the call: sqrt(speed_of_light()).
+
+    These give only the value. Measurement(electron_mass) keeps the uncertainty through a calculation, and so
+    does a constant next to another Measurement.
 
     .value is the plain number in SI units, for plots, find_root and everything else that can't take
     units. .name, .symbol, .unit and .about say what it is, and .is_exact says if the value is exact by
@@ -146,35 +150,42 @@ class PhysicalConstant:
 
     # ---- arithmetic: the same as calling it first ----
 
+    def _beside(self, other):
+        """This as a Quantity, or as a Measurement if the other number has an uncertainty too."""
+        if isinstance(other, state._Uncertain):
+            from ..error_propagation.measurement import Measurement
+            return Measurement(self)
+        return self()
+
     def __add__(self, other):
-        return self() + _called(other)
+        return self._beside(other) + _called(other)
 
     def __radd__(self, other):
-        return other + self()
+        return other + self._beside(other)
 
     def __sub__(self, other):
-        return self() - _called(other)
+        return self._beside(other) - _called(other)
 
     def __rsub__(self, other):
-        return other - self()
+        return other - self._beside(other)
 
     def __mul__(self, other):
-        return self() * _called(other)
+        return self._beside(other) * _called(other)
 
     def __rmul__(self, other):
-        return other * self()
+        return other * self._beside(other)
 
     def __truediv__(self, other):
-        return self() / _called(other)
+        return self._beside(other) / _called(other)
 
     def __rtruediv__(self, other):
-        return other / self()
+        return other / self._beside(other)
 
     def __pow__(self, power):
-        return self() ** _called(power)
+        return self._beside(power) ** _called(power)
 
     def __rpow__(self, base):
-        return base ** self()
+        return base ** self._beside(base)
 
     def __neg__(self):
         return -self()
