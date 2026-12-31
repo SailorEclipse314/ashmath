@@ -19,9 +19,8 @@ def _char_coefficients(A):
     a = [list(r) for r in A.entries]
     c = [Num(0)] * (n + 1)
     c[n] = Num(1)
-    M = [[Num(0)] * n for _ in range(n)]
+    AM = [[Num(0)] * n for _ in range(n)]
     for k in range(1, n + 1):
-        AM = _mat_mul(a, M) if k > 1 else [[Num(0)] * n for _ in range(n)]
         M = [[AM[i][j] + (c[n - k + 1] if i == j else 0) for j in range(n)] for i in range(n)]
         AM = _mat_mul(a, M)
         c[n - k] = -sum((AM[i][i] for i in range(n)), Num(0)) / k

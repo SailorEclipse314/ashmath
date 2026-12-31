@@ -1,9 +1,9 @@
 """Matrices, determinants, inverses and linear systems."""
 
+from .arithmetic import MAX_EXACT, _norm, _round, _top
 from .num import Num
 from .dual import _Dual
 from .expressions import Expr
-from .precision import _log10_size
 from .vector import Vector, _is_function
 from .floats import Floats
 
@@ -402,10 +402,69 @@ def _all_nums(rows):
     return all(type(c) is Num for r in rows for c in r)
 
 
+class _TooFar(Exception):
+    """The numbers differ too much in size for _dot."""
+
+
+_FAR = 10 ** 17                 # exponents like this are too far
+_WIDEST = 30_000                # and so are digits that are spread out this much
+
+
+def _dot(first, xs, ys, subtract=False):
+    """first + the sum of x * y (or first minus it), all of them Nums. It is added up exactly and rounded once, which
+    is faster than rounding each product. Digits that cancel aren't replaced: if the largest product is 10**d times
+    larger than the sum, the sum gets d digits less, so that what is left of rounded numbers becomes 0."""
+    re, im = ([], []) if first is None else ([(first._re, _ONE)], [(first._im, _ONE)])
+    sign = -1 if subtract else 1
+    for x, y in zip(xs, ys):
+        (a, b), (c, d) = (x._re, x._im), (y._re, y._im)
+        if a[0]:
+            if c[0]:
+                re.append((a, (sign * c[0], c[1])))
+            if d[0]:
+                im.append((a, (sign * d[0], d[1])))
+        if b[0]:
+            if d[0]:
+                re.append((b, (-sign * d[0], d[1])))
+            if c[0]:
+                im.append((b, (sign * c[0], c[1])))
+    return Num._make((_sum_of(re), _sum_of(im)))
+
+
+_ONE = (1, 0)
+
+
+def _sum_of(pairs):
+    pairs = [(x, y) for x, y in pairs if x[0]]
+    if not pairs:
+        return (0, 0)
+    top = max(_top(x) + _top(y) for x, y in pairs)
+    low = min(x[1] + y[1] for x, y in pairs)
+    if abs(top) > _FAR or top - low > _WIDEST:
+        raise _TooFar
+    total = _norm(sum(x[0] * y[0] * 10 ** (x[1] + y[1] - low) for x, y in pairs), low)
+    if not total[0] or (top <= MAX_EXACT and all(x[1] >= 0 and y[1] >= 0 for x, y in pairs)):
+        return total
+    size = _top(total)
+    digits = Num.precision - max(0, top - size)
+    if digits > 0:
+        return _round(total, digits)
+    half = digits == 0 and 2 * abs(total[0]) > 10 ** (size + 1 - total[1])
+    return (1 if total[0] > 0 else -1, size + 1) if half else (0, 0)
+
+
+def _with_sums(by_sums, by_steps, *args):
+    """by_sums(*args), but by_steps(*args) if the numbers are too far apart for _dot."""
+    try:
+        return by_sums(*args)
+    except _TooFar:
+        return by_steps(*args)
+
+
 def _products(a, b):
     """The product of two matrices given as lists of rows."""
-    if _native and _all_nums(a) and _all_nums(b):
-        return _native.matrix_multiply(a, b)
+    if _all_nums(a) and _all_nums(b):
+        return _mat_mul(a, b)
     columns = list(zip(*b))
     return [[_sum_products(r, c) for c in columns] for r in a]
 
@@ -421,8 +480,44 @@ def _lu(A, smallest=0):
     """LU factorization with partial pivoting of a square list-of-lists.
     Returns (lu, order, sign), or raises ZeroDivisionError if singular: if
     some column has no pivot larger than smallest."""
-    if _native and _all_nums(A):
+    if not _all_nums(A):
+        return _lu_by_steps(A, smallest)
+    if _native:
         return _native.matrix_factor(A, Num(smallest))
+    return _with_sums(_lu_by_sums, _lu_by_steps, A, smallest)
+
+
+_SINGULAR = "the matrix is singular (it has no inverse)"
+
+
+def _lu_by_sums(A, smallest):
+    """The method of Crout: each column of L and each row of U comes from sums of products."""
+    n = len(A)
+    lu = [list(r) for r in A]
+    order = list(range(n))
+    sign = 1
+    for k in range(n):
+        above = [lu[t][k] for t in range(k)]
+        if k:
+            for i in range(k, n):
+                lu[i][k] = _dot(lu[i][k], lu[i][:k], above, True)
+        p = max(range(k, n), key=lambda i: abs(lu[i][k]))
+        if not abs(lu[p][k]) > smallest:
+            raise ZeroDivisionError(_SINGULAR)
+        if p != k:
+            lu[k], lu[p] = lu[p], lu[k]
+            order[k], order[p] = order[p], order[k]
+            sign = -sign
+        row = lu[k]
+        for j in range(k + 1, n):
+            if k:
+                row[j] = _dot(row[j], row[:k], [lu[t][j] for t in range(k)], True)
+            if lu[j][k]:
+                lu[j][k] = lu[j][k] / row[k]
+    return lu, order, sign
+
+
+def _lu_by_steps(A, smallest):
     n = len(A)
     lu = [list(r) for r in A]
     order = list(range(n))
@@ -430,7 +525,7 @@ def _lu(A, smallest=0):
     for k in range(n):
         p = max(range(k, n), key=lambda i: abs(lu[i][k]))
         if not abs(lu[p][k]) > smallest:
-            raise ZeroDivisionError("the matrix is singular (it has no inverse)")
+            raise ZeroDivisionError(_SINGULAR)
         if p != k:
             lu[k], lu[p] = lu[p], lu[k]
             order[k], order[p] = order[p], order[k]
@@ -454,8 +549,30 @@ def _lu_solve(lu, order, b):
 
 def _lu_solve_rows(lu, order, b):
     """The same for several right sides at once: b is a list of rows."""
-    if _native and _all_nums(lu) and _all_nums(b):
+    if not (_all_nums(lu) and _all_nums(b)):
+        return _solve_by_steps(lu, order, b)
+    if _native:
         return _native.matrix_solve(lu, order, b)
+    return _with_sums(_solve_by_sums, _solve_by_steps, lu, order, b)
+
+
+def _solve_by_sums(lu, order, b):
+    n = len(lu)
+    columns = []
+    for column in zip(*b):
+        y = [column[i] for i in order]
+        start = next((i for i in range(n) if y[i]), n)            # all are 0 before this
+        for i in range(start + 1, n):
+            y[i] = _dot(y[i], lu[i][start:i], y[start:i], True)
+        for i in range(n - 1, -1, -1):
+            if i + 1 < n:
+                y[i] = _dot(y[i], lu[i][i + 1:], y[i + 1:], True)
+            y[i] = y[i] / lu[i][i]
+        columns.append(y)
+    return list(zip(*columns))
+
+
+def _solve_by_steps(lu, order, b):
     return list(zip(*[_lu_solve_column(lu, order, column) for column in zip(*b)]))
 
 
@@ -516,6 +633,20 @@ def _is_singular(rows):
     return False
 
 
+def _solve_surely(A, b):
+    """The rows of the solution of A x = b, or [[det(A)]] if b is None, in C++. The same as what _with_lu does. None if
+    it has to be done in Python."""
+    if not (_native and _all_nums(A.entries) and (b is None or _all_nums(b))):
+        return None
+    found = _native.matrix_solve_surely(A.entries, b, False)
+    if found is None:                             # most of the digits cancel
+        singular = _native.matrix_is_singular(A.entries)
+        if _is_singular(A.entries) if singular is None else singular:
+            raise ZeroDivisionError(_SINGULAR)
+        found = _native.matrix_solve_surely(A.entries, b, True)
+    return found
+
+
 def _with_lu(A, f):
     """f(*_lu(A)), with enough extra digits to make up for the ones that
     cancel. When most of them cancel, the matrix is checked exactly, so a
@@ -536,7 +667,7 @@ def _with_lu(A, f):
                 lost = Num.precision
             if lost > Num.precision // 2 and not checked:
                 if _is_singular(rows):
-                    raise ZeroDivisionError("the matrix is singular (it has no inverse)")
+                    raise ZeroDivisionError(_SINGULAR)
                 checked = True
             if lost <= more - 5:
                 return _rounded_to(old, f(*factors))
@@ -549,10 +680,14 @@ def _digits_lost(rows, lu):
     """Roughly how many digits cancel: how much smaller the pivots are than
     their columns were, and the columns than each other. Large losses add
     up; a few digits each time is normal."""
-    sizes = [max(_log10_size(r[k]) for r in rows if r[k]) for k in range(len(lu))]
-    lost = [size - _log10_size(lu[k][k]) for k, size in enumerate(sizes)]
+    sizes = [max(_top_of(r[k]) for r in rows if r[k]) for k in range(len(lu))]
+    lost = [size - _top_of(lu[k][k]) for k, size in enumerate(sizes)]
     lost.append(max(sizes, default=0) - min(sizes, default=0))
     return 3 + sum(x - 3 for x in lost if x > 3)
+
+
+def _top_of(x):
+    return max(_top(part) for part in (x._re, x._im) if part[0])
 
 
 def _rounded_to(digits, x):
@@ -624,7 +759,8 @@ def det(A):
             total = total * lu[i][i]
         return total
     try:
-        return _with_lu(A, work)
+        found = _solve_surely(A, None)
+        return found[0][0] if found else _with_lu(A, work)
     except ZeroDivisionError:
         return Num(0)
 
@@ -679,13 +815,18 @@ def solve(A, b):
             raise ValueError(f"b has {len(b)} parts but A is {n}x{n}")
         if A.is_fast and _all_nums([b.parts]):
             return solve(A, Matrix([[c] for c in b])).column(0)
+        found = _solve_surely(A, [[c] for c in b])
+        if found:
+            return Vector([r[0] for r in found])
         return _with_lu(A, lambda lu, order, _: Vector(_lu_solve(lu, order, list(b))))
     if isinstance(b, Matrix):
         if b.shape[0] != n:
             raise ValueError(f"b has {b.shape[0]} rows but A is {n}x{n}")
         if A.is_fast or b.is_fast:
             return Matrix._of_floats(A._as_floats().solve(b._as_floats()))
-        return _with_lu(A, lambda lu, order, _: Matrix(_lu_solve_rows(lu, order, b.entries)))
+        found = _solve_surely(A, b.entries)
+        return Matrix(found) if found else \
+            _with_lu(A, lambda lu, order, _: Matrix(_lu_solve_rows(lu, order, b.entries)))
     raise TypeError("b must be a Vector or a Matrix")
 
 
@@ -735,14 +876,25 @@ def inverse(A):
 
 
 def _mat_mul(A, B):
-    if _native and _all_nums(A) and _all_nums(B):
+    if not (_all_nums(A) and _all_nums(B)):
+        return _product_by_steps(A, B)
+    if _native:
         return _native.matrix_multiply(A, B)
+    return _with_sums(_product_by_sums, _product_by_steps, A, B)
+
+
+def _product_by_sums(A, B):
+    columns = list(zip(*B))
+    return [[_dot(None, r, c) for c in columns] for r in A]
+
+
+def _product_by_steps(A, B):
     n, m, k = len(A), len(B), len(B[0])
     return [[sum((A[i][l] * B[l][j] for l in range(m) if A[i][l]), Num(0)) for j in range(k)]
             for i in range(n)]
 
 
 def _mat_vec(A, v):
-    if _native and _all_nums(A) and _all_nums([v]):
-        return [r[0] for r in _native.matrix_multiply(A, [[c] for c in v])]
+    if _all_nums(A) and _all_nums([v]):
+        return [r[0] for r in _mat_mul(A, [[c] for c in v])]
     return [sum((a * b for a, b in zip(row, v) if a), Num(0)) for row in A]

@@ -2997,7 +2997,10 @@ same answers as the Python version and is used for:
                    solve_ode turn the function you give them into a formula
                    and run that. One with an if that depends on its input,
                    or with special functions in it, is called as usual
-    matrices       products, det, solve, inverse and row reduction
+    matrices       products, det, solve, inverse, row reduction, lu and qr, and the
+                   roots of polynomials, so eigenvalues too. Each number is one
+                   sum of products that is rounded once at the end, so
+                   the inverse of a 100 x 100 matrix takes about 0.05 seconds
     primes         sieve, isprime, factorint and primepi
     complex        proven_zeros, proven_poles, proven_contour_integral and the
     analysis       others for complex functions. These need the C++ core, and

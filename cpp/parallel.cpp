@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <exception>
 #include <mutex>
@@ -36,12 +37,20 @@ public:
         }
         wake_.notify_all();
         work(true);
+        wait_a_little([&] { return running_ == 0; });
         std::unique_lock<std::mutex> hold(lock_);
         wanted_ = 0;
         done_.wait(hold, [&] { return running_ == 0; });
     }
 
 private:
+    // The next piece of work often comes within microseconds, and going to sleep takes longer than that.
+    template <class Done>
+    static void wait_a_little(Done done) {
+        auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(50);
+        while (!done() && std::chrono::steady_clock::now() < end) std::this_thread::yield();
+    }
+
     void hire(std::size_t helpers) {
         try {
             for (; size_ < helpers; size_++) std::thread([this] { serve(); }).detach();
@@ -60,13 +69,17 @@ private:
             work(false);
             hold.lock();
             if (--running_ == 0) done_.notify_one();
+            hold.unlock();
+            wait_a_little([&] { return wanted_ > 0; });
+            hold.lock();
         }
     }
 
     std::mutex lock_;
     std::condition_variable wake_, done_;
     const std::function<void(bool)>* work_ = nullptr;
-    std::size_t size_ = 0, wanted_ = 0, running_ = 0;
+    std::size_t size_ = 0;
+    std::atomic<std::size_t> wanted_{0}, running_{0};          // changed only with lock_
 };
 
 // Never deleted, because its threads may still be waiting when Python exits.
@@ -87,7 +100,7 @@ std::atomic<bool> busy{false};
 
 void in_parallel(std::size_t count, double nanoseconds,
                  const std::function<void(std::size_t)>& job) {
-    constexpr double WORTH_A_THREAD = 30e3;
+    constexpr double WORTH_A_THREAD = 10e3;
     static const std::size_t cores = std::max(1u, std::thread::hardware_concurrency());
     std::size_t workers = std::min(cores, count);
     if (nanoseconds < WORTH_A_THREAD * (double)workers)

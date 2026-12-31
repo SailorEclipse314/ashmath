@@ -86,6 +86,72 @@ def test_large_exact():
     same(lambda a, A: a.rref(A), A[:20])
 
 
+def test_far_apart(cases=CASES):
+    """Numbers of such different sizes that sums of products are rounded step by step."""
+    rng = random.Random(8)
+    for _ in range(cases // 6):
+        set_precision(rng.choice((15, 50)))
+        far = rng.choice((29_990, 40_000, 10 ** 17, 10 ** 30))
+        n = rng.randint(1, 5)
+        A, B = table(rng, n, n), table(rng, n, rng.randint(1, 4))
+        for T in (A, B):
+            i, j = rng.randrange(n), rng.randrange(len(T[0]))
+            T[i][j] = tuple((m, e + rng.choice((-far, far)) if m else 0) for m, e in T[i][j])
+        same(lambda a, A, B: A @ B, A, B)
+        same(lambda a, A: a.core.matrix._lu([list(r) for r in A.entries]), A)
+        same(lambda a, B: a.core.matrix._lu_solve_rows([list(r) for r in (B @ B.T + B.identity(len(B.entries))).entries],
+                                                       list(range(len(B.entries))), B.entries), B)
+        same(lambda a, B: a.linear_algebra.row_reduction._rref_raw([list(r) for r in B.entries], a.Num("1e-30")), B)
+    set_precision(50)
+
+
+def test_qr(cases=CASES):
+    rng = random.Random(9)
+    native, module = a._native, a.linear_algebra.decompositions
+    for i in range(cases // 6):
+        n, m = rng.randint(1, 7), rng.randint(1, 7)
+        if i % 2:
+            A = Matrix([[Num._make(c) for c in r] for r in table(rng, n, m)])
+        else:
+            A = Matrix([[Num(rng.randint(-9, 9), rng.randint(-9, 9) * (i % 4 // 2)) for _ in range(m)] for _ in range(n)])
+        Q, R = a.qr(A)
+        assert close(Q.H @ Q, Matrix.identity(n), 45), A
+        assert all(not R[i, j] for i in range(n) for j in range(min(i, m)))
+        QR = Q @ R
+        size = max([abs(c) for r in A.entries for c in r])
+        assert all(abs(x - y) <= size * Num("1e-45") for r, s in zip(QR.entries, A.entries) for x, y in zip(r, s)), A
+        if i % 2 == 0 and a.rank(A) == min(n, m):
+            try:
+                module._native = None
+                P, S = a.qr(A)
+            finally:
+                module._native = native
+            assert close(Q, P, 42) and close(R, S, 42), A
+
+
+def test_roots(cases=CASES):
+    """The roots that C++ finds are the ones that Python finds."""
+    rng = random.Random(10)
+    roots, native = a.calculus.roots, a._native
+    for i in range(cases // 6):
+        n = rng.randint(2, 9)
+        if i % 3:
+            c = [Num(rng.randint(-9, 9), rng.randint(-9, 9) if i % 3 == 1 else 0) for _ in range(n)] + [Num(1)]
+        else:                                     # sizes from 1e-15 to 1e15
+            c = [Num(rng.randint(1, 99)) * Num(10) ** rng.randint(-15, 15) for _ in range(n + 1)]
+        found = a.polyroots(c)
+        try:
+            roots._native = None
+            right = a.polyroots(c)
+        finally:
+            roots._native = native
+        assert len(found) == len(right)
+        assert all(abs(x - y) <= abs(y) * Num("1e-48") for x, y in zip(found, right)), c
+    assert native.separate_roots([Num(1), Num(-2), Num(1)]) is None          # twice the same
+    assert a.eigenvalues(Matrix([[i + 2 * j if i <= j else 0 for j in range(30)] for i in range(30)])) == \
+        [Num(3 * i) for i in range(30)]
+
+
 def test_symbols():
     """Matrices of formulas and mixed ones still go through Python."""
     x = a.core.expressions.Expr("x", 0)
@@ -224,6 +290,10 @@ def test_bad_arguments():
               lambda: native.matrix_solve([[one]], [1], [[one]]),
               lambda: native.matrix_solve([[one]], [0, 0], [[one]]),
               lambda: native.matrix_solve([[one]], [-1], [[one]]),
+              lambda: native.matrix_solve_surely([[one, one]], None, False), lambda: native.matrix_qr([]),
+              lambda: native.matrix_solve_surely([[one]], [[one], [one]], False),
+              lambda: native.matrix_is_singular([[one, one]]), lambda: native.separate_roots([one]),
+              lambda: native.separate_roots([Num(0), one]), lambda: native.separate_roots(3),
               lambda: native.matrix_reduce([[one]], 0), lambda: native.Floats([[1.0], []]),
               lambda: native.Floats([["x"]]), lambda: native.Floats([[1.0]]).add(one),
               lambda: native.Floats([[1.0, 2.0]]).det(), lambda: native.Floats([[1.0, 2.0]]).eigenvalues(),

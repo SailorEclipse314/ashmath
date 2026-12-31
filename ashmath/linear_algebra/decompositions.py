@@ -3,7 +3,7 @@
 from ..core.num import Num
 from ..core.functions import sqrt
 from ..core.vector import Vector
-from ..core.matrix import det, Matrix, _square
+from ..core.matrix import _all_nums, det, Matrix, _lu, _native, _square
 from .row_reduction import _clean, _guarded, _round_all, _tolerance
 from .linear_maps import _matrix_of
 from .eigen import eigenvectors
@@ -59,17 +59,20 @@ def lu(A):
     a = [list(r) for r in A.entries]
     order = list(range(n))
     scale = max([abs(v) for r in a for v in r] + [Num(0)])
-    for k in range(n):
-        p = max(range(k, n), key=lambda i: abs(a[i][k]))
-        if abs(a[p][k]) <= _tolerance(scale):
-            continue
-        a[k], a[p] = a[p], a[k]
-        order[k], order[p] = order[p], order[k]
-        for i in range(k + 1, n):
-            f = a[i][k] / a[k][k]
-            a[i][k] = f
-            for j in range(k + 1, n):
-                a[i][j] = a[i][j] - f * a[k][j]
+    try:
+        a, order, _ = _lu(a, _tolerance(scale))
+    except ZeroDivisionError:                     # it has no inverse, so go past the columns without a pivot
+        for k in range(n):
+            p = max(range(k, n), key=lambda i: abs(a[i][k]))
+            if abs(a[p][k]) <= _tolerance(scale):
+                continue
+            a[k], a[p] = a[p], a[k]
+            order[k], order[p] = order[p], order[k]
+            for i in range(k + 1, n):
+                f = a[i][k] / a[k][k]
+                a[i][k] = f
+                for j in range(k + 1, n):
+                    a[i][j] = a[i][j] - f * a[k][j]
     L = [[a[i][j] if j < i else (Num(1) if i == j else Num(0)) for j in range(n)] for i in range(n)]
     U = [[a[i][j] if j >= i else Num(0) for j in range(n)] for i in range(n)]
     P = [[Num(1) if order[i] == j else Num(0) for j in range(n)] for i in range(n)]
@@ -111,6 +114,10 @@ def qr(A):
     """
     A = _matrix_of(A)
     m, n = A.shape
+    if _native and _all_nums(A.entries):
+        found = _native.matrix_qr(A.entries)
+        if found:
+            return Matrix(found[0]), Matrix(found[1])
     R = [list(r) for r in A.entries]
     Q = [[Num(1) if i == j else Num(0) for j in range(m)] for i in range(m)]
     for k in range(min(m - 1, n)):
