@@ -82,9 +82,12 @@ give what u_t is. Heat in a bar with both ends kept at 0:
 If a small number stands in an equation, :doc:`perturbation methods <asymptotic_analysis>` often give a formula, also where there is a thin
 layer or many swings. :doc:`Green's functions <integral_equations>` solve a linear equation for every right side at once.
 What all solutions do in the long run is on the page about :doc:`dynamical systems <dynamical_systems>`: fixed points, limit cycles, chaos and bifurcations.
-Equations with a random push all the time need :doc:`Itô calculus <stochastic_calculus>`.
+Equations with a random push all the time need :doc:`Itô calculus <stochastic_calculus>` for formulas, and the page about
+:doc:`stochastic differential equations <stochastic_differential_equations>` for paths, jumps and data.
 
 To see a solution, draw it: :doc:`plotting`. For a partial differential equation, that is
 ``Plot().pde(u)``, or ``Plot().pde(...)`` with the equation itself.
 
 If the equation also has an integral over the past, see :doc:`integro-differential equations <integro_differential_equations>`.
+If something reacts late, so that y'(t) depends on y(t - 1), see :doc:`delay differential equations <delay_differential_equations>`, and for everything else that
+depends on the past or the future, :doc:`functional differential equations <functional_differential_equations>`.

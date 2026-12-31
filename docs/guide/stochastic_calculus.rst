@@ -113,11 +113,13 @@ Random paths
 16.3
 
 The :doc:`gallery <../gallery>` has pictures. For averages of anything else see :doc:`Monte Carlo methods <monte_carlo>`.
+Paths with an error that you choose, stiff equations, jumps, and equations from data are on the page about
+:doc:`stochastic differential equations <stochastic_differential_equations>`.
 
 What to watch out for
 ---------------------
 
 - `ItoProcess.brownian` and the others keep letters like mu and sigma for the numbers that you leave out. `ItoProcess.put` gives them numbers later.
 - Most equations have no formula as a solution. Then `ItoProcess.solution` raises a ValueError, and you can still use averages, densities and paths.
-- Paths and densities use floats, with about 3 right digits.
-- `black_scholes` takes the volatility as a constant. Real prices jump and change their volatility. This is mathematics, and no advice to buy anything.
+- Paths and densities use floats, with about 3 right digits. `solve_sde` says how far off a path is.
+- `black_scholes` takes the volatility as a constant. Real prices jump and change their volatility (`JumpDiffusion` has the jumps). This is mathematics, and no advice to buy anything.

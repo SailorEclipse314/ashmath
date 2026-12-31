@@ -65,6 +65,10 @@ Arbitrary-precision math in pure Python, with no dependencies.
     monte_carlo_integral(lambda x, y: exp(-x*y), (0, 1), (0, 1), seed=1)    # <0.7966110 +- 0.0000083 from 65536 points>
     summability(lambda n: (-1)**n*(n + 1))       # <diverges, but has the sum 0.25 by (C, 2), Abel, Euler, Borel>
     solve_ide(lambda t, y, z: 1 - z, 1, 0, 0)    # <solution y(t) = sin(t)> of y' = 1 - (integral of y), or numbers
+    solve_sde(ItoProcess(lambda t, x: x - x**3, "0.5"), 10, start=0, error="0.001", seed=1)   # a random path with a known error, and jumps, fits to data
+    solve_dde(lambda t, y, late: -late, 1, 0, 1)(1.5)   # -0.375, for y'(t) = -y(t - 1)
+    DelaySystem(0, {1: -1}).stable_delays()      # up to pi/2: how late a reaction may be before the swings grow
+    solve_functional(lambda t, y: -y.integral(t - 1, t), 0, 1)(3)   # an integral over the past, or earlier slopes, or the future
     SymplecticManifold.sphere().darboux_coordinates()   # phi and cos(theta), and moment maps, reduction, polytopes
     pattern_inventory(dihedral_group(6), ["r", "b"])    # r**6 + r**5*b + 3*r**4*b**2 + ...: bracelets, and trees, paths, tilings
     CliffordTheory(G, N).split(chi)              # how a character of G splits on a normal subgroup N, and the way back up
@@ -451,6 +455,9 @@ Other coordinates and complex functions work too:
 | `monte_carlo` | integrals in many dimensions with random or even points, averages with less error, rare things; points from any density with Metropolis, Hamilton or Gibbs, and if they can be trusted; many paths of a random equation; simulated annealing; particle filters |
 | `summability_theory` | sums for divergent series: Cesaro, Abel, Euler, Borel and Ramanujan, and which of them work; methods as matrices, if they are regular, and if one includes another |
 | `integro_differential_equations` | equations with a derivative and an integral of the unknown function: formulas if they are linear with constant numbers, numbers for all others; higher derivatives, systems, fixed ends |
+| `stochastic_differential_equations` | random paths with an error that you choose, noise that can be looked at as closely as you like, methods for stiff equations, jumps, and fits of an equation to data |
+| `delay_differential_equations` | equations that react late: one or many delays, also ones that depend on the time or the solution; formulas piece by piece; which delays keep everything stable |
+| `functional_differential_equations` | equations with integrals over the past, earlier slopes, or values from the future, and the pantograph equation |
 | `symplectic_geometry` | symplectic spaces and their subspaces, Williamson's springs, Gromov's width of ellipsoids; manifolds with a symplectic form, Poisson brackets, Darboux coordinates, moment maps, reduction; polytopes of toric manifolds; motions that keep their energy for a very long time |
 | `enumerative_combinatorics` | things made of smaller things, with or without names: counted, listed or drawn at random; colorings, necklaces and graphs up to symmetry (Pólya); lattice paths with any steps and walls; permutations by descents, inversions and patterns; domino tilings, plane partitions |
 | `clifford_theory` | how the characters of a group split over a normal subgroup: orbits, inertia groups, Clifford's correspondence, extensions, Gallagher's theorem; characters that come from smaller groups, M-groups |
@@ -568,6 +575,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_monte_carlo.py        # errors that must be honest, even points, chains, filters
     python tests/test_summability_theory.py # divergent series against the zeta function and integrals
     python tests/test_integro_differential_equations.py # solutions put back, and against formulas
+    python tests/test_stochastic_differential_equations.py  # paths against formulas, jumps, fits to known data
+    python tests/test_delay_differential_equations.py   # against formulas piece by piece, and stability
+    python tests/test_functional_differential_equations.py  # against formulas and other methods
     python tests/test_symplectic_geometry.py # forms, moment maps, polytopes, energies that stay
     python tests/test_enumerative_combinatorics.py  # counts against lists of everything
     python tests/test_clifford_theory.py    # Clifford's theorems for many groups and all their normal subgroups

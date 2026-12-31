@@ -51,6 +51,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    monte_carlo
    summability_theory
    integro_differential_equations
+   stochastic_differential_equations
+   delay_differential_equations
+   functional_differential_equations
    symplectic_geometry
    enumerative_combinatorics
    clifford_theory

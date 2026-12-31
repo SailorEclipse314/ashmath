@@ -87,5 +87,8 @@ What to watch out for
   for `solve_ode`, which is much faster.
 - A linear equation with fixed ends can have no solution or many. Then there is a ZeroDivisionError.
 
+If the integral goes over a time of fixed length, such as from t - 1 to t, or back forever, use `solve_functional`. See
+:doc:`functional differential equations <functional_differential_equations>`.
+
 Equations with only an integral are on the page about :doc:`integral equations <integral_equations>`, and fractional derivatives, which are such integrals too, on the page
 about :doc:`fractional calculus <fractional>`.
