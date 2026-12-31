@@ -37,10 +37,10 @@ class WienerFunction:
     --------
     >>> f = WienerFunction({0: 2.5, 1: 1, -1: 1})
     >>> f.norm(), f(-1)
-    (Num('4.5'), Num('0.5'))
+    (4.5, 0.5)
     >>> g = f.inverse()
     >>> round(g[0], 20), round(g[1], 20)
-    (Num('0.66666666666666666667'), Num('-0.33333333333333333333'))
+    (0.66666666666666666667, -0.33333333333333333333)
     >>> (f*g - 1).norm() < Num("1e-30")
     True
 
@@ -48,7 +48,7 @@ class WienerFunction:
 
     >>> h = WienerFunction({0: 1, 1: 1, 2: -1})
     >>> h.norm(), round(h.spectral_radius(), 10) == round(sqrt(5), 10)
-    (Num('3'), True)
+    (3, True)
     """
 
     def __init__(self, coefficients):
@@ -202,9 +202,9 @@ class GroupAlgebra:
     >>> s = Permutation((1, 2))
     >>> p = (1 + A[s])/2                                   # a projection
     >>> p*p == p, p.trace(), p.norm(), p.operator_norm()
-    (True, Num('0.5'), Num('1'), Num('1'))
+    (True, 0.5, 1, 1)
     >>> [round(6*e.trace(), 40) for e in A.central_projections()]       # degree**2
-    [Num('1'), Num('1'), Num('4')]
+    [1, 1, 4]
     """
 
     def __init__(self, group):
@@ -276,9 +276,9 @@ class GroupAlgebraElement:
     >>> g = list(A.group)[1]
     >>> x = A[g] + A[g].H
     >>> x[g], x.norm(), x.operator_norm()
-    (Num('1'), Num('2'), Num('2'))
+    (1, 2, 2)
     >>> x.spectrum()
-    [Num('2'), Num('0'), Num('0'), Num('-2')]
+    [2, 0, 0, -2]
     """
 
     def __init__(self, algebra, coefficients):
@@ -420,7 +420,7 @@ class MatrixAlgebra:
     >>> len(B.characters())
     3
     >>> B.gelfand_transform(Matrix([[5, 0, 0], [0, 5, 0], [0, 0, 5]]))
-    [Num('5'), Num('5'), Num('5')]
+    [5, 5, 5]
     """
 
     def __init__(self, *generators):

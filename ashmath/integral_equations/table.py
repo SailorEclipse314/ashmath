@@ -149,7 +149,7 @@ class KnownGreenFunction:
     >>> G.equation, G.conditions
     ("-u'' = f", 'u = 0 at both ends')
     >>> G(0.25, 0.5), G(0.25, 0.5, L=2)
-    (Num('0.125'), Num('0.1875'))
+    (0.125, 0.1875)
     """
 
     def __init__(self, name, equation, where, conditions, formula, function, dimension, parameters):

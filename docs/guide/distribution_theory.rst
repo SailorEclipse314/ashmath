@@ -32,7 +32,7 @@ What it does to test functions
 ``pair`` gives the integral of the distribution times a function. The function must be smooth and die away quickly:
 
 >>> T.derivative(2).pair(lambda x: exp(-x**2))
-Num('2')
+2
 >>> Distribution.delta(1, orders=1).pair(lambda x: exp(-x**2)) == 2*exp(-1)
 True
 
@@ -40,7 +40,7 @@ True
 
 >>> phi = bump(0, 2)
 >>> phi(0), phi(2)
-(Num('0.36787944117144232159552377016146086744581113103177'), Num('0'))
+(0.36787944117144232159552377016146086744581113103177, 0)
 
 The integral of 1/x around 0 isn't finite, so it isn't a distribution by itself. There are two ways out. `principal_value` leaves out
 the same on both sides, and ``Distribution.power`` takes away the part that is infinite:
@@ -49,9 +49,9 @@ the same on both sides, and ``Distribution.power`` takes away the part that is i
 >>> P
 <distribution of x: D(ln(abs(x)))>
 >>> round(P.pair(lambda x: x*exp(-x**2)) - sqrt(pi()), 12)
-Num('0')
+0
 >>> round(Distribution.power("-1.5").pair(lambda x: exp(-x)) - gamma(-0.5), 12)
-Num('0')
+0
 
 ``D(ln(abs(x)))`` is the derivative of ``ln(abs(x))``. It is written like this because its values alone, 1/x, don't say everything.
 
@@ -88,7 +88,7 @@ an ordinary smooth function, and ``smoothed`` uses a narrow bump for that:
 
 >>> f = Distribution.step(0).smoothed(0.1)
 >>> f(-0.2), round(f(0), 12), round(f(0.2), 12)
-(Num('0'), Num('0.5'), Num('1'))
+(0, 0.5, 1)
 
 Fourier transforms
 ------------------
@@ -118,7 +118,7 @@ charged ring:
 
 >>> ring = Distribution.layer(lambda t: [cos(t), sin(t)], 0, 2*pi())
 >>> round(ring.pair(lambda x, y: exp(-x**2 - y**2)) - 2*pi()*exp(-1), 12)
-Num('0')
+0
 
 ``tensor`` puts two distributions in different variables together.
 
@@ -152,7 +152,7 @@ You can check that one of them is right by applying the operator again. What com
 
 >>> phi = TestFunction(lambda t, x: exp(-t**2 - x**2 - t*x))
 >>> round(H.apply(lambda Dt, Dx: Dt - Dx**2).pair(phi) - phi(0, 0), 8)
-Num('0')
+0
 
 With walls or conditions at the ends the answer is called Green's function. The page about :doc:`integral equations <integral_equations>` has
 those.

@@ -32,7 +32,7 @@ class IntegralEquationSolution:
     >>> f
     <solution f(s) = 1.5*s>
     >>> f(2), f.formula(2)
-    (Num('3'), Num('3'))
+    (3, 3)
     """
 
     def __init__(self, equation, tree=None, direct=None, free=(), digits=15):
@@ -162,10 +162,10 @@ def solve_fredholm(kernel, g, z=1, on="[0, 1]", kind=2, start=None, noise=1e-10)
 
     >>> f = solve_fredholm(lambda s, t: exp(-abs(s - t)), 1, z=0.5)
     >>> round(f(0.5), 10), abs(f.residual(0.3)) < 1e-12
-    (Num('1.625'), True)
+    (1.625, True)
     >>> f = solve_fredholm(lambda s, t, f: s*t*f**2, lambda s: 3*s/4)
     >>> round(f(0.5), 12)                            # f(s) = s
-    Num('0.5')
+    0.5
 
     If 1/z is an eigenvalue, there is no solution or there are many:
 

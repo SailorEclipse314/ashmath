@@ -1,6 +1,7 @@
 """Simulation: runs step by step, live in the browser, with sliders and the mouse."""
 
 import copy
+import inspect
 import math
 import time
 from array import array
@@ -72,6 +73,12 @@ def _each(value, count, unit, name, low=None, above=None):
     return array("d", [_number(value, unit, name, low, above)]) * count
 
 
+def _inputs_of(f):
+    """What help() shows as the inputs of a class, for its __init__. Without this it would show those of __new__."""
+    inputs = inspect.signature(f)
+    return inputs.replace(parameters=list(inputs.parameters.values())[1:])
+
+
 class Simulation:
     """A simulation of your own, from the rules for how it changes.
 
@@ -140,6 +147,7 @@ class Simulation:
         for name, f in list(vars(cls).items()):       # so that the numbers they are given can get sliders
             if name == "__init__":
                 cls.__init__ = made_by(f)
+                cls.__signature__ = _inputs_of(f)
             elif isinstance(f, classmethod) and not name.startswith("_"):
                 setattr(cls, name, ready_one(f))
 
@@ -670,3 +678,6 @@ class _Chart:
             made._add(_ChartLayer(lambda k=k: {"places": array("d", [v for row in self.numbers for v in (row[0], row[k + 1])])},
                                   2, made._changed, {}, lambda name=name, k=k: f"{name} = {self.numbers[-1][k + 1]:.5g}"))
         made._window = lambda: _window(self.numbers, range(1, len(self.measures) + 1))
+
+
+Simulation.__signature__ = _inputs_of(Simulation.__init__)

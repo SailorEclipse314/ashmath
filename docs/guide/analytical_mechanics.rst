@@ -21,9 +21,9 @@ variable is the time, and the others are constants. For a pendulum with the angl
 
 >>> motion = pendulum.solve("60 deg", constants={"m": "200 g", "l": "50 cm", "g": "9.81 m/s^2"})
 >>> motion(1)
-Num('-0.588096473796862')
+-0.588096473796862
 >>> motion.energy(0), motion.energy(1)
-(Num('-0.4905'), Num('-0.4905'))
+(-0.4905, -0.4905)
 
 Values with units are turned into SI units, and the answers are plain numbers in SI units, so this angle is in radians.
 ``motion["theta"]`` and ``motion["theta'"]`` are functions that you can plot.
@@ -145,15 +145,15 @@ Motion around a center
 farthest point is pi, so that orbits close. A small extra term makes them turn slowly:
 
 >>> CentralForce(lambda r: -1/r).apsidal_angle(energy=-0.3, L=1)
-Num('3.14159265358979')
+3.14159265358979
 >>> CentralForce(lambda r: -1/r - 0.01/r**2).apsidal_angle(energy=-0.3, L=1)
-Num('3.17348781297026')
+3.17348781297026
 
 It also does scattering: how far something is turned that flies past, and the cross section.
 
 >>> gold = CentralForce(lambda r: 1/r)
 >>> gold.scattering_angle(energy=1, b=0.5)
-Num('1.5707963267949')
+1.5707963267949
 
 Things that spin
 ----------------

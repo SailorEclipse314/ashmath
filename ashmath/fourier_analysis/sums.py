@@ -57,7 +57,7 @@ def dirichlet_kernel(n, x):
     Examples
     --------
     >>> dirichlet_kernel(5, 0), dirichlet_kernel(1, pi())
-    (Num('11'), Num('-1'))
+    (11, -1)
     >>> derivative(lambda x: dirichlet_kernel(2, x))
     lambda x: -2*(sin(x) + 2*sin(2*x))
     """
@@ -97,7 +97,7 @@ def fejer_kernel(n, x):
     Examples
     --------
     >>> fejer_kernel(4, 0), fejer_kernel(1, pi())
-    (Num('5'), Num('0'))
+    (5, 0)
     """
     n = _order(n)
     return sum((2 * (1 - Num(k) / (n + 1)) * cos(k * x) for k in range(1, n + 1)), Num(1))
@@ -131,7 +131,7 @@ def poisson_kernel(r, x):
     Examples
     --------
     >>> poisson_kernel(0.5, 0), poisson_kernel(0.5, pi())
-    (Num('3'), Num('0.33333333333333333333333333333333333333333333333333'))
+    (3, 0.33333333333333333333333333333333333333333333333333)
     """
     return (1 - r * r) / (1 - 2 * r * cos(x) + r * r)
 
@@ -148,7 +148,7 @@ poisson_summation : How to get one.
 Examples
 --------
 >>> poisson_summation(lambda t: exp(-t**2)).direct
-Num('1.7726372048266521530312505511578584813433860453722')
+1.7726372048266521530312505511578584813433860453722
 """
 PoissonSummation.direct.__doc__ = "The sum of f(shift + n*period) over all whole numbers n."
 PoissonSummation.waves.__doc__ = "The sum of F(2*pi*k/period) e**(2*pi*i*k*shift/period)/period over all k."
@@ -193,14 +193,14 @@ def poisson_summation(f, period=1, shift=0):
     --------
     >>> s = poisson_summation(lambda t: exp(-t**2/100))
     >>> s.direct
-    Num('17.724538509055160272981674833411451827975494561224')
+    17.724538509055160272981674833411451827975494561224
     >>> s.waves
-    Num('17.724538509055160272981674833411451827975494561224')
+    17.724538509055160272981674833411451827975494561224
 
     With 1/(1 + t**2) both are pi/tanh(pi):
 
     >>> poisson_summation(lambda t: 1/(1 + t**2)).waves
-    Num('3.1533480949371623482681015895000009808913125328076')
+    3.1533480949371623482681015895000009808913125328076
     """
     period, shift = Num(period), _real(shift, "shift")
     if not period.is_real() or period <= 0:
@@ -315,12 +315,12 @@ def radial_fourier_transform(f, k=None, dimension=3, breaks=(), precision=None):
     >>> radial_fourier_transform(lambda r: exp(-r)/r)
     lambda k: 4*pi()/(k**2 + 1)
     >>> radial_fourier_transform(lambda r: exp(-r)/r, 1)
-    Num('6.28318530717959')
+    6.28318530717959
 
     A solid ball:
 
     >>> radial_fourier_transform(lambda r: 1 if r < 1 else 0, 2, breaks=[1])
-    Num('2.73568490253297')
+    2.73568490253297
     """
     n = _whole_number(dimension, "dimension")
     if n < 1:

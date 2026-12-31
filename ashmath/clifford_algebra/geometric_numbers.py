@@ -529,7 +529,7 @@ class CliffordNumber:
 
         >>> x, y = CliffordAlgebra(2).generators()
         >>> (3 + x).det(), (1 + y).det()
-        (Num('8'), Num('0'))
+        (8, 0)
         """
         return self._adjugate()[1]
 

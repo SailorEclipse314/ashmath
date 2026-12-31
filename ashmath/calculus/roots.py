@@ -153,11 +153,11 @@ def find_root(f, start, precision=None, _scale=None):
     Examples
     --------
     >>> find_root(lambda x: x**2 - 2, 1)
-    Num('1.4142135623730950488016887242096980785696718753769')
+    1.4142135623730950488016887242096980785696718753769
     >>> find_root(lambda x: x**3 - x - 1, (1, 2))
-    Num('1.3247179572447460259609088544780973407344040569017')
+    1.3247179572447460259609088544780973407344040569017
     >>> find_root(lambda x: x**2 + 1, 1 + I)
-    Num('i')
+    i
 
     The equations x + y = 3 and ``x*y = 2``:
 
@@ -281,11 +281,11 @@ def polyroots(coefficients, precision=None):
     Examples
     --------
     >>> polyroots([1, 0, -2])
-    [Num('-1.4142135623730950488016887242096980785696718753769'), Num('1.4142135623730950488016887242096980785696718753769')]
+    [-1.4142135623730950488016887242096980785696718753769, 1.4142135623730950488016887242096980785696718753769]
     >>> polyroots([1, -3, 3, -1])
-    [Num('1'), Num('1'), Num('1')]
+    [1, 1, 1]
     >>> polyroots([1, 0, 1])
-    [Num('-i'), Num('i')]
+    [-i, i]
     """
     p = Num.precision if precision is None else precision
     if not isinstance(p, int) or p < 1:

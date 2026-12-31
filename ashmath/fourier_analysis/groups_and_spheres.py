@@ -38,9 +38,9 @@ class GroupFourierSeries:
     >>> S
     <GroupFourierSeries: 4 parts on a group of order 4>
     >>> S.coefficients()
-    [Num('2.5'), Num('-0.5 + 0.5i'), Num('-0.5 - 0.5i'), Num('-0.5')]
+    [2.5, -0.5 + 0.5i, -0.5 - 0.5i, -0.5]
     >>> S.energies()
-    [Num('6.25'), Num('0.5'), Num('0.5'), Num('0.25')]
+    [6.25, 0.5, 0.5, 0.25]
     """
 
     def __init__(self, group, numbers):
@@ -127,10 +127,10 @@ def group_fourier_series(f, G):
     >>> votes = dict(zip(G, [10, 4, 7, 1, 5, 3]))
     >>> S = group_fourier_series(votes, G)
     >>> [round(v, 6) for v in S.energies()]
-    [Num('25'), Num('0'), Num('8.333333')]
+    [25, 0, 8.333333]
     >>> x = G.elements()[2]
     >>> votes[x], round(S(x), 40)
-    (7, Num('7'))
+    (7, 7)
     """
     if not hasattr(G, "character_table"):
         raise TypeError("group_fourier_series needs a group")
@@ -162,9 +162,9 @@ class SphericalHarmonicSeries:
     >>> S
     <SphericalHarmonicSeries up to degree 2>
     >>> S.c(0, 0), 2*sqrt(pi())/3
-    (Num('1.18163590060368'), Num('1.1816359006036773515321116555607634551983663040816'))
+    (1.18163590060368, 1.1816359006036773515321116555607634551983663040816)
     >>> S(pi()/3, 1)
-    Num('0.25')
+    0.25
     """
 
     def __init__(self, found, degree, precision):
@@ -231,7 +231,7 @@ def spherical_harmonic_series(f, degree, precision=None):
 
     >>> S = spherical_harmonic_series(lambda theta, phi: sin(theta)*cos(phi), 3)
     >>> [round(S.power(l), 12) for l in range(4)]
-    [Num('0'), Num('4.188790204786'), Num('0'), Num('0')]
+    [0, 4.188790204786, 0, 0]
     """
     L, digits = _whole_number(degree, "degree"), _digits_wanted(precision)
     if L < 0:

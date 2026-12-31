@@ -65,7 +65,7 @@ def simulated_annealing(cost, change, start, steps=100000, hot=None, cold=None, 
     ...     return order[:a] + order[a:b + 1][::-1] + order[b + 1:]
     >>> best = simulated_annealing(length, turn_a_part, [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7], steps=5000, seed=1)
     >>> round(best.value, 6)
-    Num('6.211657')
+    6.211657
     """
     rng, steps = _randomness(seed), _count_of(steps, "steps", 1)
     x, now = start, float(cost(start))

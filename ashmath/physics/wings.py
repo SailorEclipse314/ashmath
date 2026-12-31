@@ -110,7 +110,7 @@ class ThinAirfoil:
         Examples
         --------
         >>> ThinAirfoil.naca("0012").lift_coefficient(0)
-        Num('0')
+        0
         """
         _, m, p, _ = _naca(digits)
         if not m:
@@ -233,7 +233,7 @@ class ThinAirfoil:
         Examples
         --------
         >>> ThinAirfoil().center_of_pressure(5)
-        Num('0.25')
+        0.25
         """
         return Num(1)/4 - self.moment_coefficient/self.lift_coefficient(attack)
 
@@ -568,7 +568,7 @@ class Wing:
 
     >>> best = Wing.elliptic("10 m", "14 m^2")
     >>> best.efficiency(5)
-    Num('1')
+    1
     >>> f"{best.lift(5, '50 m/s', '1.225 kg/m^3').to('kN'):.4}"
     '9.183 kN'
     """

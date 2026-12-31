@@ -8,9 +8,9 @@ Describing data
 
 >>> data = [2, 4, 4, 4, 5, 5, 7, 9]
 >>> mean(data), median(data), mode(data)
-(Num('5'), Num('4.5'), Num('4'))
+(5, 4.5, 4)
 >>> variance(data)
-Num('4.5714285714285714285714285714285714285714285714286')
+4.5714285714285714285714285714285714285714285714286
 
 `variance` and `standard_deviation` divide by n - 1, as you do for a sample. Their help says how to
 divide by n.
@@ -26,7 +26,7 @@ x, and ``normal_quantile`` goes back from a chance to x. The others work in the 
 >>> print(round(normal_quantile(0.975), 6))
 1.959964
 >>> binomial_pmf(3, 10, 0.5)
-Num('0.1171875')
+0.1171875
 
 Tests
 -----
@@ -44,12 +44,12 @@ These tests expect data that is about normal, or a lot of it. If it isn't, `mann
 and `kruskal_wallis_test` only look at the order of the numbers. Their p-values are exact if there isn't very much data:
 
 >>> mann_whitney_test([19, 22, 16, 290, 24], [20, 11, 17, 12]).p_value
-Num('0.11111111111111111111111111111111111111111111111111')
+0.11111111111111111111111111111111111111111111111111
 
 `permutation_test` works for any number that says how different two groups are:
 
 >>> permutation_test([12, 15, 14, 18], [9, 11, 13, 10], lambda a, b: median(a) - median(b)).p_value
-Num('0.057142857142857142857142857142857142857142857142857')
+0.057142857142857142857142857142857142857142857142857
 
 `kolmogorov_smirnov_test` checks if data comes from a distribution:
 
@@ -60,7 +60,7 @@ Num('0.057142857142857142857142857142857142857142857142857')
 If you do many tests, a few have a small p-value just by luck. `adjust_p_values` corrects for that:
 
 >>> adjust_p_values([0.01, 0.04, 0.03])
-[Num('0.03'), Num('0.06'), Num('0.06')]
+[0.03, 0.06, 0.06]
 
 To say how big a number can be instead of testing one value, use `confidence_interval`. It is in
 :doc:`probability`, with random variables, Bayes and other estimators.
@@ -83,7 +83,7 @@ A line through points
 >>> fit
 <linear regression: y = -0.5 + 2.2*x>
 >>> fit(5)
-Num('10.5')
+10.5
 
 Any formula
 -----------
@@ -106,6 +106,6 @@ Through all the points
 x**2 + 1
 >>> s = spline([0, 1, 2, 3], [0, 1, 0, 1])
 >>> s(1.5)
-Num('0.5')
+0.5
 
 If you have a function instead of points, see :doc:`approximation theory <approximation_theory>`.

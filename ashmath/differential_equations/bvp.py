@@ -32,9 +32,9 @@ class BVPSolution:
     --------
     >>> sol = solve_bvp(lambda t, y, dy: 2, 0, 1, left=[0, None], right=[1, None])
     >>> sol(0.5)
-    Num('0.25')
+    0.25
     >>> sol.state(0.5)
-    [Num('0.25'), Num('1')]
+    [0.25, 1]
     """
 
     def __init__(self, x, w, values, D, m, q, precision, a, b):
@@ -174,16 +174,16 @@ def solve_bvp(f, a, b, left=None, right=None, conditions=None, precision=15,
 
     >>> sol = solve_bvp(lambda t, y, dy: -y, 0, pi()/2, left=[0, None], right=[1, None])
     >>> sol(1)
-    Num('0.841470984807897')
+    0.841470984807897
     >>> sin(1)
-    Num('0.84147098480789650665250232163029899962256306079837')
+    0.84147098480789650665250232163029899962256306079837
 
     Any conditions, here y'(0) + y(0) = 1 and y(1) = 0:
 
     >>> sol = solve_bvp(lambda t, y, dy: -y, 0, 1,
     ...                 conditions=lambda ya, yb: [ya[1] + ya[0] - 1, yb[0]])
     >>> sol(0)
-    Num('2.79401891249195')
+    2.79401891249195
     """
     if not callable(f):
         raise TypeError("f must be a function, like solve_bvp(lambda t, y, dy: -y, ...)")

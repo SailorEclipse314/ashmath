@@ -41,9 +41,9 @@ class HiddenMarkovModel:
     >>> model.most_likely_path(seen)
     ['rain', 'rain', 'sun', 'rain', 'rain']
     >>> round(model.now(seen)["rain"], 6)
-    Num('0.867339')
+    0.867339
     >>> model.chance(seen[:2])
-    Num('0.3515')
+    0.3515
     """
 
     def __init__(self, chain, signals, start=None):

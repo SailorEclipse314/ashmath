@@ -37,7 +37,7 @@ class NormInequality:
     >>> both
     <cauchy-schwarz: 32 <= 32.832910319>
     >>> both.left, both.holds, both.formula
-    (Num('32'), True, '|<f, g>| <= |f|_2 * |g|_2')
+    (32, True, '|<f, g>| <= |f|_2 * |g|_2')
     """
 
     def __init__(self, name, left, right, formula):

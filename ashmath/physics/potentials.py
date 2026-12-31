@@ -177,7 +177,7 @@ class ThermodynamicPotential:
         >>> gas = ThermodynamicPotential.from_equation_of_state(
         ...     lambda T, V: T/(V - 1) - 5/(sqrt(T)*V*(V + 1)), C_V=1.5)
         >>> gas.p(2, 3)
-        Num('0.7053721745056051981663148491229795669646516926298')
+        0.7053721745056051981663148491229795669646516926298
         >>> f"{gas.critical_point().T:.5}"
         '1.0089'
         """
@@ -1089,7 +1089,7 @@ def van_der_waals_gas(a, b, n=1, C_V=None, R=None):
     >>> gas.p
     lambda T, V: T/(V - 1) - 3/V**2
     >>> gas.critical_point().V
-    Num('3')
+    3
 
     Carbon dioxide gets colder in a valve, by about this much for each bar:
 

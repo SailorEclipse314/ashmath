@@ -650,7 +650,7 @@ class Distribution:
         part of the integral. side="left" is its mirror image ``(-x)**s`` for x < 0, and "both" is their sum ``abs(x)**s``.
 
         >>> Distribution.power(Num(-3)/2).pair(lambda x: exp(-x))
-        Num('-3.54490770181103')
+        -3.54490770181103
         >>> f"{gamma(Num(-1)/2):.15}"
         '-3.54490770181103'
         """
@@ -731,7 +731,7 @@ class Distribution:
 
         >>> circle = Distribution.layer(lambda t: [cos(t), sin(t)], 0, 2*pi())
         >>> round(circle.pair(lambda x, y: x**2*exp(-x**2 - y**2)) - pi()*exp(-1), 12)
-        Num('0')
+        0
         """
         count = curve.__code__.co_argcount
         tracers = [Expr("x", k) for k in range(count)]
@@ -830,7 +830,7 @@ class Distribution:
 
         >>> T = Distribution(lambda x: ln(abs(x)))
         >>> round(T.derivative().pair(lambda x: x*exp(-x**2)) - sqrt(pi()), 12)
-        Num('0')
+        0
         """
         if not isinstance(phi, TestFunction):
             phi = TestFunction(phi)
@@ -1032,7 +1032,7 @@ class Distribution:
         <distribution of x: delta(x) - delta(x - 1)>
         >>> f = Distribution.step(0).convolve(bump())
         >>> f(2)
-        Num('0.443993816168079')
+        0.443993816168079
         """
         if isinstance(other, TestFunction):
             if other.dimension != self.dimension:
@@ -1058,7 +1058,7 @@ class Distribution:
 
         >>> f = Distribution.step(0).smoothed("0.5")
         >>> f(-1), round(f(0), 12), round(f(1), 12)
-        (Num('0'), Num('0.5'), Num('1'))
+        (0, 0.5, 1)
         """
         b = bump([0] * self.dimension if self.dimension > 1 else 0, radius)
         return self.convolve(b * (1 / b.integral()))

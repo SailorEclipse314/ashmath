@@ -133,7 +133,7 @@ class ImageGreenFunction:
     --------
     >>> G = method_of_images("laplace", [None, (0, None)])
     >>> G.images((0, 1))
-    [((Num('0'), Num('1')), Num('1')), ((Num('0'), Num('-1')), Num('-1'))]
+    [((0, 1), 1), ((0, -1), -1)]
     >>> G.formula((0, 1))
     lambda x, y: ln((x**2 + (y + 1)**2)/(x**2 + (y - 1)**2))/(4*pi())
     """
@@ -603,13 +603,13 @@ def method_of_images(equation, on=None, boundary="dirichlet", k=1, radius=None, 
     >>> G.formula((0, 0, 1))
     lambda x, y, z: 1/(4*pi()*sqrt(x**2 + y**2 + (z - 1)**2)) - 1/(4*pi()*sqrt(x**2 + y**2 + (z + 1)**2))
     >>> G((0, 0, 0), (0, 0, 1))
-    Num('0')
+    0
 
     Heat in a rod whose ends are kept cold, and in one that is wrapped up:
 
     >>> cold, wrapped = (method_of_images("heat", (0, 1), b) for b in ("dirichlet", "neumann"))
     >>> cold(0.5, 0.5, 1), wrapped(0.5, 0.5, 1)
-    (Num('0.0001034463724076'), Num('1'))
+    (0.0001034463724076, 1)
 
     A disc, a wedge and a square:
 
@@ -618,7 +618,7 @@ def method_of_images(equation, on=None, boundary="dirichlet", k=1, radius=None, 
     >>> len(method_of_images("laplace", angle=pi()/3).images((1, 0.5)))
     6
     >>> method_of_images("laplace", [(0, 1), (0, 1)])((0.5, 0.5), (0.25, 0.5))
-    Num('0.121639808851')
+    0.121639808851
     """
     k = Num(k)
     if not k.is_real() or k <= 0:

@@ -124,7 +124,7 @@ class IterativeSolution:
     >>> s
     <solution after 2 steps>
     >>> s.steps, s.converged, round(11*s.x[0], 40)
-    (2, True, Num('1'))
+    (2, True, 1)
     """
 
     def __init__(self, x, residuals, residual, converged):
@@ -343,7 +343,7 @@ def conjugate_gradient(A, b, start=None, precondition=None, precision=15, steps=
     >>> s.converged, s.steps
     (True, 15)
     >>> round(s.x[0], 12), round(s.x[14], 12)
-    (Num('15'), Num('120'))
+    (15, 120)
     >>> conjugate_gradient(lambda v: 2*v, [2, 4, 6]).x
     Vector(1, 2, 3)
     """
@@ -435,7 +435,7 @@ def minimal_residual(A, b, start=None, precondition=None, precision=15, steps=No
     >>> A = SparseMatrix.diagonals({-1: 2, 0: 1, 1: 2}, 12)
     >>> s = minimal_residual(A, A @ Vector([1]*12))
     >>> s.converged, round(s.x[5], 12)
-    (True, Num('1'))
+    (True, 1)
     """
     return _minres(_System(A, b, start, precondition, precision, steps))
 
@@ -544,7 +544,7 @@ def gmres(A, b, start=None, precondition=None, precision=15, steps=None, restart
     >>> A = SparseMatrix.diagonals({-1: -2, 0: 3, 1: 1}, 20)
     >>> s = gmres(A, A @ Vector(list(range(20))))
     >>> s.converged, [round(v, 12) for v in s.x[:4]]
-    (True, [Num('0'), Num('1'), Num('2'), Num('3')])
+    (True, [0, 1, 2, 3])
     """
     system = _System(A, b, start, precondition, precision, steps)
     system.restart = _whole_number(restart, "restart")
@@ -630,7 +630,7 @@ def bicgstab(A, b, start=None, precondition=None, precision=15, steps=None):
     >>> A = SparseMatrix.diagonals({-1: -2, 0: 5, 1: 1}, 50)
     >>> s = bicgstab(A, A @ Vector([1]*50))
     >>> s.converged, round(s.x[7], 12)
-    (True, Num('1'))
+    (True, 1)
     """
     return _stab(_System(A, b, start, precondition, precision, steps))
 
@@ -695,7 +695,7 @@ def gauss_seidel(A, b, omega=1, start=None, precision=15, steps=None):
     >>> A = SparseMatrix.diagonals({-1: -1, 0: 2, 1: -1}, 10)
     >>> slow, quick = gauss_seidel(A, [1]*10), gauss_seidel(A, [1]*10, omega="1.56")
     >>> round(quick.x[0], 12), slow.steps > 5*quick.steps
-    (Num('5'), True)
+    (5, True)
     """
     system = _System(A, b, start, None, precision, steps)
     if system.function is not None:
@@ -772,7 +772,7 @@ def sparse_least_squares(A, b, start=None, precision=15, steps=None):
 
     >>> s = sparse_least_squares([[1, 0], [1, 1], [1, 2], [1, 3]], [1, 3, 4, 4])
     >>> s.converged, [round(v, 12) for v in s.x]
-    (True, [Num('1.5'), Num('1')])
+    (True, [1.5, 1])
     """
     system = _System(A, b, start, None, precision, steps, square=False)
     system.good = True

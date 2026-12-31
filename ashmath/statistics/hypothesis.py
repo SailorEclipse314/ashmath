@@ -100,20 +100,20 @@ def t_test(xs, ys=None, mean=0, paired=False, equal_variances=False, tail="both"
 
     >>> data = [101, 106, 98, 110, 104]
     >>> t_test(data, mean=100).p_value
-    Num('0.13872017516352906955059858368398459802729305202824')
+    0.13872017516352906955059858368398459802729305202824
 
     Do these two have the same mean?
 
     >>> result = t_test([5, 7, 6, 8], [9, 8, 10, 11])
     >>> result.statistic
-    Num('-3.2863353450309966807418186968048128037164681699879')
+    -3.2863353450309966807418186968048128037164681699879
     >>> result.p_value
-    Num('0.016689984315831457114037607656059906986585355727247')
+    0.016689984315831457114037607656059906986585355727247
 
     The same people before and after:
 
     >>> t_test([5, 7, 6, 8], [6, 9, 7, 8], paired=True).p_value
-    Num('0.09172111331157191365245582888685071709510393278766')
+    0.09172111331157191365245582888685071709510393278766
     """
     _check_tail(tail)
     expected, xs = _real(mean, "mean"), list(xs)
@@ -202,12 +202,12 @@ def chi_square_test(observed, expected=None, fitted=0):
     Is this die fair?
 
     >>> chi_square_test([18, 22, 16, 25, 12, 27])
-    TestResult(statistic=Num('8.1'), df=Num('5'), p_value=Num('0.15080986287012521404328854874162875593907970773425'))
+    TestResult(statistic=8.1, df=5, p_value=0.15080986287012521404328854874162875593907970773425)
 
     Do rows and columns have anything to do with each other?
 
     >>> chi_square_test([[20, 30], [35, 15]]).p_value
-    Num('0.0025688315270227180954720341387367037209462992424403')
+    0.0025688315270227180954720341387367037209462992424403
     """
     rows = list(observed.entries) if isinstance(observed, Matrix) else list(observed)
     if rows and isinstance(rows[0], (list, tuple, Vector)):
@@ -278,9 +278,9 @@ def variance_test(xs, ys, tail="both"):
     --------
     >>> result = variance_test([5, 9, 2, 14, 7], [6, 7, 8, 7, 6])
     >>> result.statistic
-    Num('29')
+    29
     >>> result.p_value
-    Num('0.0065185185185185185185185185185185185185185185185185')
+    0.0065185185185185185185185185185185185185185185185185
     """
     _check_tail(tail)
     xs, ys = list(xs), list(ys)
@@ -329,9 +329,9 @@ def anova(*groups):
     --------
     >>> result = anova([6, 8, 4, 5, 3, 4], [8, 12, 9, 11, 6, 8], [13, 9, 11, 8, 7, 12])
     >>> result.statistic, result.df
-    (Num('9.2647058823529411764705882352941176470588235294118'), (Num('2'), Num('15')))
+    (9.2647058823529411764705882352941176470588235294118, (2, 15))
     >>> result.p_value
-    Num('0.0023987773293929083074253714258479987413111893677981')
+    0.0023987773293929083074253714258479987413111893677981
     """
     groups = [list(group) for group in groups]
     if len(groups) < 2 or not all(groups):
@@ -391,9 +391,9 @@ def correlation_test(xs, ys, tail="both"):
     --------
     >>> hours, points = [1, 2, 3, 4, 5, 6], [52, 60, 57, 71, 68, 80]
     >>> round(correlation(hours, points), 3)
-    Num('0.926')
+    0.926
     >>> correlation_test(hours, points).p_value
-    Num('0.0079125712354608639922602047855460173244217827160376')
+    0.0079125712354608639922602047855460173244217827160376
     """
     _check_tail(tail)
     xs, ys = list(xs), list(ys)
@@ -447,12 +447,12 @@ def binomial_test(successes, tries, p="0.5", tail="both"):
     A coin shows heads 15 times in 20 throws. Is it fair?
 
     >>> binomial_test(15, 20).p_value
-    Num('0.04138946533203125')
+    0.04138946533203125
 
     Is this die loaded to show more sixes?
 
     >>> binomial_test(9, 30, Num(1)/6, tail="upper").p_value
-    Num('0.050565558153769957988160423030622867529860155468801')
+    0.050565558153769957988160423030622867529860155468801
     """
     _check_tail(tail)
     n, p = _trials(tries, p)
@@ -513,9 +513,9 @@ def fisher_exact_test(table, tail="both"):
 
     >>> result = fisher_exact_test([[8, 2], [1, 5]])
     >>> result.statistic
-    Num('20')
+    20
     >>> result.p_value
-    Num('0.034965034965034965034965034965034965034965034965035')
+    0.034965034965034965034965034965034965034965034965035
     """
     _check_tail(tail)
     rows = [list(row) for row in (table.entries if isinstance(table, Matrix) else table)]
@@ -567,11 +567,11 @@ def adjust_p_values(p_values, method="holm"):
     Examples
     --------
     >>> adjust_p_values([0.01, 0.04, 0.03])
-    [Num('0.03'), Num('0.06'), Num('0.06')]
+    [0.03, 0.06, 0.06]
     >>> adjust_p_values([0.01, 0.04, 0.03], "bonferroni")
-    [Num('0.03'), Num('0.12'), Num('0.09')]
+    [0.03, 0.12, 0.09]
     >>> adjust_p_values([0.01, 0.04, 0.03], "benjamini-hochberg")
-    [Num('0.03'), Num('0.04'), Num('0.04')]
+    [0.03, 0.04, 0.04]
     """
     ps = [_real(p, "a p-value") for p in p_values]
     if any(not 0 <= p <= 1 for p in ps):

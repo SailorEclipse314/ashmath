@@ -15,7 +15,7 @@ Vector(4, 7)
 Matrix([[ 0.6, -0.2],
         [-0.2,  0.4]])
 >>> det(A)
-Num('5')
+5
 
 Solving equations
 -----------------
@@ -29,7 +29,7 @@ Use `solve` rather than the inverse: it is quicker and loses fewer digits. If th
 equations than unknowns, `least_squares` comes as close as it can:
 
 >>> least_squares(Matrix([[1, 0], [1, 1], [1, 2]]), Vector(1, 2, 4))
-Vector(0.83333333333333333333333333333333333333333333333332, 1.5)
+Vector(0.83333333333333333333333333333333333333333333333333, 1.5)
 
 If a matrix is singular, `null_space` says which vectors it takes to 0:
 
@@ -50,7 +50,7 @@ Eigenvalues
 
 >>> S = Matrix([[2, 1], [1, 2]])
 >>> eigenvalues(S)
-[Num('1'), Num('3')]
+[1, 3]
 >>> P, D = diagonalize(S)
 >>> D
 Matrix([[1, 0],
@@ -75,7 +75,7 @@ Taking a matrix apart
 
 >>> U, s, V = svd(Matrix([[3, 0], [0, -2]]))
 >>> s
-[Num('3'), Num('2')]
+[3, 2]
 
 `expm`, `sqrtm`, `logm` and `powm` are functions of a whole matrix:
 
@@ -106,7 +106,7 @@ signature says for how many directions it is above 0, below 0 and 0:
 
 >>> B = SesquilinearForm([[1, 2*I], [-2*I, 1]])
 >>> B(Vector(1, I), Vector(1, I))
-Num('-2')
+-2
 >>> B.is_hermitian(), B.signature()
 (True, (1, 1, 0))
 
@@ -146,7 +146,7 @@ A `LinearMap` has an adjoint, and its eigenspaces are subspaces:
 >>> R.is_unitary()
 True
 >>> [value for value, space in R.eigenspaces()]
-[Num('-i'), Num('i')]
+[-i, i]
 
 `takagi` writes a complex matrix A with A = A.T as ``U * D * U.T``, also if it can't be diagonalized.
 

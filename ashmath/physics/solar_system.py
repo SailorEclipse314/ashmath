@@ -105,9 +105,9 @@ def julian_date(date):
     Examples
     --------
     >>> julian_date("2000-01-01")
-    Num('2451545')
+    2451545
     >>> julian_date("2026-12-25") - julian_date("2026-01-01")
-    Num('358')
+    358
     """
     match = re.fullmatch(r"\s*(-?\d+)-(\d\d?)-(\d\d?)(?:[T ]+(\d\d?):(\d\d)(?::(\d\d(?:\.\d+)?))?)?\s*", str(date))
     if not match:

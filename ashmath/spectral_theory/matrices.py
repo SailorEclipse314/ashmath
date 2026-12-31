@@ -51,7 +51,7 @@ class SpectralDecomposition:
     --------
     >>> D = SpectralDecomposition(Matrix([[2, 1], [1, 2]]))
     >>> D.values
-    [Num('3'), Num('1')]
+    [3, 1]
     >>> D.projections[0]
     Matrix([[0.5, 0.5],
             [0.5, 0.5]])
@@ -161,7 +161,7 @@ def spectral_decomposition(A):
     --------
     >>> D = spectral_decomposition([[0, 1], [1, 0]])
     >>> D.values, D.function(abs)
-    ([Num('1'), Num('-1')], Matrix([[1, 0],
+    ([1, -1], Matrix([[1, 0],
             [0, 1]]))
     >>> D.measure([1, 0])
     <measure: weight 0.5 at -1, weight 0.5 at 1>
@@ -298,7 +298,7 @@ def resolvent_norm(A, z):
     Examples
     --------
     >>> resolvent_norm([[1, 0], [0, 3]], 0.5), resolvent_norm([[1, 100], [0, 3]], 0.5) > 80
-    (Num('2'), True)
+    (2, True)
     """
     from ..calculus.series import inf
     A = _square_matrix(A)
@@ -503,7 +503,7 @@ def gershgorin_disks(A):
     Examples
     --------
     >>> gershgorin_disks([[10, 1, 0], [1, 5, 0.5], [0, 0.5, 1]])
-    [(Num('10'), Num('1')), (Num('5'), Num('1.5')), (Num('1'), Num('0.5'))]
+    [(10, 1), (5, 1.5), (1, 0.5)]
     """
     A = _square_matrix(A)
     n = A.shape[0]
@@ -534,7 +534,7 @@ def rayleigh_quotient(A, x):
     Examples
     --------
     >>> rayleigh_quotient([[2, 1], [1, 2]], [1, 1])
-    Num('3')
+    3
     """
     A, x = _square_matrix(A), Vector(list(x))
     size = _inner(x, x)
@@ -570,7 +570,7 @@ def joint_spectrum(*matrices):
     Examples
     --------
     >>> joint_spectrum(Matrix([[1, 0], [0, -1]]), Matrix([[5, 0], [0, 6]]))
-    [(Num('1'), Num('5')), (Num('-1'), Num('6'))]
+    [(1, 5), (-1, 6)]
     """
     matrices = [_square_matrix(A) for A in matrices]
     if not matrices or len({A.shape for A in matrices}) != 1:
@@ -624,7 +624,7 @@ def perturbation_series(A, B, order=2):
     The eigenvalues of [[1, t], [t, -1]] are sqrt(1 + t**2) = 1 + t**2/2 - ... and minus that:
 
     >>> perturbation_series([[1, 0], [0, -1]], [[0, 1], [1, 0]], 4)
-    [[Num('1'), Num('0'), Num('0.5'), Num('0'), Num('-0.125')], [Num('-1'), Num('0'), Num('-0.5'), Num('0'), Num('0.125')]]
+    [[1, 0, 0.5, 0, -0.125], [-1, 0, -0.5, 0, 0.125]]
     """
     A, B = _square_matrix(A), _square_matrix(B)
     if not A.is_hermitian() or not B.is_hermitian() or A.shape != B.shape:
@@ -706,7 +706,7 @@ def lanczos(A, start, steps=None):
     --------
     >>> diagonal, side, Q = lanczos([[2, 0, 0], [0, 3, 4], [0, 4, 9]], [0, 1, 0])
     >>> diagonal, side
-    ([Num('3'), Num('9')], [Num('4')])
+    ([3, 9], [4])
     """
     A, x = _square_matrix(A), Vector(list(start))
     if not A.is_hermitian():

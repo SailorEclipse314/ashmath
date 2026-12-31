@@ -16,7 +16,7 @@ Build an `OpticalSystem` in the order in which light meets its parts:
 >>> lens = OpticalSystem().lens("10 cm")
 >>> place, size = lens.image("30 cm")
 >>> place.to("cm"), size
-(Quantity('15 cm'), Num('-0.5'))
+(Quantity('15 cm'), -0.5)
 >>> two = OpticalSystem().lens("10 cm").space("5 cm").lens("20 cm")
 >>> f"{two.focal_length.to('cm'):.4}"
 '8 cm'
@@ -60,7 +60,7 @@ Polarized light
 
 >>> light = PolarizedLight.linear(0)
 >>> light.polarizer(90).brightness, light.polarizer(45).polarizer(90).brightness
-(Num('0'), Num('0.25'))
+(0, 0.25)
 >>> light.wave_plate(90, 45).stokes()
 Vector(1, 0, 0, 1)
 

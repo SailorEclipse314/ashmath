@@ -872,7 +872,7 @@ def antidifference(f):
     >>> F
     lambda k: k*(k - 1)*(2*k - 1)/6
     >>> F(11) - F(1)
-    Num('385')
+    385
     >>> antidifference(lambda k: 1/k)
     lambda k: digamma(k)
     >>> antidifference(lambda k: k * factorial(k))
@@ -944,7 +944,7 @@ def exact_sum(f, lower=1, upper=None):
     >>> exact_sum(lambda k: 1/(k*(k + 1)))
     lambda n: n/(n + 1)
     >>> exact_sum(lambda k: k**3, 1, 10**20)
-    Num('25000000000000000000500000000000000000002500000000000000000000000000000000000000')
+    25000000000000000000500000000000000000002500000000000000000000000000000000000000
 
     The harmonic numbers need digamma:
 

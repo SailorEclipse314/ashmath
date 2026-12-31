@@ -274,7 +274,7 @@ def metropolis(log_density, start, count=10000, warmup=None, step=None, seed=Non
     ...     return -len(data)*ln(s) - sum((x - m)**2 for x in data)/(2*s**2)
     >>> chain = metropolis(log_density, [5, 1], count=5000, seed=1)
     >>> round(chain.mean(0).value, 1), 0.6 < chain.mean(1).value < 1.4
-    (Num('5.2'), True)
+    (5.2, True)
     """
     x, several = _beginning(start, log_density)
     n, count = len(x), _count_of(count, "count", 4)

@@ -45,13 +45,13 @@ def bayes(prior, *likelihoods):
 
     >>> now = bayes({"ill": "0.001", "healthy": "0.999"}, {"ill": "0.99", "healthy": "0.02"})
     >>> round(now["ill"], 4)
-    Num('0.0472')
+    0.0472
 
     After two such tests:
 
     >>> test = {"ill": "0.99", "healthy": "0.02"}
     >>> round(bayes({"ill": "0.001", "healthy": "0.999"}, test, test)["ill"], 4)
-    Num('0.7104')
+    0.7104
     """
     with _more_digits():
         weights = {name: Num(p) for name, p in prior.items()}
@@ -150,9 +150,9 @@ def posterior(prior, data, model, sd=None):
     >>> p
     <random variable: beta(8, 4)>
     >>> probability(p > 0.5)
-    Num('0.88671875')
+    0.88671875
     >>> [round(x, 3) for x in p.interval(0.95)]
-    [Num('0.39'), Num('0.891')]
+    [0.39, 0.891]
 
     A length that was guessed as 100 +- 5, and then measured three times:
 
@@ -163,7 +163,7 @@ def posterior(prior, data, model, sd=None):
 
     >>> p = posterior(RandomVariable.uniform(0.5, 1), [1]*7 + [0]*3, "coin")
     >>> p.mean()
-    Num('0.696953010279')
+    0.696953010279
     """
     if not isinstance(prior, RandomVariable):
         raise TypeError("the prior must be a RandomVariable")

@@ -92,7 +92,7 @@ def mann_whitney_test(xs, ys, tail="both"):
     Examples
     --------
     >>> mann_whitney_test([19, 22, 16, 29, 24], [20, 11, 17, 12])
-    TestResult(statistic=Num('17'), df=None, p_value=Num('0.11111111111111111111111111111111111111111111111111'))
+    TestResult(statistic=17, df=None, p_value=0.11111111111111111111111111111111111111111111111111)
     """
     _check_tail(tail)
     xs, ys = list(xs), list(ys)
@@ -157,7 +157,7 @@ def wilcoxon_test(xs, ys=None, median=0, tail="both"):
 
     >>> before, after = [125, 115, 130, 140, 140, 115, 140], [110, 122, 125, 120, 143, 124, 123]
     >>> wilcoxon_test(before, after)
-    TestResult(statistic=Num('20'), df=None, p_value=Num('0.375'))
+    TestResult(statistic=20, df=None, p_value=0.375)
     """
     _check_tail(tail)
     expected, xs = _real(median, "median"), [Num(x) for x in xs]
@@ -214,7 +214,7 @@ def kruskal_wallis_test(*groups):
     Examples
     --------
     >>> kruskal_wallis_test([6, 8, 4, 5, 3], [8, 12, 9, 11, 10], [13, 9, 14, 8, 7]).p_value
-    Num('0.018073051215255062436531196591115776402506171586249')
+    0.018073051215255062436531196591115776402506171586249
     """
     groups = [list(group) for group in groups]
     if len(groups) < 2 or not all(groups):
@@ -341,12 +341,12 @@ def kolmogorov_smirnov_test(data, against):
 
     >>> result = kolmogorov_smirnov_test([-0.3, 1.2, 0.8, 2.1, 0.4, 1.7], normal_cdf)
     >>> round(result.statistic, 4), round(result.p_value, 4)
-    (Num('0.4888'), Num('0.0763'))
+    (0.4888, 0.0763)
 
     Two lists:
 
     >>> kolmogorov_smirnov_test([1, 3, 4, 6, 8], [5, 7, 9, 10, 11, 12]).p_value
-    Num('0.10822510822510822510822510822510822510822510822511')
+    0.10822510822510822510822510822510822510822510822511
     """
     data = [_real(x, "the data") for x in data]
     if not data:
@@ -419,12 +419,12 @@ def permutation_test(xs, ys, statistic=None, count=10000, tail="both"):
     Examples
     --------
     >>> permutation_test([12, 15, 14, 18], [9, 11, 13, 10])
-    TestResult(statistic=Num('4'), df=None, p_value=Num('0.057142857142857142857142857142857142857142857142857'))
+    TestResult(statistic=4, df=None, p_value=0.057142857142857142857142857142857142857142857142857)
 
     With medians:
 
     >>> permutation_test([12, 15, 14, 18], [9, 11, 13, 10], lambda a, b: median(a) - median(b)).p_value
-    Num('0.057142857142857142857142857142857142857142857142857')
+    0.057142857142857142857142857142857142857142857142857
     """
     _check_tail(tail)
     count, xs, ys = _whole_number(count, "count"), [Num(x) for x in xs], [Num(y) for y in ys]

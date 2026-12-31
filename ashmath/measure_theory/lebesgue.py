@@ -36,11 +36,11 @@ class SimpleFunction:
     >>> f
     SimpleFunction((2, '[0, 1] | [2, 3]'), (7, '(1, 2)'))
     >>> f(1.5), f(1), f(10)
-    (Num('7'), Num('2'), Num('0'))
+    (7, 2, 0)
     >>> f.integral()
-    Num('11')
+    11
     >>> f.integral(dirac_measure(1.5))
-    Num('7')
+    7
     """
 
     def __init__(self, *pieces):
@@ -180,9 +180,9 @@ def distribution_function(f, t, on=None, measure=None, breaks=()):
     Examples
     --------
     >>> distribution_function(lambda x: 1/x, 2, "(0, 1]")
-    Num('0.5')
+    0.5
     >>> distribution_function(sin, 0.5, (0, pi()))
-    Num('2.09439510239319549232')
+    2.09439510239319549232
     """
     t = _real(t, "t")
     if t < 0:
@@ -220,7 +220,7 @@ def decreasing_rearrangement(f, s, on=None, measure=None, breaks=()):
     Examples
     --------
     >>> decreasing_rearrangement(lambda x: 1 - abs(x - 1), 0.5, "[0, 2]", breaks=[1])
-    Num('0.75')
+    0.75
     """
     s = _real(s, "s")
     if s <= 0:
@@ -277,7 +277,7 @@ def essential_supremum(f, on=None, breaks=()):
     >>> essential_supremum(lambda x: 1/x, "(0, 1]")
     inf
     >>> essential_supremum(lambda x: 100 if x == 0.5 else x, "[0, 1]")
-    Num('1')
+    1
     """
     return _largest(lambda x: Num(f(x)).real, _as_set(on), breaks)
 
@@ -314,13 +314,13 @@ def lebesgue_integral(f, on=None, measure=None, breaks=()):
     Examples
     --------
     >>> lebesgue_integral(lambda x: 1/sqrt(x), "(0, 1]")
-    Num('2')
+    2
     >>> lebesgue_integral(lambda x: 1/x, "(0, 1]")
     inf
     >>> lebesgue_integral(lambda x: x, "[0, 1] | [2, 3]")
-    Num('3')
+    3
     >>> lebesgue_integral(lambda x: x**2, measure=cantor_measure())
-    Num('0.375')
+    0.375
     """
     measure = Measure(1) if measure is None else measure
     if isinstance(f, SimpleFunction):
@@ -390,7 +390,7 @@ def simple_approximation(f, n, on=None, breaks=()):
     >>> simple_approximation(lambda x: x, 1, "[0, 1]")
     SimpleFunction((0.5, '(0.5, 1)'))
     >>> [simple_approximation(lambda x: x, n, "[0, 1]").integral() for n in (1, 2, 5)]
-    [Num('0.25'), Num('0.375'), Num('0.484375')]
+    [0.25, 0.375, 0.484375]
     """
     if not isinstance(n, int) or not 0 < n < 12:
         raise ValueError("n must be a whole number from 1 to 11")
@@ -426,7 +426,7 @@ def maximal_function(f, x, on=None, breaks=()):
     Examples
     --------
     >>> maximal_function(lambda t: 1, 2, "[0, 1]")
-    Num('0.25')
+    0.25
     """
     x, S = _real(x, "x"), _as_set(on)
     ends = [e for pair in _ends(S) for e in pair if not _infinite(e)] + [_real(b) for b in breaks]

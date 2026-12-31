@@ -10,7 +10,7 @@ A normal matrix is a sum of its eigenvalues times projections. So any function c
 
 >>> A = spectral_decomposition([[2, 1], [1, 2]])
 >>> A.values
-[Num('3'), Num('1')]
+[3, 1]
 >>> A.function(lambda x: x**2)
 Matrix([[5, 4],
         [4, 5]])
@@ -29,7 +29,7 @@ Resolvents and pseudospectra
 >>> 0 in P, 3 in P
 (True, False)
 >>> gershgorin_disks([[10, 1], [2, 5]])
-[(Num('10'), Num('1')), (Num('5'), Num('2'))]
+[(10, 1), (5, 2)]
 
 `riesz_projection` cuts out some eigenvalues, `perturbation_series` says where they go, and `spectral_distance` how far.
 
@@ -40,7 +40,7 @@ A `JacobiOperator` has three diagonals and endlessly many rows. It has a spectra
 
 >>> J = JacobiOperator(1, [2, 0])                     # only the first number on the diagonal isn't 0
 >>> J.essential_spectrum(), J.bound_states()
-((Num('-2'), Num('2')), [Num('2.5')])
+((-2, 2), [2.5])
 >>> orthogonal_polynomials(gaussian_measure(), 4)
 [lambda x: 1, lambda x: x, lambda x: x**2 - 1, lambda x: x**3 - 3*x]
 
@@ -52,7 +52,7 @@ Bands and gaps
 Operators with periodic coefficients have a spectrum made of bands:
 
 >>> band_spectrum([1.5, -1.5])
-[(Num('-2.5'), Num('-1.5')), (Num('1.5'), Num('2.5'))]
+[(-2.5, -1.5), (1.5, 2.5)]
 
 `hill_bands` does this for ``-u'' + q*u`` with a periodic q, and ``RotationAlgebra.bands`` for a lattice in a magnetic field.
 `heat_trace` and `functional_determinant` take a whole spectrum together.

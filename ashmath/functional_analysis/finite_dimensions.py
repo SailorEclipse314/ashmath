@@ -106,7 +106,7 @@ class FiniteNormedSpace(NormedSpace):
     --------
     >>> X = FiniteNormedSpace(1, 2)
     >>> X.norm(Vector(3, -4)), X.dual_norm(Vector(3, -4)), X.dual()
-    (Num('7'), Num('4'), <R^2 with the inf-norm>)
+    (7, 4, <R^2 with the inf-norm>)
     >>> X.norming_functional(Vector(3, -4))
     Vector(1, -1)
 
@@ -114,7 +114,7 @@ class FiniteNormedSpace(NormedSpace):
 
     >>> H = FiniteNormedSpace([(1, 0), (1, 1), (0, 1)])
     >>> H.norm(Vector(2, 1)), H.norm(Vector(2, -1)), H.dual_norm(Vector(2, 1))
-    (Num('2'), Num('3'), Num('3'))
+    (2, 3, 3)
     """
 
     _is_reflexive = True
@@ -256,7 +256,7 @@ def minkowski_functional(points, x):
     --------
     >>> triangle = [(2, 0), (0, 1), (-1, -1)]
     >>> minkowski_functional(triangle, (1, 0)), minkowski_functional(triangle, (-1, 0))
-    (Num('0.5'), Num('2'))
+    (0.5, 2)
     """
     points, x = [_vector(p) for p in points], _vector(x)
     if not points or any(len(p) != len(x) for p in points):
@@ -296,11 +296,11 @@ def hahn_banach_extension(vectors, values, norm=2):
     Examples
     --------
     >>> hahn_banach_extension([(1, 1, 0)], [2], norm=1)
-    (Vector(1, 1, -1), Num('1'))
+    (Vector(1, 1, -1), 1)
     >>> hahn_banach_extension([(1, 1, 0)], [2], norm=2)
-    (Vector(1, 1, 0), Num('1.4142135623730950488016887242096980785696718753769'))
+    (Vector(1, 1, 0), 1.4142135623730950488016887242096980785696718753769)
     >>> hahn_banach_extension([(1, 1, 0)], [2], norm=inf)
-    (Vector(2, 0, 0), Num('2'))
+    (Vector(2, 0, 0), 2)
     """
     vectors, values = [_vector(v) for v in vectors], [_real(c, "a value") for c in values]
     if not vectors or len(vectors) != len(values):
@@ -360,7 +360,7 @@ def separating_hyperplane(first, second):
     Examples
     --------
     >>> separating_hyperplane([(2, 0), (3, 1)], [(0, 0), (0, 1), (-1, 5)])
-    (Vector(1, 0), Num('1'))
+    (Vector(1, 0), 1)
     >>> separating_hyperplane([(0, 0), (2, 2)], [(0, 2), (2, 0)]) is None
     True
     """

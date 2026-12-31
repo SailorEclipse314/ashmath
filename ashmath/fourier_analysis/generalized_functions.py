@@ -408,7 +408,7 @@ def _read(t):
 
 def _short(text):
     """Long numbers with 10 digits."""
-    return re.sub(r"Num\('(-?[\d.]+(?:e[+-]?\d+)?)'\)", lambda m: f"{Num(m[1]):.10}", text)
+    return re.sub(r"\d+\.\d{11,}(?:e[+-]?\d+)?|\d{41,}", lambda m: f"{Num(m[0]):.10}", text)
 
 
 def _number_text(v):
@@ -485,7 +485,7 @@ def dirac_delta(a=0, order=0):
     Examples
     --------
     >>> dirac_delta(2).pair(lambda t: t**3)
-    Num('8')
+    8
     >>> dirac_delta().fourier_transform()                 # all frequencies, equally strong
     <generalized function of w: 1>
     >>> GeneralizedFunction(lambda t: t) * dirac_delta(order=1)
@@ -556,13 +556,13 @@ def pulse(lower=-1, upper=1):
     --------
     >>> F = pulse(-1, 1).fourier_transform()
     >>> round(F(2) - sin(2), 45)
-    Num('0')
+    0
 
     A pulse times a wave, which no table has:
 
     >>> G = pulse(0, 1) * cos
     >>> round(abs(G.fourier_transform()(3) - integral(0, 1, lambda t: cos(t)*exp(-3*I*t))), 14)
-    Num('0')
+    0
     """
     lower, upper = _real(lower, "lower"), _real(upper, "upper")
     if not lower < upper:
@@ -600,7 +600,7 @@ def principal_value(a=0, power=1):
     >>> principal_value().fourier_transform()
     <generalized function of w: -pi()*I*sign(w)>
     >>> principal_value().pair(lambda t: exp(-(t - 1)**2))
-    Num('1.90744218824176')
+    1.90744218824176
     """
     power = _whole_number(power, "power")
     if power < 1:

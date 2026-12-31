@@ -68,7 +68,7 @@ class Matrix:
     Matrix([[1, 3],
             [2, 4]])
     >>> A[0, 1], A[0], A.shape
-    (Num('2'), Vector(1, 2), (2, 2))
+    (2, Vector(1, 2), (2, 2))
     """
 
     __slots__ = ("_entries", "_floats")
@@ -737,9 +737,9 @@ def det(A):
     Examples
     --------
     >>> det(Matrix([[1, 2], [3, 4]]))
-    Num('-2')
+    -2
     >>> det(Matrix([[1, 2], [2, 4]]))
-    Num('0')
+    0
     """
     from ..linear_algebra.linear_maps import _matrix_of
     A = _matrix_of(A, fast=None)

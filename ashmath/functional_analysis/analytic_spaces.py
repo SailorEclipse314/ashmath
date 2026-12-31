@@ -120,14 +120,14 @@ class HardySpace(_PowerSpace):
     --------
     >>> H = HardySpace()
     >>> H.norm([3, 4]), H.inner(lambda z: z, exp)
-    (Num('5'), Num('1'))
+    (5, 1)
     >>> k = H.kernel_function(0.5)
     >>> H.inner(k, lambda z: z**3)              # the value at 0.5
-    Num('0.125')
+    0.125
     >>> H.norm(H.from_coefficients(lambda n: 1/(n + 1)))**2 - pi()**2/6 < Num("1e-45")
     True
     >>> HardySpace(1).norm(lambda z: (1 + z)**2), HardySpace(inf).norm(lambda z: 1 + z)
-    (Num('2'), Num('2'))
+    (2, 2)
     """
 
     def __init__(self, p=2):
@@ -196,11 +196,11 @@ class BergmanSpace(_PowerSpace):
     --------
     >>> A = BergmanSpace()
     >>> A.inner(lambda z: z, lambda z: z + z**2)
-    Num('0.5')
+    0.5
     >>> A.kernel(0.5, 0.5) == 1/(1 - Num(0.25))**2
     True
     >>> A.evaluation_norm(0)
-    Num('1')
+    1
     """
 
     def __init__(self, weight=0):
@@ -233,9 +233,9 @@ class FockSpace(_PowerSpace):
     --------
     >>> F = FockSpace()
     >>> F.inner(lambda z: z**3, lambda z: z**3)
-    Num('6')
+    6
     >>> F.inner(F.kernel_function(2), lambda z: z**2 + 1)          # the value at 2
-    Num('5')
+    5
     """
 
     def __init__(self):
@@ -321,7 +321,7 @@ class ReproducingKernelSpace(InnerProductSpace):
     >>> H = ReproducingKernelSpace.gaussian(1)
     >>> f = H.interpolate([0, 1, 2], [1, 3, 2])        # the smallest function through these points
     >>> round(f(1), 40), round(H.norm(f), 10)
-    (Num('3'), Num('3.1763966039'))
+    (3, 3.1763966039)
     >>> H.is_positive([0, 1, 2, 5])
     True
     >>> ReproducingKernelSpace(lambda x, y: (x - y)**2).is_positive([0, 1])        # not a kernel

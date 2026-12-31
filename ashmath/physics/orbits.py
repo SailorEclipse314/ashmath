@@ -140,9 +140,9 @@ def solve_kepler(M, e):
     --------
     >>> E = solve_kepler(1, 0.5)
     >>> E
-    Num('1.4987011335178483140579854972562399015906955525474')
+    1.4987011335178483140579854972562399015906955525474
     >>> E - 0.5*sin(E)
-    Num('1')
+    1
     """
     M, e = Num(M), Num(e)
     if not (M.is_real() and e.is_real()) or e < 0 or e == 1:
@@ -261,7 +261,7 @@ class Orbit:
     Without units:
 
     >>> Orbit(1, e=0.5, around=1).period
-    Num('6.2831853071795864769252867665590057683943387987502')
+    6.2831853071795864769252867665590057683943387987502
     """
 
     def __init__(self, a=None, e=0, inclination=0, node=0, periapsis=0, mean_anomaly=0, closest=None, around=None):
@@ -614,7 +614,7 @@ class Orbit:
         Examples
         --------
         >>> Orbit(1, e=0.5, around=1).time_at(pi())
-        Num('3.1415926535897932384626433832795028841971693993751')
+        3.1415926535897932384626433832795028841971693993751
         """
         with _MoreDigits(self.e):
             M = self._mean_from_true(_plain(true_anomaly, "deg", self._units)) - self._angles[3]

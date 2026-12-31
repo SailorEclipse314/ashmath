@@ -330,11 +330,11 @@ def from_continued_fraction(start, repeat=(), exact=False):
     Examples
     --------
     >>> from_continued_fraction([3, 7, 15, 1])
-    Num('3.1415929203539823008849557522123893805309734513274')
+    3.1415929203539823008849557522123893805309734513274
     >>> from_continued_fraction([3, 7, 15, 1], exact=True)
     (355, 113)
     >>> from_continued_fraction([1], [2])
-    Num('1.4142135623730950488016887242096980785696718753769')
+    1.4142135623730950488016887242096980785696718753769
     >>> from_continued_fraction([0], [3, 1], exact=True)
     (21, -3, 6)
     """

@@ -179,7 +179,7 @@ class GrassmannNumber:
     >>> a, b, c, d = G.generators()
     >>> x = 2 + a*b + 3*c*d
     >>> x.body, x.soul
-    (Num('2'), a*b + 3*c*d)
+    (2, a*b + 3*c*d)
     >>> x**2
     4 + 4*a*b + 12*c*d + 6*a*b*c*d
     >>> 1/x

@@ -100,9 +100,9 @@ def fourier_transform(f, w=None, breaks=(), precision=None):
     Examples
     --------
     >>> fourier_transform(lambda t: exp(-t**2), 1)
-    Num('1.38038844704314')
+    1.38038844704314
     >>> sqrt(pi()) * exp(-Num(1)/4)
-    Num('1.3803884470431429747734152467255912742707724655622')
+    1.3803884470431429747734152467255912742707724655622
 
     As a function:
 
@@ -110,12 +110,12 @@ def fourier_transform(f, w=None, breaks=(), precision=None):
     >>> F
     lambda w: 2/(w**2 + 1)
     >>> F(2)
-    Num('0.4')
+    0.4
 
     A pulse:
 
     >>> fourier_transform(lambda t: 1 if abs(t) < 1 else 0, 2, breaks=[-1, 1])
-    Num('0.909297426825682')
+    0.909297426825682
     """
     if hasattr(f, "fourier_transform"):             # a GeneralizedFunction
         found = f.fourier_transform()
@@ -172,7 +172,7 @@ def inverse_fourier_transform(F, t=None, breaks=(), precision=None):
     Examples
     --------
     >>> inverse_fourier_transform(lambda w: 2/(1 + w**2), 1)
-    Num('0.367879441171442')
+    0.367879441171442
     >>> inverse_fourier_transform(lambda w: 2/(1 + w**2))
     lambda t: exp(-abs(t))
     """
@@ -256,7 +256,7 @@ def sine_transform(f, w=None, breaks=(), precision=None):
     Examples
     --------
     >>> sine_transform(lambda t: exp(-t), 2)
-    Num('0.4')
+    0.4
     >>> sine_transform(lambda t: exp(-t))
     lambda w: w/(w**2 + 1)
     """
@@ -304,7 +304,7 @@ def inverse_sine_transform(F, t=None, breaks=(), precision=None):
     Examples
     --------
     >>> inverse_sine_transform(lambda w: w/(1 + w**2), 1)
-    Num('0.367879441171442')
+    0.367879441171442
     >>> inverse_sine_transform(lambda w: w/(1 + w**2))
     lambda t: t*exp(-abs(t))/abs(t)
     """
@@ -353,7 +353,7 @@ def cosine_transform(f, w=None, breaks=(), precision=None):
     Examples
     --------
     >>> cosine_transform(lambda t: exp(-t), 2)
-    Num('0.2')
+    0.2
     >>> cosine_transform(lambda t: exp(-t))
     lambda w: 1/(w**2 + 1)
     """
@@ -401,7 +401,7 @@ def inverse_cosine_transform(F, t=None, breaks=(), precision=None):
     Examples
     --------
     >>> inverse_cosine_transform(lambda w: 1/(1 + w**2), 1)
-    Num('0.367879441171442')
+    0.367879441171442
     >>> inverse_cosine_transform(lambda w: 1/(1 + w**2))
     lambda t: exp(-abs(t))
     """
@@ -454,7 +454,7 @@ def laplace_transform(f, s=None, breaks=(), precision=None):
     Examples
     --------
     >>> laplace_transform(sin, 2)
-    Num('0.2')
+    0.2
     >>> laplace_transform(sin)
     lambda s: 1/(s**2 + 1)
     >>> laplace_transform(lambda t: t**2)
@@ -463,7 +463,7 @@ def laplace_transform(f, s=None, breaks=(), precision=None):
     A step at t = 2:
 
     >>> laplace_transform(lambda t: 1 if t > 2 else 0, 1, breaks=[2])
-    Num('0.135335283236613')
+    0.135335283236613
     """
     breaks = _checked_breaks(breaks)
 
@@ -609,7 +609,7 @@ def inverse_laplace_transform(F, t=None, precision=None):
     Examples
     --------
     >>> inverse_laplace_transform(lambda s: 1/(s**2 + 1), 2)
-    Num('0.909297426825682')
+    0.909297426825682
     >>> inverse_laplace_transform(lambda s: 1/(s**2 + 1))
     lambda t: sin(t)
     """
@@ -685,11 +685,11 @@ def mellin_transform(f, s=None, breaks=(), precision=None):
     Examples
     --------
     >>> mellin_transform(lambda t: exp(-t), 5)
-    Num('24')
+    24
     >>> mellin_transform(lambda t: exp(-t))
     lambda s: gamma(s)
     >>> mellin_transform(lambda t: 1/(1 + t), 0.5)
-    Num('3.14159265358979')
+    3.14159265358979
     """
     breaks = _checked_breaks(breaks)
 
@@ -745,7 +745,7 @@ def inverse_mellin_transform(F, c, x=None, precision=None):
     Examples
     --------
     >>> inverse_mellin_transform(gamma, 1, 2, precision=8)
-    Num('0.13533528')
+    0.13533528
     >>> inverse_mellin_transform(gamma, 1)
     lambda x: exp(-x)
     """
@@ -812,7 +812,7 @@ def hankel_transform(f, k=None, nu=0, breaks=(), precision=None):
     Examples
     --------
     >>> hankel_transform(lambda r: exp(-r**2/2), 1)
-    Num('0.606530659712633')
+    0.606530659712633
     >>> hankel_transform(lambda r: 1/r)
     lambda k: 1/k
     """
@@ -877,7 +877,7 @@ def inverse_hankel_transform(F, r=None, nu=0, breaks=(), precision=None):
     Examples
     --------
     >>> inverse_hankel_transform(lambda k: exp(-k**2/2), 1)
-    Num('0.606530659712633')
+    0.606530659712633
     """
     return _hankel(F, r, nu, breaks, precision, "r")
 
@@ -926,7 +926,7 @@ def hilbert_transform(f, t=None, breaks=(), precision=None):
     Examples
     --------
     >>> hilbert_transform(lambda x: 1/(1 + x**2), 2)
-    Num('0.4')
+    0.4
     >>> hilbert_transform(cos)
     lambda t: sin(t)
     """
@@ -988,7 +988,7 @@ def inverse_hilbert_transform(H, x=None, breaks=(), precision=None):
     >>> inverse_hilbert_transform(sin)
     lambda x: cos(x)
     >>> inverse_hilbert_transform(lambda t: t/(1 + t**2), 2)
-    Num('0.2')
+    0.2
     """
     return _function_or_value(lambda x: -hilbert_transform(H, x, breaks, precision), x, H,
                               "inverse_hilbert_transform", formulas._inverse_hilbert, "x", precision)

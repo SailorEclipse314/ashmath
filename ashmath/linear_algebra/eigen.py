@@ -56,7 +56,7 @@ def characteristic_polynomial(A):
     >>> p
     lambda x: x**2 - 4*x + 3
     >>> p(3)
-    Num('0')
+    0
     """
     A = _matrix_of(A)
     _square(A, "characteristic_polynomial")
@@ -144,11 +144,11 @@ def eigenvalues(A):
     Examples
     --------
     >>> eigenvalues(Matrix([[2, 1], [1, 2]]))
-    [Num('1'), Num('3')]
+    [1, 3]
     >>> eigenvalues(Matrix([[0, -1], [1, 0]]))
-    [Num('-i'), Num('i')]
+    [-i, i]
     >>> [round(v, 12) for v in eigenvalues(Matrix([[1, 2], [3, 1e16]], fast=True))]
-    [Num('1'), Num('10000000000000000')]
+    [1, 10000000000000000]
     """
     A = _matrix_of(A, fast=None)
     _square(A, "eigenvalues")

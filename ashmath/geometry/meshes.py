@@ -70,10 +70,10 @@ class Mesh:
     >>> square.simplices(1)
     [(0, 1), (0, 2), (0, 3), (1, 2), (2, 3)]
     >>> square.volumes(2)
-    [Num('0.5'), Num('0.5')]
+    [0.5, 0.5]
     >>> w = square.sample(DifferentialForm(lambda x, y: [-y, x]))
     >>> w.d().values
-    [Num('1'), Num('1')]
+    [1, 1]
     """
 
     def __init__(self, points, pieces):
@@ -395,9 +395,9 @@ class DiscreteForm:
     >>> square = Mesh([[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]])
     >>> f = square.sample(lambda x, y: x + 2*y)
     >>> f.values
-    [Num('0'), Num('1'), Num('3'), Num('2')]
+    [0, 1, 3, 2]
     >>> f.d()[0, 1], f.d()[1, 0]
-    (Num('1'), Num('-1'))
+    (1, -1)
     >>> f.d().is_closed()
     True
     """

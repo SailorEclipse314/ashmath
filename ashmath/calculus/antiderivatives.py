@@ -78,7 +78,7 @@ def antiderivative(f):
     >>> F
     lambda x: exp(x)*(x**2 - 2*x + 2)
     >>> F(1) - F(0)
-    Num('0.7182818284590452353602874713526624977572470937')
+    0.7182818284590452353602874713526624977572470937
     >>> antiderivative(lambda x: 1/(x**2 + 1))
     lambda x: atan(x)
     >>> antiderivative(lambda x: exp(-x**2))

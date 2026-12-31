@@ -272,9 +272,9 @@ class ODESolution:
     --------
     >>> sol = solve_ode(lambda t, y: y, 0, 1)
     >>> sol(1)
-    Num('2.71828182845905')
+    2.71828182845905
     >>> find_root(lambda t: sol(t) - 2, (0, 1), precision=12)
-    Num('0.69314718056')
+    0.69314718056
     """
 
     def __init__(self, problem, precision, method, order):
@@ -447,9 +447,9 @@ def solve_ode(f, t0, initial, precision=15, method="auto", stop=None):
 
     >>> sol = solve_ode(lambda t, y, dy: -y, 0, [1, 0])
     >>> sol(2)
-    Num('-0.416146836547142')
+    -0.416146836547142
     >>> cos(2)
-    Num('-0.41614683654714238699756822950076218976600077107554')
+    -0.41614683654714238699756822950076218976600077107554
 
     The system x' = -y, y' = x:
 
@@ -461,9 +461,9 @@ def solve_ode(f, t0, initial, precision=15, method="auto", stop=None):
 
     >>> ball = solve_ode(lambda t, y, dy: -9.81, 0, [0, 20], stop=lambda t, y, dy: y)
     >>> ball.end
-    Num('4.07747196738022')
+    4.07747196738022
     >>> ball(1)
-    Num('15.095')
+    15.095
     """
     if not callable(f):
         raise TypeError("f must be a function, like solve_ode(lambda t, y: -y, 0, 1)")

@@ -99,7 +99,7 @@ class MatrixGroup:
     The average of a function over all matrices of the group:
 
     >>> G.average(lambda A: A.trace()**4)
-    Num('2')
+    2
     """
 
     def __init__(self, name):

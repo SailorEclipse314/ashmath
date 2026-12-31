@@ -322,7 +322,7 @@ def linear_combination(v, vectors):
     Examples
     --------
     >>> linear_combination(Vector(3, 5), [Vector(1, 1), Vector(1, 2)])
-    [Num('1'), Num('2')]
+    [1, 2]
     >>> print(linear_combination(Vector(1, 2), [Vector(1, 1)]))
     None
     """

@@ -50,14 +50,14 @@ def fixed_point(f, start, precision=None, steps=10000):
     Examples
     --------
     >>> fixed_point(cos, 1)
-    Num('0.73908513321516064165531208767387340401341175890076')
+    0.73908513321516064165531208767387340401341175890076
     >>> fixed_point(lambda v: Vector(v[1]/2 + 1, v[0]/3), [0, 0])
     Vector(1.2, 0.4)
 
     This one repels, because the slope there is -1.2:
 
     >>> fixed_point(lambda x: Num("3.2")*x*(1 - x), 0.6)
-    Num('0.6875')
+    0.6875
     """
     old = Num.precision
     p = old if precision is None else precision
@@ -256,13 +256,13 @@ class Frame:
 
     >>> star = Frame([Vector(0, 1), Vector(-sqrt(3)/2, -0.5), Vector(sqrt(3)/2, -0.5)])
     >>> [round(b, 40) for b in star.bounds()], star.is_tight()
-    ([Num('1.5'), Num('1.5')], True)
+    ([1.5, 1.5], True)
     >>> f = Frame([(1, 0), (1, 1), (0, 1)])
     >>> f.bounds()
-    (Num('1'), Num('3'))
+    (1, 3)
     >>> numbers = f.analyze((2, 5))
     >>> numbers, f.synthesize(numbers)
-    ([Num('2'), Num('7'), Num('5')], Vector(2, 5))
+    ([2, 7, 5], Vector(2, 5))
     """
 
     def __init__(self, vectors):

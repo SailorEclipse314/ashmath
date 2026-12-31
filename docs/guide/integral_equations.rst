@@ -21,15 +21,15 @@ Otherwise you get numbers. ``residual`` puts them back into the equation:
 
 >>> f = solve_fredholm(lambda s, t: exp(-abs(s - t)), 1, z=0.5)
 >>> round(f(0.5), 12), abs(f.residual(0.3)) < 1e-12
-(Num('1.625'), True)
+(1.625, True)
 
 A kernel with three variables makes an equation that isn't linear. This one has two solutions, s and 3*s, and ``start`` chooses one:
 
 >>> K = lambda s, t, f: s*t*f**2
 >>> round(solve_fredholm(K, lambda s: 3*s/4)(1), 10)
-Num('1')
+1
 >>> round(solve_fredholm(K, lambda s: 3*s/4, start=lambda s: 4*s)(1), 10)
-Num('3')
+3
 
 For some z the equation has no solution, or many:
 
@@ -54,7 +54,7 @@ Others are solved step by step, also when they aren't linear:
 
 >>> f = solve_volterra(lambda s, t, f: 1 + f**2, 0)
 >>> round(f(1) - tan(1), 12)
-Num('0')
+0
 
 `solve_abel` is for the kernel ``1/(s - t)**alpha``, which comes up for balls that roll down a curve:
 
@@ -78,7 +78,7 @@ equation as a polynomial in D, here for a string that is held at both ends:
 >>> G
 <Green's function of x and s: x*(1 - s) for x < s, (1 - x)*s for x > s>
 >>> G.solve(1)(0.5)                                  # pushed everywhere
-Num('0.125')
+0.125
 
 The conditions at the ends have names, or are functions of D. An end can be infinite:
 
@@ -99,7 +99,7 @@ axes, wedges, discs and balls. Here is a charge over a plate:
 
 >>> G = method_of_images("laplace", [None, (0, None)])
 >>> G.images((0, 1))
-[((Num('0'), Num('1')), Num('1')), ((Num('0'), Num('-1')), Num('-1'))]
+[((0, 1), 1), ((0, -1), -1)]
 >>> G.formula((0, 1))
 lambda x, y: ln((x**2 + (y + 1)**2)/(x**2 + (y - 1)**2))/(4*pi())
 
@@ -109,7 +109,7 @@ Between two walls there are infinitely many images. Here is heat in a rod with c
 >>> cold = method_of_images("heat", (0, 1))
 >>> wrapped = method_of_images("heat", (0, 1), "neumann")
 >>> [round(G(0.5, 0.5, t), 6) for G in (cold, wrapped) for t in (0.01, 1)]
-[Num('2.820948'), Num('0.000103'), Num('2.820948'), Num('1')]
+[2.820948, 0.000103, 2.820948, 1]
 
 A table
 -------

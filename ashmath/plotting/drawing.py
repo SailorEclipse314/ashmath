@@ -222,18 +222,14 @@ def _tidy(text, sliders):
     """A formula as the legend shows it."""
     for name in sliders:
         text = text.replace(f"{name}()", name)
-    text = re.sub(r"Num\('([^']*)'\)", _short, text)
-    text = re.sub(r"(\d+\.\d{6,}(?:[eE][-+]?\d+)?)", _short, text)
+    text = re.sub(r"\d+\.\d{6,}(?:[eE][-+]?\d+)?|\d{41,}", _short, text)
     text = text.replace("pi()", "pi").replace("**", "^")
     return text if len(text) <= 60 else text[:57] + "..."
 
 
 def _short(found):
-    """A Num in a text as an ordinary number, with no more digits than one wants to read."""
-    try:
-        return f"{float(found[1]):.6g}"
-    except ValueError:                          # a complex one
-        return f"({found[1]})"
+    """A number in a text, with no more digits than one wants to read."""
+    return f"{float(found[0]):.6g}"
 
 
 class _Solution:

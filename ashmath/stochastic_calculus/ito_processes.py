@@ -116,7 +116,7 @@ class ItoProcess:
     >>> X.solution()
     lambda t, W, x0, mu, sigma: x0*exp(t*mu - t*sigma**2/2 + W*sigma)
     >>> X.put(mu="0.1", sigma="0.3").mean(2, start=100)
-    Num('122.14027581601698339210719946396741703075809415205')
+    122.14027581601698339210719946396741703075809415205
 
     Something that is pulled back to 0:
 

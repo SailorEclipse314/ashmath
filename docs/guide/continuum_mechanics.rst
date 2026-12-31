@@ -15,22 +15,22 @@ deformation gradient F, or with ``.stretching``, ``.shearing`` and ``.turning``:
 
 >>> F = Deformation([[1, "1.5"], [0, 1]])
 >>> F.stretches
-[Num('2'), Num('1'), Num('0.5')]
+[2, 1, 0.5]
 >>> F.volume_ratio
-Num('1')
+1
 
 This shear makes one direction twice as long. ``.stretch_directions`` says which one, and ``.rotation`` and
 ``.stretch_tensor`` are the two parts of F = R*U. There are several strains, because large ones can be measured in several
 ways: ``.green_strain``, ``.almansi_strain`` and ``.log_strain``. ``.then`` puts one deformation after another:
 
 >>> F.then(F.inverse()).length_ratio((1, 2, 0))
-Num('1')
+1
 
 `deformation_field` finds the deformation at every place from where each place goes. Here a block is bent:
 
 >>> bent = deformation_field(lambda x, y: [(2 - y)*sin(x), 2 - (2 - y)*cos(x)])
 >>> bent(0, -1).length_ratio((1, 0))
-Num('3')
+3
 
 Rubber
 ------

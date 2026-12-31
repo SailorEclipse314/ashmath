@@ -61,7 +61,7 @@ def hyperoperation(n, a, b):
     >>> hyperoperation(1, 2, 10), hyperoperation(2, 2, 4), hyperoperation(3, 2, 3)
     (1024, 65536, 65536)
     >>> hyperoperation(2, 2, 2.5), hyperoperation(3, 2.5, 1.5)
-    (Num('6.3429067943581917590309776508337821400143676071137'), Num('4.761678802439470320104035768084365189328327286361'))
+    (6.3429067943581917590309776508337821400143676071137, 4.761678802439470320104035768084365189328327286361)
     >>> hyperoperation(3, 3, 3)
     LargeNumber('3^^^3')
     >>> hyperoperation(3, 3, 3) > hyperoperation(2, 10, 1000)
@@ -105,11 +105,11 @@ def tetration(a, b):
     >>> tetration(3, 3), 3**3**3
     (7625597484987, 7625597484987)
     >>> tetration(2, 1.5)
-    Num('2.6651441426902251886502972498731398482742113137147')
+    2.6651441426902251886502972498731398482742113137147
     >>> tetration(10, 5)
     LargeNumber('10^^5')
     >>> tetration(1.2, 1000)
-    Num('1.2577345413765264210509828226288902648716015994774')
+    1.2577345413765264210509828226288902648716015994774
     """
     return _short(arrows(a, b, 2))
 
@@ -188,13 +188,13 @@ def super_log(x, base=10):
     Examples
     --------
     >>> super_log(65536, 2)
-    Num('4')
+    4
     >>> super_log(1000)
-    Num('1.4771212547196624372950279032551153092001288641907')
+    1.4771212547196624372950279032551153092001288641907
     >>> super_log(LargeNumber("10^^50"))
-    Num('50')
+    50
     >>> super_log(LargeNumber("3^^^3"))
-    Num('7625597484986.0410059314676789041667459695105388296')
+    7625597484986.0410059314676789041667459695105388296
     """
     base = _tower_base(base, "super_log")
     if not isinstance(x, LargeNumber) or x.value is not None:
@@ -313,9 +313,9 @@ def super_sqrt(x):
     Examples
     --------
     >>> super_sqrt(27)
-    Num('3')
+    3
     >>> super_sqrt(10**10)
-    Num('10')
+    10
     >>> super_sqrt(LargeNumber("10^^4")) < LargeNumber("10^^4")
     True
     """
@@ -382,7 +382,7 @@ def superfactorial(n):
     >>> [superfactorial(n) for n in range(7)]
     [1, 1, 2, 12, 288, 34560, 24883200]
     >>> superfactorial(0.5)
-    Num('0.94757390108382577688415298635345806437641026272431')
+    0.94757390108382577688415298635345806437641026272431
     """
     from ..special.gamma_family import barnes_g
     return _whole_product(n, "superfactorial", barnes_g, 2, lambda k, factorial: factorial)
@@ -416,7 +416,7 @@ def hyperfactorial(n):
     >>> [hyperfactorial(n) for n in range(6)]
     [1, 1, 4, 108, 27648, 86400000]
     >>> hyperfactorial(0.5)
-    Num('0.88044923517342339327924358418965818466074053086767')
+    0.88044923517342339327924358418965818466074053086767
     """
     from ..special.gamma_family import k_function
     return _whole_product(n, "hyperfactorial", k_function, 1, lambda k, factorial: k ** k)

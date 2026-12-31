@@ -396,10 +396,10 @@ def solve_volterra(kernel, g, z=1, start=0, end=None, kind=2):
 
     >>> f = solve_volterra(lambda s, t: exp(s*t), 1)
     >>> f(1), f.residual(1)
-    (Num('5.14686990635748'), Num('0'))
+    (5.14686990635748, 0)
     >>> f = solve_volterra(lambda s, t, f: 1 + f**2, 0)
     >>> round(f(1) - tan(1), 13)
-    Num('0')
+    0
     """
     kernel, right, z, start = _checked_kernel(kernel, 3), _right_side(g), Num(z), Num(start)
     if kind not in (1, 2):

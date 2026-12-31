@@ -176,7 +176,7 @@ class State:
     --------
     >>> s = State([[0.75, 0], [0, 0.25]])
     >>> s(Matrix([[1, 0], [0, -1]])), s.is_pure(), s.is_faithful()
-    (Num('0.5'), False, True)
+    (0.5, False, True)
     >>> State(Vector(1, 1)).density
     Matrix([[0.5, 0.5],
             [0.5, 0.5]])
@@ -319,7 +319,7 @@ def gibbs_state(H, beta=1):
     --------
     >>> s = gibbs_state([[0, 0], [0, ln(3)]])
     >>> round(s.density[0, 0], 40), round(s.density[1, 1], 40)
-    (Num('0.75'), Num('0.25'))
+    (0.75, 0.25)
     """
     H = _square_matrix(H)
     if not H.is_hermitian():
@@ -359,7 +359,7 @@ class GNSRepresentation:
     (4, False)
     >>> X, v = Matrix([[1, 2], [3, 4]]), q.cyclic_vector
     >>> round(v.dot(q(X) @ v), 40)                           # the state at X: the mean of 1 and 4
-    Num('2.5')
+    2.5
     """
 
     def __init__(self, state, algebra=None):
@@ -714,7 +714,7 @@ def depolarizing_map(p, n=2):
     --------
     >>> s = depolarizing_map(0.5)(State([[1, 0], [0, 0]]))
     >>> round(s.density[0, 0], 40), round(s.density[1, 1], 40)
-    (Num('0.75'), Num('0.25'))
+    (0.75, 0.25)
     """
     p = _probability(p)
     units = [Matrix([[Num(int((i, j) == (r, s))) for s in range(n)] for r in range(n)]) for i in range(n) for j in range(n)]

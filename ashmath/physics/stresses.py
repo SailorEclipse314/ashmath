@@ -178,7 +178,7 @@ class _Symmetric:
         A pull along x is half pull and half shear at 45 degrees:
 
         >>> Stress([[10, 0], [0, 0]], "MPa").rotated(45).matrix[0, 1]
-        Num('-5')
+        -5
         """
         turn, (a, b, c) = angle(turn), _direction(axis)
         cosine, sine = cos(turn), sin(turn)
@@ -391,7 +391,7 @@ class Stress(_Symmetric):
         Examples
         --------
         >>> Stress([100, 0, 0], "MPa").safety_factor("250 MPa", rule="Tresca")
-        Num('2.5')
+        2.5
         """
         if isinstance(yield_strength, ElasticMaterial):
             yield_strength = yield_strength._need("yield_strength")
@@ -452,7 +452,7 @@ class Strain(_Symmetric):
     --------
     >>> e = Strain([["0.001", "0.0005"], ["0.0005", 0]])
     >>> e.volume_change
-    Num('0.001')
+    0.001
     >>> f"{e.principal[0]:.4}, {e.max_shear:.4}"
     '0.001207, 0.001414'
     """
@@ -529,7 +529,7 @@ class Strain(_Symmetric):
         Examples
         --------
         >>> Strain([["0.001", 0], [0, "0.003"]]).along((1, 1))
-        Num('0.002')
+        0.002
         """
         return self._in_direction(direction)[0]
 
@@ -836,7 +836,7 @@ class ElasticMaterial:
         --------
         >>> rubber = ElasticMaterial(G="1 MPa", K="2 GPa")
         >>> rubber.strain([[0, "0.1 MPa"], ["0.1 MPa", 0]]).max_shear
-        Num('0.1')
+        0.1
         """
         stress = stress.to("Pa") if isinstance(stress, Stress) else Stress(stress)
         average = stress._sum()/3

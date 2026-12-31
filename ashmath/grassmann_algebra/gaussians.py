@@ -51,7 +51,7 @@ def berezin_integral(x, *generators):
     >>> berezin_integral(3 + 4*a + 5*a*b, a)
     4 + 5*b
     >>> berezin_integral(a*b, a, b), berezin_integral(a*b, b, a), berezin_integral(a*b)
-    (-1, 1, Num('1'))
+    (-1, 1, 1)
 
     An integral that gives a determinant:
 
@@ -59,7 +59,7 @@ def berezin_integral(x, *generators):
     >>> x1, x2, y1, y2 = G.generators()
     >>> f = (-(x1*(2*y1 + 3*y2) + x2*(4*y1 + 7*y2))).exp()
     >>> berezin_integral(f, y1, x1, y2, x2), det([[2, 3], [4, 7]])
-    (2, Num('2'))
+    (2, 2)
     """
     if not isinstance(x, GrassmannNumber):
         raise TypeError("this needs a GrassmannNumber")
@@ -110,14 +110,14 @@ def pfaffian(A):
     Examples
     --------
     >>> pfaffian([[0, 1, 2, 3], [-1, 0, 4, 5], [-2, -4, 0, 6], [-3, -5, -6, 0]])
-    Num('8')
+    8
 
     The same as an integral:
 
     >>> G = GrassmannAlgebra(4)
     >>> e1, e2, e3, e4 = G.generators()
     >>> berezin_integral((e1*e2 + 2*e1*e3 + 3*e1*e4 + 4*e2*e3 + 5*e2*e4 + 6*e3*e4).exp())
-    Num('8')
+    8
     """
     A = _antisymmetric(A, "pfaffian")
     n = A.shape[0]
@@ -177,9 +177,9 @@ def wick_average(A, *indices):
     --------
     >>> A = [[0, 2, 0, 0], [-2, 0, 1, 0], [0, -1, 0, 4], [0, 0, -4, 0]]
     >>> wick_average(A, 0, 1)
-    Num('0.5')
+    0.5
     >>> wick_average(A, 0, 1, 2, 3)
-    Num('0.125')
+    0.125
     """
     A = _antisymmetric(A, "wick_average")
     n = A.shape[0]

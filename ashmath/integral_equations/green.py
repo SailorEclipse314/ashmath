@@ -279,7 +279,7 @@ class GreenFunction:
     >>> G
     <Green's function of x and s: x*(1 - s) for x < s, (1 - x)*s for x > s>
     >>> G(0.25, 0.5), G.below(0.25, 0.5), G.is_symmetric
-    (Num('0.125'), Num('0.125'), True)
+    (0.125, 0.125, True)
     """
 
     def __init__(self, c, ends, below, above, conditions, order):
@@ -439,7 +439,7 @@ def green_function(operator, on="[0, 1]", left=None, right=None):
 
     >>> G = green_function(lambda D: D**4, left="clamped", right="free")
     >>> G.solve(1)(1)                                    # 1/8
-    Num('0.125')
+    0.125
     """
     if not _is_function(operator):
         raise TypeError("the operator must be a function like lambda D: -D**2")

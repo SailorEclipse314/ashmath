@@ -279,7 +279,7 @@ def polarization(f):
     >>> T
     Tensor([[1, 1.5], [1.5, 0]])
     >>> T(Vector(2, 1), Vector(2, 1))
-    Num('10')
+    10
     """
     from ..core.expressions import _arity
     n = _arity(f)

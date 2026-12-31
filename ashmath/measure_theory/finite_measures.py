@@ -45,10 +45,10 @@ class FiniteMeasure:
     --------
     >>> die = FiniteMeasure.uniform(6)
     >>> die([2, 4, 6]), die.integral(lambda x: x)
-    (Num('0.5'), Num('3.5'))
+    (0.5, 3.5)
     >>> parity = SigmaAlgebra.from_function(6, lambda x: x % 2)
     >>> die.conditional_expectation(lambda x: x, parity)
-    {1: Num('3'), 2: Num('4'), 3: Num('3'), 4: Num('4'), 5: Num('3'), 6: Num('4')}
+    {1: 3, 2: 4, 3: 3, 4: 4, 5: 3, 6: 4}
     >>> die.is_independent([2, 4, 6], [1, 2, 3, 4]), die.is_independent([2, 4, 6], [1, 2, 3])
     (True, False)
 
@@ -58,12 +58,12 @@ class FiniteMeasure:
     >>> charge.hahn_decomposition() == ({"a"}, {"b", "c"})
     True
     >>> charge.total_variation()
-    Num('8')
+    8
 
     The density of one measure to another:
 
     >>> FiniteMeasure([1, 2, 0]).radon_nikodym(FiniteMeasure([2, 2, 5]))
-    {1: Num('0.5'), 2: Num('1'), 3: Num('0')}
+    {1: 0.5, 2: 1, 3: 0}
     """
 
     def __init__(self, weights, algebra=None):
@@ -428,11 +428,11 @@ class OuterMeasure:
     [set(), {1, 2, 3}]
     >>> mu = OuterMeasure.from_cover(4, [([1, 2], 3), ([3], 1), ([4], 1), ([3, 4], 5)])
     >>> mu([1]), mu([3, 4])
-    (Num('3'), Num('2'))
+    (3, 2)
     >>> mu.measurable_sets().atoms()
     [{1, 2}, {3}, {4}]
     >>> mu.measure()([1, 2, 3])
-    Num('4')
+    4
     """
 
     def __init__(self, points, size):

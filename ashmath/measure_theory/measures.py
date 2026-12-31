@@ -89,9 +89,9 @@ class Measure:
     >>> mu
     <measure: density 2*x on [0, 1], weight 1 at 3>
     >>> mu("[0, 0.5]"), mu(3), mu.total()
-    (Num('0.25'), Num('1'), Num('2'))
+    (0.25, 1, 2)
     >>> mu.integral(lambda x: x)
-    Num('3.66666666666667')
+    3.66666666666667
 
     Lebesgue's decomposition, and a density of one measure to another:
 
@@ -100,13 +100,13 @@ class Measure:
     <measure: weight 1 at 3>
     >>> h = Measure(lambda x: x**2, "[0, 1]").radon_nikodym(mu)
     >>> h(0.5), h(3)
-    (Num('0.25'), Num('0'))
+    (0.25, 0)
 
     The parts above and below 0 of a signed measure:
 
     >>> plus, minus = Measure(cos, (0, pi())).jordan_decomposition()
     >>> plus.total(), minus.total()
-    (Num('1'), Num('1'))
+    (1, 1)
     """
 
     def __init__(self, density=None, on=None, atoms=None, breaks=()):
@@ -718,7 +718,7 @@ def lebesgue_measure(on=None):
     --------
     >>> length = lebesgue_measure()
     >>> length("[0, 1) | (3, 5]"), length(7), length.total()
-    (Num('3'), Num('0'), inf)
+    (3, 0, inf)
     """
     return Measure(1, on)
 
@@ -743,9 +743,9 @@ def dirac_measure(x=0):
     Examples
     --------
     >>> dirac_measure(2)("[0, 2)"), dirac_measure(2)("[0, 2]")
-    (Num('0'), Num('1'))
+    (0, 1)
     >>> dirac_measure(3).integral(lambda x: x**2)
-    Num('9')
+    9
     """
     return Measure(atoms={x: 1})
 
@@ -771,9 +771,9 @@ def counting_measure(points=None):
     Examples
     --------
     >>> counting_measure()("[2, 5]")
-    Num('4')
+    4
     >>> counting_measure().integral(lambda n: 1/Num(2)**n)
-    Num('2')
+    2
     """
     return Measure.discrete(lambda n: Num(1)) if points is None else Measure(atoms={x: 1 for x in points})
 
@@ -799,7 +799,7 @@ def cantor_measure():
     --------
     >>> mu = cantor_measure()
     >>> mu("[0, 1/3]"), mu("(1/3, 2/3)"), mu.mean(), mu.variance()
-    (Num('0.5'), Num('0'), Num('0.5'), Num('0.125'))
+    (0.5, 0, 0.5, 0.125)
     >>> mu.is_singular(), mu.atoms
     (True, {})
     """
@@ -831,9 +831,9 @@ def gaussian_measure(mean=0, sd=1):
     Examples
     --------
     >>> gaussian_measure()("[-1, 1]")
-    Num('0.682689492137086')
+    0.682689492137086
     >>> gaussian_measure(2, 3).variance()
-    Num('9')
+    9
     >>> total = gaussian_measure(2, 3).convolve(gaussian_measure(1, 4))      # the sum of two such numbers
     >>> abs(total.density(4) - gaussian_measure(3, 5).density(4)) < Num("1e-20")
     True
@@ -875,10 +875,10 @@ def stieltjes_measure(F, on=None, jumps=()):
     >>> mu
     <measure: density 3*x**2 on [0, 2]>
     >>> mu("(1, 2]")
-    Num('7')
+    7
     >>> F = piecewise((lambda x: x, (None, 1)), (lambda x: x + 5, (1, None)))
     >>> stieltjes_measure(F, "[0, 2]", jumps=[1]).integral(lambda x: x**2)
-    Num('7.66666666666667')
+    7.66666666666667
     """
     from ..calculus.derivatives import derivative
     S, atoms = _as_set(on), {}
@@ -913,15 +913,15 @@ class ProductMeasure:
     --------
     >>> area = ProductMeasure(lebesgue_measure(), lebesgue_measure())
     >>> area("[0, 2]", "[0, 3]")
-    Num('6')
+    6
     >>> square = ProductMeasure(lebesgue_measure("[0, 1]"), lebesgue_measure("[0, 1]"))
     >>> square.integral(lambda x, y: x*y**2)
-    Num('0.166666666667')
+    0.166666666667
 
     A normal random number and one from 0 to 1:
 
     >>> ProductMeasure(gaussian_measure(), lebesgue_measure("[0, 1]")).integral(lambda x, y: x**2*y)
-    Num('0.5')
+    0.5
     """
 
     def __init__(self, *measures):

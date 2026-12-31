@@ -26,7 +26,7 @@ You get a formula for sums of powers, exp, sin and cos. For other functions you 
 call, with 15 digits or as many as ``precision`` says:
 
 >>> fractional_integral(lambda x: 1/(1 + x**2), 0.5)(2)
-Num('0.673283687527607')
+0.673283687527607
 
 Where it starts
 ---------------
@@ -61,7 +61,7 @@ exp is its own derivative. `mittag_leffler` does that for other orders. It has a
 for 1 it is exp:
 
 >>> mittag_leffler(1, 1)
-Num('2.7182818284590452353602874713526624977572470937')
+2.7182818284590452353602874713526624977572470937
 >>> fractional_derivative(exp, 0.5, kind="caputo")
 lambda x: sqrt(x)*mittag_leffler(x, 1, 1.5)
 
@@ -73,7 +73,7 @@ starting values are ordinary ones. Something that dies out, with order 1/2:
 
 >>> sol = solve_fde(lambda t, y: -2*y, 0.5, 0, 1)
 >>> sol(1)
-Num('0.255395676310506')
+0.255395676310506
 
 For a linear equation like this one there is a formula:
 
@@ -84,14 +84,14 @@ Other equations work too. This is logistic growth with order 0.8. A string keeps
 number like this one is safe without:
 
 >>> solve_fde(lambda t, y: y*(1 - y), "0.8", 0, 0.1)(5)
-Num('0.842661969980829')
+0.842661969980829
 
 Above order 1 you also give y' at the start, and above 2 also y''. With an order between 1 and 2, something
 that swings also dies out by itself:
 
 >>> wave = solve_fde(lambda t, y: -y, 1.5, 0, [1, 0])
 >>> wave(3)
-Num('-0.299915515442743')
+-0.299915515442743
 
 Several derivatives and several unknowns
 ----------------------------------------
@@ -101,7 +101,7 @@ y'' + D\ :sup:`1.5` y + y = 1:
 
 >>> plate = solve_fde(lambda t, y, d: 1 - d - y, 2, 0, [0, 0], also=1.5)
 >>> plate(3)
-Num('1.32311934909877')
+1.32311934909877
 
 For a system, return a `Vector`. Each unknown can have its own order:
 

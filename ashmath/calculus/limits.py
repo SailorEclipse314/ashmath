@@ -99,11 +99,11 @@ def limit(f, x0, direction=0):
     Examples
     --------
     >>> limit(lambda x: sin(x)/x, 0)
-    Num('1')
+    1
     >>> limit(lambda n: (1 + 1/n)**n, inf)
-    Num('2.7182818284590452353602874713526624977572470937')
+    2.7182818284590452353602874713526624977572470937
     >>> limit(lambda x: abs(x)/x, 0, direction=1)
-    Num('1')
+    1
     """
     old = Num.precision
     digits = old + 5

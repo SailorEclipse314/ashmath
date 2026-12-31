@@ -78,7 +78,7 @@ class LebesgueSpace(InnerProductSpace):
     >>> [f in LebesgueSpace(p, "(0, 1]") for p in (1, 1.9, 2)]
     [True, True, False]
     >>> X.inner(sin, cos)
-    Num('0.354036709136786')
+    0.354036709136786
     >>> LebesgueSpace(4).dual(), LebesgueSpace(1).dual()
     (<L^1.3333333333333333333333333333333333333333333333333 on [0, 1]>, <L^inf on [0, 1]>)
 
@@ -184,9 +184,9 @@ class ContinuousFunctions(NormedSpace):
     --------
     >>> C = ContinuousFunctions("[0, 1]")
     >>> C.norm(lambda x: x*(1 - x)), C.distance(lambda x: x, lambda x: x**2)
-    (Num('0.25'), Num('0.25'))
+    (0.25, 0.25)
     >>> ContinuousFunctions("[0, 1]", 1).norm(lambda x: x**2)
-    Num('3')
+    3
     >>> C.dual()
     'the signed measures on [0, 1]'
     """
@@ -286,9 +286,9 @@ class HolderSpace(NormedSpace):
     Examples
     --------
     >>> HolderSpace(0.5, "[0, 1]").seminorm(sqrt)
-    Num('1')
+    1
     >>> HolderSpace(1, "[0, 2]").seminorm(lambda x: x**2)
-    Num('4')
+    4
     >>> sqrt in HolderSpace(0.5), sqrt in HolderSpace(0.7)
     (True, False)
     """
@@ -356,11 +356,11 @@ class SobolevSpace(InnerProductSpace):
     >>> H.norm(lambda x: x)**2 - Num(4)/3 < Num("1e-14")
     True
     >>> H.inner(sin, sin)
-    Num('1')
+    1
     >>> SobolevSpace(0.5, on="(-inf, inf)").inner(lambda x: exp(-x**2/2), lambda x: exp(-x**2/2))
-    Num('2.12755954699284')
+    2.12755954699284
     >>> SobolevSpace(1, 2).embedding(3)       # in 3 dimensions, one derivative in L^2 puts f in L^6
-    ('L^q', Num('6'))
+    ('L^q', 6)
     """
 
     def __init__(self, k=1, p=2, on="[0, 1]", breaks=()):
@@ -460,10 +460,10 @@ class BoundedVariation(NormedSpace):
     --------
     >>> X = BoundedVariation((0, 2*pi()))
     >>> X.variation(sin)
-    Num('4')
+    4
     >>> step = piecewise((0, (None, 1)), (1, (1, None)))
     >>> BoundedVariation("[0, 3]", jumps=[1]).norm(step)
-    Num('3')
+    3
     """
 
     _is_reflexive = False
@@ -515,9 +515,9 @@ class LorentzSpace(NormedSpace):
     --------
     >>> f = lambda x: 1/x                         # not in L^1, but almost
     >>> LorentzSpace(1, inf, "(0, 1]").norm(f), LebesgueSpace(1, "(0, 1]").norm(f)
-    (Num('1'), inf)
+    (1, inf)
     >>> LorentzSpace(2, 2).norm(lambda x: x), LebesgueSpace(2).norm(lambda x: x)
-    (Num('0.57735027'), Num('0.577350269189626'))
+    (0.57735027, 0.577350269189626)
     """
 
     def __init__(self, p, q=inf, on="[0, 1]"):
@@ -581,9 +581,9 @@ class OrliczSpace(NormedSpace):
     Examples
     --------
     >>> OrliczSpace(lambda t: t**3).norm(lambda x: x), LebesgueSpace(3).norm(lambda x: x)
-    (Num('0.62996052494744'), Num('0.629960524947437'))
+    (0.62996052494744, 0.629960524947437)
     >>> OrliczSpace(lambda t: exp(t) - 1).norm(lambda x: x)
-    Num('0.79590509463183')
+    0.79590509463183
     """
 
     def __init__(self, phi, on="[0, 1]", breaks=()):

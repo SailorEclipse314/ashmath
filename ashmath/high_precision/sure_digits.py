@@ -56,14 +56,14 @@ def proven_value(f, precision=None):
     This is almost a whole number. With 20 digits it looks like one:
 
     >>> proven_value(lambda: exp(pi()*sqrt(163)), 20)
-    Num('262537412640768744')
+    262537412640768744
     >>> proven_value(lambda: exp(pi()*sqrt(163)), 40)
-    Num('262537412640768743.9999999999992500725972')
+    262537412640768743.9999999999992500725972
 
     Here nearly all digits cancel, and it takes more of them by itself:
 
     >>> proven_value(lambda: exp(exp(-Interval(100))) - 1, 20)
-    Num('3.720075976020835963e-44')
+    3.720075976020835963e-44
     """
     if not callable(f) or isinstance(f, Num):
         raise TypeError("give a function without inputs, like lambda: exp(pi())")

@@ -387,7 +387,7 @@ def fractional_integral(f, order, lower=None, kind="riemann-liouville", precisio
     Without a formula you can still call it:
 
     >>> fractional_integral(lambda x: 1/(1 + x**2), 0.5)(2)
-    Num('0.673283687527607')
+    0.673283687527607
     """
     order, lower = _checked(f, order, lower, kind, precision, "fractional_integral")
     if order > 0 and kind == "caputo":
@@ -466,7 +466,7 @@ def fractional_derivative(f, order, lower=None, kind="riemann-liouville", precis
     Without a formula you can still call it:
 
     >>> fractional_derivative(lambda x: exp(-x**2), 0.5)(1)
-    Num('-0.22826366079731')
+    -0.22826366079731
     """
     order, lower = _checked(f, order, lower, kind, precision, "fractional_derivative")
     if order < 0 and kind == "caputo":

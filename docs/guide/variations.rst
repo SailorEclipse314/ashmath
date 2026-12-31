@@ -43,6 +43,6 @@ The function itself
 >>> y = UnknownFunction("y")
 >>> best = extremal(lambda x: sqrt(1 + derivative(y)(x)**2), 0, 1, left=0, right=2, precision=8)
 >>> best(0.25)
-Num('0.5')
+0.5
 >>> best.value
-Num('2.236068')
+2.236068

@@ -612,7 +612,7 @@ def grad_shafranov_residual(flux, pressure_slope, current_slope, mu_0=1):
 
     >>> left = grad_shafranov_residual(lambda R, z: R**4/8 + z**2, -1, -2)
     >>> left(3, 2)
-    Num('0')
+    0
     """
     names = ["R", "z"]
     first, second, up = partial(flux, 0), partial(flux, 0, 0), partial(flux, 1, 1)

@@ -483,11 +483,11 @@ def nsum(f, start, end=inf):
     The first is ``pi**2/6``, the second pi/4:
 
     >>> nsum(lambda n: 1/n**2, 1, inf)
-    Num('1.6449340668482264364724151666460251892189499012068')
+    1.6449340668482264364724151666460251892189499012068
     >>> nsum(lambda n: (-1)**n/(2*n + 1), 0, inf)
-    Num('0.78539816339744830961566084581987572104929234984378')
+    0.78539816339744830961566084581987572104929234984378
     >>> nsum(lambda n: n, 1, 100)
-    Num('5050')
+    5050
     """
     a, b = _sum_bounds(start, end, "nsum")
     old = Num.precision
@@ -537,9 +537,9 @@ def nprod(f, start, end=inf):
     The first is pi/2, which is Wallis's product:
 
     >>> nprod(lambda n: 4*n**2/(4*n**2 - 1), 1, inf)
-    Num('1.5707963267948966192313216916397514420985846996876')
+    1.5707963267948966192313216916397514420985846996876
     >>> nprod(lambda n: 1 - 1/n**2, 2, inf)
-    Num('0.5')
+    0.5
     """
     a, b = _sum_bounds(start, end, "nprod")
     old = Num.precision

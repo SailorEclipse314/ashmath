@@ -387,7 +387,7 @@ def coefficient_formula(f):
     >>> ways
     lambda n: (-1)**n/4 + (2*n + 3)/4
     >>> ways(100)
-    Num('51')
+    51
     """
     if not callable(f) or isinstance(f, Num):
         raise TypeError("give a function of x")

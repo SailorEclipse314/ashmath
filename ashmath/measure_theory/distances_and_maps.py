@@ -91,13 +91,13 @@ def measure_distance(mu, nu, kind="total variation", p=1):
     --------
     >>> fair, loaded = FiniteMeasure.uniform(6), FiniteMeasure([0.1, 0.1, 0.1, 0.1, 0.1, 0.5])
     >>> measure_distance(fair, loaded)
-    Num('0.33333333333333333333333333333333333333333333333333')
+    0.33333333333333333333333333333333333333333333333333
     >>> measure_distance(fair, loaded, "wasserstein")
-    Num('1')
+    1
     >>> measure_distance(lebesgue_measure("[0, 1]"), lebesgue_measure("[0, 2]")*0.5, "wasserstein")
-    Num('0.5')
+    0.5
     >>> measure_distance(dirac_measure(0), dirac_measure(0.1)), measure_distance(dirac_measure(0), dirac_measure(0.1), "wasserstein")
-    (Num('1'), Num('0.1'))
+    (1, 0.1)
     """
     _checked(mu, nu)
     old = Num.precision
@@ -187,9 +187,9 @@ def relative_entropy(mu, nu):
     Examples
     --------
     >>> relative_entropy(FiniteMeasure([0.5, 0.5]), FiniteMeasure([0.25, 0.75]))
-    Num('0.14384103622589046371960950299691371575175485544888')
+    0.14384103622589046371960950299691371575175485544888
     >>> relative_entropy(gaussian_measure(1), gaussian_measure())
-    Num('0.5')
+    0.5
     >>> relative_entropy(dirac_measure(), gaussian_measure())
     inf
     """
@@ -297,7 +297,7 @@ def birkhoff_average(step, f, start, n):
 
     >>> turn = lambda x: (x + sqrt(2)) % 1
     >>> birkhoff_average(turn, lambda x: x < 0.3, 0, 1000)
-    Num('0.3')
+    0.3
     """
     if not isinstance(n, int) or n < 1:
         raise ValueError("n must be a whole number, 1 or more")

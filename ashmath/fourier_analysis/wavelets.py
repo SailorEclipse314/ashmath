@@ -80,7 +80,7 @@ class Wavelet:
     --------
     >>> W = Wavelet("db2")
     >>> round(W.low[0] - (1 + sqrt(3))/(4*sqrt(2)), 45), round(W.scaling_function(1) - (1 + sqrt(3))/2, 45)
-    (Num('0'), Num('0'))
+    (0, 0)
     >>> W.vanishing_moments(), W.support
     (2, (0, 3))
     """
@@ -257,9 +257,9 @@ class WaveletCoefficients:
     >>> C
     <WaveletCoefficients: 8 numbers, 3 levels of haar>
     >>> [[round(v, 6) for v in level] for level in C.details]
-    [[Num('0'), Num('0'), Num('0'), Num('0')], [Num('0'), Num('0')], [Num('-5.656854')]]
+    [[0, 0, 0, 0], [0, 0], [-5.656854]]
     >>> C.inverse()
-    [Num('5'), Num('5'), Num('5'), Num('5'), Num('9'), Num('9'), Num('9'), Num('9')]
+    [5, 5, 5, 5, 9, 9, 9, 9]
     """
 
     def __init__(self, smooth, details, wavelet):
@@ -435,12 +435,12 @@ def continuous_wavelet_transform(f, scale, place, wavelet="mexican hat", breaks=
     Examples
     --------
     >>> [round(abs(continuous_wavelet_transform(lambda t: cos(3*t), a, 0, "morlet")), 6) for a in (1, 2, 4)]
-    [Num('0.010458'), Num('1.331335'), Num('0')]
+    [0.010458, 1.331335, 0]
 
     A wavelet doesn't see a constant:
 
     >>> round(continuous_wavelet_transform(lambda t: 5, 1, 0), 14)
-    Num('0')
+    0
     """
     if wavelet not in _SHAPES:
         raise ValueError(f"there is no wavelet {wavelet!r} here. There are {' and '.join(_SHAPES)}")

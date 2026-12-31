@@ -161,7 +161,7 @@ def jtheta(n, z, q, derivative=0):
     Examples
     --------
     >>> jtheta(3, 0, 0.1)
-    Num('1.2002000020000002000000002000000000020000000000002')
+    1.2002000020000002000000002000000000020000000000002
     >>> jtheta(1, pi()/2, 0.1) == jtheta(2, 0, 0.1)
     True
     """
@@ -247,7 +247,7 @@ def dedekind_eta(tau):
     Examples
     --------
     >>> dedekind_eta(I)
-    Num('0.76822542232605665900259417957618064451786691446481')
+    0.76822542232605665900259417957618064451786691446481
     """
     tau = Num(tau)
     # follow the moves one at a time, using eta(tau + 1) = e^(i pi/12) eta(tau)
@@ -295,9 +295,9 @@ def kleinj(tau):
     Examples
     --------
     >>> kleinj(I)
-    Num('1')
+    1
     >>> kleinj(2 * I)
-    Num('166.375')
+    166.375
     """
     tau, _ = _reduce_tau(Num(tau))
     t2, t3, t4 = (_theta(k, Num(0), tau) for k in (2, 3, 4))
@@ -337,9 +337,9 @@ def jinvariant(tau):
     Examples
     --------
     >>> jinvariant(I)
-    Num('1728')
+    1728
     >>> jinvariant(2 * I)
-    Num('287496')
+    287496
     """
     tau, _ = _reduce_tau(Num(tau))
     t2, t3, t4 = (_theta(k, Num(0), tau) for k in (2, 3, 4))
@@ -397,9 +397,9 @@ def eisenstein(k, tau):
     Examples
     --------
     >>> eisenstein(4, I)
-    Num('1.4557628922687093224624220035988692874323945855282')
+    1.4557628922687093224624220035988692874323945855282
     >>> eisenstein(8, I) / eisenstein(4, I)**2
-    Num('1')
+    1
     """
     k = int(k)
     if k < 2 or k % 2:
@@ -441,7 +441,7 @@ def modular_lambda(tau):
     Examples
     --------
     >>> modular_lambda(I)
-    Num('0.5')
+    0.5
     """
     tau = Num(tau)
     if tau.imag <= 0:
@@ -481,7 +481,7 @@ def modular_discriminant(tau):
     Examples
     --------
     >>> modular_discriminant(I)
-    Num('0.0017853698506421519043430549603422623105811098636164')
+    0.0017853698506421519043430549603422623105811098636164
     """
     tau = Num(tau)
     return dedekind_eta(tau) ** 24

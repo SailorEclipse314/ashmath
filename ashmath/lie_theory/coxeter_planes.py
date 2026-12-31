@@ -45,7 +45,7 @@ def coxeter_plane(system, *weight):
     >>> len(hexagon)
     6
     >>> {round(x**2 + y**2, 40) for x, y in hexagon}
-    {Num('2')}
+    {2}
     >>> len(coxeter_plane("E8")), sum(coxeter_plane("E8").values())
     (240, 240)
 

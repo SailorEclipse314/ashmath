@@ -350,7 +350,7 @@ class BoundaryLayer:
         Examples
         --------
         >>> BoundaryLayer(1).stream(0)
-        Num('0')
+        0
         """
         return self._state(eta)[0]
 
@@ -370,7 +370,7 @@ class BoundaryLayer:
         Examples
         --------
         >>> BoundaryLayer(1).velocity(100)
-        Num('1')
+        1
         """
         return self._state(eta)[1]
 

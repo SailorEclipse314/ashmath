@@ -365,9 +365,9 @@ class RigidBody:
         Examples
         --------
         >>> RigidBody.cylinder(2, 3, 1).moment("z")
-        Num('9')
+        9
         >>> RigidBody.cylinder(2, 3, 1).moment("z", through=(3, 0, 0))
-        Num('27')
+        27
         """
         n = _direction(axis)
         I = self.inertia if through is None else self.inertia_about(through)
@@ -386,7 +386,7 @@ class RigidBody:
         --------
         >>> plate = RigidBody([[2, -1, 0], [-1, 2, 0], [0, 0, 4]])
         >>> [moment for moment, axis in plate.principal_axes()]
-        [Num('1'), Num('3'), Num('4')]
+        [1, 3, 4]
         """
         rows = self.inertia.entries
         if all(not rows[i][j] for i in range(3) for j in range(3) if i != j):
@@ -422,7 +422,7 @@ class RigidBody:
         Examples
         --------
         >>> RigidBody([1, 2, 3], mass=2).kinetic_energy([1, 1, 0], velocity=[0, 0, 3])
-        Num('10.5')
+        10.5
         """
         omega, v = _vector(omega, "omega"), _vector(velocity, "the velocity")
         return omega.dot(self.inertia @ omega) / 2 + self.mass * v.dot(v) / 2

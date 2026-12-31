@@ -60,7 +60,7 @@ class OpticalSystem:
     >>> lens = OpticalSystem().lens("10 cm")
     >>> place, size = lens.image("30 cm")
     >>> place.to("cm"), size
-    (Quantity('15 cm'), Num('-0.5'))
+    (Quantity('15 cm'), -0.5)
 
     Two lenses, 5 cm apart:
 
@@ -233,7 +233,7 @@ class OpticalSystem:
 
         >>> place, size = OpticalSystem().lens("10 cm").image("8 cm")
         >>> place.to("cm"), size
-        (Quantity('-40 cm'), Num('5'))
+        (Quantity('-40 cm'), 5)
         """
         if distance is inf:
             return self.back_focal_distance, Num(0)
@@ -263,7 +263,7 @@ class OpticalSystem:
         Examples
         --------
         >>> OpticalSystem().space(1).lens(1).space(1).trace("1 cm")
-        [(Num('0'), Num('0.01')), (Num('1'), Num('0.01')), (Num('1'), Num('0.01')), (Num('2'), Num('0'))]
+        [(0, 0.01), (1, 0.01), (1, 0.01), (2, 0)]
         """
         ray = Vector(to_si(height, "m", "the height"), read_angle(angle))
         place, way = Num(0), [(Num(0), ray[0])]
@@ -500,14 +500,14 @@ class PolarizedLight:
 
     >>> light = PolarizedLight.linear(0)
     >>> light.polarizer(90).brightness
-    Num('0')
+    0
     >>> light.polarizer(45).polarizer(90).brightness
-    Num('0.25')
+    0.25
 
     A quarter wave plate makes circular light:
 
     >>> PolarizedLight.linear(45).wave_plate(90).ellipse()
-    (Quantity('0 deg'), Num('-1'))
+    (Quantity('0 deg'), -1)
     """
 
     def __init__(self, x, y):

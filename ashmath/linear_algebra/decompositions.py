@@ -228,7 +228,7 @@ def svd(A):
     --------
     >>> U, s, V = svd(Matrix([[3, 0], [4, 5]]))
     >>> s
-    [Num('6.7082039324993690892275210061938287063218550788346'), Num('2.2360679774997896964091736687312762354406183596115')]
+    [6.7082039324993690892275210061938287063218550788346, 2.2360679774997896964091736687312762354406183596115]
     >>> A = U @ Matrix.diagonal(s, 2, 2) @ V.T
     >>> print(round(A[1, 0], 40))
     4
@@ -300,6 +300,7 @@ def pinv(A):
     return _round_all(result)
 
 
+@_guarded()
 def least_squares(A, b):
     """The x that brings A x as close to b as possible.
 
@@ -331,7 +332,7 @@ def least_squares(A, b):
     Fit y = a + b x through (1, 1), (2, 2) and (3, 2):
 
     >>> least_squares(Matrix([[1, 1], [1, 2], [1, 3]]), Vector(1, 2, 2))
-    Vector(0.6666666666666666666666666666666666666666666666667, 0.5)
+    Vector(0.66666666666666666666666666666666666666666666666667, 0.5)
     """
     return pinv(A) @ (b if isinstance(b, Vector) else Vector(b))
 
@@ -365,9 +366,9 @@ def cond(A):
     Examples
     --------
     >>> cond(Matrix([[2, 0], [0, 1]]))
-    Num('2')
+    2
     >>> cond(Matrix([[1, 1], [1, 1.001]]))
-    Num('4002.0007501249843671894541012571716842918295810054')
+    4002.0007501249843671894541012571716842918295810054
     """
     s = svd(A)[1]
     if not s[-1]:
@@ -500,7 +501,7 @@ def minor(A, i, j):
     Examples
     --------
     >>> minor(Matrix([[1, 2, 3], [4, 5, 6], [7, 8, 10]]), 0, 0)
-    Num('2')
+    2
     """
     A = _matrix_of(A)
     rows = [[v for c, v in enumerate(r) if c != j] for k, r in enumerate(A.entries) if k != i]
@@ -535,7 +536,7 @@ def cofactor(A, i, j):
     Examples
     --------
     >>> cofactor(Matrix([[1, 2], [3, 4]]), 0, 1)
-    Num('-3')
+    -3
     """
     return (-1) ** (i + j) * minor(A, i, j)
 

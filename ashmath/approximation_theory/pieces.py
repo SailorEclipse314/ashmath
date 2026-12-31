@@ -43,7 +43,7 @@ class BSpline:
     --------
     >>> bump = BSpline([0, 1, 2, 3, 4], [1], 3)
     >>> bump(2) * 3, bump(1) * 6
-    (Num('2'), Num('1'))
+    (2, 1)
     >>> curve = BSpline.bezier([(0, 0), (1, 2), (3, 2), (4, 0)])
     >>> curve("0.5")
     Vector(2, 1.5)

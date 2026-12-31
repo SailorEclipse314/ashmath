@@ -84,7 +84,7 @@ class FourVector:
     --------
     >>> event = FourVector(5, 3, 0, 0)
     >>> event.interval, event.kind
-    (Num('-16'), 'timelike')
+    (-16, 'timelike')
     >>> electron = FourVector.particle(electron_mass, momentum=["1 MeV/c", 0, 0])
     >>> f"{electron.energy.to('MeV'):.5}, {electron.velocity[0]:.4}"
     '1.123 MeV, 0.8905 c'
@@ -448,7 +448,7 @@ def mandelstam(p1, p2, p3):
 
     >>> a, b, out = FourVector(1, 1), FourVector(1, -1), FourVector(1, 0, 1)
     >>> mandelstam(a, b, out)
-    (Num('4'), Num('-2'), Num('-2'))
+    (4, -2, -2)
     """
     p1, p2, p3 = _four_vector(p1), _four_vector(p2), _four_vector(p3)
     return tuple(-p.interval for p in (p1 + p2, p1 - p3, p2 - p3))
@@ -484,7 +484,7 @@ def threshold_energy(beam, target, products):
     To make an antiproton, a proton that hits another one needs six times the energy in its mass:
 
     >>> threshold_energy(1, 1, [1, 1, 1, 1])
-    Num('6')
+    6
     >>> threshold_energy(proton_mass, proton_mass, [proton_mass]*4).to("GeV").value > 5.6
     True
     """

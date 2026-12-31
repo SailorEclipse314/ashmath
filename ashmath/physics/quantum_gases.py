@@ -43,7 +43,7 @@ def fermi_dirac_integral(j, x):
     Examples
     --------
     >>> fermi_dirac_integral(0.5, 1)
-    Num('1.5756407761513002307900663608584912850285897982649')
+    1.5756407761513002307900663608584912850285897982649
     >>> fermi_dirac_integral(0, 2) == ln(1 + exp(2))
     True
     """
@@ -84,7 +84,7 @@ def bose_einstein_integral(j, x):
     >>> bose_einstein_integral(0.5, 0) == zeta(1.5)
     True
     >>> bose_einstein_integral(3, -1)
-    Num('0.37703727692432028724411715799344851317489608215805')
+    0.37703727692432028724411715799344851317489608215805
     """
     j, x = Num(j), Num(x)
     if not (j.is_real() and x.is_real()):
@@ -122,9 +122,9 @@ def debye_function(n, x):
     Examples
     --------
     >>> debye_function(3, 1)
-    Num('0.67441556407781468009961862931876299913849450372859')
+    0.67441556407781468009961862931876299913849450372859
     >>> debye_function(1, 0)
-    Num('1')
+    1
     """
     n, x = _whole_number(n, "debye_function"), Num(x)
     if n < 1 or not x.is_real():
@@ -309,7 +309,7 @@ class QuantumGas:
         --------
         >>> atoms = QuantumGas("bosons", "4.0026 u", "2.18e28 1/m^3")
         >>> atoms.condensate_fraction("5 K")
-        Num('0')
+        0
         """
         ratio = _temperature(T) / self.critical_temperature.value
         return Num(0) if ratio >= 1 else 1 - ratio * ratio.sqrt()

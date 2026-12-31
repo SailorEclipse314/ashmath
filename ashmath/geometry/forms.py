@@ -70,7 +70,7 @@ class DifferentialForm:
     >>> w
     lambda x, y: -y*dx + x*dy
     >>> w.integral(lambda t: [cos(t), sin(t)], 0, 2*pi())
-    Num('6.28318530717959')
+    6.28318530717959
     """
 
     def __init__(self, f):

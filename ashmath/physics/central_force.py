@@ -43,14 +43,14 @@ class CentralForce:
 
     >>> gravity = CentralForce(lambda r: -1/r)
     >>> gravity.turning_points(energy=-0.3, L=1)
-    [Num('0.612574113277207'), Num('2.72075922005613')]
+    [0.612574113277207, 2.72075922005613]
     >>> gravity.apsidal_angle(energy=-0.3, L=1)
-    Num('3.14159265358979')
+    3.14159265358979
 
     Rutherford's experiment, where a charge flies past another one:
 
     >>> CentralForce(lambda r: 1/r).scattering_angle(energy=1, b=0.5)
-    Num('1.5707963267949')
+    1.5707963267949
     """
 
     def __init__(self, V, mass=1, precision=15):
@@ -92,7 +92,7 @@ class CentralForce:
         Examples
         --------
         >>> CentralForce(lambda r: -1/r).effective_potential(1)(2)
-        Num('-0.375')
+        -0.375
         """
         L, m, V = _si(L), self.mass, self.V
         return lambda r: V(r) + L**2 / (2 * m * r**2)
@@ -125,7 +125,7 @@ class CentralForce:
         Examples
         --------
         >>> CentralForce(lambda r: r**2/2).circular_orbit(4)
-        Num('2')
+        2
         """
         L, near = _si(L), _si(near)
         if not L:
@@ -213,7 +213,7 @@ class CentralForce:
         Examples
         --------
         >>> CentralForce(lambda r: -1/r).turning_points(energy=0, L=1)
-        [Num('0.5')]
+        [0.5]
         """
         energy, L = _si(energy), _si(L)
         return self._with_digits(lambda: [r for r in self._ends(energy, L, _maybe(inside)) if r is not None])
@@ -255,7 +255,7 @@ class CentralForce:
         Examples
         --------
         >>> CentralForce(lambda r: -1/r).radial_period(energy=-0.5, L=0.8)
-        Num('6.28318530717959')
+        6.28318530717959
         """
         energy, L = _si(energy), _si(L)
         return self._with_digits(lambda: 2 * self._bound(energy, L, _maybe(inside), lambda r, v: 1 / v))
@@ -289,7 +289,7 @@ class CentralForce:
         On a spring, the orbit is an ellipse around its middle:
 
         >>> CentralForce(lambda r: r**2/2).apsidal_angle(energy=3, L=1)
-        Num('1.5707963267949')
+        1.5707963267949
         """
         energy, L = _si(energy), _si(L)
         return self._with_digits(
@@ -357,7 +357,7 @@ class CentralForce:
         Examples
         --------
         >>> CentralForce(lambda r: 1/r**2).scattering_angle(energy=1, b=1)
-        Num('0.92015118451061')
+        0.92015118451061
         """
         energy, b = self._incoming(energy, b)
         return self._with_digits(lambda: self._turned(energy, b))

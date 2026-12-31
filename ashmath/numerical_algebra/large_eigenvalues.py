@@ -253,7 +253,7 @@ def sparse_eigenvalues(A, count=1, near=None, vectors=False, precision=15, steps
 
     >>> A = SparseMatrix.grid_laplacian(15, 15)
     >>> [round(v, 10) for v in sparse_eigenvalues(A, 3, near=0)]
-    [Num('0.0768588784'), Num('0.1906703742'), Num('0.1906703742')]
+    [0.0768588784, 0.1906703742, 0.1906703742]
     >>> 4 - 4*cos(pi()/16) - sparse_eigenvalues(A, near=0)[0] < Num("1e-14")
     True
     """

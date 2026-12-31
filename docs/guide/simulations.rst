@@ -668,7 +668,7 @@ pendulum, they are worked out together. A switch can also choose between whole e
 >>> s = CustomSimulation(["h'' = -g"], {"h": "2 m"}, bounce=(0.8, 0, 1), n=0,
 ...                      events={"h < 0": ["h' = -bounce*h'", "n = n + 1"]})
 >>> s.run(3)["n"]
-Num('3')
+3
 
 Without more words, the page shows vectors as balls, fields as they are, and other numbers in a chart. ``draw`` makes your own picture, with balls,
 lines, springs, arrows and fields. If the place of a ball is part of the state, you can drag it:

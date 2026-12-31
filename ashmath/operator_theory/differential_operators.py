@@ -60,15 +60,15 @@ class SturmLiouvilleOperator:
 
     >>> L = SturmLiouvilleOperator(on=(0, pi()))
     >>> L.eigenvalues(3)
-    [Num('1'), Num('4'), Num('9')]
+    [1, 4, 9]
     >>> u = L.solve(lambda x: 1)                           # -u'' = 1
     >>> round(u(1) - (pi() - 1)/2, 14)
-    Num('0')
+    0
 
     Legendre's equation has the eigenvalues n*(n + 1):
 
     >>> SturmLiouvilleOperator(lambda x: 1 - x**2, on="[-1, 1]", left="neumann", right="neumann").eigenvalues(4)
-    [Num('0'), Num('2'), Num('6'), Num('12')]
+    [0, 2, 6, 12]
     """
 
     def __init__(self, p=1, q=0, w=1, on="[0, 1]", left="dirichlet", right="dirichlet", periodic=False):
@@ -288,14 +288,14 @@ class SchrodingerOperator:
     The harmonic oscillator, and one with x**4:
 
     >>> SchrodingerOperator(lambda x: x**2).eigenvalues(3)
-    [Num('1'), Num('3'), Num('5')]
+    [1, 3, 5]
     >>> SchrodingerOperator(lambda x: x**4).eigenvalues(1)
-    [Num('1.060362090484')]
+    [1.060362090484]
 
     The hydrogen atom has the energies -1/2, -1/8, -1/18:
 
     >>> SchrodingerOperator(lambda r: -1/r, "(0, inf)", kinetic=0.5).eigenvalues(2)
-    [Num('-0.5'), Num('-0.125')]
+    [-0.5, -0.125]
     """
 
     def __init__(self, V, on="(-inf, inf)", kinetic=1):

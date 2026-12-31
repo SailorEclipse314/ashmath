@@ -451,13 +451,13 @@ def cross_ratio(a, b, c, d):
     Examples
     --------
     >>> cross_ratio(0, 3, 1, 2)
-    Num('0.25')
+    0.25
     >>> cross_ratio((0, 0), (3, 3), (1, 1), (2, 2))
-    Num('0.25')
+    0.25
     >>> cross_ratio(0, inf, 5, 1)
-    Num('5')
+    5
     >>> cross_ratio(1, I, -1, -I)
-    Num('2')
+    2
     """
     things = [a, b, c, d]
     if any(isinstance(t, (Vector, tuple, list, _Projective)) for t in things):

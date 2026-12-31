@@ -11,7 +11,7 @@ Functions and sequences as points of a space with lengths. Each space has ``norm
 >>> (lambda x: 1/sqrt(x)) in LebesgueSpace("1.5", "(0, 1]"), (lambda x: 1/sqrt(x)) in LebesgueSpace(2, "(0, 1]")
 (True, False)
 >>> SequenceSpace(2).norm([3, 4])
-Num('5')
+5
 
 The spaces:
 
@@ -29,7 +29,7 @@ of the powers of x:
 >>> L2 = LebesgueSpace(2, "[-1, 1]")
 >>> P = L2.gram_schmidt([lambda x: 1, lambda x: x, lambda x: x**2])
 >>> round(P[2](1)**2, 12)
-Num('2.5')
+2.5
 
 Hahn-Banach and convex sets
 ---------------------------
@@ -54,7 +54,7 @@ True
 It also finds the fixed points that repel, where x, f(x), f(f(x)), ... moves away, because it uses Newton's method on f(x) - x:
 
 >>> fixed_point(lambda x: x**2, 1.1), fixed_point(lambda x: x**2, 0.1)
-(Num('1'), Num('0'))
+(1, 0)
 
 `lax_milgram` solves an equation in its weak form. A `Frame` is a basis with too many vectors, that still gives each vector back.
 

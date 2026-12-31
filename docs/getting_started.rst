@@ -26,11 +26,11 @@ quotes, so that no digits are lost:
 
    >>> from ashmath import *
    >>> Num("0.1") + Num("0.2")
-   Num('0.3')
+   0.3
    >>> sqrt(Num(-4))
-   Num('2i')
+   2i
    >>> Num(1) / 3
-   Num('0.33333333333333333333333333333333333333333333333333')
+   0.33333333333333333333333333333333333333333333333333
 
 ``Num.precision`` is the number of digits, 50 to start with:
 
@@ -38,7 +38,7 @@ quotes, so that no digits are lost:
 
    >>> Num.precision = 100
    >>> pi()
-   Num('3.141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117068')
+   3.141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117068
    >>> Num.precision = 50
 
 Formulas
@@ -53,7 +53,7 @@ can call them too:
    >>> df
    lambda x: x**2*cos(x) + 2*x*sin(x)
    >>> df(0)
-   Num('0')
+   0
    >>> antiderivative(lambda x: x * exp(x))
    lambda x: exp(x)*(x - 1)
    >>> laplace_transform(sin)
@@ -65,11 +65,11 @@ Numbers as answers
 .. code-block:: python
 
    >>> integral(-inf, inf, lambda x: exp(-x**2))
-   Num('1.77245385090552')
+   1.77245385090552
    >>> find_root(lambda x: x**2 - 2, 1)
-   Num('1.4142135623730950488016887242096980785696718753769')
+   1.4142135623730950488016887242096980785696718753769
    >>> eigenvalues(Matrix([[2, 1], [1, 2]]))
-   [Num('1'), Num('3')]
+   [1, 3]
 
 Plots
 -----

@@ -184,9 +184,9 @@ def falling_factorial(x, n, step=1):
     >>> falling_factorial(7, 3)
     210
     >>> falling_factorial(Num("0.5"), 2)
-    Num('-0.25')
+    -0.25
     >>> falling_factorial(3, -1)
-    Num('0.25')
+    0.25
     >>> difference(lambda x: falling_factorial(x, 4))
     lambda x: 4*x*(x - 1)*(x - 2)
     """
@@ -333,7 +333,7 @@ def falling_powers(f, step=1):
     ``x**3`` is x + 3 x (x - 1) + x (x - 1) (x - 2):
 
     >>> falling_powers(lambda x: x**3)
-    [Num('0'), Num('1'), Num('3'), Num('1')]
+    [0, 1, 3, 1]
     """
     p, h, out = _polynomial_in(f), _Q.of(Num(step)), []
     if not h:
@@ -421,12 +421,12 @@ def difference_weights(points, n=1, at=0):
     Examples
     --------
     >>> difference_weights([-1, 0, 1], 2)
-    [Num('1'), Num('-2'), Num('1')]
+    [1, -2, 1]
     >>> difference_weights([0, 1, 2])
-    [Num('-1.5'), Num('2'), Num('-0.5')]
+    [-1.5, 2, -0.5]
     >>> h = Num("0.001")
     >>> sum(w * sin(1 + k*h) for k, w in zip([-1, 0, 1], difference_weights([-1, 0, 1]))) / h
-    Num('0.54030221581775990856342540561421006526884962642')
+    0.54030221581775990856342540561421006526884962642
     """
     n, at = _whole_number(n, "difference_weights"), _Q.of(Num(at))
     points = [_Q.of(Num(p)) - at for p in points]

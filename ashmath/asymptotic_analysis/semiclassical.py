@@ -40,7 +40,7 @@ class WKBSolution:
     >>> s(4)[1] / (2*sqrt(pi())*airyai(4)) - 1 < 0.02
     True
     >>> round(s.uniform(1)[0] - airyai(1), 14), round(s.uniform(-2)[1] - airybi(-2), 14)
-    (Num('0'), Num('0'))
+    (0, 0)
     """
 
     def __init__(self, Q, tree, var, eps, start, order):
@@ -178,10 +178,10 @@ def wkb(Q, eps=1, start=0, order=1):
     --------
     >>> s = wkb(lambda x: (1 + x)**2, eps=0.1)
     >>> s.exponent(1)
-    Num('15')
+    15
     >>> y = solve_ode(lambda x, y, dy: 100*(1 + x)**2*y, 0, [1, 10])
     >>> round(y(1)/s(1)[0], 1)
-    Num('1')
+    1
     """
     tree, var = _tree(Q)
     eps, start = Num(eps), Num(start)
@@ -255,12 +255,12 @@ def bohr_sommerfeld(potential, n, near=0, mass=1, hbar=1, walls=None):
     Examples
     --------
     >>> bohr_sommerfeld(lambda x: x**2/2, 3)
-    Num('3.5')
+    3.5
 
     For ``x**4`` the exact levels are 1.0604 and 16.2618 (with hbar = 1 and mass 1/2):
 
     >>> [round(bohr_sommerfeld(lambda x: x**4, n, mass=0.5), 4) for n in (0, 4)]
-    [Num('0.8671'), Num('16.2336')]
+    [0.8671, 16.2336]
     """
     n = _whole_number(n, "n")
     if n < 0:
@@ -350,7 +350,7 @@ def tunneling_probability(potential, energy, between, mass=1, hbar=1):
     Examples
     --------
     >>> round(tunneling_probability(lambda x: 5 - x**2/2, 3, (-5, 5)) - 1/(1 + exp(4*pi())), 14)
-    Num('0')
+    0
     """
     if not _is_function(potential):
         raise TypeError("the potential must be a function")

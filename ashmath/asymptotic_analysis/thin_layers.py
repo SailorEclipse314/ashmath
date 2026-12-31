@@ -40,7 +40,7 @@ class BoundaryLayerSolution:
     >>> s
     <solution with a layer at the left, 0.01 wide>
     >>> s.outer(0.5) == s(0.5), round(s.outer(0), 3), abs(s(0)) < Num("1e-12")
-    (True, Num('2.745'), True)
+    (True, 2.745, True)
     """
 
     def __init__(self, eps, on, outer, layers):

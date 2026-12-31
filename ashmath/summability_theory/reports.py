@@ -26,7 +26,7 @@ class Summability:
     >>> s
     <diverges, but has the sum 0.25 by (C, 2), Abel, Euler, Borel>
     >>> s.order, s.value
-    (2, Num('0.25'))
+    (2, 0.25)
     """
 
     def __init__(self, converges, order, methods, problems):

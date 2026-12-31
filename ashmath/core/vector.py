@@ -60,11 +60,11 @@ class Vector:
     >>> 2*v
     Vector(2, 4, 6)
     >>> v.dot(w)
-    Num('32')
+    32
     >>> v.cross(w)
     Vector(-3, 6, -3)
     >>> abs(Vector(3, 4))
-    Num('5')
+    5
     >>> Vector(3, 4).unit()
     Vector(0.6, 0.8)
     """
@@ -230,9 +230,9 @@ def dot(v, w):
     Examples
     --------
     >>> dot(Vector(1, 2, 3), Vector(4, 5, 6))
-    Num('32')
+    32
     >>> dot(Vector(1, 0), Vector(0, 1))
-    Num('0')
+    0
     >>> dot(Vector(cos, sin), Vector(1, 2))
     lambda t: cos(t) + 2*sin(t)
     """

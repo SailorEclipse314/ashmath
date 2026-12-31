@@ -86,22 +86,22 @@ def minimize(f, start, precision=None, zero=None, nonnegative=None):
     Examples
     --------
     >>> minimize(lambda x: x**2 - 4*x, 1)
-    Extremum(x=Num('2'), value=Num('-4'))
+    Extremum(x=2, value=-4)
     >>> minimize(lambda x, y: (x - 1)**2 + (y + 2)**2, [0, 0])
-    Extremum(x=Vector(1, -2), value=Num('0'))
+    Extremum(x=Vector(1, -2), value=0)
     >>> x, value = minimize(lambda x: x**3 - 3*x, (0, 3))
     >>> x
-    Num('1')
+    1
 
     The point on the line x + y = 1 closest to 0:
 
     >>> minimize(lambda x, y: x**2 + y**2, [1, 1], zero=lambda x, y: x + y - 1)
-    Extremum(x=Vector(0.5, 0.5), value=Num('0.5'))
+    Extremum(x=Vector(0.5, 0.5), value=0.5)
 
     The lowest y - x where x is at most 3 and y at least 1:
 
     >>> minimize(lambda x, y: y - x, [0, 0], nonnegative=lambda x, y: [3 - x, y - 1])
-    Extremum(x=Vector(3, 1), value=Num('-2'))
+    Extremum(x=Vector(3, 1), value=-2)
     """
     return _optimize(f, start, precision, "minimize", zero, nonnegative)
 
@@ -140,14 +140,14 @@ def maximize(f, start, precision=None, zero=None, nonnegative=None):
     Examples
     --------
     >>> maximize(lambda x: x*(6 - x), 1)
-    Extremum(x=Num('3'), value=Num('9'))
+    Extremum(x=3, value=9)
     >>> maximize(sin, (0, 3)).value
-    Num('1')
+    1
 
     The biggest box with a surface of 6 is a cube:
 
     >>> maximize(lambda x, y, z: x*y*z, [1, 1, 2], zero=lambda x, y, z: x*y + y*z + x*z - 3)
-    Extremum(x=Vector(1, 1, 1), value=Num('1'))
+    Extremum(x=Vector(1, 1, 1), value=1)
     """
     return _optimize(f, start, precision, "maximize", zero, nonnegative)
 

@@ -52,14 +52,14 @@ class Deformation:
     --------
     >>> pulled = Deformation.stretching(4)              # 4 times as long, with the same volume
     >>> pulled.stretches
-    [Num('4'), Num('0.5'), Num('0.5')]
+    [4, 0.5, 0.5]
     >>> pulled.green_strain[0, 0]
-    Num('7.5')
+    7.5
     >>> sheared = Deformation([[1, "1.5"], [0, 1]])
     >>> sheared.stretches
-    [Num('2'), Num('1'), Num('0.5')]
+    [2, 1, 0.5]
     >>> sheared.volume_ratio
-    Num('1')
+    1
     """
 
     def __init__(self, gradient):
@@ -97,7 +97,7 @@ class Deformation:
         Examples
         --------
         >>> Deformation.stretching(2, 2).stretches
-        [Num('2'), Num('2'), Num('0.25')]
+        [2, 2, 0.25]
         """
         x = positive(x, "", "a stretch")
         if y is None and z is not None:
@@ -346,7 +346,7 @@ class Deformation:
         Examples
         --------
         >>> Deformation.stretching(4).length_ratio((0, 1))
-        Num('0.5')
+        0.5
         """
         return abs(self._F*_direction(direction))
 
@@ -390,7 +390,7 @@ class Deformation:
         Examples
         --------
         >>> Deformation.stretching(4).area_ratio((1, 0, 0))
-        Num('0.25')
+        0.25
         """
         return det(self._F)*abs(_inverse(self._F).T*_direction(normal))
 
@@ -424,7 +424,7 @@ def deformation_field(motion):
 
     >>> bent = deformation_field(lambda x, y: [(2 - y)*sin(x), 2 - (2 - y)*cos(x)])
     >>> bent(0, 1).length_ratio((1, 0)), bent(0, -1).length_ratio((1, 0))
-    (Num('1'), Num('3'))
+    (1, 3)
     """
     parts, names = _parts_of(motion, "the motion")
     n = len(names)

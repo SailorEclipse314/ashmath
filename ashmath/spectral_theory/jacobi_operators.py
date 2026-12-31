@@ -53,12 +53,12 @@ class JacobiOperator(SequenceOperator):
     >>> J.density(0) == 1/pi()
     True
     >>> J.moments(6)                                       # 1, 1, 2 are the Catalan numbers
-    [Num('1'), Num('0'), Num('1'), Num('0'), Num('2'), Num('0'), Num('5')]
+    [1, 0, 1, 0, 2, 0, 5]
 
     One other number on the diagonal gives an eigenvalue outside:
 
     >>> JacobiOperator(1, [2, 0]).bound_states()
-    [Num('2.5')]
+    [2.5]
     """
 
     def __init__(self, a, b=0):
@@ -323,7 +323,7 @@ def stieltjes_inversion(transform, x):
 
     >>> F = lambda z: (sqrt(z - 2)*sqrt(z + 2) - z)/2
     >>> round(stieltjes_inversion(F, 1), 12), round(sqrt(3)/(2*pi()), 12)
-    (Num('0.275664447711'), Num('0.275664447711'))
+    (0.275664447711, 0.275664447711)
     """
     x = _real(x, "x")
     rows, step = [], Num("0.02")

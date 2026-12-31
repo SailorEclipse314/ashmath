@@ -14,12 +14,12 @@ The trick
 ``(B + 1)**n - B**n`` is 0 for every n above 1:
 
 >>> umbral(lambda B: (B + 1)**5 - B**5, bernfrac)
-Num('0')
+0
 
 For the Bell numbers, ``(B + 1)**n`` is the next one:
 
 >>> umbral(lambda B: (B + 1)**6, bell), bell(7)
-(Num('877'), 877)
+(877, 877)
 
 Operators
 ---------

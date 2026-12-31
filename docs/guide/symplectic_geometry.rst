@@ -14,7 +14,7 @@ A `SymplecticSpace` has a form ω(u, v). The standard one has the coordinates q1
 >>> V = SymplecticSpace(2)
 >>> q1, q2, p1, p2 = V.basis
 >>> V(q1, p1), V(q1, p2)
-(Num('1'), Num('0'))
+(1, 0)
 
 Subspaces are of different kinds, compared to their complement. The most important ones are Lagrangian: they are as large as they can be with ω = 0:
 

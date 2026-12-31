@@ -216,7 +216,7 @@ class Waveguide:
         >>> wave.obeys_maxwell()
         True
         >>> wave.E(0.5, 0, 0.3, 0.2)[0]                 # 0 along the wall
-        Num('0')
+        0
         """
         self._check(kind, m, n)
         kz, kc = self._kz(frequency, m, n), self._kc(m, n)

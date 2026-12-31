@@ -20,9 +20,9 @@ lambda w: 2/(w**2 + 1)
 If a function jumps, say where with ``breaks``, or the integral loses digits:
 
 >>> fourier_transform(lambda t: 1 if abs(t) < 1 else 0, 2, breaks=[-1, 1])
-Num('0.909297426825682')
+0.909297426825682
 >>> sin(2)
-Num('0.90929742682568169539601986591174484270225497144789')
+0.90929742682568169539601986591174484270225497144789
 
 Data
 ----
@@ -41,7 +41,7 @@ whole length:
 Convolution of two lists is what multiplying polynomials does: (1 + 2x)(3 + 4x).
 
 >>> convolve([1, 2], [3, 4])
-[Num('3'), Num('10'), Num('8')]
+[3, 10, 8]
 
 A wave such as cos(t) doesn't die away, so its transform is made of spikes. `GeneralizedFunction` has them:
 

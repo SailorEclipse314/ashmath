@@ -341,7 +341,7 @@ class DispersionRelation:
         --------
         >>> group = DispersionRelation(lambda k: k**2).packet(5, 2)
         >>> group(0, 0), f"{group(10, 1):.4}"
-        (Num('1'), '0.8836')
+        (1, '0.8836')
         """
         k, s = to_si(k, "rad/m", "k"), to_si(width, "m", "the width", above=0)
         w, v, b = self._omega(k), self._slope(k, 1), self._slope(k, 2)
@@ -460,7 +460,7 @@ class Drum:
         --------
         >>> move = Drum(1, 1).shape(0, 1)
         >>> move(0, 0, 0), abs(move(1, 0, 0)) < Num("1e-45")
-        (Num('1'), True)
+        (1, True)
         """
         k = self._k(lines, circles)
         return lambda r, theta, t: besselj(lines, k * r) * cos(lines * theta) * cos(k * self._v * t)

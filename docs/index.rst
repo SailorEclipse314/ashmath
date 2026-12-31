@@ -9,7 +9,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
    >>> derivative(lambda x: x**2 * sin(x))
    lambda x: x**2*cos(x) + 2*x*sin(x)
    >>> integral(0, pi(), sin)
-   Num('2')
+   2
    >>> factorint(360)
    {2: 3, 3: 2, 5: 1}
    >>> physics_equation("kinetic energy")(K="9 J", m="2 kg")

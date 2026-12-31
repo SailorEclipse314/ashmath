@@ -75,9 +75,9 @@ def window(name, n, shape=None, symmetric=False):
     Examples
     --------
     >>> window("hann", 4)
-    [Num('0'), Num('0.5'), Num('1'), Num('0.5')]
+    [0, 0.5, 1, 0.5]
     >>> window("hann", 5, symmetric=True)
-    [Num('0'), Num('0.5'), Num('1'), Num('0.5'), Num('0')]
+    [0, 0.5, 1, 0.5, 0]
     """
     if name not in _WINDOWS:
         raise ValueError(f"there is no window {name!r}. There are {', '.join(_WINDOWS)}")
@@ -131,7 +131,7 @@ class Spectrum:
     >>> S
     <Spectrum: 3 frequencies from 0 to 4, total power 1>
     >>> S.frequencies, S.powers
-    ([Num('0'), Num('2'), Num('4')], [Num('0'), Num('0'), Num('1')])
+    ([0, 2, 4], [0, 0, 1])
     """
 
     def __init__(self, frequencies, powers, resolution):
@@ -208,7 +208,7 @@ def power_spectrum(values, rate=1, window="rectangular", length=None):
 
     >>> data = [sin(2*pi()*5*k/100) + sin(2*pi()*12*k/100)/2 for k in range(100)]
     >>> [(f, round(p, 10)) for f, p in power_spectrum(data, rate=100).peaks()]
-    [(Num('5'), Num('0.5')), (Num('12'), Num('0.125'))]
+    [(5, 0.5), (12, 0.125)]
     """
     x, rate = _numbers(values, "power_spectrum"), _positive(rate, "rate")
     n = len(x) if length is None else _whole_number(length, "length")
@@ -253,9 +253,9 @@ class ShortTimeFourier:
     >>> S
     <ShortTimeFourier: 5 times, 3 frequencies>
     >>> S.times
-    [Num('0'), Num('2'), Num('4'), Num('6'), Num('8')]
+    [0, 2, 4, 6, 8]
     >>> S.inverse()
-    [Num('1'), Num('2'), Num('3'), Num('4'), Num('5'), Num('6'), Num('7'), Num('8')]
+    [1, 2, 3, 4, 5, 6, 7, 8]
     """
 
     def __init__(self, values, times, frequencies, plan):
@@ -428,7 +428,7 @@ def frequency_filter(values, low=None, high=None, rate=1, stop=False):
     >>> data = [sin(2*pi()*3*k/32) + sin(2*pi()*10*k/32) for k in range(32)]
     >>> slow = frequency_filter(data, high=5, rate=32)
     >>> round(slow[4] - sin(2*pi()*3*4/32), 45)
-    Num('0')
+    0
     """
     if low is None and high is None:
         raise ValueError("give low, high or both")
@@ -472,7 +472,7 @@ def resample(values, count):
     Examples
     --------
     >>> resample([1, 0, -1, 0], 8)[:3]
-    [Num('1'), Num('0.70710678118654752440084436210484903928483593768847'), Num('0')]
+    [1, 0.70710678118654752440084436210484903928483593768847, 0]
     """
     m = _whole_number(count, "count")
     if m < 1:
@@ -518,7 +518,7 @@ def analytic_signal(values):
 
     >>> data = [(2 + cos(2*pi()*k/32))*cos(2*pi()*8*k/32) for k in range(32)]
     >>> [round(abs(z), 10) for z in analytic_signal(data)[::8]]
-    [Num('3'), Num('2'), Num('1'), Num('2')]
+    [3, 2, 1, 2]
     """
     def change(X):
         n = len(X)
@@ -618,9 +618,9 @@ def sinc_interpolation(values, spacing=1, start=0):
     --------
     >>> f = sinc_interpolation([0, 1, 0])
     >>> f(1), f(1.5)
-    (Num('1'), Num('0.63661977236758134307553505349005744813783858296183'))
+    (1, 0.63661977236758134307553505349005744813783858296183)
     >>> 2/pi()
-    Num('0.63661977236758134307553505349005744813783858296183')
+    0.63661977236758134307553505349005744813783858296183
     """
     x, spacing, start = _numbers(values, "sinc_interpolation"), _positive(spacing, "spacing"), Num(start)
 

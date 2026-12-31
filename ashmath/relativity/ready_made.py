@@ -321,7 +321,7 @@ def schwarzschild_spacetime(M="M", coordinates="schwarzschild"):
     >>> falling = schwarzschild_spacetime(1, "painleve-gullstrand")
     >>> fall = falling.free_fall([0, 10, pi()/2, 0], stop=lambda t, r, theta, phi: r - 2)
     >>> fall.end
-    Num('33.7008698518923')
+    33.7008698518923
     """
     def usual(t, r, theta, phi, M):
         return [-(1 - 2 * M / r), 1 / (1 - 2 * M / r), *_ball(r, theta)]
@@ -430,7 +430,7 @@ def reissner_nordstrom_spacetime(M="M", Q="Q", coordinates="schwarzschild"):
     >>> hole.energy_density()
     lambda t, r, theta, phi, M, Q: Q**2/(8*pi()*r**4)
     >>> reissner_nordstrom_spacetime(5, 4).horizons
-    [Num('8'), Num('2')]
+    [8, 2]
     """
     def usual(t, r, theta, phi, M, Q):
         f = 1 - 2 * M / r + Q**2 / r**2
@@ -484,7 +484,7 @@ def kerr_spacetime(M="M", a="a", coordinates="boyer-lindquist"):
     >>> hole["t", "phi"]
     lambda t, r, theta, phi, M, a: -2*r*M*a*sin(theta)**2/(r**2 + a**2*cos(theta)**2)
     >>> kerr_spacetime(5, 3).horizons
-    [Num('9'), Num('1')]
+    [9, 1]
     >>> kerr_spacetime(1, "0.9").petrov_type([0, 5, 1, 0])
     'D'
     """
@@ -528,7 +528,7 @@ def kerr_newman_spacetime(M="M", a="a", Q="Q", coordinates="boyer-lindquist"):
     >>> hole.scalar_curvature()
     lambda t, r, theta, phi, M, a, Q: 0
     >>> kerr_newman_spacetime(7, 2, 3).horizons
-    [Num('13'), Num('1')]
+    [13, 1]
     """
     names, f = _spinning(coordinates)
     return _build("Kerr-Newman spacetime", names, f, [M, a, Q], lambda M, a, Q: [
@@ -620,7 +620,7 @@ def btz_spacetime(M="M", J="J", L="L"):
     >>> S.scalar_curvature()
     lambda t, r, phi, M, J, L: -6/L**2
     >>> btz_spacetime(1, 0, 3).horizons
-    [Num('3'), Num('0')]
+    [3, 0]
     """
     def f(t, r, phi, M, J, L):
         size = -M + r**2 / L**2 + J**2 / (4 * r**2)
@@ -661,7 +661,7 @@ def taub_nut_spacetime(M="M", l="l"):
     >>> taub_nut_spacetime().is_vacuum()
     True
     >>> taub_nut_spacetime(4, 3).horizons
-    [Num('9'), Num('-1')]
+    [9, -1]
     """
     def f(t, r, theta, phi, M, l):
         size = r**2 + l**2

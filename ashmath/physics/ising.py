@@ -55,7 +55,7 @@ class IsingModel:
     --------
     >>> square = IsingModel(3, 3)
     >>> square.levels().levels(3)
-    [(Num('-18'), 2), (Num('-10'), 18), (Num('-6'), 48)]
+    [(-18, 2), (-10, 18), (-6, 48)]
     >>> f"{square.levels().energy(2):.6}, {square.magnetization(2):.4}"
     '-15.9091, 0.926'
     """
@@ -142,7 +142,7 @@ class IsingModel:
         Three spins that all want to be opposite have 6 best ways:
 
         >>> IsingModel(3, J=-1).levels().levels()
-        [(Num('-1'), 6), (Num('3'), 2)]
+        [(-1, 6), (3, 2)]
         """
         found = Counter()
         for (bonds, total), n in self._count().items():
@@ -359,7 +359,7 @@ def onsager_energy(T, J=1):
     Examples
     --------
     >>> onsager_energy(2)
-    Num('-1.7455645753125539645523496686255941826877498960106')
+    -1.7455645753125539645523496686255941826877498960106
     >>> f"{derivative(lambda T: onsager_energy(T))(2):.6}"
     '0.724871'
     """

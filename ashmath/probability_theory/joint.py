@@ -57,16 +57,16 @@ class JointDistribution:
     >>> J = JointDistribution({("0", "0"): "0.4", (0, 1): "0.1", (1, 0): "0.2", (1, 1): "0.3"})
     >>> rain, wind = J
     >>> rain.mean(), probability(rain == 1, given=wind == 1)
-    (Num('0.5'), Num('0.75'))
+    (0.5, 0.75)
     >>> J.is_independent(), round(J.mutual_information(), 6)
-    (False, Num('0.086305'))
+    (False, 0.086305)
 
     Two test scores that go up together:
 
     >>> J = JointDistribution.normal([70, 60], [[100, 60], [60, 100]])
     >>> math, physics = J
     >>> math + physics, math.correlation(physics)
-    (<random variable: normal(130, 17.8885)>, Num('0.6'))
+    (<random variable: normal(130, 17.8885)>, 0.6)
     >>> J.when({0: 90})[0]
     <random variable: normal(72, 8)>
 
@@ -74,13 +74,13 @@ class JointDistribution:
 
     >>> X, Y = JointDistribution(lambda x, y: x + y, on=[(0, 1), (0, 1)])
     >>> X.pdf(0.5), X.covariance(Y)
-    (Num('1'), Num('-0.00694444444444'))
+    (1, -0.00694444444444)
 
     A random point in a triangle:
 
     >>> X, Y = JointDistribution(lambda x, y: 1, on=[(0, 1), (0, 1)], where=lambda x, y: x + y < 1)
     >>> X.mean(), probability(X > 2*Y)
-    (Num('0.333333333333'), Num('0.333333333333'))
+    (0.333333333333, 0.333333333333)
     """
 
     def __init__(self, chances, *others, on=None, where=None, breaks=None):

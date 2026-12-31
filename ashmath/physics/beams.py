@@ -477,7 +477,7 @@ class Beam:
         --------
         >>> shear = Beam(4, {0: "pin", 4: "pin"}).load(100, at=1).curve("shear")
         >>> shear(0.5), shear(3)
-        (Num('75'), Num('-25'))
+        (75, -25)
         """
         if what not in _UNITS:
             raise ValueError(f"there are {', '.join(_UNITS)}, not {what!r}")

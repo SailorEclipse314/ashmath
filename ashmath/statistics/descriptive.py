@@ -58,7 +58,7 @@ def mean(data):
     Examples
     --------
     >>> mean([1, 2, 6])
-    Num('3')
+    3
     """
     whole, e = _whole_data(data, "mean")
     return Num(sum(whole)) / len(whole) * Num(10) ** e
@@ -91,9 +91,9 @@ def median(data):
     Examples
     --------
     >>> median([5, 1, 100])
-    Num('5')
+    5
     >>> median([1, 2, 3, 4])
-    Num('2.5')
+    2.5
     """
     whole, e = _whole_data(data, "median")
     whole.sort()
@@ -126,7 +126,7 @@ def mode(data):
     Examples
     --------
     >>> mode([3, 1, 3, 2])
-    Num('3')
+    3
     """
     values = [Num(x) for x in data]
     if not values:
@@ -171,7 +171,7 @@ def quantile(data, p):
     Examples
     --------
     >>> quantile([1, 2, 3, 4], 0.25)
-    Num('1.75')
+    1.75
     """
     whole, e = _whole_data(data, "quantile")
     p = Num(p)
@@ -226,9 +226,9 @@ def variance(data, population=False):
     Examples
     --------
     >>> variance([1, 2, 6])
-    Num('7')
+    7
     >>> variance([1, 2, 6], population=True)
-    Num('4.6666666666666666666666666666666666666666666666667')
+    4.6666666666666666666666666666666666666666666666667
     """
     return _variance(data, population, "variance")
 
@@ -261,9 +261,9 @@ def standard_deviation(data, population=False):
     Examples
     --------
     >>> standard_deviation([2, 4, 4, 4, 5, 5, 7, 9], population=True)
-    Num('2')
+    2
     >>> standard_deviation([2, 4, 4, 4, 5, 5, 7, 9])
-    Num('2.1380899352993950774764278470380281724320113187307')
+    2.1380899352993950774764278470380281724320113187307
     """
     return sqrt(_variance(data, population, "standard_deviation"))
 
@@ -313,9 +313,9 @@ def skewness(data, population=False):
     Examples
     --------
     >>> skewness([1, 2, 3])
-    Num('0')
+    0
     >>> skewness([1, 2, 9])
-    Num('1.6300591617118862314459627917480557174058047919844')
+    1.6300591617118862314459627917480557174058047919844
     """
     value, n = _shape(data, 3, "skewness", 1 if population else 3)
     return value if population else value * sqrt(Num(n * (n - 1))) / (n - 2)
@@ -355,9 +355,9 @@ def kurtosis(data, population=False):
     Examples
     --------
     >>> kurtosis([1, 2, 3, 9])
-    Num('3.0143600416233090530697190426638917793964620187305')
+    3.0143600416233090530697190426638917793964620187305
     >>> kurtosis([1, 2, 3, 9], population=True)
-    Num('-0.7980853277835587929240374609781477627471383975026')
+    -0.7980853277835587929240374609781477627471383975026
     """
     value, n = _shape(data, 4, "kurtosis", 1 if population else 4)
     if population:
@@ -403,7 +403,7 @@ def covariance(xs, ys, population=False):
     Examples
     --------
     >>> covariance([1, 2, 3], [2, 4, 9])
-    Num('3.5')
+    3.5
     """
     xs, ys, e = _pairs(xs, ys, "covariance", 1 if population else 2)
     n = len(xs)
@@ -438,9 +438,9 @@ def correlation(xs, ys):
     Examples
     --------
     >>> correlation([1, 2, 3, 4], [2, 4, 5, 9])
-    Num('0.96476382123773213619204148317186917460277372462158')
+    0.96476382123773213619204148317186917460277372462158
     >>> correlation([1, 2, 3], [3, 2, 1])
-    Num('-1')
+    -1
     """
     xs, ys, _ = _pairs(xs, ys, "correlation", 2)
     size = sum(x * x for x in xs) * sum(y * y for y in ys)

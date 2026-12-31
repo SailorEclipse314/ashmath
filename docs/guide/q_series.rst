@@ -15,7 +15,7 @@ Series and numbers
 gives a number:
 
 >>> q_pochhammer(0.5, 0.5)
-Num('0.28878809508660242127889972192923078008891190484069')
+0.28878809508660242127889972192923078008891190484069
 
 For the series q it gives a series, with exact coefficients and no last term:
 

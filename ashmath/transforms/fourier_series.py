@@ -30,14 +30,14 @@ class FourierSeries:
     >>> S
     <Fourier series up to n = 2: lambda x: Num(1)/3 - 4*cos(pi()*x)/pi()**2 + cos(2*pi()*x)/pi()**2>
     >>> S.a(0)
-    Num('0.666666666666667')
+    0.666666666666667
     >>> S(0.5, terms=10)
-    Num('0.24836426293994')
+    0.24836426293994
 
     The energy goes up to the average of ``x**4``, which is 1/5:
 
     >>> S.energy(terms=20)
-    Num('0.199996826111145')
+    0.199996826111145
     >>> S.smoothed()
     <Fourier series up to n = 2: lambda x: (1 - 8*cos(pi()*x)/pi()**2 + cos(2*pi()*x)/pi()**2)/3>
     """
@@ -253,9 +253,9 @@ def fourier_series(f, lower=None, upper=None, terms=10, breaks=(), precision=Non
     >>> S
     <Fourier series up to n = 3: lambda x: 2*sin(x) - sin(2*x) + 2*sin(3*x)/3>
     >>> S(1)
-    Num('0.867724548163356')
+    0.867724548163356
     >>> S.b(5)
-    Num('0.4')
+    0.4
 
     A square wave:
 

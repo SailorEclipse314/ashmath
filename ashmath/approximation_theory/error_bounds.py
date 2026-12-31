@@ -98,7 +98,7 @@ def bernstein_polynomial(f, degree, lower=0, upper=1):
     >>> bernstein_polynomial(lambda x: x**2, 4)
     (3*x**2 + x)/4
     >>> [round(bernstein_polynomial(abs, n, -1, 1)(0), 4) for n in (4, 16, 64)]
-    [Num('0.375'), Num('0.1964'), Num('0.0993')]
+    [0.375, 0.1964, 0.0993]
     """
     n = _whole_number(degree, "degree")
     if n < 1:
@@ -156,7 +156,7 @@ def interpolation_points(count, lower=-1, upper=1, kind="chebyshev"):
     Examples
     --------
     >>> interpolation_points(3, 0, 4, "lobatto")
-    [Num('0'), Num('2'), Num('4')]
+    [0, 2, 4]
     >>> [f"{x:.4}" for x in interpolation_points(4)]
     ['-0.9239', '-0.3827', '0.3827', '0.9239']
     """
@@ -283,7 +283,7 @@ def interpolation_error_bound(f, points, lower=None, upper=None):
     --------
     >>> places = interpolation_points(6, 0, 1)
     >>> interpolation_error_bound(exp, places, 0, 1)
-    Num('0.0000018435')
+    0.0000018435
     >>> through = interpolate(places, [exp(x) for x in places])
     >>> f"{abs(through(1) - exp(1)):.3}"
     '0.00000121'
@@ -363,9 +363,9 @@ def modulus_of_continuity(f, distance, lower=-1, upper=1):
     Examples
     --------
     >>> modulus_of_continuity(sqrt, "0.01", 0, 4)
-    Num('0.1')
+    0.1
     >>> modulus_of_continuity(sin, 10, 0, 7)
-    Num('2')
+    2
     """
     a, b = _ends(lower, upper)
     h = Num(distance)

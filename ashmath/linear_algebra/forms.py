@@ -64,7 +64,7 @@ class SesquilinearForm:
     --------
     >>> B = SesquilinearForm([[2, I], [-I, 2]])
     >>> B(Vector(1, 0), Vector(0, 1)), B(Vector(0, 1), Vector(1, 0))
-    (Num('i'), Num('-i'))
+    (i, -i)
     >>> B.is_hermitian(), B.is_positive_definite()
     (True, True)
 
@@ -72,7 +72,7 @@ class SesquilinearForm:
 
     >>> M = SesquilinearForm([[1, 0], [0, -1]])
     >>> M(Vector(1, I)), M.signature()
-    (Num('0'), (1, 1, 0))
+    (0, (1, 1, 0))
 
     A Hermitian form is known when you only know B(x, x):
 
@@ -334,7 +334,7 @@ def takagi(A):
     False
     >>> U, values = takagi(A)
     >>> values
-    [Num('2'), Num('0')]
+    [2, 0]
     >>> norm(U @ Matrix.diagonal(values) @ U.T - A) < 1e-45
     True
     """

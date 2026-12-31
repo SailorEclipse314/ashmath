@@ -39,11 +39,11 @@ def inner(u, v, G=None):
     Examples
     --------
     >>> inner(Vector(1, 2), Vector(3, 4))
-    Num('11')
+    11
     >>> inner(Vector(1, I), Vector(1, I))
-    Num('2')
+    2
     >>> inner(Vector(1, 2), Vector(3, 4), Matrix([[2, 0], [0, 1]]))
-    Num('14')
+    14
     """
     u = u if isinstance(u, Vector) else Vector(u)
     v = v if isinstance(v, Vector) else Vector(v)
@@ -93,11 +93,11 @@ def norm(x, kind=2):
     Examples
     --------
     >>> norm(Vector(3, 4))
-    Num('5')
+    5
     >>> norm(Vector(3, -4), 1)
-    Num('7')
+    7
     >>> norm(Matrix([[1, -2], [3, 4]]), "inf")
-    Num('7')
+    7
     """
     from .decompositions import svd
     if isinstance(x, Matrix):
@@ -148,9 +148,9 @@ def angle(u, v):
     Examples
     --------
     >>> angle(Vector(1, 0), Vector(1, 1))
-    Num('0.78539816339744830961566084581987572104929234984378')
+    0.78539816339744830961566084581987572104929234984378
     >>> pi() / 4
-    Num('0.78539816339744830961566084581987572104929234984378')
+    0.78539816339744830961566084581987572104929234984378
     """
     nu, nv = abs(Vector(u) if not isinstance(u, Vector) else u), abs(Vector(v) if not isinstance(v, Vector) else v)
     if not nu or not nv:

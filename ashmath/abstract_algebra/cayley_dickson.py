@@ -587,7 +587,7 @@ def rotation_quaternion(axis, angle):
     --------
     >>> q = rotation_quaternion([0, 0, 1], 2)
     >>> q.axis_angle()
-    (Vector(0, 0, 1), Num('2'))
+    (Vector(0, 0, 1), 2)
 
     Half a turn around the z axis:
 
@@ -672,7 +672,7 @@ def slerp(p, q, t):
     >>> p = rotation_quaternion([0, 0, 1], 0)
     >>> q = rotation_quaternion([0, 0, 1], 2)
     >>> slerp(p, q, 0.5).axis_angle()[1]
-    Num('1')
+    1
     """
     dot = sum((x * y for x, y in zip(p, q)), Num(0))
     if dot < 0:

@@ -101,7 +101,7 @@ Its unit of length is the distance between the two, and its axes turn with them.
 >>> stars.positions(1)[0]
 Vector(0.949550134839484, 2.77323169494556)
 >>> stars.energy(0), stars.energy(1)
-(Num('-12.8166666666667'), Num('-12.8166666666667'))
+(-12.8166666666667, -12.8166666666667)
 
 Equations
 ---------

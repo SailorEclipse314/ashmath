@@ -59,9 +59,9 @@ def band_spectrum(b, a=1):
     Examples
     --------
     >>> band_spectrum([0])
-    [(Num('-2'), Num('2'))]
+    [(-2, 2)]
     >>> band_spectrum([1.5, -1.5])                         # a gap from -1.5 to 1.5
-    [(Num('-2.5'), Num('-1.5')), (Num('1.5'), Num('2.5'))]
+    [(-2.5, -1.5), (1.5, 2.5)]
     """
     b = [_real(x, "a number of b") for x in b]
     a = [_real(x, "a number of a") for x in a] if isinstance(a, (list, tuple)) else [_real(a, "a")] * len(b)
@@ -103,7 +103,7 @@ def hill_discriminant(q, period, energy):
     Examples
     --------
     >>> hill_discriminant(lambda x: 0, pi(), 4)            # 2*cos(pi*sqrt(energy))
-    Num('2')
+    2
     """
     period, energy = _real(period, "the period"), Num(energy)
     one, two = (solve_ode(lambda x, u, v: Vector(v, (_value(q, x) - energy) * u), 0, start) for start in ([1, 0], [0, 1]))
@@ -137,7 +137,7 @@ def hill_bands(q, period, count=3):
     Mathieu's equation, with gaps that get small very fast:
 
     >>> hill_bands(lambda x: 2*cos(2*x), pi(), 2)
-    [(Num('-0.455138604107414'), Num('-0.110248816992095')), (Num('1.85910807251436'), Num('3.91702477299847'))]
+    [(-0.455138604107414, -0.110248816992095), (1.85910807251436, 3.91702477299847)]
     """
     period = _real(period, "the period")
     ends = []
@@ -171,7 +171,7 @@ def heat_trace(operator, t):
     Examples
     --------
     >>> heat_trace(SturmLiouvilleOperator(on=(0, pi())), 1)      # exp(-1) + exp(-4) + exp(-9) + ...
-    Num('0.3863186024133')
+    0.3863186024133
     """
     t = _real(t, "t")
     if t <= 0:
@@ -215,7 +215,7 @@ def functional_determinant(q, on="[0, 1]"):
     Examples
     --------
     >>> functional_determinant(4), sinh(2)/2
-    (Num('1.8134302039235'), Num('1.8134302039235093838341069914006308524431710061606'))
+    (1.8134302039235, 1.8134302039235093838341069914006308524431710061606)
     """
     a, b = list(_ends(_as_set(on)))[0]
     u = solve_ode(lambda x, y, dy: _value(q, x) * y, a, [0, 1])

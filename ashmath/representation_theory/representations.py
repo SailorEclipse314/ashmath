@@ -318,7 +318,7 @@ class GroupRepresentation:
         >>> V = irreducible_representations(symmetric_group(3))[2]
         >>> U = V.matrix(Permutation((1, 2, 3)), unitary=True)
         >>> abs(U[0, 0] - cos(2*pi()/3)) < 1e-45, norm(U.column(0))
-        (True, Num('1'))
+        (True, 1)
         """
         return _guarded()(self._unitary)()
 

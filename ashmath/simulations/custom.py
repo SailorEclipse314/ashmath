@@ -1467,7 +1467,7 @@ class CustomSimulation(Simulation):
         --------
         >>> s = CustomSimulation.bouncing()
         >>> s.run(3)["bounces"]
-        Num('3')
+        3
         """
         made = cls(["r'' = [0, -g] - air*c*abs(r')*r'/m"], {"r": ["0 m", "2 m"], "r'": ["1 m/s", "0 m/s"]},
                    events={"r_y < 0": ["r'_y = -bounce*r'_y", "bounces = bounces + 1"]}, m="0.1 kg", c="0.02 kg/m", bounce=(0.8, 0, 1),
@@ -1487,7 +1487,7 @@ class CustomSimulation(Simulation):
         --------
         >>> s = CustomSimulation.three_bodies()
         >>> round(s.run(6.3259)["r"][0][0], 3)
-        Num('-0.97')
+        -0.97
         """
         x, y, vx, vy = 0.97000436, -0.24308753, 0.466203685, 0.43236573
         return cls(["r'' = sum(G*m_j*pull*(r_j - r))", "d = abs(r_j - r)"], {"r": [[-x, -y], [0, 0], [x, y]], "r'": [[vx, vy], [-2*vx, -2*vy], [vx, vy]]},
@@ -1506,7 +1506,7 @@ class CustomSimulation(Simulation):
         --------
         >>> s = CustomSimulation.tunneling()
         >>> s.run("8 fs")["integral(P if x > 0.5 nm else 0)"]    # how much of it gets through
-        Num('0.0778307574')
+        0.0778307574
         """
         made = cls(["hbar*A' = -hbar^2/(2*m_e)*laplacian(B) + V*B", "hbar*B' = hbar^2/(2*m_e)*laplacian(A) - V*A", "P = (A^2 + B^2)"],
                    {"A": "wave*cos(k*x)", "B": "wave*sin(k*x)"}, space={"x": ("-12 nm", "12 nm", 400)}, pace="2 fs",

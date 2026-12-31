@@ -113,9 +113,9 @@ class Polynomial:
     >>> p
     x**3 - 6*x**2 + 11*x - 6
     >>> p(4)
-    Num('6')
+    6
     >>> p.roots()
-    [Num('1'), Num('2'), Num('3')]
+    [1, 2, 3]
     >>> p.derivative()
     3*x**2 - 12*x + 11
     >>> p / Polynomial([-1, 1])

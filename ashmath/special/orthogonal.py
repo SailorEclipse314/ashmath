@@ -145,7 +145,7 @@ def legendre(n, x=None):
     >>> legendre(3)
     (5*x**3 - 3*x)/2
     >>> legendre(3, 0.5)
-    Num('-0.4375')
+    -0.4375
     """
     if x is None:
         n = _check_degree(n)
@@ -208,7 +208,7 @@ def chebyt(n, x=None):
     >>> chebyt(3)
     4*x**3 - 3*x
     >>> chebyt(3, 0.5)
-    Num('-1')
+    -1
     """
     if x is None:
         n = _check_degree(n)
@@ -322,7 +322,7 @@ def hermite(n, x=None):
     >>> hermite(3)
     8*x**3 - 12*x
     >>> hermite(3, 2)
-    Num('40')
+    40
     """
     if x is None:
         n = _check_degree(n)
@@ -389,7 +389,7 @@ def laguerre(n, a=0, x=None):
     >>> laguerre(2, 1)
     (x**2 - 6*x + 6)/2
     >>> laguerre(2, 0, 1)
-    Num('-0.5')
+    -0.5
     """
     if x is None:
         n = _check_degree(n)
@@ -494,7 +494,7 @@ def jacobi(n, a, b, x=None):
     >>> jacobi(2, 1, 1)
     (15*x**2 - 3)/4
     >>> jacobi(2, 1, 1, 0.5)
-    Num('0.1875')
+    0.1875
     """
     if x is None:
         n = _check_degree(n)
@@ -564,7 +564,7 @@ def gegenbauer(n, a, x=None):
     >>> gegenbauer(3, 1)
     8*x**3 - 4*x
     >>> gegenbauer(3, 1, 0.5)
-    Num('-1')
+    -1
     """
     if x is None:
         n = _check_degree(n)
@@ -628,9 +628,9 @@ def legenp(n, m, z, type=2):
     Examples
     --------
     >>> legenp(2, 1, 0.5)
-    Num('-1.2990381056766579701455847561294042752071039403578')
+    -1.2990381056766579701455847561294042752071039403578
     >>> legenp(2, 1, 2, type=3)
-    Num('10.392304845413263761164678049035234201656831522862')
+    10.392304845413263761164678049035234201656831522862
     """
     n, m, z = Num(n), Num(m), Num(z)
     if not m:
@@ -681,9 +681,9 @@ def legenq(n, m, z, type=2):
     Examples
     --------
     >>> legenq(0, 0, 0.5)
-    Num('0.54930614433405484569762261846126285232374527891137')
+    0.54930614433405484569762261846126285232374527891137
     >>> atanh(0.5)
-    Num('0.54930614433405484569762261846126285232374527891137')
+    0.54930614433405484569762261846126285232374527891137
     """
     n, m, z = Num(n), Num(m), Num(z)
     if type == 2 and _whole_n(m) and not _whole_n(n + m):
@@ -765,9 +765,9 @@ def spherharm(l, m, theta, phi):
     Examples
     --------
     >>> spherharm(1, 0, 0, 0)
-    Num('0.48860251190291992158638462283834700457588560819423')
+    0.48860251190291992158638462283834700457588560819423
     >>> spherharm(2, 1, pi()/4, 0)
-    Num('-0.38627420202318958034219273531148891308609946418771')
+    -0.38627420202318958034219273531148891308609946418771
     """
     l, m, theta, phi = Num(l), Num(m), Num(theta), Num(phi)
     if _whole_n(l) and l < 0 and _whole_n(m):

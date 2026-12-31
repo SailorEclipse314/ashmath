@@ -127,7 +127,7 @@ class Character:
     >>> chi.degree
     3
     >>> chi(Permutation((1, 2)))
-    Num('-1')
+    -1
     >>> (chi * chi).decompose()
     [1, 0, 1, 1, 1]
     """

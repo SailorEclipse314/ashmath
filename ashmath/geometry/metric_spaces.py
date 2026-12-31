@@ -41,11 +41,11 @@ def minkowski_distance(p, q, power=2):
     Examples
     --------
     >>> minkowski_distance((0, 0), (3, 4))
-    Num('5')
+    5
     >>> minkowski_distance((0, 0), (3, 4), 1)
-    Num('7')
+    7
     >>> minkowski_distance((0, 0), (3, 4), inf)
-    Num('4')
+    4
     """
     if len(p) != len(q):
         raise ValueError("the points must have the same number of coordinates")
@@ -155,13 +155,13 @@ class FiniteMetricSpace:
     --------
     >>> square = FiniteMetricSpace.from_graph([("a", "b"), ("b", "c"), ("c", "d"), ("d", "a")])
     >>> square.distance("a", "c")
-    Num('2')
+    2
     >>> square.diameter(), square.ball("a", 1)
-    (Num('2'), ['a', 'b', 'd'])
+    (2, ['a', 'b', 'd'])
     >>> square.euclidean_dimension() is None      # these distances don't fit in any flat space
     True
     >>> square.hyperbolicity()
-    Num('1')
+    1
     >>> len(square.isometries())
     8
     >>> FiniteMetricSpace([(0, 0), (3, 0), (0, 4)]).euclidean_dimension()
@@ -485,9 +485,9 @@ def hausdorff_distance(first, second, distance=None):
     Examples
     --------
     >>> hausdorff_distance([(0, 0), (1, 0)], [(0, 0), (1, 0), (4, 4)])
-    Num('5')
+    5
     >>> hausdorff_distance([1, 5], [2, 9], lambda p, q: abs(p - q))
-    Num('4')
+    4
     """
     first, second, distance = list(first), list(second), _function(distance)
     if not first or not second:
@@ -525,10 +525,10 @@ def gromov_hausdorff_distance(first, second):
     >>> triangle = FiniteMetricSpace.from_matrix([[0, 1, 1], [1, 0, 1], [1, 1, 0]])
     >>> point = FiniteMetricSpace.from_matrix([[0]])
     >>> gromov_hausdorff_distance(triangle, point)
-    Num('0.5')
+    0.5
     >>> path = FiniteMetricSpace.from_graph([(1, 2), (2, 3)])
     >>> gromov_hausdorff_distance(triangle, path)
-    Num('0.5')
+    0.5
     """
     a, b = first._rows, second._rows
     n, m = len(a), len(b)
