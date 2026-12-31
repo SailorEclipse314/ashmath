@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -v -e .
+      # An OpenCL driver that runs on the processor, to test what is meant for graphics cards.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pocl-opencl-icd ocl-icd-libopencl1
+        if: runner.os == 'Linux'
       - run: python tests/run_all.py --part=${{ matrix.part }}/3
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist

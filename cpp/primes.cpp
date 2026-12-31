@@ -259,15 +259,15 @@ template <int W>
 BigInt find_factor_of(const BigInt& number) {
     Words<W> n = to_words<W>(number);
     Modulus<W> mod(n);
-    std::size_t cores = std::max(1u, std::thread::hardware_concurrency());
+    const std::size_t many = cores();
     std::vector<Walk<W>> walks;
-    for (std::size_t i = 0; i < cores; i++) walks.emplace_back(mod, n, i + 1);
-    std::vector<std::optional<Words<W>>> found(cores);
+    for (std::size_t i = 0; i < many; i++) walks.emplace_back(mod, n, i + 1);
+    std::vector<std::optional<Words<W>>> found(many);
     for (int batches = 64;; batches = std::min(batches * 2, 8192)) {
         // Several walks at once are only worth it when the factors are large.
-        std::size_t active = batches < 1024 ? 1 : cores;
+        std::size_t active = batches < 1024 ? 1 : many;
         in_parallel(active, active == 1 ? 0 : 1e12, [&](std::size_t i) {
-            found[i] = walks[i].advance(batches, cores);
+            found[i] = walks[i].advance(batches, many);
         });
         for (auto& factor : found)
             if (factor) return to_bigint(*factor);

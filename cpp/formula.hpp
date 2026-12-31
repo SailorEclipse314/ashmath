@@ -62,6 +62,13 @@ private:
     std::vector<Work> work_;
 };
 
+// The values at many points, on all cores.
+std::vector<Complex> values_at(const Formula& f, const std::vector<std::vector<Complex>>& points,
+                               long long p);
+
+// f(first) + f(first + 1) + ..., count terms, on all cores. The answer doesn't depend on how many there are.
+Complex sum_of(const Formula& f, long long first, std::size_t count, long long p);
+
 // ---------------------------------------------------------------------------
 // Integrals of the formula over its last variable. x holds all variables; the
 // last one is overwritten. See ashmath/calculus/integrals.py.

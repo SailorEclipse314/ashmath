@@ -1,5 +1,7 @@
 #include "formula.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <map>
 
 namespace ash {
@@ -244,6 +246,54 @@ std::vector<Series> Formula::taylor(const Complex& t, const std::vector<Complex>
     for (std::size_t i = 0; i < size; i++) result.push_back(std::move(work_[i + 1].c));
     work_.clear();
     return result;
+}
+
+namespace {
+
+double nanoseconds_since(std::chrono::steady_clock::time_point start) {
+    return std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
+}
+
+}  // namespace
+
+std::vector<Complex> values_at(const Formula& f, const std::vector<std::vector<Complex>>& points,
+                               long long p) {
+    std::vector<Complex> values(points.size());
+    if (points.empty()) return values;
+    auto start = std::chrono::steady_clock::now();
+    values[0] = Formula(f)(points[0], p);
+    double each = nanoseconds_since(start);
+    std::size_t rest = points.size() - 1;
+    std::size_t size = (std::size_t)std::min(64.0, std::max(1.0, 100e3 / each));   // enough for each copy of f
+    in_parallel((rest + size - 1) / size, each * (double)rest, [&](std::size_t piece) {
+        Formula mine(f);
+        std::size_t from = 1 + piece * size, to = std::min(points.size(), from + size);
+        for (std::size_t i = from; i < to; i++) values[i] = mine(points[i], p);
+    });
+    return values;
+}
+
+Complex sum_of(const Formula& f, long long first, std::size_t count, long long p) {
+    constexpr std::size_t SIZE = 256;
+    std::size_t pieces = (count + SIZE - 1) / SIZE;
+    std::vector<Complex> sums(pieces);
+    auto piece = [&](std::size_t i) {
+        Formula mine(f);
+        std::vector<Complex> x(1);
+        std::size_t to = std::min(count, (i + 1) * SIZE);
+        for (std::size_t k = i * SIZE; k < to; k++) {
+            x[0] = Complex{Real(BigInt(first + (long long)k), 0), Real()};
+            sums[i] = plus(sums[i], mine(x, p), p);
+        }
+    };
+    if (!pieces) return {};
+    auto start = std::chrono::steady_clock::now();
+    piece(0);
+    double each = nanoseconds_since(start);
+    in_parallel(pieces - 1, each * (double)(pieces - 1), [&](std::size_t i) { piece(i + 1); });
+    Complex total;
+    for (const Complex& s : sums) total = plus(total, s, p);
+    return total;
 }
 
 }  // namespace ash

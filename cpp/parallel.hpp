@@ -16,4 +16,9 @@ inline void (*check_interrupt)() = [] {};
 void in_parallel(std::size_t count, double nanoseconds,
                  const std::function<void(std::size_t)>& job);
 
+// How many cores in_parallel may use: all of them, unless set_cores asks for another number.
+// set_cores(0) goes back to all.
+std::size_t cores();
+void set_cores(std::size_t count);
+
 }  // namespace ash

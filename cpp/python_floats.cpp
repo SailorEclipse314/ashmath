@@ -164,7 +164,34 @@ PyObject* run_eigenvalues(PyObject* self, PyObject*) {
     });
 }
 
+PyObject* from_bytes_of(PyObject*, PyObject* args) {   // rows, columns, the real parts, the imaginary ones or None
+    return guard([&]() -> PyObject* {
+        Py_ssize_t n, m;
+        PyObject *re, *im;
+        if (!PyArg_ParseTuple(args, "nnOO", &n, &m, &re, &im)) return nullptr;
+        need(n > 0 && m > 0);
+        Floats f(0, 0);
+        f.rows = (std::size_t)n, f.columns = (std::size_t)m;
+        f.re = from_bytes(re);
+        if (im != Py_None) f.im = from_bytes(im);
+        need(f.re.size() / f.rows == f.columns && f.re.size() % f.rows == 0 && (f.im.empty() || f.im.size() == f.re.size()));
+        return make(std::move(f));
+    });
+}
+
+PyObject* to_bytes(PyObject* self, PyObject*) {
+    return guard([&] {
+        const Floats& f = floats_of(self);
+        Ref re(bytes_of(f.re));
+        if (f.is_real()) return Py_BuildValue("(OO)", re.get(), Py_None);
+        Ref im(bytes_of(f.im));
+        return Py_BuildValue("(OO)", re.get(), im.get());
+    });
+}
+
 PyMethodDef methods[] = {
+    {"from_bytes", from_bytes_of, METH_VARARGS | METH_STATIC, "From (rows, columns, real parts, imaginary parts or None)."},
+    {"to_bytes", to_bytes, METH_NOARGS, "The real parts, and the imaginary ones or None, as bytes of floats."},
     {"rows", rows, METH_NOARGS, "The numbers, as a list of rows."},
     {"item", item, METH_VARARGS, "The number in row i, column j."},
     {"add", run_add<1>, METH_O, nullptr},

@@ -51,13 +51,20 @@ public:
     void operator()(std::size_t count, const double* in, const std::vector<double>& more,
                     double* out) const;
 
+    // The first output at up to 64 points, on this core. Where a step has no real result, the
+    // answer is NaN, even if later steps would bring it back to the real numbers.
+    static constexpr std::size_t TOGETHER = 64;
+    void only_real(std::size_t count, const double* in, double* out) const;
+    bool is_real() const { return real_; }
+    std::size_t steps() const { return steps_.size(); }
+
     // The same with complex numbers in and out, and only for the first output.
     void with_complex(std::size_t count, const std::complex<double>* in, const std::vector<double>& more,
                       std::complex<double>* out) const;
 
 private:
     void some(std::size_t count, const double* in, const std::vector<double>& more,
-              double* out) const;
+              double* out, bool complex_too = true) const;
     const std::complex<double>* with_complex(const double* in,
                                              const std::vector<double>& more) const;
 
