@@ -51,6 +51,7 @@ class Mesh:
     --------
     DiscreteForm : Forms on a mesh.
     SimplicialComplex : Only the way the pieces are joined.
+    TriangleMesh : Fills any shape in the plane with triangles, for finite elements.
 
     Notes
     -----

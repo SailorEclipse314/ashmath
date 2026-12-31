@@ -79,6 +79,9 @@ give what u_t is. Heat in a bar with both ends kept at 0:
 
 `dirichlet`, `neumann`, `robin` and `periodic` are other things that can happen at a side.
 
+For other shapes than intervals and rectangles, and for shocks, see the page about
+:doc:`numerical methods for partial differential equations <numerical_pdes>`.
+
 If a small number stands in an equation, :doc:`perturbation methods <asymptotic_analysis>` often give a formula, also where there is a thin
 layer or many swings. :doc:`Green's functions <integral_equations>` solve a linear equation for every right side at once.
 What all solutions do in the long run is on the page about :doc:`dynamical systems <dynamical_systems>`: fixed points, limit cycles, chaos and bifurcations.

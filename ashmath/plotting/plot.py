@@ -1012,6 +1012,7 @@ class Plot:
             metric           MetricBall, and a FiniteMetricSpace, with lines between points that have no other
                              one on the way. Points that aren't coordinates are placed as well as
                              the distances allow
+            meshes           a TriangleMesh, with all its triangles
             order            a Poset, as its Hasse diagram: what is higher up is above, along the lines
             graphs           a Graph, without crossings if that is possible, and a DirectedGraph, with arrows. Several
                              edges between two vertices are bent, and loops are round. Weights

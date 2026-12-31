@@ -1199,6 +1199,101 @@ The Korteweg-De Vries equation: a tall wave overtakes a low one, and both keep t
          lambda x: 2/cosh(x - 5)**2 + 0.5/cosh((x - 12)/2)**2, t=(0, 5))
    p.show()
 
+.. image:: _static/gallery/adapted_corner.png
+   :alt: A shape like an L filled with triangles that get tiny around the inner corner
+
+An elastic skin over an L that gets pushed evenly. ``solve(error=...)`` makes small triangles only where they help, which is around the inner corner:
+
+.. code-block:: python
+
+   L = TriangleMesh.of([(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)], size=0.5)
+   u = FiniteElements(L, source=1).solve(error=0.02)
+   p = Plot(title=f"{len(u.mesh.triangles)} triangles, slopes about {u.error*100:.2} % wrong", x=(-0.1, 2.1), y=(-0.1, 2.3), legend=False, equal=True)
+   p.heatmap(u, detail=2)
+   p.draw(u.mesh, color="white", width=1)
+   p.show()
+
+.. image:: _static/gallery/hot_pipes.png
+   :alt: A plate with three round holes, one hot and two cold, and lines of equal temperature between them
+
+A plate with a hot pipe and two cold ones. The edge outside loses heat to the air:
+
+.. code-block:: python
+
+   pipes = [Circle((1, 1), 0.4), Circle((3, 1.4), 0.3), Circle((2.6, 0.5), 0.2)]
+   plate = TriangleMesh.of([(0, 0), (4, 0), (4, 2), (0, 2)], size=0.15, holes=pipes)
+   u = FiniteElements(plate, {"hole 1": 90, "holes": 10, "outer": robin(1, 2, 20)}).solve()
+   p = Plot(title="Three pipes in a plate", x=(-0.1, 4.1), y=(-0.1, 2.3), legend=False, equal=True)
+   p.heatmap(u, colors="turbo", detail=3)
+   p.contours(u, levels=[15*k for k in range(1, 6)], color="black", width=1.5)
+   p.draw(pipes, color="#444444", fill=1)
+   p.show()
+
+.. image:: _static/gallery/heart_drum.png
+   :alt: A heart with red and blue spots
+
+The 12th tone of a drum that has the form of a heart. Red parts go up when blue ones go down:
+
+.. code-block:: python
+
+   def heart(t):
+       a = 2*pi()*t
+       return 16*sin(a)**3/16, (13*cos(a) - 5*cos(2*a) - 2*cos(3*a) - cos(4*a))/16
+
+   k, u = FiniteElements(TriangleMesh.of(heart, size=0.12)).vibrations(12)[-1]
+   p = Plot(title=f"A tone of {sqrt(k):.4}", x=(-1.2, 1.2), y=(-1.2, 1), legend=False, equal=True)
+   p.heatmap(u, colors="coolwarm", detail=3)
+   p.show()
+
+.. image:: _static/gallery/shock_tube.png
+   :alt: Points that follow a line with a slope, a small step and a large step, close together at the steps
+
+A tube with thick gas on the left and thin gas on the right, just after the wall between them is gone. The points are the cells. They get small by themselves near the steps:
+
+.. code-block:: python
+
+   gas, left, right = ConservationLaw.gas(), [1, 0, 1], [0.125, 0, 0.1]
+   u = gas.solve(lambda x: left if x < 0 else right, (-1, 1), 0.4, cells=40, adapt=4)
+   exact, edges = gas.riemann(left, right), u.edges(0.4)
+   p = Plot(title="Shock tube", x=(-1, 1), y=(0, 1.1), x_label="x", y_label="density")
+   p.function(lambda x: exact(x/0.4)[0], x=(-1, 1), color="#999999", width=3, label="exact")
+   p.points([((a + b)/2, u(0.4, (a + b)/2)[0]) for a, b in zip(edges, edges[1:])], size=5, color="#d62728", label=f"{u.cells(0.4)} cells")
+   p.show()
+
+.. image:: _static/gallery/blast.png
+   :alt: Rings of high density in a room that wrap around a pillar and come back from the walls
+
+An explosion in a room with a pillar. The colors are the density of the air:
+
+.. code-block:: python
+
+   room = TriangleMesh.of([(0, 0), (2, 0), (2, 1), (0, 1)], size=0.05, holes=[Circle((1.3, 0.5), 0.15)])
+   u = ConservationLaw.gas(dimensions=2).solve(
+       lambda x, y: [1, 0, 0, 10 if (x - 0.5)**2 + (y - 0.4)**2 < 0.02 else 1], room, 0.4, boundary="wall", frames=2)
+   density = u.part(0)
+   p = Plot(title="An explosion next to a pillar", x=(-0.05, 2.05), y=(-0.05, 1.15), legend=False, equal=True)
+   p.heatmap(lambda x, y: density(0.4, x, y), colors="plasma", detail=2)
+   p.draw(Circle((1.3, 0.5), 0.15), color="#444444", fill=1)
+   p.show()
+
+.. image:: _static/gallery/three_schemes.png
+   :alt: A box and three curves: one is smeared, one has wiggles, one is close to the box
+
+A box moves to the right, by two finite difference schemes and by finite volumes. Upwind smears it, since it really solves an equation with some heat in it. Lax and Wendroff's scheme wiggles:
+
+.. code-block:: python
+
+   n, box = 100, lambda x: 1 if 0.1 < x < 0.3 else 0
+   start = [box((k + 0.5)/n) for k in range(n)]
+   p = Plot(title="Three ways to move a box", x=(0, 1), y=(-0.4, 1.5))
+   p.function(lambda x: box(x - 0.5), color="#bbbbbb", width=4, label="exact")
+   for kind, color in (("upwind", "#1f77b4"), ("lax-wendroff", "#ff7f0e")):
+       moved = DifferenceScheme.advection(0.5, kind).run(start, 100)
+       p.points([((k + 0.5)/n, v) for k, v in enumerate(moved)], line=True, size=3, width=2, color=color, label=kind)
+   u = ConservationLaw(lambda u: u).solve(box, (0, 1), 0.5, cells=n, boundary="periodic")
+   p.points([((k + 0.5)/n, u(0.5, (k + 0.5)/n)) for k in range(n)], line=True, size=3, width=2, color="#2ca02c", label="finite volumes")
+   p.show()
+
 Differential equations
 ----------------------
 

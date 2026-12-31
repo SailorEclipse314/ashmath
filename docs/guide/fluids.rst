@@ -119,5 +119,5 @@ What to watch out for
 - Circulation is positive counterclockwise. In a stream to the right, lift up needs a negative one.
 - The Darcy friction factor here is 4 times the Fanning factor of some books.
 - The laws such as "navier stokes equations" are in the list only to read. ashmath checks flows but doesn't work out new
-  ones in 2D or 3D from them. `solve_pde` can do simpler equations.
+  ones in 2D or 3D from them. `solve_pde` can do simpler equations, and `ConservationLaw` has gases with shocks and shallow water.
 - In "compressible flow", gamma is from 1 to 2 and the Mach number before a shock from 1 to 50.
