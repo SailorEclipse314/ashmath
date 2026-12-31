@@ -1279,6 +1279,46 @@ The numbers that ``x = r*x*(1 - x)`` comes back to, for each r. Zoom in to see s
    p.bifurcation(lambda r, x: r*x*(1 - x), r=(2.8, 4))
    p.show()
 
+.. image:: _static/gallery/late_reaction.png
+   :alt: Four curves that start at 1. One goes straight to 0, one swings and dies out, one keeps swinging, and one swings more and more
+
+``x'(t) = -x(t - d)`` for four delays d. The later it reacts, the more it swings, and from pi/2 on it doesn't stop:
+
+.. code-block:: python
+
+   last = DelaySystem(0, {1: -1}).stable_delays()[0][1]
+   p = Plot(title=f"Too late from d = {last:.4} on", x=(0, 30), y=(-3, 4), x_label="time")
+   for d, label in ((Num("0.3"), "d = 0.3"), (Num(1), "d = 1"), (last, "d = pi/2"), (Num("1.7"), "d = 1.7")):
+       x = solve_dde(lambda t, x, late: -late, d, 0, 1, precision=10)
+       p.function(x, x=(0, 30), width=3, label=label)
+   p.show()
+
+.. image:: _static/gallery/late_blood.png
+   :alt: A tangle of loops that never close
+
+A model for how the body makes blood cells, by Mackey and Glass. The body sees only 17 days later how many there are, and then the number never settles down. Here it is
+against itself 17 days earlier:
+
+.. code-block:: python
+
+   x = solve_dde(lambda t, x, late: late/5/(1 + late**10) - x/10, 17, 0, "0.5", precision=8)
+   p = Plot(title="Chaos from a delay", x=(0.2, 1.45), y=(0.2, 1.45), x_label="x(t)", y_label="x(t - 17)", legend=False)
+   p.points([(x(t), x(t - 17)) for t in (Num(k)/2 for k in range(300, 2200))], line=True, size=0.5, width=1.5, color="#1f77b4")
+   p.show()
+
+.. image:: _static/gallery/both_ways.png
+   :alt: Three curves that rise from 0 with corners on the way, and end at about a half
+
+An equation that looks back and ahead, ``y'(t) = y(t - 1) - 2*y(t) + y(t + 1)``. It is 0 before the start and 1 after the end, and jumps up to 1 there:
+
+.. code-block:: python
+
+   p = Plot(title="Between the past and the future", x=(0, 5.5), y=(0, 0.8), x_label="time")
+   for end in (1, 3, 5):
+       y = solve_functional(lambda t, y: y(t - 1) - 2*y(t) + y(t + 1), 0, history=0, future=1, end=end, precision=8)
+       p.function(y, x=(0, end - Num("0.001")), width=3, label=f"end = {end}")
+   p.show()
+
 Mechanics
 ---------
 
@@ -2460,6 +2500,36 @@ other one. ``ItoProcess.time_between`` works out how long that takes on average:
    p = Plot(title=f"From one valley to the hill between them: {wait:.3} on average", x=(0, 200), y=(-2, 2), x_label="time", legend=False)
    p.points(path, line=True, size=0.5, width=1, color="#1f77b4")
    p.function(lambda t: 0*t, color="#d62728", width=2)
+   p.show()
+
+.. image:: _static/gallery/same_noise.png
+   :alt: Three jagged lines that follow each other, the ones with more steps closer together
+
+One random path with the same noise, but with 8, 32 and very many steps. ``solve_sde`` doubles the number of steps until nothing changes anymore:
+
+.. code-block:: python
+
+   X = ItoProcess(lambda t, x: 3*sin(x), lambda t, x: 1 + cos(x)/2)
+   noise = BrownianPath(seed=3)
+   p = Plot(title="The same noise with more and more steps", x=(0, 2), y=(0.5, 4), x_label="time")
+   exact = solve_sde(X, 2, 1, error="0.002", noise=noise)
+   p.points(exact.points[::max(1, exact.steps//2048)], line=True, size=1, width=1.5, color="#999999", label=f"{exact.steps} steps")
+   for steps, color in ((32, "#1f77b4"), (8, "#d62728")):
+       p.points(solve_sde(X, 2, 1, steps=steps, noise=noise).points, line=True, size=6, width=2.5, color=color, label=f"{steps} steps")
+   p.show()
+
+.. image:: _static/gallery/crashes.png
+   :alt: Light blue zigzag lines and a red one that rise slowly and fall straight down now and then
+
+A price that grows 8 % a year on average, but crashes about every second year:
+
+.. code-block:: python
+
+   stock = JumpDiffusion.merton("0.08", "0.12", rate="0.5", mean="-0.35", sd="0.1")
+   p = Plot(title="Prices with crashes", x=(0, 6), y=(0, 320), x_label="years", y_label="price", legend=False)
+   for seed in range(12):
+       p.points(stock.simulate(6, 100, 600, seed=seed), line=True, size=0.5, width=1.2, color="#9ecae1" if seed else "#d62728")
+   p.points([(t, stock.mean(t, 100)) for t in range(7)], line=True, size=0.5, width=3, color="black")
    p.show()
 
 .. image:: _static/gallery/stock_paths.png

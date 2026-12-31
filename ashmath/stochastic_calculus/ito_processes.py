@@ -94,6 +94,9 @@ class ItoProcess:
     --------
     ito_integral : Integrals with dW.
     BrownianMotion : The simplest one, with more formulas.
+    solve_sde : One path, with the error that you want.
+    fit_sde : The letters, from data.
+    JumpDiffusion : With sudden jumps too.
     monte_carlo_mean : Averages from random paths.
     DynamicalSystem : Without the random part.
 
@@ -708,9 +711,12 @@ class ItoProcess:
         return self._fast
 
     def _stepper(self, method):
+        if method in ("implicit", "tamed"):
+            from ..stochastic_differential_equations.methods import _stepping
+            return _stepping(self, method)
         plain, more = self._code()
         if method not in (None, "euler", "milstein"):
-            raise ValueError('method must be "euler" or "milstein"')
+            raise ValueError('method must be "euler", "milstein", "implicit" or "tamed"')
         if method == "milstein" and more is None:
             raise ValueError("Milstein's method needs a Brownian motion of its own for each variable")
         n, m, low = self.n, self.motions, [None if v is None else float(v) for v in self.lowest]
@@ -753,7 +759,7 @@ class ItoProcess:
         """A random path: a list of (time, X) for this many steps and the start, or (time, X, Y, ...), as floats.
 
         method is "euler" or "milstein", which is more exact: its error gets 4 times smaller with 4 times as many steps, not 2 times. It is used if you leave this
-        out, unless one Brownian motion pushes several variables."""
+        out, unless one Brownian motion pushes several variables. "implicit" is for stiff equations and "tamed" for drifts that grow quickly, as in solve_sde."""
         step, steps = self._stepper(method), _count_of(steps, "steps", 1)
         x, h = [float(v) for v in self._start(start)], float(_positive_number(time, "the time")) / steps
         out = [(0.0, *x)]

@@ -31,7 +31,8 @@ SECONDS = {"test_docs.py --python": 280, "test_docs.py": 250, "test_fractional.p
            "test_differential_equations.py --python": 130, "test_simulations.py": 130,
            "test_functional_analysis.py --python": 200, "test_probability_theory.py --python": 200, "test_operator_theory.py --python": 160,
            "test_numerical_algebra.py --python": 180, "test_distributed_mathematics.py --python": 200, "test_fast_algorithms.py --python": 100, "test_asymptotic_analysis.py --python": 100, "test_integral_equations.py --python": 130, "test_lie_theory.py --python": 50,
-           "test_approximation_theory.py --python": 200, "test_integro_differential_equations.py --python": 100, "test_summability_theory.py --python": 100}
+           "test_approximation_theory.py --python": 200, "test_integro_differential_equations.py --python": 100, "test_summability_theory.py --python": 100,
+           "test_functional_differential_equations.py --python": 110, "test_delay_differential_equations.py --python": 70}
 
 
 def jobs():
