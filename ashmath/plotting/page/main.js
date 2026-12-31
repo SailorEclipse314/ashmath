@@ -788,7 +788,7 @@ function buildSliders() {
       const steps = Math.round((Number(range.value) - slider.low) / slider.step);
       const value = Math.min(slider.high, Number((slider.low + steps * slider.step).toPrecision(12)));
       number.value = value;
-      set(value);
+      set(played = value);
     };
     number.readOnly = !!still;
     number.onchange = () => {
@@ -797,7 +797,7 @@ function buildSliders() {
       range.min = slider.low = Math.min(slider.low, value);
       range.max = slider.high = Math.max(slider.high, value);
       range.value = value;
-      set(value);
+      set(played = value);                    // if it plays, it goes on from there
     };
     // At speed 1, playing takes 8 seconds from one end to the other, or adds 1 each second if there are no ends.
     const play = make("button", { textContent: "Play", ariaLabel: `Play ${slider.name}` });
@@ -817,6 +817,7 @@ function buildSliders() {
       }
       const over = whole && end === "grow" ? data[steps]?.one?.last ?? null : null;
       if (over !== null && value >= over) { value = over; playing.delete(slider.name); show(); }      // nothing comes after that
+      if (end === "grow" && value > high) range.max = slider.high = Math.max(value, 2 * high - low);  // more room, and it goes on in the middle
       played = value;
       if (whole) value = Math.round(value);
       range.value = value;
@@ -940,6 +941,15 @@ function buildLayers() {
       };
       more.push(make("label", { className: "row" }, "Dots", dots));
     }
+    if (layer.kind === "tape" && !layer.all && !still) {        // one step at a time
+      const cells = make("input", { type: "number", min: 1, max: 100000, step: 1, value: style.cells ?? "", placeholder: "auto", title: "How many cells to show, with the head in the middle", disabled: style.full });
+      cells.onchange = () => {
+        if (cells.value !== "") cells.value = Math.max(1, Math.min(100000, Math.round(Number(cells.value))));
+        change("cells", true)(cells.value === "" ? null : Number(cells.value));
+      };
+      more.push(control("Whole tape", style.full, value => { cells.disabled = value; change("full", true)(value); }));
+      more.push(make("label", { className: "row" }, "Cells in view", cells));
+    }
     if (style.surface !== undefined) {
       const choose = change("surface");
       more.push(control("Height", style.surface, value => { choose(value); fit(); }, { choices: [["size", "size"], ["log", "ln(1 + size)"], ["real", "real part"], ["imag", "imaginary part"], ["flat", "flat"], ["sphere", "on a sphere"]] }));
@@ -970,7 +980,7 @@ function buildLayers() {
     if (style.light !== undefined) more.push(control("Light", style.light, change("light")));
     return make("div", { className: "layer" },
       make("div", { className: "top" }, visible, make("span", { className: "name", textContent: layer.label }), ...style.color === undefined ? [] : [color]),
-      make("details", { open: !!open[k] }, make("summary", { textContent: "Style" }), ...more));
+      make("details", { open: open[k] ?? (layer.kind === "tape" && !layer.all) }, make("summary", { textContent: "Style" }), ...more));
   }));
 }
 

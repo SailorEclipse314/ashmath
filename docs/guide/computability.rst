@@ -40,7 +40,22 @@ The page saves an animation as a GIF or a video.
 There is no limit to the steps. ``p.tape(busy_beaver(5))`` starts with the first 100, and works out more when you move down or
 zoom out. ``p.tape(busy_beaver(5), steps=50_000_000)`` shows the whole run until it halts. The cells get small then, but they stay
 sharp when you zoom in, and show their signs as soon as there is room. ``busy_beaver(5).animate()`` goes on for as long as it
-plays. Choose a higher speed, or type a step such as 47176860 into the box beside the slider to go there at once.
+plays, and the slider gets longer when it is at its end. Choose a higher speed, or type a step such as 47176860 into the box beside
+the slider to go there at once. ``animate(steps=50)`` starts again after 50 steps, until you choose "keep growing" below the slider.
+Only a machine that halts has a last step.
+
+While it runs you see 19 cells of a long tape, with the head in the middle. There can be more of them, or all that were ever used:
+
+.. code-block:: python
+
+   p = busy_beaver(5).animate(full=True)    # the whole tape, in smaller cells the longer it gets
+   p = busy_beaver(5).animate(cells=51)     # 51 cells around the head
+   p.layers[0].style(full=False, cells=31)  # or later
+
+In the page these are "Whole tape" and "Cells in view" under Style.
+
+.. image:: ../_static/gallery/turing_whole_tape.png
+   :alt: Circles for the states with arrows, and below them the whole tape in 53 small cells with a marker at the head
 
 Does it halt?
 -------------

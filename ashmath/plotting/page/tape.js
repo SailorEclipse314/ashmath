@@ -15,7 +15,9 @@ export const tapeKey = (layer, k, theme, look) =>
 // X and Y turn what Python sent into pixels. wide and high are the size of a cell.
 export function drawTape(c, layer, k, part, X, Y, wide, high, width, height, settings, look, font, outlined) {
   const { theme } = settings, head = HEAD[theme], paper = settings.background || look.paper, size = settings.text_size;
-  const { cells, rows, every } = part, half = high * every / 2, least = Math.min(wide, high), large = least >= 13;
+  const { cells, rows, every } = part;
+  if (part.size) { wide *= part.size[0]; high *= part.size[1]; }       // of one step, all cells that should be there fit in the view
+  const half = high * every / 2, least = Math.min(wide, high), large = least >= 13;
   const colors = layer.signs.map((_, n) => paintOf(layer, k, n, theme, look));
   const [left, right] = [X(part.area[0][0]), X(part.area[1][0])], [top, bottom] = [Y(part.area[0][1]), Y(part.area[1][1])];
   // Edges are at whole pixels, so that neighbors meet without a blurred line.

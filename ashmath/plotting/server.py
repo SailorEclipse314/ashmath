@@ -178,6 +178,7 @@ class _Asked:
                 layer = self.plot.layers[int(k)]
                 wanted = ("coloring", "trap", "max_steps", "cycle", "shift") if layer.kind == "fractal" else \
                     ("points",) if layer.kind == "copies" else \
+                    ("full", "cells") if layer.kind == "tape" else \
                     ("filled", "show", "scale", "density", "coloring", "surface", "lines")
                 layer._set({name: value for name, value in style.items()
                             if name in wanted and name in layer._defaults})

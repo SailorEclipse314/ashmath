@@ -1143,6 +1143,8 @@ Computability (folder computability_theory):
 TuringMachine(rules)      {(state, sign): (write, move, next)} or "1RB1LB_1LA1RZ"
                           run (.tape .steps .halted .count)  halts  accepts
                           history  picture  animate, which makes a plot in which it runs
+                          (full=True shows the whole tape, cells=51 so many around the
+                          head, and with "keep growing" it goes on until it halts)
 busy_beaver(states, colors=2)      busy_beaver_search(states)
 LambdaTerm(text)          "\x y. y x", numbers, and names such as PLUS and Y
                           normal_form  steps  step  is_equivalent  to_int

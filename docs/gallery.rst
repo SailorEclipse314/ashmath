@@ -1926,6 +1926,18 @@ The busy beaver with 4 states while it runs. In the page, press Play:
    p.sliders["step"].value = 60
    p.show()
 
+.. image:: _static/gallery/turing_whole_tape.png
+   :alt: Circles for the states with arrows, and below them the whole tape in 53 small cells with a marker at the head
+
+The one with 5 states after 500 steps, with its whole tape instead of only the cells near the head. "Whole tape" and "Cells in
+view" in the page change that too:
+
+.. code-block:: python
+
+   p = busy_beaver(5).animate(full=True, title="The busy beaver with 5 states")
+   p.sliders["step"].value = 500
+   p.show()
+
 Fourier analysis
 ----------------
 

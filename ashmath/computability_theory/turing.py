@@ -197,23 +197,30 @@ class TuringMachine(_Machine):
         place = {a: k for k, a in enumerate(signs)}
         return [[place[c] for c in cells] for _, _, cells in rows[::-1]]
 
-    def animate(self, tape="", steps=None, states=True, **settings):
+    def animate(self, tape="", steps=None, states=True, full=False, cells=None, **settings):
         """A plot in which the machine runs: its tape, the head, and the states with the rule that comes next.
 
             TuringMachine("1RB1LB_1LA1RZ").animate().show()
+            busy_beaver(4).animate(full=True).show()             # all of the tape, not only the part around the head
 
         Press Play in the page, or move the slider to go to any step. The page can also save it as a GIF.
 
         There is no limit to the steps. A machine that doesn't halt within 1000 goes on for as long as it plays, and a slider for
-        the first 100 is only the start: type any step into the box beside it, such as 47176870 for busy_beaver(5), or
-        choose a higher speed. With steps=50 it starts again after 50 steps. states=False leaves out the picture of the states, which gets crowded if there are many. The
-        settings are those of Plot, such as title or theme."""
+        the first 100 is only the start: it gets longer when the machine is at its end. Type any step into the box beside it, such as
+        47176870 for busy_beaver(5), or choose a higher speed. With steps=50 the slider has 50 steps and then it starts again, but
+        with "keep growing" below it (or p.sliders["step"].end = "grow") the machine goes on after those too, until it halts.
+
+        A tape with more than 19 cells moves along, with the head in the middle. cells=51 shows 51 of them, and full=True all that
+        were ever used: the cells get smaller as the tape gets longer. The page has both under Style, below the name of the machine.
+
+        states=False leaves out the picture of the states, which gets crowded if there are many. The settings are those of Plot, such
+        as title or theme."""
         from ..plotting import Plot
         from ..plotting.tapes import _FIRST, _Run
         p = Plot(**dict({"legend": False}, **settings))
         last = _Run(self, tape, steps).last
         slider = p.slider("step", 0, low=0, high=_FIRST if last is None else max(1, last), step=1, end="grow" if last is None else "loop")
-        p.tape(self, tape, steps, at=slider, states=states)
+        p.tape(self, tape, steps, at=slider, states=states, full=full, cells=cells)
         return p
 
     def accepts(self, tape, steps=100_000):
