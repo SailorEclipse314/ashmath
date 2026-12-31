@@ -8,7 +8,7 @@ of 10 gives nearly the same. The rest of the steps are then done at once.
 from functools import lru_cache, wraps
 
 from ..core.num import Num
-from ..core.functions import ceil, floor
+from ..core.functions import ceil, floor, ln, pi
 from .sizes import (
     MANY, OMEGA, add_small, apply, compare, down, jump, larger, level_before, moved, nudged, number,
     pair_of, plain, plus, size, small, smaller, square, step_to, trimmed, twice, up, _nudge)
@@ -89,6 +89,38 @@ def total(x, y, to):
     if pair_of(y) is None:
         return y if to < 0 else moved(y, to)
     return size(_plus(pair_of(x), pair_of(y), to))
+
+
+def factorial(low, high, to):
+    """x! for an x between these sizes, of which high can be None. It goes down from 0! = 1 to 0.8856... and then up."""
+    if number(low) is None or number(low) >= 1:
+        return _factorial(high if to > 0 else low, to)
+    from ..special.gamma_family import gamma
+    x, y = number(low), None if high is None else number(high)
+    inside = y is not None and y < 1
+    ends = [small(nudged(gamma(v + 1), to)) for v in ([x, y] if inside else [x])]
+    if to > 0:
+        return larger(*ends) if inside else _factorial(high, to)
+    return ends[0] if x > Num("0.47") else ends[1] if inside and y < Num("0.46") else small(Num("0.8856"))
+
+
+def _factorial(x, to):
+    """x! for a size x of 1 or more, by Stirling's series."""
+    n, pair = number(x), pair_of(x)
+    if pair is None:
+        return x if to < 0 else moved(x, to)
+    if n is not None and n < 100:
+        from ..special.gamma_family import gamma
+        value = gamma(n + 1)
+        return size(plain(value if n.is_integer() else nudged(value, to)))
+    if n is not None:
+        # The true sum is between any two partial sums that follow each other.
+        rest = 1 / (12 * n) - 1 / (360 * n ** 3) + 1 / (1260 * n ** 5) - (0 if to > 0 else 1 / (1680 * n ** 7))
+        logs = (n * ln(n) - n + ln(2 * pi() * n) / 2 + rest) / ln(Num(10))
+        return size(up(1, plain(nudged(logs, to)), to))
+    # Between (x/10)**x and x**x
+    logs = down(1, pair, to)
+    return size(up(1, _times(pair, add_small(logs, -1, to) if to < 0 else logs, to), to))
 
 
 # ---------------------------------------------------------------------------

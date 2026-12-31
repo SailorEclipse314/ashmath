@@ -14,6 +14,7 @@ from ashmath import (
     hyperfactorial, hyperoperation, iterated_log, k_function, ln, omega, sqrt, super_log, super_sqrt, superfactorial,
     tetration)
 from ashmath.large_numbers.sizes import compare
+from ashmath.large_numbers import sizes
 
 L = LargeNumber
 
@@ -102,6 +103,28 @@ def test_factorials():
     close(hyperfactorial(Num("2.5")), k_function(Num("3.5")))
     raises(ValueError, superfactorial, -1)
     raises(ValueError, hyperfactorial, -2)
+
+
+def test_huge_factorials():
+    for text, value in (("5!", 120), ("(3!)!", 720), ("2^3!", 64), ("3!^2", 36), ("0!", 1), ("4! + 1", 25), ("2*3!", 12)):
+        assert L(text).value == value, text
+    for x in ("2.5", "0.3", "0.5", "0.9", "77.7"):
+        close(L(x + "!").value, factorial(Num(x)), 40)
+    assert factorial(L(20)) == factorial(20) and L("3^^^3").factorial() == L("(3^^^3)!") and L("25000!").value == factorial(25000)
+    for n in (26000, 40000):                         # against all of their digits
+        with sizes._Digits():
+            right, x = Num(factorial(n)), L(f"{n}!")
+            assert sizes.number(x._size(-1)) < right < sizes.number(x._size(1)) < right * (1 + Num("1e-25"))
+    assert factorial(10**30) == L("(10^30)!") and L("(10^30)!") > L("999999999999999999999999999999!") > L("10^10^31")
+    for n in ("10^30", "10^10^100", "10^^10", "3^^^3", "G", "f_{w^2}(4)"):
+        x = L(n)
+        y = x.factorial()
+        assert L("10^x".replace("x", f"({n})")) < y < x**x and y > x and y < (x + 1).factorial() and L(str(y)) == y
+        assert copy.deepcopy(y) == y and pickle.loads(pickle.dumps(y)) == y
+    assert L("10^^11") < L("(10^^10)!") < L("((10^^10)!)!") < L("10^^13") and str(L("((10^^3)!)!")) == "((10^^3)!)!"
+    assert str(L("(10^^10)!").convert("arrows")) == "about 10^^11" and str(L("2^(9^9^9)!")) == "2^((9^(9^9))!)"
+    for wrong in ("3!!", "!", "!3", "(-1)!"):
+        raises(ValueError, L, wrong)
 
 
 def test_ackermann():
@@ -256,7 +279,7 @@ def test_ordinals():
 
 NUMBERS = ["3^^^4", "10^^5.5", "3{7}4", "{3, 4, 5, 6}", "{3, 3, 1, 1, 2}", "E100#100", "E100##100#7", "E[3]4###5", "E1#1#2.5",
            "f_3(5)", "f_w(20)", "f_{w^2 + 3}(4)", "f_{w^w}(3)", "G", "g_2", "A(5, 6)", "G + 1", "G*G",
-           "{10, {10, 10, 3}, 2}", "3{G}3", "E4#(10^^5)", "f_2(3^^^3)", "12345", "2.5", "10^(10^100)"]
+           "{10, {10, 10, 3}, 2}", "3{G}3", "E4#(10^^5)", "f_2(3^^^3)", "12345", "2.5", "10^(10^100)", "(10^^10)!", "G!"]
 
 
 def test_text():
@@ -301,6 +324,12 @@ def test_converting():
                 assert c.exact == (c.lower is c.upper)
                 for y in (c.lower, c.upper, c.nearest):              # it can be read again
                     assert y is None or L(str(y))._key == y._key
+    for text in NUMBERS + ["f_{w^2}(4)", "f_{w^2 + 1}(5)", "f_{w*2 + 3}(6)", "{5, 5, 5, 5, 5}", "{7, 6, 5, 4, 3, 2}"]:
+        for notation in ("beaf", "hyper-e", "fgh"):              # short enough to read
+            c = convert_notation(text, notation)
+            assert c.exact or len(str(c)) < 150 and max(str(y).count("{1") + str(y).count("(E") for y in (c.lower, c.upper) if y) <= 2, f"{text}: {c}"
+            assert c.lower > 1, f"{text}: {c}"
+    assert str(convert_notation("f_{w^2}(4)", "beaf")) == "between {10, 4, 4, 4} and {10, 5, 4, 4}"
     raises(ValueError, convert_notation, "G", "arrows")
     raises(ValueError, convert_notation, "G", "roman")
     raises(ValueError, convert_notation, "G", "beaf", 2)

@@ -1,5 +1,6 @@
 """LargeNumber: a number kept as its definition, with sure bounds for its size."""
 
+import math
 import re
 
 from ..core.arithmetic import MAX_EXACT
@@ -17,6 +18,7 @@ SHOWN = 60                      # whole numbers with more digits than this get a
 #   beaf     a, b, c, ...                  hyper_e  base, ((entry, marks), ...), last entry
 #   growing  level, n                      graham   n
 #   ackermann   m, n                       sum, product   x, y
+#   factorial   x
 #   result   text, and its two bounds      the answer of a function that only gives bounds
 
 
@@ -39,6 +41,8 @@ class LargeNumber:
         - ``"G"`` is Graham's number, ``"g_2"`` the second step on the way to it, and ``"A(4, 3)"`` is
           the Ackermann function.
 
+        - ``"100!"`` and ``"(10^^10)!"`` are factorials. ``!`` comes before arrows, so ``"2^5!"`` is ``"2^(5!)"``.
+
         ``+``, ``*`` and brackets work too.
 
     Raises
@@ -49,7 +53,7 @@ class LargeNumber:
 
     See Also
     --------
-    hyperoperation, beaf, graham_number, fast_growing, ackermann : Make them.
+    hyperoperation, beaf, graham_number, fast_growing, ackermann, factorial : Make them.
     convert_notation : Writes them in another notation.
 
     Notes
@@ -79,6 +83,8 @@ class LargeNumber:
     >>> LargeNumber("{3, 65, 1, 2}") < LargeNumber("G") < LargeNumber("{3, 66, 1, 2}")
     True
     >>> LargeNumber("E100##100") < LargeNumber("f_{w+1}(3)")
+    True
+    >>> LargeNumber("(10^^10)!") > LargeNumber("10^^11")
     True
     >>> LargeNumber("G").convert("fgh")
     <between f_{w + 1}(63) and f_{w + 1}(64)>
@@ -121,6 +127,10 @@ class LargeNumber:
         """Is it known exactly? This is False only for the answers of functions such as super_log
         that have just bounds."""
         return self.kind != "result"
+
+    def factorial(self):
+        """This number's factorial, x! = 1 * 2 * ... * x. If x isn't whole, that is gamma(x + 1)."""
+        return factorial_of(self)
 
     def convert(self, notation, base=None):
         """This number in another notation. See convert_notation."""
@@ -302,7 +312,7 @@ def _is_whole(x):
         return isinstance(x.args[0], int) or x.args[0].is_integer()
     if x.kind == "arrows":
         return _is_whole(x.args[0]) and _is_whole(x.args[1])
-    if x.kind in ("sum", "product", "beaf"):
+    if x.kind in ("sum", "product", "beaf", "factorial"):
         return all(map(_is_whole, x.args))
     if x.kind == "hyper_e":
         base, before, last = x.args
@@ -457,6 +467,11 @@ def ackermann_number(m, n):
     return _make("ackermann", m, n)
 
 
+def factorial_of(x):
+    """x! for any x of 0 or more."""
+    return _make("factorial", _entry(x, "a factorial"))
+
+
 def result(text, low, high):
     """A number that is only known to lie between these sizes."""
     return _make("result", text, low, high, bounds=[low, high])
@@ -502,6 +517,9 @@ def _bound(x, to):
         return value
     if kind == "ackermann":
         return _ackermann_bound(args[0], args[1], to)
+    if kind == "factorial":
+        low, high = _part(args[0], -1), _part(args[0], 1)
+        return None if high is None and to > 0 else growth.factorial(low, high, to)
     x, y = (_part(e, to) for e in args)
     if x is None or y is None:
         return None
@@ -623,6 +641,8 @@ def _value(x):
         return _exact_growing(int(level), n)
     if kind == "graham":
         return 4
+    if kind == "factorial":
+        return math.factorial(args[0].value)
     if kind == "ackermann":
         m, n = args[0].value, args[1].value
         return [n + 1, n + 2, 2 * n + 3][m] if m < 3 else _exact_arrows(2, n + 3, m - 2) - 3
@@ -720,7 +740,30 @@ def _compare(x, y):
             return -sign
         if _grows_from(one, other):
             return sign
+    if x.kind == y.kind == "factorial":           # neither can be worked out, so both are far above 2
+        return _compare(x.args[0], y.args[0])
+    for one, other, sign in ((x, y, 1), (y, x, -1)):
+        if one.kind == "factorial":
+            order = _factorial_and_power(one.args[0], other)
+            if order is not None:
+                return order * sign
     return _by_entries(x._key, y._key)
+
+
+def _factorial_and_power(n, y):
+    """The order of n! and y for a huge n, if y is a power a^b: n! is above a^n for n > 3 a, and below n^n."""
+    if y.kind not in ("arrows", "beaf") or not 2 <= len(y.args) <= 3:
+        return None
+    a, b, k = (*y.args, _make("number", 1))[:3]
+    if k.value == 2 and b.value is not None and b.value >= 2:
+        b = arrows(a, b.value - 1, 2)                # a^^b is a^(a^^(b - 1))
+    elif k.value != 1:
+        return None
+    if a.value is not None and _compare(n, b) in (0, 1):
+        return 1 if _compare(n, _make("number", 3 * a.value)) == 1 else None
+    if _compare(a, n) in (0, 1) and _compare(b, n) in (0, 1):
+        return -1
+    return None
 
 
 def _grows_from(x, y):
@@ -734,6 +777,8 @@ def _grows_from(x, y):
         rises = bool(x.args[0].terms) and parts[0].value != 1 or not x.args[0].terms
     elif x.kind == "ackermann":
         rises = True
+    elif x.kind == "factorial":
+        rises = parts[0].value is None or parts[0].value > 2
     elif x.kind == "hyper_e":
         rises = all(entry > 1 for entry, _ in x.args[1])
     else:
@@ -765,7 +810,7 @@ def _by_entries(x, y):
         return _together([levels] + [_order_of_keys(*pair) for pair in pairs])
     elif x[0] == "graham":
         return (x[1] > y[1]) - (x[1] < y[1])
-    elif x[0] in ("ackermann",):
+    elif x[0] in ("ackermann", "factorial"):
         pairs = list(zip(x[1:], y[1:]))
     elif x[0] == "hyper_e" and x[1] == y[1] and [m for _, m in x[2]] == [m for _, m in y[2]]:
         pairs = [(("number", a), ("number", b)) for (a, _), (b, _) in zip(x[2], y[2])] + [(x[3], y[3])]
@@ -840,6 +885,9 @@ def _text(x, inside=False):
         return "G" if args[0] == 64 else f"g_{args[0]}"
     if kind == "ackermann":
         return f"A({_text(args[0])}, {_text(args[1])})"
+    if kind == "factorial":
+        text = f"{_text(args[0], True)}!"
+        return f"({text})" if inside else text          # 3!! would be something else
     if kind == "result":
         return args[0]
     sign = " + " if kind == "sum" else "*"

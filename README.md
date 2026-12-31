@@ -365,7 +365,7 @@ Other coordinates and complex functions work too:
 | `differential_equations` | ODEs, fractional differential equations, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions; q-series: q-Pochhammer symbols, q-binomials, basic hypergeometric series, theta functions and eta quotients, and finding their identities |
-| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
+| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, factorials of numbers of any size, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
 | `ordinal_theory` | ordinals up to the small Veblen ordinal with all their arithmetic, epsilon numbers, infinite cardinals and what the axioms of set theory say about them, Goodstein's sequences, the Hydra, the Hardy and slow-growing hierarchies |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants with their units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests (t, F, chi-square, exact and rank tests), linear regression |

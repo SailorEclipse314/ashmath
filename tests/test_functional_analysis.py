@@ -64,7 +64,19 @@ def test_finite_dimensions():
 
 def test_solving():
     close(fixed_point(lambda x: exp(-x), 1), lambertw(1), 40)
-    raises(ArithmeticError, fixed_point, lambda x: 2 * x + 1, 1)
+    assert fixed_point(lambda x: 2 * x + 1, 1) == -1
+    # Repelling ones: a parabola that doubles, a logistic map, and one with a matrix of slopes 0 and 2.
+    assert fixed_point(lambda x: x * x, 1.1) == fixed_point(lambda x: x * x, 0.9) == 1 and fixed_point(lambda x: x * x, 0.1) == 0
+    close(fixed_point(lambda x: Num("3.9") * x * (1 - x), 0.6), 1 - 1 / Num("3.9"))
+    close(fixed_point(tan, 4.5), find_root(lambda x: tan(x) - x, 4.5))
+    close(fixed_point(lambda x: x * x + 1, Num(0, 1)), Num(1, sqrt(3)) / 2)
+    assert fixed_point(lambda M: M @ M, Matrix([["1.1", "0.1"], [0, "0.9"]])) == Matrix.identity(2)
+    v = fixed_point(lambda v: [2 * v[1] + 1, 3 * v[0] - v[1] ** 2], [1, 1])
+    close(v, Vector(2 * v[1] + 1, 3 * v[0] - v[1] ** 2), 40)
+    assert fixed_point(lambda x: abs(x) / 2 + 1, -3) == 2 and len(str(fixed_point(cos, 1, precision=80))) > 80
+    close(fixed_point(lambda v: [cos(c) for c in v], [1] * 40), [fixed_point(cos, 1)] * 40)          # many unknowns
+    raises(ArithmeticError, fixed_point, lambda x: x + 1, 1)
+    raises(ArithmeticError, fixed_point, lambda x: x * x + 1, 1)
     mercedes = Frame([[0, 1], [sqrt(3) / 2, -0.5], [-sqrt(3) / 2, -0.5]])
     assert mercedes.is_tight()
     x = Vector(3, 4)

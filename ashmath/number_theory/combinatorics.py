@@ -29,13 +29,14 @@ def factorial(n):
 
     Parameters
     ----------
-    n : number
+    n : number or LargeNumber
         Usually a whole number of 0 or more, but any other number works too.
 
     Returns
     -------
-    int or Num
-        n!, exactly if n is a whole number. For other numbers it is gamma(n + 1).
+    int, Num or LargeNumber
+        n!, exactly if n is a whole number. For other numbers it is gamma(n + 1). For a whole number above a
+        million it is a LargeNumber, and for a LargeNumber too if it has more than 100,000 digits.
 
     Raises
     ------
@@ -47,6 +48,7 @@ def factorial(n):
     gamma : The function behind it.
     binomial, permutations : Count choices.
     double_factorial : Takes steps of 2.
+    LargeNumber : Reads "(10^^10)!" too, and compares such numbers.
 
     Notes
     -----
@@ -60,13 +62,25 @@ def factorial(n):
     1
     >>> factorial(0.5)
     Num('0.88622692545275801364908374167057259139877472806119')
+    >>> factorial(10**30)
+    LargeNumber('1000000000000000000000000000000!')
+    >>> factorial(LargeNumber("10^^10"))
+    LargeNumber('(10^^10)!')
+    >>> factorial(LargeNumber("10^^10")).convert("arrows")
+    <about 10^^11>
     """
+    from ..large_numbers.large_number import factorial_of, LargeNumber
+    if isinstance(n, LargeNumber):
+        found = factorial_of(n)
+        return found if found.value is None else found.value
     if not _is_whole(n):
         from ..special.gamma_family import gamma
         return gamma((Num(n) if isinstance(n, (float, str)) else n) + 1)
     n = _whole_number(n, "factorial")
     if n < 0:
         raise ValueError("factorial is infinite at negative whole numbers")
+    if n > 10 ** 6:
+        return factorial_of(n)
     return _product(range(2, n + 1))
 
 

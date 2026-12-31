@@ -61,6 +61,7 @@ Reading notations
 ``"f_{w+1}(64)"``         the fast-growing hierarchy, where w is the ordinal omega
 ``"G"``, ``"g_2"``        Graham's number, and a step on the way to it
 ``"A(4, 3)"``             the Ackermann function
+``"(10^^10)!"``           a factorial. ``"2^5!"`` is ``"2^(5!)"``
 ========================  ======================================================================
 
 Arrows are worked out from right to left, so ``2^3^2`` is ``2^(3^2)``:
@@ -107,6 +108,13 @@ same, or two that it lies between:
 >>> convert_notation(G, "beaf"), convert_notation(G, "fgh")
 (<between {3, 65, 1, 2} and {3, 66, 1, 2}>, <between f_{w + 1}(63) and f_{w + 1}(64)>)
 
+The two bounds are in a form that is short enough to read, also for numbers that take many steps to work out:
+
+>>> convert_notation("f_{w^2}(4)", "beaf")
+<between {10, 4, 4, 4} and {10, 5, 4, 4}>
+>>> convert_notation("f_{w^2}(4)", "hyper-e")
+<between E10##10##10##10#10#10#10#3 and E10##10##10##10#10#10#10#4>
+
 The answer has ``.lower``, ``.upper``, ``.nearest`` and ``.exact``:
 
 >>> answer = convert_notation("E100##100", "fgh")
@@ -131,6 +139,21 @@ True
 Levels can be any `Ordinal`, also epsilon_0 and larger ones from `veblen`. Linear arrays and extended Hyper-E both get about as far as w^w. From there on
 a number often has only a lower bound, so it can be compared with smaller numbers, but not always with others
 like it.
+
+Factorials
+----------
+
+`factorial` takes numbers of any size. Above a million the answer is a `LargeNumber`, and text can have a ``!`` too:
+
+>>> factorial(10**100) > LargeNumber("10^10^100")
+True
+>>> x = LargeNumber("(10^^10)!")
+>>> LargeNumber("10^^11") < x < LargeNumber("(10^^10)^(10^^10)")
+True
+>>> x.convert("arrows"), graham_number().factorial()
+(<about 10^^11>, LargeNumber('G!'))
+
+``3!!`` is an error, because it can mean two things. Write ``(3!)!`` for the factorial of a factorial.
 
 Superfactorials
 ---------------

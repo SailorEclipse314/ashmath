@@ -441,12 +441,14 @@ fast_growing(level, n)    f_level(n), where a level is a number or an Ordinal
 LargeNumber(text)         keeps the definition of a number of any size, and
                           compares, adds, multiplies and takes powers. It reads
                           "3^4"  "3^^4"  "3{7}4"  "{3, 4, 2}"  "E100#100##100"
-                          "E[3]4#5"  "f_{w+1}(64)"  "G"  "g_2"  "A(4, 3)"
+                          "E[3]4#5"  "f_{w+1}(64)"  "G"  "g_2"  "A(4, 3)"  "(10^^10)!"
+factorial(x)              also for a LargeNumber: LargeNumber("10^^10").factorial() is the same as "(10^^10)!"
 convert_notation(x, to)   to "beaf", "hyper-e", "arrows" or "fgh", as a Conversion:
                           .exact  .lower  .upper  .nearest
 
     LargeNumber("3^^^4") < graham_number()       True
     convert_notation("3^^^4", "beaf")            {3, 4, 3}
+    convert_notation("f_{w^2}(4)", "beaf")       between {10, 4, 4, 4} and {10, 5, 4, 4}
     convert_notation("G", "fgh")                 between f_{w + 1}(63) and f_{w + 1}(64)
 
 Ordinals and cardinals (folder ordinal_theory):
@@ -1732,7 +1734,7 @@ HardySpace  BergmanSpace  FockSpace  ReproducingKernelSpace(kernel)       Kernel
 FiniteNormedSpace(norm, n)           l^p, from a matrix, or from the corners of the unit ball
 hahn_banach_extension(vectors, values, norm)       separating_hyperplane(first, second)
 minkowski_functional(points, x)      extreme_points(points)
-fixed_point(f, start)                Banach's fixed point theorem
+fixed_point(f, start)                the x with f(x) = x near start, attracting or repelling (Newton, or Banach's theorem)
 lax_milgram(form, load, basis)       Frame(vectors): .bounds()  .dual()  .analyze(x)  .synthesize(numbers)
 norm_inequality(name, f, g, p, q, on)              both sides of 16 inequalities, as a NormInequality
 analysis_theorem(name), analysis_theorems(topic)   110 theorems in words, as AnalysisTheorem, with what a usual proof uses

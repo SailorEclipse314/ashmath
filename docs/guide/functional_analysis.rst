@@ -46,11 +46,17 @@ makes a norm from a convex set.
 Solving equations
 -----------------
 
-`fixed_point` uses Banach's theorem, and `lax_milgram` solves an equation in its weak form. A `Frame` is a basis with too
-many vectors, that still gives each vector back:
+`fixed_point` finds an x with f(x) = x. By Banach's theorem, a map that brings points closer together has exactly one:
 
 >>> fixed_point(lambda x: exp(-x), 1) == lambertw(1)
 True
+
+It also finds the fixed points that repel, where x, f(x), f(f(x)), ... moves away, because it uses Newton's method on f(x) - x:
+
+>>> fixed_point(lambda x: x**2, 1.1), fixed_point(lambda x: x**2, 0.1)
+(Num('1'), Num('0'))
+
+`lax_milgram` solves an equation in its weak form. A `Frame` is a basis with too many vectors, that still gives each vector back.
 
 Inequalities and theorems
 -------------------------
