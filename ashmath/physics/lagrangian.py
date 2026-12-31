@@ -309,6 +309,7 @@ class Lagrangian:
     euler_lagrange : The equations for any integral, also with several variables.
     CentralForce : Orbits and scattering.
     RigidBody : Things that spin.
+    DAE.from_lagrangian : The same equations without solving them for the accelerations first.
 
     Notes
     -----

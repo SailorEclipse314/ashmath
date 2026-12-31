@@ -94,3 +94,4 @@ To see a solution, draw it: :doc:`plotting`. For a partial differential equation
 If the equation also has an integral over the past, see :doc:`integro-differential equations <integro_differential_equations>`.
 If something reacts late, so that y'(t) depends on y(t - 1), see :doc:`delay differential equations <delay_differential_equations>`, and for everything else that
 depends on the past or the future, :doc:`functional differential equations <functional_differential_equations>`.
+If some equations have no derivatives, such as a rod that keeps its length, see :doc:`differential-algebraic equations <differential_algebraic_equations>`.
