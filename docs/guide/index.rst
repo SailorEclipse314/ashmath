@@ -55,6 +55,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    delay_differential_equations
    functional_differential_equations
    numerical_pdes
+   differential_algebraic_equations
    symplectic_geometry
    enumerative_combinatorics
    clifford_theory

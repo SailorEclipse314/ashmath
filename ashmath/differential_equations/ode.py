@@ -428,6 +428,7 @@ def solve_ode(f, t0, initial, precision=15, method="auto", stop=None):
     solve_bvp : Conditions at both ends.
     solve_pde : Partial differential equations.
     solve_ide : Equations that also have an integral over the past.
+    solve_dae : Some equations have no derivatives.
 
     Notes
     -----

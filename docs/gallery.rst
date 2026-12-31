@@ -1294,6 +1294,41 @@ A box moves to the right, by two finite difference schemes and by finite volumes
    p.points([((k + 0.5)/n, u(0.5, (k + 0.5)/n)) for k in range(n)], line=True, size=3, width=2, color="#2ca02c", label="finite volumes")
    p.show()
 
+.. image:: _static/gallery/three_rods.png
+   :alt: Three rods in a row, and the path of each end
+
+Three rods that hang from each other and are let go from the side. The equations are for x and y of each end, together with the condition that every rod keeps its length:
+
+.. code-block:: python
+
+   X, Y = [[UnknownFunction(f"{name}{k}", "t") for k in (1, 2, 3)] for name in "xy"]
+   rod = lambda j, k: lambda t: (X[k](t) - X[j](t))**2 + (Y[k](t) - Y[j](t))**2 - 1
+   L = Lagrangian(lambda t: sum((derivative(x)(t)**2 + derivative(y)(t)**2)/2 - 9.81*y(t) for x, y in zip(X, Y)),
+                  zero=[lambda t: X[0](t)**2 + Y[0](t)**2 - 1, rod(0, 1), rod(1, 2)])
+   start = {"x1": 1, "x2": 2, "x3": 3, "y1": 0, "y2": 0, "y3": 0, "dy1": 0, "dy2": 0, "dy3": 0}
+   s = solve_dae(DAE.from_lagrangian(L), 0, start, precision=8)
+   states = [s.state(Num(k)/100) for k in range(251)]
+   p = Plot(title="Three rods, 2.5 seconds", x=(-4.2, 4.2), y=(-3.3, 1.5), legend=False)
+   for k, color in ((1, "#1f77b4"), (2, "#ff7f0e"), (3, "#2ca02c")):
+       p.points([(v[f"x{k}"], v[f"y{k}"]) for v in states], line=True, size=1, width=2, color=color)
+   p.points([(0, 0)] + [(states[-1][f"x{k}"], states[-1][f"y{k}"]) for k in (1, 2, 3)], line=True, size=12, width=4, color="#444444")
+   p.show()
+
+.. image:: _static/gallery/separating.png
+   :alt: Vertical stripes in two colors that form at the bottom, and some of them vanish further up
+
+A mixture that separates by itself. Time goes up. At first there are many thin stripes, and then some of them vanish and the others grow:
+
+.. code-block:: python
+
+   def mixture(t, x, u, w, D):
+       return [D(u, "t") - D(w, "x", "x"), w - u**3 + u + 0.0005*D(u, "x", "x")]
+   start = lambda x: sum(sin(2*pi()*k*x + k*k)/50 for k in range(1, 12))
+   s = solve_pdae(mixture, (0, 1), [start, None], 0.15, {"u": periodic(), "w": periodic()}, error=0.05)
+   p = Plot(title="Cahn and Hilliard's equation", x=(0, 1), y=(0, 0.15), y_label="time", legend=False)
+   p.heatmap(lambda x, t: s["u"](t, x), x=(0, 1), y=(0, 0.15), colors="viridis")
+   p.show()
+
 Differential equations
 ----------------------
 

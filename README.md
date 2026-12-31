@@ -71,6 +71,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     solve_functional(lambda t, y: -y.integral(t - 1, t), 0, 1)(3)   # an integral over the past, or earlier slopes, or the future
     FiniteElements(TriangleMesh.of([(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)]), source=1).solve(error=0.01)   # heat, waves, drums of any shape
     ConservationLaw.gas().riemann([1, 0, 1], ["0.125", 0, "0.1"])   # <fan from -1.1832*t to -0.070273*t, contact at 0.92745*t, shock at 1.7522*t>
+    solve_dae(lambda t, x, z, dx, dz: [dx - z, x + z - 1], 0, [0])(1)   # x' = z, where x + z must stay 1
+    DAE(lambda t, x, y, L, dx, dy, dL, ddx, ddy, ddL: [ddx + L*x, ddy + L*y + 9.81, x**2 + y**2 - 1])   # a pendulum: index 3, 2 free starting values
     SymplecticManifold.sphere().darboux_coordinates()   # phi and cos(theta), and moment maps, reduction, polytopes
     pattern_inventory(dihedral_group(6), ["r", "b"])    # r**6 + r**5*b + 3*r**4*b**2 + ...: bracelets, and trees, paths, tilings
     CliffordTheory(G, N).split(chi)              # how a character of G splits on a normal subgroup N, and the way back up
@@ -461,6 +463,7 @@ Other coordinates and complex functions work too:
 | `delay_differential_equations` | equations that react late: one or many delays, also ones that depend on the time or the solution; formulas piece by piece; which delays keep everything stable |
 | `functional_differential_equations` | equations with integrals over the past, earlier slopes, or values from the future, and the pantograph equation |
 | `numerical_pdes` | partial differential equations on any shape in the plane: triangles that fill it, finite elements for heat, waves and vibrations that know their error and make smaller triangles where needed; finite volumes for shocks in gases, water and traffic, also with grids that adapt; exact solutions where two states meet; which finite difference schemes are stable |
+| `differential_algebraic_equations` | equations of which some have no derivatives, like a rod that keeps its length: their index and hidden conditions, starting values that fit, solutions for any index with any number of digits, also stiff ones; linear systems taken apart; equations with a place too, on a grid |
 | `symplectic_geometry` | symplectic spaces and their subspaces, Williamson's springs, Gromov's width of ellipsoids; manifolds with a symplectic form, Poisson brackets, Darboux coordinates, moment maps, reduction; polytopes of toric manifolds; motions that keep their energy for a very long time |
 | `enumerative_combinatorics` | things made of smaller things, with or without names: counted, listed or drawn at random; colorings, necklaces and graphs up to symmetry (Pólya); lattice paths with any steps and walls; permutations by descents, inversions and patterns; domino tilings, plane partitions |
 | `clifford_theory` | how the characters of a group split over a normal subgroup: orbits, inertia groups, Clifford's correspondence, extensions, Gallagher's theorem; characters that come from smaller groups, M-groups |
@@ -582,6 +585,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_delay_differential_equations.py   # against formulas piece by piece, and stability
     python tests/test_functional_differential_equations.py  # against formulas and other methods
     python tests/test_numerical_pdes.py     # against exact solutions, errors that must be honest, nothing gets lost
+    python tests/test_differential_algebraic_equations.py  # against formulas, ordinary equations, and systems made from known ones
     python tests/test_symplectic_geometry.py # forms, moment maps, polytopes, energies that stay
     python tests/test_enumerative_combinatorics.py  # counts against lists of everything
     python tests/test_clifford_theory.py    # Clifford's theorems for many groups and all their normal subgroups
