@@ -54,7 +54,7 @@ True
 SU(2) counts in how many ways four spins of 1/2 can have the spin 0 together:
 
 >>> MatrixGroup("SU(2)").average(lambda A: A.trace()**4)
-Num('2')
+2
 
 ``nearest`` repairs a rotation that has collected rounding errors:
 
@@ -72,7 +72,7 @@ finds the way back:
 <Lie algebra of dimension 3>
 >>> X = G.log([[-1, 0, 0], [0, -1, 0], [0, 0, 1]])
 >>> [round(x, 20) for x in G.coordinates(X)]
-[Num('0'), Num('0'), Num('3.14159265358979323846')]
+[0, 0, 3.14159265358979323846]
 
 So half a turn around z is pi times the third direction. In a group that isn't compact, some matrices have no logarithm:
 

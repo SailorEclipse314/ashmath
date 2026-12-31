@@ -30,7 +30,7 @@ You can call a series, calculate with it, and differentiate it. Many of them nev
 point. ``best`` stops there, and also says how large the error is about:
 
 >>> round(s(10)/erfc(10), 5)
-Num('1')
+1
 >>> value, error = s.best(5)
 >>> abs(value - erfc(5)) < error
 True
@@ -61,7 +61,7 @@ True
 `saddle_points` and `saddle_point_method` do the same for ways through the complex plane:
 
 >>> saddle_points(lambda z: z**3/3 - z)
-[Num('-1'), Num('1')]
+[-1, 1]
 >>> saddle_point_method(lambda z: z**3/3 - z, 1, terms=2, direction=I) / (2*pi()*I)
 exp(-2*x/3)/(2*sqrt(pi())*sqrt(x))*(1 - 5/(48*x) + O(1/x**2))
 
@@ -98,7 +98,7 @@ equation always ends up with the amplitude 2:
 >>> v
 <vibration that changes slowly: a' = eps*(a/2 - a**3/8), phase' = 0>
 >>> v.limit_cycles()                                 # (amplitude, is it stable?)
-[(Num('2'), True)]
+[(2, True)]
 
 Boundary layers
 ---------------
@@ -110,7 +110,7 @@ smooth part and the layer, and puts them together:
 >>> s
 <solution with a layer at the left, 0.01 wide>
 >>> round(s(0.5), 4), round(s.outer(0), 4), s(0)
-(Num('1.657'), Num('2.7455'), Num('0'))
+(1.657, 2.7455, 0)
 
 Waves in a slowly changing world
 --------------------------------
@@ -125,9 +125,9 @@ True
 In quantum physics this gives energy levels, here those of an oscillator, and how likely a particle gets through a barrier:
 
 >>> bohr_sommerfeld(lambda x: x**2/2, 3)
-Num('3.5')
+3.5
 >>> tunneling_probability(lambda x: 5 - x**2/2, 3, (-5, 5))
-Num('0.0000034873301946947')
+0.0000034873301946947
 
 What to watch out for
 ---------------------

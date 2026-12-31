@@ -29,18 +29,18 @@ Averages
 often:
 
 >>> cesaro_sum(lambda n: (-1)**n, order=1)
-Num('0.5')
+0.5
 >>> cesaro_sum(lambda n: (-1)**n*(n + 1), order=1)
 Traceback (most recent call last):
     ...
 ArithmeticError: the terms are too large for (C, 1). This series needs at least (C, 2)
 >>> cesaro_sum(lambda n: (-1)**n*(n + 1))
-Num('0.25')
+0.25
 
 `euler_sum` averages neighbors in another way, and can also do terms that grow like powers:
 
 >>> euler_sum(lambda n: (-2)**n)
-Num('0.333333333333333')
+0.333333333333333
 
 Power series
 ------------
@@ -48,7 +48,7 @@ Power series
 `abel_sum` asks where the sum of f(n)*x**n goes as x goes up to 1. It works for every series with a Cesaro sum, and for more:
 
 >>> abel_sum(cos), abel_sum(sin) - sin(1)/(2 - 2*cos(1)) < 1e-14
-(Num('0.5'), True)
+(0.5, True)
 
 Terms that grow like n!
 -----------------------
@@ -57,7 +57,7 @@ Such series come up in physics, and in :doc:`series for large x <asymptotic_anal
 integral:
 
 >>> borel_sum(lambda n: (-1)**n*factorial(n))
-Num('0.596347362323194')
+0.596347362323194
 >>> x = Num("0.1")
 >>> borel_sum(lambda n: (-1)**n*factorial(n)*x**n) - integral(0, inf, lambda t: exp(-t)/(1 + x*t)) < 1e-14
 True
@@ -65,9 +65,9 @@ True
 If all terms have the same sign, the function in the integral is usually infinite somewhere, and you have to choose on which side to go around that place:
 
 >>> borel_sum(factorial, side=1)
-Num('0.697174883235066 + 1.15572734979092i')
+0.697174883235066 + 1.15572734979092i
 >>> borel_sum(factorial, side=-1)
-Num('0.697174883235066 - 1.15572734979092i')
+0.697174883235066 - 1.15572734979092i
 
 1 + 2 + 3 + ...
 ---------------
@@ -75,7 +75,7 @@ Num('0.697174883235066 - 1.15572734979092i')
 None of these methods can do that. `ramanujan_sum` takes the integral away from the running totals, and gives the constant that is left:
 
 >>> ramanujan_sum(lambda n: n)
-Num('-0.0833333333333333')
+-0.0833333333333333
 >>> ramanujan_sum(lambda n: n**3) - zeta(-3) < 1e-15
 True
 
@@ -90,7 +90,7 @@ Each average is a sum of the totals times numbers in a row of an infinite matrix
 >>> [[str(v) for v in row] for row in C.matrix(4).entries][3]
 ['0.25', '0.25', '0.25', '0.25']
 >>> [round(v, 3) for v in C.series_means(lambda n: (-1)**n, 5)]
-[Num('1'), Num('0.5'), Num('0.667'), Num('0.5'), Num('0.6')]
+[1, 0.5, 0.667, 0.5, 0.6]
 
 There are also `SummationMethod.holder`, `SummationMethod.euler`, `SummationMethod.riesz`, `SummationMethod.norlund` and `SummationMethod.hausdorff`, or give your own
 numbers. A method is regular if sequences that converge keep their limits, and one method can do everything that another can:

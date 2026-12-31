@@ -38,7 +38,7 @@ ds**2 = -(r - 2*M)/r*dt**2 + r/(r - 2*M)*dr**2 + r**2*dtheta**2 + r**2*sin(theta
 >>> hole.is_vacuum()
 True
 >>> hole.with_values(M=1, a="0.6").horizons
-[Num('1.8'), Num('0.2')]
+[1.8, 0.2]
 >>> schwarzschild_spacetime(coordinates="painleve-gullstrand").coordinates
 ('t', 'r', 'theta', 'phi')
 

@@ -46,19 +46,19 @@ class PoissonProcess:
     >>> calls.count(0, 2)
     <random variable: poisson(6)>
     >>> round(probability(calls.arrival_time(1) > 1), 10), round(exp(-3), 10)
-    (Num('0.0497870684'), Num('0.0497870684'))
+    (0.0497870684, 0.0497870684)
 
     More and more, and most of them in the evening:
 
     >>> visitors = PoissonProcess(lambda t: 2*t)
     >>> visitors.mean(0, 5), visitors.mean(4, 5)
-    (Num('25'), Num('9'))
+    (25, 9)
 
     An insurance that pays 1 or 5 each time:
 
     >>> damage = PoissonProcess(2, {1: "0.9", 5: "0.1"})
     >>> damage.total_mean(10), damage.total_variance(10)
-    (Num('28'), Num('68'))
+    (28, 68)
     """
 
     def __init__(self, rate, jumps=None):
@@ -222,7 +222,7 @@ class RenewalProcess:
 
     >>> bus = RenewalProcess(RandomVariable({2: "0.5", 18: "0.5"}))
     >>> bus.rate, bus.gap_around(), bus.wait_from_now()
-    (Num('0.1'), Num('16.4'), Num('8.2'))
+    (0.1, 16.4, 8.2)
     """
 
     def __init__(self, wait):

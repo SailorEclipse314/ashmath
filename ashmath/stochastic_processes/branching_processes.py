@@ -39,14 +39,14 @@ class BranchingProcess:
     --------
     >>> family = BranchingProcess({0: "1/4", 1: "1/4", 2: "1/2"})
     >>> family.mean, family.extinction_chance()
-    (Num('1.25'), Num('0.5'))
+    (1.25, 0.5)
     >>> family.generating_function()
     lambda z: (2*z**2 + z + 1)/4
     >>> [family.extinct_by(n) for n in (1, 2)]
-    [Num('0.25'), Num('0.34375')]
+    [0.25, 0.34375]
     >>> virus = BranchingProcess(RandomVariable.poisson(2))
     >>> round(virus.extinction_chance(), 10)
-    Num('0.20318787')
+    0.20318787
     """
 
     def __init__(self, children):

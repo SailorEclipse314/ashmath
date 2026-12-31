@@ -69,10 +69,10 @@ def condition_estimate(A):
     Examples
     --------
     >>> condition_estimate([[1, 2], [3, 4]])
-    Num('21')
+    21
     >>> A = Matrix([[1, 2], [3, 4]])
     >>> norm(A, 1) * norm(inverse(A), 1)
-    Num('21')
+    21
     """
     A = _as_sparse(A)
     F = SparseLU(A)
@@ -156,7 +156,7 @@ def solution_errors(A, b, x):
     >>> A = [[1, 1], [1, "1.0001"]]
     >>> e = solution_errors(A, [2, "2.0001"], [2, 0])
     >>> e.residual, round(e.bound, 3)
-    (Num('0.0001'), Num('0.5'))
+    (0.0001, 0.5)
     """
     A = _as_sparse(A, fast=False)
     n = A.shape[0]

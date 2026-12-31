@@ -260,11 +260,11 @@ class Tensor:
     >>> T.shape
     (2, 2, 2)
     >>> T[0, 1, 1]
-    Num('4')
+    4
     >>> T[0]
     Tensor([[1, 2], [3, 4]])
     >>> T(Vector(1, 0), Vector(0, 1), Vector(1, 1))
-    Num('7')
+    7
     """
 
     __slots__ = {"shape": "How many numbers there are along each index.", "_entries": None}
@@ -541,7 +541,7 @@ def contract(T, i=0, j=1):
     Examples
     --------
     >>> contract(Matrix([[1, 2], [3, 4]]), 0, 1)
-    Num('5')
+    5
     """
     if _fields_among([T]):
         return T.contract(i, j)
@@ -605,7 +605,7 @@ def einsum(spec, *tensors):
     The trace, and a tensor product:
 
     >>> einsum("ii->", A)
-    Num('5')
+    5
     >>> einsum("i,j->ij", Vector(1, 2), Vector(3, 4))
     Tensor([[3, 4], [6, 8]])
     """

@@ -20,7 +20,7 @@ Functions
 Every number is an ordinary one, its body, plus a soul that becomes 0 after enough products. So all power series stop, and functions have exact values:
 
 >>> x.body, x.soul
-(Num('2'), a*b + c*d)
+(2, a*b + c*d)
 >>> 1/x
 0.5 - 0.25*a*b - 0.25*c*d + 0.25*a*b*c*d
 >>> (a*b + c*d).exp()
@@ -48,7 +48,7 @@ The integral of a bell curve gives a determinant, or for an antisymmetric matrix
 >>> A = [[0, 1, 2, 3], [-1, 0, 4, 5], [-2, -4, 0, 6], [-3, -5, -6, 0]]
 >>> f = (a*b + 2*a*c + 3*a*d + 4*b*c + 5*b*d + 6*c*d).exp()
 >>> berezin_integral(f), pfaffian(A), det(A)
-(Num('8'), Num('8'), Num('64'))
+(8, 8, 64)
 
 `wick_average` has the averages of products with such a weight.
 
@@ -69,7 +69,7 @@ that around each square of four neighbors an odd number of signs is turned. Then
 ...                 A[k][k + n], A[k + n][k] = (-1)**j, -(-1)**j
 ...     return abs(pfaffian(A))
 >>> dominoes(2), dominoes(4)
-(Num('2'), Num('36'))
+(2, 36)
 >>> round(dominoes(8))
 12988816
 
@@ -88,7 +88,7 @@ Give points of the plane a 1 as third number. Then the product of two points is 
 ...     return E.vector(x, y, 1)
 >>> cross = (point(0, 0)*point(2, 2)).meet(point(0, 2)*point(2, 0)).vector()
 >>> cross[0]/cross[2], cross[1]/cross[2]
-(Num('1'), Num('1'))
+(1, 1)
 
 Not every sum is a product of vectors. ``factors`` finds the vectors, or None:
 

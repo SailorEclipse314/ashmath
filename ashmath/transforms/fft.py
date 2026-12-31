@@ -152,7 +152,7 @@ def fft(values):
     Examples
     --------
     >>> fft([1, 2, 3, 4])
-    [Num('10'), Num('-2 + 2i'), Num('-2'), Num('-2 - 2i')]
+    [10, -2 + 2i, -2, -2 - 2i]
     """
     x = _numbers(values, "fft")
     return _with_extra(lambda: _transform(x, _roots(len(x))),
@@ -184,7 +184,7 @@ def ifft(values):
     Examples
     --------
     >>> ifft([10, -2 + 2*I, -2, -2 - 2*I])
-    [Num('1'), Num('2'), Num('3'), Num('4')]
+    [1, 2, 3, 4]
     """
     x = _numbers(values, "ifft")
     n = len(x)
@@ -224,7 +224,7 @@ def convolve(a, b):
     Examples
     --------
     >>> convolve([1, 2, 3], [1, 1])
-    [Num('1'), Num('3'), Num('5'), Num('3')]
+    [1, 3, 5, 3]
     """
     a, b = _numbers(a, "convolve"), _numbers(b, "convolve")
     n = len(a) + len(b) - 1

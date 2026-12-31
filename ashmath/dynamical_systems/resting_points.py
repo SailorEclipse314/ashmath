@@ -47,7 +47,7 @@ class FixedPoint:
     >>> point
     <stable spiral at (0, 0)>
     >>> point.stable, point.eigenvalues[0].real
-    (True, Num('-0.25'))
+    (True, -0.25)
     """
 
     def __init__(self, x, matrix, kind, stable):

@@ -21,7 +21,7 @@ of this needs a plot, but `Plot.draw` can draw all of it, as :ref:`below <drawin
 
 >>> t = Triangle((0, 0), (4, 0), (0, 3))
 >>> t.describe(), t.area(), t.incircle()
-('right triangle', Num('6'), Circle((1, 1), 1))
+('right triangle', 6, Circle((1, 1), 1))
 >>> t.circumcenter(), t.centroid(), t.orthocenter()
 (Vector(2, 1.5), Vector(1.3333333333333333333333333333333333333333333333333, 1), Vector(0, 0))
 >>> t.euler_line().contains(t.nine_point_circle().center)
@@ -39,7 +39,7 @@ other way, and says what an equation of degree 2 is:
 lambda x, y: 2*x - y + 1
 >>> c = Conic(lambda x, y: x**2 + 4*y**2 - 2*x - 3)
 >>> c.describe(), c.center(), c.semi_axes()
-('ellipse', Vector(1, 0), (Num('2'), Num('1')))
+('ellipse', Vector(1, 0), (2, 1))
 >>> c.eccentricity() == sqrt(3)/2
 True
 >>> Conic.through((2, 0), (-2, 0), (0, 1), (0, -1), (1, 2)).describe()
@@ -103,7 +103,7 @@ A `ProjectiveMap` is what a photo does to a flat picture. Four points say what i
 Vector(2, 1.3333333333333333333333333333333333333333333333333)
 >>> four = [(0, 0), (0.25, 0), (0.5, 0), (1, 0)]
 >>> cross_ratio(*four), cross_ratio(*[f(p) for p in four])
-(Num('1.5'), Num('1.5'))
+(1.5, 1.5)
 
 `pascal_line` and `desargues` are the two famous theorems. The coordinates can also come from a finite field.
 A `ProjectivePlane` is a whole plane like that:
@@ -141,7 +141,7 @@ The angles alone say how large a triangle is, so there are no small copies of a 
 
 >>> t = H.triangle_from_angles(pi()/2, pi()/3, pi()/7)
 >>> round(t.area()*42/pi(), 30)
-Num('1')
+1
 
 ``translation``, ``rotation`` and ``reflection`` move things without changing distances, and ``tiling`` fills
 the plane with regular polygons. Here three heptagons meet at each corner:
@@ -159,7 +159,7 @@ Metric geometry
 All that is needed here is a distance. `minkowski_distance` has several, and `MetricBall` is the ball of any:
 
 >>> [minkowski_distance((0, 0), (3, 4), power) for power in (1, 2, inf)]
-[Num('7'), Num('5'), Num('4')]
+[7, 5, 4]
 >>> MetricBall((0, 0), 1, inf).contains((0.9, 0.9)), MetricBall((0, 0), 1, 1).contains((0.9, 0.9))
 (True, False)
 
@@ -167,18 +167,18 @@ A `FiniteMetricSpace` has a few points, with distances from a function, a matrix
 
 >>> ring = FiniteMetricSpace.from_graph([("a", "b"), ("b", "c"), ("c", "d"), ("d", "a")])
 >>> ring.distance("a", "c"), ring.diameter(), len(ring.isometries())
-(Num('2'), Num('2'), 8)
+(2, 2, 8)
 >>> ring.euclidean_dimension() is None          # it doesn't fit in any flat space
 True
 >>> ring.is_tree_like(), ring.hyperbolicity()
-(False, Num('1'))
+(False, 1)
 
 How far apart are two sets, or two whole spaces?
 
 >>> hausdorff_distance([(0, 0), (1, 0)], [(0, 0), (5, 0)])
-Num('4')
+4
 >>> gromov_hausdorff_distance(ring, FiniteMetricSpace.from_matrix([[0, 4], [4, 0]]))
-Num('1.5')
+1.5
 
 `comparison_angle` compares a triangle with one in a flat or curved plane, and
 ``ring.is_curved_at_least(0)`` asks if a space is curved in Alexandrov's sense.
@@ -225,7 +225,7 @@ lambda t, a, b: abs(a)/(a**2 + b**2)
 >>> helix.torsion()
 lambda t, a, b: b/(a**2 + b**2)
 >>> helix.length(0, 2*pi(), constants={"a": 3, "b": 4})
-Num('31.4159265358979')
+31.4159265358979
 
 Surfaces
 --------
@@ -234,7 +234,7 @@ Surfaces
 >>> ball.gaussian_curvature()
 lambda u, v, R: 1/R**2
 >>> ball.area([0, 0], [pi(), 2*pi()], constants={"R": 1})
-Num('12.5663706143592')
+12.5663706143592
 
 `Surface.graph` makes a surface from a height:
 
@@ -252,7 +252,7 @@ Ready-made spaces
 >>> hyperbolic_space(2).scalar_curvature()
 lambda x, y: -2
 >>> sphere().distance([0, 0], [pi()/2, 1])
-Num('1.5707963267948966192313216916397514420985846996876')
+1.5707963267948966192313216916397514420985846996876
 
 Differential forms
 ------------------

@@ -588,9 +588,9 @@ class FDESolution:
     --------
     >>> sol = solve_fde(lambda t, y: -y, 0.5, 0, 1)
     >>> sol(1)
-    Num('0.427583576155807')
+    0.427583576155807
     >>> find_root(lambda t: sol(t) - 0.5, (0.1, 2), precision=12)
-    Num('0.591483694256')
+    0.591483694256
     """
 
     def __init__(self, problem, precision):
@@ -758,20 +758,20 @@ def solve_fde(f, order, t0, initial, also=(), precision=15):
     --------
     >>> sol = solve_fde(lambda t, y: -2*y, 0.5, 0, 1)
     >>> sol(1)
-    Num('0.255395676310506')
+    0.255395676310506
     >>> sol.formula
     lambda t: mittag_leffler(-2*sqrt(t), 0.5)
 
     An equation without a formula:
 
     >>> solve_fde(lambda t, y: y*(1 - y), "0.8", 0, 0.1)(5)
-    Num('0.842661969980829')
+    0.842661969980829
 
     A plate in a thick liquid, which is the equation of Bagley and Torvik:
 
     >>> plate = solve_fde(lambda t, y, d: 1 - d - y, 2, 0, [0, 0], also=1.5)
     >>> plate(3)
-    Num('1.32311934909877')
+    1.32311934909877
 
     A system where the two orders differ:
 

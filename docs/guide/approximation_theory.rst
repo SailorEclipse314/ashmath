@@ -66,7 +66,7 @@ A `ChebyshevSeries` stands for a smooth function on an interval. Once you have i
 >>> f"{s.integral():.20}"
 '0.12182979933216743037'
 >>> s.maximum().x
-Num('1.0636607907478406611263789504422078488812508641803')
+1.0636607907478406611263789504422078488812508641803
 
 The terms get small very fast for smooth functions, so it has nearly all digits. What is cut off, `.tail` adds up:
 
@@ -112,11 +112,11 @@ says how much an error in the values can grow.
 Three kinds of bounds say how close things must be, without a look at the approximation:
 
 >>> interpolation_error_bound(exp, interpolation_points(6, 0, 1), 0, 1)
-Num('0.0000018435')
+0.0000018435
 >>> f"{jackson_bound(abs, 10):.4}"
 '0.2856'
 >>> modulus_of_continuity(sqrt, "0.01", 0, 4)
-Num('0.1')
+0.1
 
 The first is proven, and is for a polynomial through values of a smooth function. Jackson's is for the best polynomial, also if the function has corners. The last
 is how much the function itself changes over a small distance.

@@ -196,11 +196,11 @@ class Motion:
     >>> spring = Lagrangian(lambda t: derivative(q)(t)**2/2 - q(t)**2/2)
     >>> motion = spring.solve(1)
     >>> motion(pi())
-    Num('-1')
+    -1
     >>> motion.names
     ['q', "q'"]
     >>> motion["q'"](pi()/2)
-    Num('-1')
+    -1
     """
 
     def __init__(self, solution, names, count, work_out, energy=None):
@@ -239,7 +239,7 @@ class Motion:
         >>> H = Hamiltonian(lambda q, p: p**2/2 + q**2/2)
         >>> product = H.solve(1, 0).value(lambda q, p: q*p)
         >>> product(pi()/4)
-        Num('-0.5')
+        -0.5
         """
         work_out = self._work_out(f)
 
@@ -329,7 +329,7 @@ class Lagrangian:
     lambda t, m, l, g: m*l*(l*derivative(theta)(t)**2 - 2*g*cos(theta(t)))/2
     >>> motion = pendulum.solve("90 deg", constants={"m": 1, "l": 2, "g": 9.81})
     >>> motion(1)
-    Num('-0.499187784790384')
+    -0.499187784790384
     >>> pendulum.hamiltonian()
     <Hamiltonian: lambda theta, p_theta, m, l, g: p_theta**2/(2*m*l**2) - m*l*g*cos(theta)>
     """
@@ -865,7 +865,7 @@ class Lagrangian:
         >>> motion(2)
         Vector(0.829721219707051, -1.21300218780356)
         >>> motion.energy(2)
-        Num('-9.81')
+        -9.81
         """
         n, count = len(self.names), len(self.names) + len(self._multipliers)
         start = _in_order(start, self.names, "start")
@@ -937,7 +937,7 @@ class Lagrangian:
         >>> both = Lagrangian(lambda t, k: (derivative(a)(t)**2 + derivative(b)(t)**2)/2 + cos(a(t)) + cos(b(t))
         ...                   - k*(a(t) - b(t))**2/2)
         >>> both.small_oscillations(constants={"k": 1.5})
-        [(Num('1'), Vector(1, 1)), (Num('2'), Vector(-1, 1))]
+        [(1, Vector(1, 1)), (2, Vector(-1, 1))]
         """
         self._only_L("small_oscillations()")
         action, n = self._action, len(self.names)

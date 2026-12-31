@@ -82,7 +82,7 @@ class PotentialFlow:
     >>> flow.stagnation_points()
     [Vector(-1, 0), Vector(1, 0)]
     >>> flow.pressure_coefficient(0, 1)
-    Num('-3')
+    -3
 
     A source in a stream, which makes the shape of a round nose:
 
@@ -300,7 +300,7 @@ class PotentialFlow:
 
         >>> flow = PotentialFlow.vortex(1, at=(0, 1)).with_wall()
         >>> flow.velocity(3, 0)[1]
-        Num('0')
+        0
         """
         images = []
         for c, a, n in self._terms:
@@ -447,7 +447,7 @@ class PotentialFlow:
         Examples
         --------
         >>> PotentialFlow.uniform(2).pressure(density=1000, stagnation=101325)(0, 0)
-        Num('99325')
+        99325
         """
         density, stagnation = _number(density), _number(stagnation)
 
@@ -707,7 +707,7 @@ class JoukowskiAirfoil:
         A wing without camber has no lift if the stream comes straight from the front:
 
         >>> JoukowskiAirfoil(0.1).lift_coefficient(0)
-        Num('0')
+        0
         """
         return -2*self.circulation(attack)/self.chord
 
@@ -774,6 +774,6 @@ class JoukowskiAirfoil:
         Examples
         --------
         >>> JoukowskiAirfoil(0.1).pressure_coefficient(180)     # the front
-        Num('1')
+        1
         """
         return 1 - abs(self._speed(self._on_circle(t), attack))**2

@@ -131,7 +131,7 @@ def semidefinite_program(C, A, b, precision=15):
 
     >>> s = semidefinite_program([[4, 1], [1, 4]], [Matrix.identity(2)], [1])
     >>> s.value, s.y
-    (Num('3'), Vector(3))
+    (3, Vector(3))
 
     How many edges of a pentagon can one cut at most? This gives a bound of 4.5225 for the 4 that are possible:
 
@@ -139,7 +139,7 @@ def semidefinite_program(C, A, b, precision=15):
     >>> L = Graph.cycle(n).laplacian_matrix()
     >>> corners = [Matrix([[int(i == j == k) for j in range(n)] for i in range(n)]) for k in range(n)]
     >>> -semidefinite_program(-L/4, corners, [1]*n).value
-    Num('4.52254248593737')
+    4.52254248593737
     """
     def read(M):
         rows = [[Num(v) for v in row] for row in getattr(M, "entries", M)]
@@ -237,9 +237,9 @@ def lovasz_number(graph, precision=15):
     Examples
     --------
     >>> lovasz_number(Graph.cycle(5))
-    Num('2.23606797749979')
+    2.23606797749979
     >>> sqrt(5)
-    Num('2.2360679774997896964091736687312762354406183596115')
+    2.2360679774997896964091736687312762354406183596115
     """
     names = list(graph.vertices)
     n, place = len(names), {v: k for k, v in enumerate(names)}

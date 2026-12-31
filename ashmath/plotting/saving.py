@@ -15,7 +15,7 @@ import zlib
 
 from ..calculus.piecewise import _Piecewise
 from ..calculus.series import inf
-from ..core.expressions import _as_expr, _Condition, _text, Expr
+from ..core.expressions import _as_expr, _as_program, _Condition, _text, Expr
 from ..core.num import Num
 from ..core.state import _comparing, _drawing, _Live, _naming, _tracing, LIBRARY
 from ..core.vector import Vector
@@ -72,7 +72,7 @@ class _Writer:
         if isinstance(v, complex):
             return repr(v)
         if isinstance(v, Num):
-            return repr(int(v)) if v.is_integer() and abs(v) < 1e15 else repr(v)
+            return repr(int(v)) if v.is_integer() and abs(v) < 1e15 else f"Num('{v}')"
         if isinstance(v, _MovablePoint):
             return v.name
         if isinstance(v, Layer):
@@ -117,7 +117,7 @@ class _Writer:
                 shown.append(f"{names[-1]}({', '.join(map(repr, key))})")
                 return Expr("x", len(shown) - 1)
             inputs[-1] = D
-        for switch in (_tracing, _naming, _drawing, _comparing):
+        for switch in (_tracing, _naming, _drawing, _comparing, _as_program):
             switch[0] += 1
         try:
             result = f(*inputs)
@@ -128,7 +128,7 @@ class _Writer:
         except Exception:
             return self.source(f)
         finally:
-            for switch in (_tracing, _naming, _drawing, _comparing):
+            for switch in (_tracing, _naming, _drawing, _comparing, _as_program):
                 switch[0] -= 1
         # A slider is a function without inputs here.
         texts = [re.sub(r"\b([^\W\d]\w*)\(\)", lambda m: m[1] if m[1] not in LIBRARY else m[0],

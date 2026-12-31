@@ -1,6 +1,7 @@
 """Simulation: runs step by step, live in the browser, with sliders and the mouse."""
 
 import copy
+import inspect
 import math
 import time
 from array import array
@@ -12,6 +13,7 @@ from ..core.vector import Vector
 from ..physics.given import to_si
 from ..plotting.plot import Plot
 from ..plotting.sliders import Slider
+from .inputs import _now, add_layers, change_inputs, follow_page, made_by, prepare_inputs, ready_one, usual_name
 from .showing import _BodiesLayer, _ChartLayer, _joined, _LinesLayer
 
 __all__ = ["Simulation"]
@@ -71,6 +73,12 @@ def _each(value, count, unit, name, low=None, above=None):
     return array("d", [_number(value, unit, name, low, above)]) * count
 
 
+def _inputs_of(f):
+    """What help() shows as the inputs of a class, for its __init__. Without this it would show those of __new__."""
+    inputs = inspect.signature(f)
+    return inputs.replace(parameters=list(inputs.parameters.values())[1:])
+
+
 class Simulation:
     """A simulation of your own, from the rules for how it changes.
 
@@ -127,6 +135,23 @@ class Simulation:
 
     _speeds = 4.0                       # how far the speed slider goes
 
+    def __new__(cls, *args, **more):
+        made = _now.target                    # one that gets other numbers is made again in the same place
+        if type(made) is cls:
+            _now.target = None
+            return made
+        return object.__new__(cls)
+
+    def __init_subclass__(cls, **more):
+        super().__init_subclass__(**more)
+        for name, f in list(vars(cls).items()):       # so that the numbers they are given can get sliders
+            if name == "__init__":
+                cls.__init__ = made_by(f)
+                cls.__signature__ = _inputs_of(f)
+            elif isinstance(f, classmethod) and not name.startswith("_"):
+                setattr(cls, name, ready_one(f))
+
+    @made_by
     def __init__(self, rates, start, draw=None, names=None, pace=1, **sliders):
         from .forces import _Rates
         for name, given in sliders.items():
@@ -150,14 +175,17 @@ class Simulation:
         sliders = self.__dict__.setdefault("_sliders", {})
         if name == "speed" or hasattr(type(self), name):
             raise ValueError(f"a slider can't be called {name}")
-        sliders[name] = Slider(name, value, low, high, step, self._touched)
+        made, there = Slider(name, value, low, high, step, self._touched), self.__dict__.get("_reused", {}).get(name)
+        if there is not None:                 # the page and you have this one already
+            there._value, there.low, there.high, there.step, made = made._value, made.low, made.high, made.step, there
+        sliders[name] = made
 
     def _begin(self, pace):
         """The last part of __init__."""
         self.time, self._pace = 0.0, _number(pace, "s", "the pace", above=0)
         self._shots = deque(maxlen=600)       # where the bodies were, for their trails
         self._held = None                     # what is dragged: (which, place)
-        self._charts, self._plot, self._speed, self._seen = [], None, None, 0.0
+        self._charts, self._plot, self._speed, self._seen, self._inputs = [], None, None, 0.0, None
         self._write_down()
         self._saved = self._copy()
 
@@ -323,14 +351,18 @@ class Simulation:
             plot = self._new_plot()
             self._plot = plot                 # what follows may already use it
             plot._simulation = self
-            plot.sliders.update(self._all_sliders())
-            self._layers(plot)
             self._speed = Slider("speed", 1.0, 0.0, self._speeds, None, plot._moved)
-            plot.sliders["speed"] = self._speed
+            if self._inputs is None:
+                prepare_inputs(self)
+            add_layers(self, plot)
             plot._events["frame"], plot._events["restart"] = self._frame, lambda: self.start_again()
             for chart in self._charts:
                 chart.put_beside(plot)
         return self._plot
+
+    def _follow_page(self):
+        """The page may have moved some sliders. The answer is what is wrong with that."""
+        return follow_page(self)
 
     def _frame(self, seconds):
         """The page wants the next picture. seconds is how long it has been running."""
@@ -341,10 +373,115 @@ class Simulation:
         if len(self._plot._group.plots) > 1:
             self._touched()
 
+    def settings(self, **changes):
+        """Change how the plot of the simulation looks.
+
+        Parameters
+        ----------
+        **changes : optional
+            The same as for ``Plot.settings``: ``title``, ``theme``, ``background``, ``grid``, ``axes``, ``x_label``, ``numbers``,
+            ``text_size``, ``legend`` and so on.
+
+        Returns
+        -------
+        Simulation
+            This one, so that you can go on with ``.show()``.
+
+        Raises
+        ------
+        RuntimeError
+            Without the C++ core, which plots need.
+
+        Notes
+        -----
+        ``plot`` has the rest: ``s.plot.view(...)`` changes the part that you see, and ``s.plot.layers`` are the things in it, each with
+        a ``style``.
+
+        Examples
+        --------
+        >>> s = Simulation(lambda t, x, v: [v, -x], [1, 0])
+        >>> s.settings(title="A weight on a spring", theme="dark", grid=False)
+        <Simulation: x = 1, v = 0 at t = 0>
+        """
+        self.plot.settings(**changes)
+        return self
+
+    # ---- the numbers it was made with ----
+
+    def _input_name(self, call, path, given):
+        """What the slider for one of the numbers is called, or None for one that shouldn't have a slider. path says where in given
+        it is, and call is (which, name) if it was given to a method that adds something."""
+        word = usual_name(path, given)
+        if call is None or word is None:
+            return word
+        what = given.get("name") or f"{call[1].removeprefix('add_')}{call[0] + 1}"
+        return f"{what}_{word}"
+
+    @property
+    def inputs(self):
+        """All numbers that ``change`` and the page can change, by their names: what the simulation was made with, and its sliders.
+
+        Examples
+        --------
+        >>> s = Simulation(lambda t, x, v, k: [v, -k*x], [1, 0], k=(4, 0, 10))
+        >>> s.inputs
+        {'k': 4.0, 'start_0': 1.0, 'start_1': 0.0, 'pace': 1.0}
+        """
+        found = {name: s._value for name, s in self._all_sliders().items() if not s.choices}
+        for one in self._inputs if self._inputs is not None else prepare_inputs(self):
+            found[one.name] = int(one.value) if one.whole else float(one.value)
+        return found
+
+    def change(self, **values):
+        """Give the simulation other numbers than it was made with.
+
+        Parameters
+        ----------
+        **values : numbers
+            New values for some of ``inputs``. The names are those of the parameters, such as ``masses`` or ``cells``. A list has
+            one for each number in it: ``masses_0`` and ``positions_0_x``.
+
+        Returns
+        -------
+        Simulation
+            This one, with the new numbers.
+
+        Raises
+        ------
+        ValueError
+            If there is no such input, or if the simulation can't have that value. Then nothing changes.
+
+        Notes
+        -----
+        The page has a slider for each of them under "All inputs", which does the same. A simulation goes on from where it is if the new
+        number has nothing to do with the start, like a mass. It starts again at t = 0 if it has, like a first place or how many cells there are.
+
+        Only numbers get an input, and lists of more than 24 don't. The number of dimensions stays as it is.
+
+        Examples
+        --------
+        >>> s = PendulumSimulation([90, 120], lengths=[1, 0.5])
+        >>> s.change(lengths_1=2, angles_0=45).inputs["lengths_1"]
+        2.0
+        """
+        sliders, inputs = self._all_sliders(), self.inputs
+        if "speed" in values and "given_speed" in inputs:
+            values["given_speed"] = values.pop("speed")
+        wrong = [name for name in values if name not in inputs and name not in sliders]
+        if wrong:
+            raise ValueError(f"there is no input {wrong[0]}, only {', '.join(inputs)}")
+        rest = {name: _number(v, "", name) for name, v in values.items() if name not in sliders}
+        if rest:
+            change_inputs(self, rest)
+        for name, value in values.items():
+            if name in sliders:
+                setattr(self, name, value)
+        return self
+
     def input_box(self, name, box=True):
         """Show a box to type a number in, instead of its slider.
 
-        Every simulation has this for each of its sliders, and for ``"speed"``. The page can switch between the two as well.
+        Every simulation has this for each of its sliders, for its other ``inputs``, and for ``"speed"``. The page can switch between the two as well.
 
         Parameters
         ----------
@@ -369,7 +506,8 @@ class Simulation:
         >>> s.input_box("k")
         <Simulation: x = 1, v = 0 at t = 0>
         """
-        sliders = self.plot.sliders if name == "speed" else self._all_sliders()
+        inputs = self._inputs if self._inputs is not None else prepare_inputs(self)
+        sliders = self.plot.sliders if name == "speed" else {**self._all_sliders(), **{one.name: one.slider for one in inputs}}
         if name not in sliders or sliders[name].choices:
             raise ValueError(f"there is no slider {name}, only {', '.join([k for k, s in sliders.items() if not s.choices] + ['speed'])}")
         sliders[name].box = box
@@ -545,3 +683,6 @@ class _Chart:
             made._add(_ChartLayer(lambda k=k: {"places": array("d", [v for row in self.numbers for v in (row[0], row[k + 1])])},
                                   2, made._changed, {}, lambda name=name, k=k: f"{name} = {self.numbers[-1][k + 1]:.5g}"))
         made._window = lambda: _window(self.numbers, range(1, len(self.measures) + 1))
+
+
+Simulation.__signature__ = _inputs_of(Simulation.__init__)

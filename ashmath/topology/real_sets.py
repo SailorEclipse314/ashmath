@@ -80,7 +80,7 @@ class RealSet:
     >>> S.is_compact(), S.is_connected()
     (False, False)
     >>> S.length()
-    Num('2')
+    2
     >>> S & RealSet("(0.5, 5]")
     RealSet('(0.5, 1)', '(1, 2]', '{5}')
     """

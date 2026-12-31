@@ -7,6 +7,7 @@ from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, Simulation
 from .flow import _apart
+from .inputs import remembered
 from .showing import _ColorsLayer
 
 __all__ = ["LightSimulation"]
@@ -127,6 +128,7 @@ class LightSimulation(Simulation):
         (nx, ny), a = self._counts, self._cell
         return [((i + 0.5) * a, (j + 0.5) * a) for j in range(ny) for i in range(nx)]
 
+    @remembered
     def add_light(self, kind="beam", at=None, angle=0, width=1, strength=1, delay=0):
         """One more light, before it runs.
 
@@ -175,6 +177,7 @@ class LightSimulation(Simulation):
         self._touched()
         return self
 
+    @remembered
     def put(self, where, index=1, mirror=False, absorption=0):
         """Change what is somewhere, before it runs.
 

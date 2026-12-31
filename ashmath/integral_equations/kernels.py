@@ -396,7 +396,7 @@ def iterated_kernel(kernel, n, on="[0, 1]", volterra=False):
     >>> iterated_kernel(lambda s, t: 1, 3, volterra=True)
     lambda s, t: (s - t)**2/2
     >>> round(iterated_kernel(lambda s, t: min(s, t), 2)(1, 1), 12)       # the integral of t**2
-    Num('0.333333333333')
+    0.333333333333
     """
     kernel, n = _checked_kernel(kernel), _whole_number(n, "n")
     if n < 1:

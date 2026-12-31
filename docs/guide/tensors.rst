@@ -13,7 +13,7 @@ sum over. This is the matrix product:
 >>> einsum("ij,jk->ik", A, A)
 Tensor([[7, 10], [15, 22]])
 >>> contract(A, 0, 1)
-Num('5')
+5
 
 Distances in a bent space
 -------------------------

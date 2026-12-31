@@ -58,7 +58,7 @@ class PhysicalConstant:
     >>> electron_mass
     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     >>> electron_mass.value
-    Num('9.1093837139e-31')
+    9.1093837139e-31
     >>> electron_mass.unit
     'kg'
     >>> electron_mass.is_exact

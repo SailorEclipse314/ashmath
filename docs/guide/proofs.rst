@@ -38,7 +38,7 @@ Single numbers
 `proven_value` takes as many digits as it needs until all that you want are sure:
 
 >>> proven_value(lambda: exp(pi()*sqrt(163)), 40)
-Num('262537412640768743.9999999999992500725972')
+262537412640768743.9999999999992500725972
 
 Intervals by hand
 -----------------

@@ -75,7 +75,7 @@ def singular_values(A):
     Examples
     --------
     >>> singular_values(Matrix([[3, 0], [0, -4]]))
-    [Num('4'), Num('3')]
+    [4, 3]
     """
     A = Matrix(_matrix_of(A).entries)
     if A.shape[0] < A.shape[1]:
@@ -117,11 +117,11 @@ def operator_norm(A, p=2, q=None):
     --------
     >>> A = Matrix([[1, 2], [3, 4]])
     >>> operator_norm(A, 1), operator_norm(A, inf), operator_norm(A, 1, inf)
-    (Num('6'), Num('7'), Num('4'))
+    (6, 7, 4)
     >>> operator_norm(A) == singular_values(A)[0]
     True
     >>> operator_norm(Matrix([[1, 1], [1, -1]]), inf, 1)
-    Num('2')
+    2
     """
     A = Matrix(_matrix_of(A).entries)
     p = _exponent(p)
@@ -198,7 +198,7 @@ def schatten_norm(A, p=1):
     --------
     >>> A = Matrix([[3, 0], [0, -4]])
     >>> schatten_norm(A), schatten_norm(A, 2), schatten_norm(A, inf)
-    (Num('7'), Num('5'), Num('4'))
+    (7, 5, 4)
     """
     p = _exponent(p)
     if p is not inf and p < 1:
@@ -228,7 +228,7 @@ def spectral_radius(A):
     --------
     >>> A = Matrix([[0, 4], [1, 0]])
     >>> spectral_radius(A), operator_norm(A)
-    (Num('2'), Num('4'))
+    (2, 4)
     """
     from ..linear_algebra.eigen import eigenvalues
     return max(abs(v) for v in eigenvalues(_square_matrix(A)))
@@ -255,7 +255,7 @@ class NumericalRange:
     --------
     >>> W = NumericalRange(Matrix([[0, 1], [0, 0]]))
     >>> W.radius()
-    Num('0.5')
+    0.5
     >>> I/3 in W, 1 in W
     (True, False)
     """
@@ -348,7 +348,7 @@ def numerical_range(A):
     --------
     >>> W = numerical_range(Matrix([[1, 0], [0, 3]]))        # from 1 to 3
     >>> 2 in W, 2 + I in W, W.crawford_number()
-    (True, False, Num('1'))
+    (True, False, 1)
     """
     return NumericalRange(A)
 
@@ -481,7 +481,7 @@ def unitary_dilation(A, powers=1):
             [0.8, -0.6]])
     >>> V = unitary_dilation([[0.6]], powers=3)
     >>> round((V**3)[0, 0], 40), V.is_unitary()
-    (Num('0.216'), True)
+    (0.216, True)
     """
     A = _square_matrix(A)
     if not isinstance(powers, int) or powers < 1:
@@ -536,7 +536,7 @@ def cayley_transform(A):
     Examples
     --------
     >>> cayley_transform(1), cayley_transform(Matrix([[0, 1], [1, 0]]))
-    (Num('-i'), Matrix([[ 0, -i],
+    (-i, Matrix([[ 0, -i],
             [-i,  0]]))
     """
     if not isinstance(A, (Matrix, list, tuple)):

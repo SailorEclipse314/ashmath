@@ -335,6 +335,40 @@ def test_tapes_without_a_limit():
     assert (p.sliders["step"].high, p.sliders["step"].end) == (100, "grow")
     p = busy_beaver(4).animate()
     assert (p.sliders["step"].high, p.sliders["step"].end) == (107, "loop")
+    # the slider can go on after the steps it was made for
+    p = machine.animate(steps=50)
+    step, layer = p.sliders["step"], p.layers[0]
+    assert (step.high, step.end) == (50, "loop")
+    step.end, step.value = "grow", 1000
+    part, _ = all_of(layer, (-10, 10), (-3, 10))
+    assert part["one"]["text"][0] == "Step 1000" and part["one"]["last"] is None
+    # all of the tape, or more or less of it
+    def seen(part):
+        (x0, _), (x1, _) = part["area"]
+        wide = part["scale"][0] * part["size"][0]
+        return round((x1 - x0) / wide), round((part["rows"][0][0] - x0) / wide - 0.5)      # how many cells, and which has the head
+    assert seen(part) == (19, 9) and part["size"] == [1, 1]
+    for k in (0, 1000, 60_000, 1_000_000):
+        step.value, run = k, machine.run(steps=k)
+        layer.style(full=True, cells=None)
+        part, cells = all_of(layer, (-10, 10), (-3, 10))
+        many, head = seen(part)
+        assert many >= max(19, len(run.cells)) and many <= max(27, 1.4 * len(run.cells))
+        assert (part["area"][1][0] - part["area"][0][0]) / part["scale"][0] <= 19.001 and part["size"][1] >= 0.4
+        if k == 1000:
+            wide, left = part["scale"][0] * part["size"][0], part["area"][0][0]
+            row = {x: layer.signs[int(sign)] for a, b, _, sign in cells for x in range(round((a - left) / wide), round((b - left) / wide))}
+            first = head - (run.head - run.left)
+            assert row == {first + x: c for x, c in enumerate(run.cells) if c != "0"}
+        layer.style(full=False, cells=51)
+        assert seen(all_of(layer, (-10, 10), (-3, 10))[0]) == (51, 25)
+    layer.style(cells=5)
+    part, _ = all_of(layer, (-10, 10), (-3, 10))
+    assert seen(part) == (5, 2) and part["size"] == [1, 1]
+    for cells in (0, 2.5, "3", 10**6, True):
+        raises(ValueError, layer.style, cells=cells)
+    p = busy_beaver(4).animate(full=True, cells=9)
+    assert p.layers[0]._style["full"] and p.layers[0]._style["cells"] == 9
     # one that never halts, and gets only as far as it is asked to
     right = Plot().tape(TuringMachine({("A", "_"): ("x", "R", "A")}))
     part, _ = all_of(right, (999_990, 1_000_010), (-1_000_010, -999_990))

@@ -48,7 +48,7 @@ class SequenceSpace(InnerProductSpace):
     >>> l2.norm(lambda n: 1/n)**2 - pi()**2/6 < Num("1e-45")
     True
     >>> l2.norm([3, 4]), l2.inner(lambda n: 1/n, lambda n: 1/(n + 1))
-    (Num('5'), Num('1'))
+    (5, 1)
     >>> harmonic = lambda n: 1/n
     >>> [harmonic in SequenceSpace(p) for p in (1, 1.01, 2, inf)]
     [False, True, True, True]

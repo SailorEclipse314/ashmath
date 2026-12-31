@@ -1,10 +1,10 @@
-"""Reads text such as "3^^4", "{3, 4, 2}", "E100##100" and "f_{w+1}(5)"."""
+"""Reads text such as "3^^4", "{3, 4, 2}", "E100##100", "f_{w+1}(5)" and "(10^^10)!"."""
 
 import re
 
 from ..core.num import Num
 from .large_number import (
-    LargeNumber, ackermann_number, array, arrows, graham, growing, hyper_e)
+    LargeNumber, ackermann_number, array, arrows, factorial_of, graham, growing, hyper_e)
 
 __all__ = []
 
@@ -21,7 +21,7 @@ def read(text):
 
 
 class _Reader:
-    """The rules, from loosest to tightest: +, then *, then arrows, which go from right to left."""
+    """The rules, from loosest to tightest: +, then *, then arrows, which go from right to left, then !."""
 
     def __init__(self, text):
         self.text = text
@@ -60,6 +60,11 @@ class _Reader:
 
     def tower(self):
         value = self.one()
+        if self.token == "!":
+            self.take()
+            value = factorial_of(value)
+            if self.token == "!":
+                raise ValueError(f"{self.text!r} has !!, which can mean two things. Write (3!)! for the factorial of 3!")
         if self.kind == "arrows":
             return arrows(value, self.after_arrows(len(self.take())), self.count)
         if self.token == "**":

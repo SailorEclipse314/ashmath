@@ -255,7 +255,7 @@ class Room:
         Examples
         --------
         >>> Room(4, 3, 2).shape(1, 0, 0)(4, 1, 1)
-        Num('-1')
+        -1
         """
         a, b, c = (whole(k, "a number of half waves") * pi() / s for k, s in zip((l, m, n), self._sides))
         return lambda x, y, z: cos(a * x) * cos(b * y) * cos(c * z)

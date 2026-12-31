@@ -204,7 +204,7 @@ def euler_sum(f, start=0, q=1, precision=15):
     1 - 2 + 4 - 8 + ... is 1/(1 + 2):
 
     >>> euler_sum(lambda n: (-2)**n)
-    Num('0.333333333333333')
+    0.333333333333333
     >>> euler_sum(lambda n: (-1)**n/(n + 1)) - ln(2) < 1e-14
     True
     """
@@ -257,14 +257,14 @@ def abel_sum(f, start=0, precision=15):
     1 - 1 + 1 - 1 + ... and 1 - 2 + 3 - 4 + ...:
 
     >>> abel_sum(lambda n: (-1)**n)
-    Num('0.5')
+    0.5
     >>> abel_sum(lambda n: (-1)**(n - 1)*n, 1)
-    Num('0.25')
+    0.25
 
     The sum of cos(n) from 0 on:
 
     >>> abel_sum(cos)
-    Num('0.5')
+    0.5
     """
     digits, terms = _digits(precision), _Terms(f, start)
     if _outgrows_powers(terms):
@@ -319,12 +319,12 @@ def cesaro_sum(f, start=0, order=None, precision=15):
     Examples
     --------
     >>> cesaro_sum(lambda n: (-1)**n, order=1)
-    Num('0.5')
+    0.5
 
     1 - 4 + 9 - 16 + ... needs averages of averages of averages:
 
     >>> cesaro_sum(lambda n: (-1)**(n - 1)*n**2, 1)
-    Num('0')
+    0
     >>> cesaro_sum(lambda n: (-1)**(n - 1)*n**2, 1, order=2)
     Traceback (most recent call last):
         ...
@@ -466,19 +466,19 @@ def borel_sum(f, start=0, order=1, side=None, precision=15):
     Euler's series 0! - 1! + 2! - 3! + ...:
 
     >>> borel_sum(lambda n: (-1)**n*factorial(n))
-    Num('0.596347362323194')
+    0.596347362323194
     >>> integral(0, inf, lambda t: exp(-t)/(1 + t))
-    Num('0.596347362323194')
+    0.596347362323194
 
     1 + 2 + 4 + 8 + ... has no Borel sum, but this one does, for any z with a real part below 1:
 
     >>> borel_sum(lambda n: (-3 + 4*I)**n)
-    Num('0.125 + 0.125i')
+    0.125 + 0.125i
 
     Without the signs, B is infinite at t = 1. The two sides differ by 2 pi i/e:
 
     >>> borel_sum(factorial, side=1)
-    Num('0.697174883235066 + 1.15572734979092i')
+    0.697174883235066 + 1.15572734979092i
     """
     digits, terms = _digits(precision), _Terms(f, start)
     if not isinstance(order, int) or not 1 <= order <= 4:
@@ -630,14 +630,14 @@ def ramanujan_sum(f, start=1, a=0, precision=15):
     >>> ramanujan_sum(lambda n: n) == round(Num(-1)/12, 16)
     True
     >>> ramanujan_sum(lambda n: 1)
-    Num('-0.5')
+    -0.5
 
     For the logarithms, it is the constant in Stirling's formula, ln(2*pi)/2, and for 1/n Euler's constant:
 
     >>> ramanujan_sum(ln), ln(2*pi())/2 - ramanujan_sum(ln) < 1e-14
-    (Num('0.918938533204673'), True)
+    (0.918938533204673, True)
     >>> ramanujan_sum(lambda n: 1/n, a=1)
-    Num('0.577215664901533')
+    0.577215664901533
     """
     if not _is_function(f):
         raise TypeError("f must be a function that gives the n-th term, like lambda n: n")

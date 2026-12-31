@@ -296,7 +296,7 @@ class AffineSubspace(_Shape):
     >>> a.intersection(AffineSubspace((0, 0, 0), (1, 1, 2)))
     <the point Vector(0.25, 0.25, 0.5)>
     >>> AffineSubspace((0, 0, 1), (1, 0, 0)).distance(AffineSubspace((0, 0, 0), (0, 1, 0)))
-    Num('1')
+    1
     """
 
     def __init__(self, point, *directions):

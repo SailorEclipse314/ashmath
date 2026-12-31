@@ -40,7 +40,7 @@ Vector(1, 1, 1, 1, 1)
 >>> F.solve([0, 0, 1, 0, 0])
 Vector(0.5, 1, 1.5, 1, 0.5)
 >>> F.det()
-Num('6')
+6
 
 ``narrow_order`` puts the rows in an order where all numbers are close to the diagonal.
 
@@ -91,9 +91,9 @@ A few eigenvalues
 `sparse_eigenvalues` finds the largest ones, or with ``near=`` those that are closest to a number:
 
 >>> sparse_eigenvalues(G, 2, near=0, precision=10)
-[Num('0.0205227064324194'), Num('0.0512014707112207')]
+[0.0205227064324194, 0.0512014707112207]
 >>> round(8*sin(pi()/62)**2, 12)
-Num('0.020522706432')
+0.020522706432
 
 The second line is the exact formula for the smallest one. With ``vectors=True`` you get the eigenvectors too, and `arnoldi` is the
 method behind it.

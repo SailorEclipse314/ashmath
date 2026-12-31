@@ -231,9 +231,9 @@ class Hamiltonian:
     lambda q, p, m, k: p**2/m - q**2*k
     >>> motion = spring.solve(1, 0, {"m": 1, "k": 4})
     >>> motion(1)
-    Num('-0.416146836547142')
+    -0.416146836547142
     >>> spring.period(1, {"m": 1, "k": 4})
-    Num('3.14159265358979')
+    3.14159265358979
     """
 
     def __init__(self, H, pairs=None):
@@ -540,7 +540,7 @@ class Hamiltonian:
         >>> motion(10)
         Vector(-0.0638211311402432, -0.130443031197516)
         >>> motion.energy(10)
-        Num('0.0496666666666667')
+        0.0496666666666667
         """
         n = len(self._pairs)
         start = _in_order(start, self.coordinates, "start") + _in_order(momentum, self.momenta, "momentum")
@@ -615,7 +615,7 @@ class Hamiltonian:
         For a spring it is the energy divided by the angular frequency:
 
         >>> Hamiltonian(lambda q, p, w: p**2/2 + w**2*q**2/2).action(3, {"w": 2})
-        Num('1.5')
+        1.5
         """
         return self._between(energy, constants, inside, precision,
                              lambda A, root: root / (2 * pi() * abs(A)))
@@ -652,7 +652,7 @@ class Hamiltonian:
         A pendulum that swings up to 90 degrees on both sides:
 
         >>> Hamiltonian(lambda q, p: p**2/2 - cos(q)).period(0)
-        Num('7.41629870920549')
+        7.41629870920549
         """
         return self._between(energy, constants, inside, precision, lambda A, root: 2 / root)
 

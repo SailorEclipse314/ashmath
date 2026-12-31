@@ -19,9 +19,8 @@ def _char_coefficients(A):
     a = [list(r) for r in A.entries]
     c = [Num(0)] * (n + 1)
     c[n] = Num(1)
-    M = [[Num(0)] * n for _ in range(n)]
+    AM = [[Num(0)] * n for _ in range(n)]
     for k in range(1, n + 1):
-        AM = _mat_mul(a, M) if k > 1 else [[Num(0)] * n for _ in range(n)]
         M = [[AM[i][j] + (c[n - k + 1] if i == j else 0) for j in range(n)] for i in range(n)]
         AM = _mat_mul(a, M)
         c[n - k] = -sum((AM[i][i] for i in range(n)), Num(0)) / k
@@ -57,7 +56,7 @@ def characteristic_polynomial(A):
     >>> p
     lambda x: x**2 - 4*x + 3
     >>> p(3)
-    Num('0')
+    0
     """
     A = _matrix_of(A)
     _square(A, "characteristic_polynomial")
@@ -145,11 +144,11 @@ def eigenvalues(A):
     Examples
     --------
     >>> eigenvalues(Matrix([[2, 1], [1, 2]]))
-    [Num('1'), Num('3')]
+    [1, 3]
     >>> eigenvalues(Matrix([[0, -1], [1, 0]]))
-    [Num('-i'), Num('i')]
+    [-i, i]
     >>> [round(v, 12) for v in eigenvalues(Matrix([[1, 2], [3, 1e16]], fast=True))]
-    [Num('1'), Num('10000000000000000')]
+    [1, 10000000000000000]
     """
     A = _matrix_of(A, fast=None)
     _square(A, "eigenvalues")

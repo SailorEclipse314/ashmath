@@ -84,9 +84,9 @@ class IntegroDifferentialSolution:
     >>> y
     <solution y(t) = exp(-t)*(1 - t)>
     >>> y(2), y.rates
-    (Num('-0.135335283236613'), [Num('-1'), Num('-1')])
+    (-0.135335283236613, [-1, -1])
     >>> y.residual(2)
-    Num('0')
+    0
     """
 
     def __init__(self, equation, tree=None, rates=None, numbers=None):
@@ -212,7 +212,7 @@ def solve_ide(f, kernel, t0, initial, on=None, conditions=None):
 
     >>> y = solve_ide(lambda t, y, z: 1 - z, lambda t, s: t*s, 0, 0, on=(0, 1))
     >>> round(y(1), 12), round(1 - Num(4)/27, 12)
-    (Num('0.851851851852'), Num('0.851851851852'))
+    (0.851851851852, 0.851851851852)
     """
     if not _is_function(f):
         raise TypeError("f must be a function, like lambda t, y, z: -y + z")

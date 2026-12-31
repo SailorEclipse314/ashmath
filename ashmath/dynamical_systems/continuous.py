@@ -61,7 +61,7 @@ class LimitCycle:
     >>> cycle
     <stable limit cycle with period 6.28319>
     >>> cycle.stable, cycle.period, cycle(1) == cycle(1 + cycle.period)
-    (True, Num('6.28318530717959'), True)
+    (True, 6.28318530717959, True)
     """
 
     def __init__(self, point, period, multipliers, solution):

@@ -76,7 +76,7 @@ class Event:
     >>> X = RandomVariable.die()
     >>> even, high = (X == 2) | (X == 4) | (X == 6), X >= 4
     >>> even.probability(), even.probability(given=high)
-    (Num('0.5'), Num('0.66666666666666666666666666666666666666666666666667'))
+    (0.5, 0.66666666666666666666666666666666666666666666666667)
     >>> even.is_independent(X <= 4), even.is_independent(high)
     (True, False)
     """
@@ -187,9 +187,9 @@ class RandomVariable(_WithUnits):
 
     >>> X, Y = RandomVariable.die(), RandomVariable.die()
     >>> probability(X + Y == 7), probability(X + Y >= 10, given=X == 6)
-    (Num('0.16666666666666666666666666666666666666666666666667'), Num('0.5'))
+    (0.16666666666666666666666666666666666666666666666667, 0.5)
     >>> (X * Y).mean(), (X + X).variance(), (X + Y).variance()
-    (Num('12.25'), Num('11.666666666666666666666666666666666666666666666667'), Num('5.8333333333333333333333333333333333333333333333333'))
+    (12.25, 11.666666666666666666666666666666666666666666666667, 5.8333333333333333333333333333333333333333333333333)
 
     Two heights:
 
@@ -197,13 +197,13 @@ class RandomVariable(_WithUnits):
     >>> A - B
     <random variable: normal(13, 9.21954)>
     >>> probability(A < B)
-    Num('0.079262758614477599021443595237894036793362023034938')
+    0.079262758614477599021443595237894036793362023034938
 
     One of your own, with a density:
 
     >>> X = RandomVariable(lambda x: x*(1 - x), on=(0, 1))
     >>> X.mean(), X.pdf(0.5), probability(X**2 < 0.25)
-    (Num('0.5'), Num('1.5'), Num('0.5'))
+    (0.5, 1.5, 0.5)
 
     The moment generating function, whose derivatives at 0 are the mean, the mean square and so on:
 
@@ -211,7 +211,7 @@ class RandomVariable(_WithUnits):
     >>> M
     lambda t: 1/(1 - 2*t)
     >>> derivative(M, 2)(0)
-    Num('8')
+    8
     """
 
     def __init__(self, chances, on=None, breaks=()):
@@ -1116,9 +1116,9 @@ def probability(event, given=None):
     --------
     >>> X, Y = RandomVariable.die(), RandomVariable.die()
     >>> probability((X == 6) | (Y == 6))
-    Num('0.30555555555555555555555555555555555555555555555556')
+    0.30555555555555555555555555555555555555555555555556
     >>> probability(X == 6, given=X + Y >= 11)
-    Num('0.66666666666666666666666666666666666666666666666667')
+    0.66666666666666666666666666666666666666666666666667
 
     The exponential distribution doesn't remember how long you waited:
 
@@ -1130,13 +1130,13 @@ def probability(event, given=None):
 
     >>> U, V = RandomVariable.uniform(-1, 1), RandomVariable.uniform(-1, 1)
     >>> probability(U**2 + V**2 < 1), pi()/4
-    (Num('0.785398163397'), Num('0.78539816339744830961566084581987572104929234984378'))
+    (0.785398163397, 0.78539816339744830961566084581987572104929234984378)
 
     When a sum of two is known:
 
     >>> A, B = RandomVariable.exponential(), RandomVariable.exponential()
     >>> probability(A > 1, given=A + B == 4)
-    Num('0.75')
+    0.75
     """
     event = _known(event)
     if given is None:
@@ -1190,13 +1190,13 @@ def expectation(X, given=None):
     --------
     >>> X, Y = RandomVariable.die(), RandomVariable.die()
     >>> expectation(X), expectation(X, given=X + Y >= 11)
-    (Num('3.5'), Num('5.6666666666666666666666666666666666666666666666667'))
+    (3.5, 5.6666666666666666666666666666666666666666666666667)
 
     The best guess of a signal when you only see it with noise:
 
     >>> signal, noise = RandomVariable.normal(0, 2), RandomVariable.normal(0, 1)
     >>> expectation(signal, given=signal + noise == 5)
-    Num('4')
+    4
     """
     X = _as_variable(X)
     if given is None:
@@ -1262,10 +1262,10 @@ def largest(*values):
     The best of three dice, and the last of five to arrive:
 
     >>> largest(RandomVariable.die().copies(3)).mean()
-    Num('4.9583333333333333333333333333333333333333333333333')
+    4.9583333333333333333333333333333333333333333333333
     >>> last = largest(RandomVariable.uniform(0, 60).copies(5))
     >>> last.mean(), probability(last < 30)
-    (Num('50'), Num('0.03125'))
+    (50, 0.03125)
     """
     return _extreme("largest", values, max)
 
@@ -1298,6 +1298,6 @@ def smallest(*values):
 
     >>> first = smallest(RandomVariable.exponential(6).copies(3))
     >>> first.mean(), first.pdf(0)
-    (Num('2'), Num('0.5'))
+    (2, 0.5)
     """
     return _extreme("smallest", values, min)

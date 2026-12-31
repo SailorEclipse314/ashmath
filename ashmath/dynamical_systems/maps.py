@@ -40,7 +40,7 @@ class PeriodicOrbit:
     >>> cycle
     <stable cycle of 2: 0.513045, 0.799455>
     >>> cycle.multipliers
-    [Num('0.16')]
+    [0.16]
     """
 
     def __init__(self, points, multipliers):
@@ -97,7 +97,7 @@ class IteratedMap(_Rule):
     >>> f.fixed_points((0, 1))
     [<unstable at 0>, <unstable at 0.75>]
     >>> f.orbit("0.3", 3)
-    [Num('0.3'), Num('0.84'), Num('0.5376'), Num('0.99434496')]
+    [0.3, 0.84, 0.5376, 0.99434496]
     >>> [len(f.cycles(n, (0, 1))) for n in range(1, 7)]
     [2, 1, 2, 3, 6, 9]
     """

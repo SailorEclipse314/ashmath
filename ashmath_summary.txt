@@ -33,6 +33,7 @@ I                    the imaginary unit
     Num.precision = 100          work with 100 digits
 
 Use quotes for decimals: Num("0.1"), so no digits are lost.
+A Num prints as its digits, also in lists and formulas: polyroots([1, 0, -4]) shows [-2, 2].
 
 Functions (all take real or complex numbers):
     powers, logs   sqrt  root(z, n)  exp  ln  log(z, base=10)
@@ -441,12 +442,14 @@ fast_growing(level, n)    f_level(n), where a level is a number or an Ordinal
 LargeNumber(text)         keeps the definition of a number of any size, and
                           compares, adds, multiplies and takes powers. It reads
                           "3^4"  "3^^4"  "3{7}4"  "{3, 4, 2}"  "E100#100##100"
-                          "E[3]4#5"  "f_{w+1}(64)"  "G"  "g_2"  "A(4, 3)"
+                          "E[3]4#5"  "f_{w+1}(64)"  "G"  "g_2"  "A(4, 3)"  "(10^^10)!"
+factorial(x)              also for a LargeNumber: LargeNumber("10^^10").factorial() is the same as "(10^^10)!"
 convert_notation(x, to)   to "beaf", "hyper-e", "arrows" or "fgh", as a Conversion:
                           .exact  .lower  .upper  .nearest
 
     LargeNumber("3^^^4") < graham_number()       True
     convert_notation("3^^^4", "beaf")            {3, 4, 3}
+    convert_notation("f_{w^2}(4)", "beaf")       between {10, 4, 4, 4} and {10, 5, 4, 4}
     convert_notation("G", "fgh")                 between f_{w + 1}(63) and f_{w + 1}(64)
 
 Ordinals and cardinals (folder ordinal_theory):
@@ -1141,6 +1144,8 @@ Computability (folder computability_theory):
 TuringMachine(rules)      {(state, sign): (write, move, next)} or "1RB1LB_1LA1RZ"
                           run (.tape .steps .halted .count)  halts  accepts
                           history  picture  animate, which makes a plot in which it runs
+                          (full=True shows the whole tape, cells=51 so many around the
+                          head, and with "keep growing" it goes on until it halts)
 busy_beaver(states, colors=2)      busy_beaver_search(states)
 LambdaTerm(text)          "\x y. y x", numbers, and names such as PLUS and Y
                           normal_form  steps  step  is_equivalent  to_int
@@ -1498,6 +1503,9 @@ Simulations run in the browser with Pause, Start again, sliders and a video, and
 and thrown. They use ordinary floats.
 .input_box("k") shows a box to type a number in instead of a slider, and .plot.sliders["k"] has
 speed, end and box, as in plots.
+Under "All inputs" the page has a slider for every number that the simulation was made with.
+.inputs shows them, and .change(masses=3, angles_0=45) changes them. It goes on from where it is,
+or starts again if the start changes. .settings(title=, theme="dark", grid=False) are those of plots.
 
 GravitySimulation(masses, positions, velocities, G=, softening=, names=, colors=, pace=, trail=)
                                   .solar_system(date, bodies), .figure_eight(), .cluster(n),
@@ -1732,7 +1740,7 @@ HardySpace  BergmanSpace  FockSpace  ReproducingKernelSpace(kernel)       Kernel
 FiniteNormedSpace(norm, n)           l^p, from a matrix, or from the corners of the unit ball
 hahn_banach_extension(vectors, values, norm)       separating_hyperplane(first, second)
 minkowski_functional(points, x)      extreme_points(points)
-fixed_point(f, start)                Banach's fixed point theorem
+fixed_point(f, start)                the x with f(x) = x near start, attracting or repelling (Newton, or Banach's theorem)
 lax_milgram(form, load, basis)       Frame(vectors): .bounds()  .dual()  .analyze(x)  .synthesize(numbers)
 norm_inequality(name, f, g, p, q, on)              both sides of 16 inequalities, as a NormInequality
 analysis_theorem(name), analysis_theorems(topic)   110 theorems in words, as AnalysisTheorem, with what a usual proof uses
@@ -2995,7 +3003,10 @@ same answers as the Python version and is used for:
                    solve_ode turn the function you give them into a formula
                    and run that. One with an if that depends on its input,
                    or with special functions in it, is called as usual
-    matrices       products, det, solve, inverse and row reduction
+    matrices       products, det, solve, inverse, row reduction, lu and qr, and the
+                   roots of polynomials, so eigenvalues too. Each number is one
+                   sum of products that is rounded once at the end, so
+                   the inverse of a 100 x 100 matrix takes about 0.05 seconds
     primes         sieve, isprime, factorint and primepi
     complex        proven_zeros, proven_poles, proven_contour_integral and the
     analysis       others for complex functions. These need the C++ core, and
@@ -4174,6 +4185,7 @@ ashmath_project/
         simulations/
             __init__.py
             engine.py           Simulation: running, showing, charts and recordings
+            inputs.py           the numbers it was made with, and changing them while it runs
             kernels.py          the steps in Python, or those of the C++ core
             showing.py          bodies, lines and boxes in the page
             forces.py           ForceSimulation, and solving your own rules

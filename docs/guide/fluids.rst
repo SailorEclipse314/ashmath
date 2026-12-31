@@ -18,7 +18,7 @@ friction factor, from an equation that has it on both sides:
 
 >>> Re = physics_equation("reynolds number")(rho=1000, v="2 m/s", D="5 cm", eta="1 mPa s")
 >>> Re
-Num('100000')
+100000
 >>> f = physics_equation("colebrook equation")(Re=Re, roughness="0.05 mm", D="5 cm")
 >>> f"{f:.4}"
 '0.02217'
@@ -58,7 +58,7 @@ along the paths of the fluid, and ``.potential``, ``.speed``, ``.pressure`` and 
 >>> flow.stream
 lambda x, y: y - y/(x**2 + y**2)
 >>> flow.pressure_coefficient(0, 1)
-Num('-3')
+-3
 
 A cylinder that spins is lifted, as a ball with spin is:
 

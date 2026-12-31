@@ -61,7 +61,7 @@ class Queue:
     If serving always takes the same time, they wait half as long:
 
     >>> Queue(4, RandomVariable({"0.2": 1})).waiting_time
-    Num('0.4')
+    0.4
     """
 
     def __init__(self, arrivals, service, servers=1, room=None):

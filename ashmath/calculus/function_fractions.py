@@ -63,9 +63,9 @@ def generalized_continued_fraction(a, b, terms=20000):
     The first is 1 + sqrt(2), the second pi:
 
     >>> generalized_continued_fraction(1, 2)
-    Num('2.4142135623730950488016887242096980785696718753769')
+    2.4142135623730950488016887242096980785696718753769
     >>> 4/generalized_continued_fraction(lambda k: k**2, lambda k: 2*k + 1)
-    Num('3.141592653589793238462643383279502884197169399375')
+    3.141592653589793238462643383279502884197169399375
     """
     terms = _whole_number(terms, "terms")
     top, below = [f if _is_function(f) else lambda k, f=f: f for f in (a, b)]
@@ -117,7 +117,7 @@ class FunctionFraction:
     >>> F.convergent(3)
     lambda x: (x**3 - 15*x)/(6*x**2 - 15)
     >>> F(1)
-    Num('1.5574077246549022305069748074583601730872507723815')
+    1.5574077246549022305069748074583601730872507723815
     """
 
     def __init__(self, f):

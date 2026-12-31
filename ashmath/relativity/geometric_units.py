@@ -72,7 +72,7 @@ def to_geometric(given):
     >>> f"{to_geometric('1 Msun'):.5}, {to_geometric(earth_mass):.4}"
     '1476.6, 0.004435'
     >>> to_geometric("1 s")
-    Num('299792458')
+    299792458
     """
     given = _read(given)
     return given._in_si() * _factor(given._units)[0]

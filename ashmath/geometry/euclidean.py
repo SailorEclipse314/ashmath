@@ -154,9 +154,9 @@ class Line(_Straight):
     >>> l.equation()
     lambda x, y: 4*x - 2*y + 2
     >>> l.slope()
-    Num('2')
+    2
     >>> l.distance((0, 6))
-    Num('2.2360679774997896964091736687312762354406183596115')
+    2.2360679774997896964091736687312762354406183596115
     >>> l.intersection(Line((0, 3), (1, 3)))
     [Vector(1, 3)]
     >>> l.perpendicular((3, 3))
@@ -244,9 +244,9 @@ class Segment(_Straight):
     >>> s.midpoint()
     Vector(2, 1)
     >>> s.length()
-    Num('4.4721359549995793928183473374625524708812367192231')
+    4.4721359549995793928183473374625524708812367192231
     >>> s.distance((5, 2))
-    Num('1')
+    1
     >>> s.perpendicular_bisector()
     Line((2, 1), (0, 5))
     """
@@ -296,7 +296,7 @@ class Ray(_Straight):
     >>> r.contains((5, 5)), r.contains((-1, -1))
     (True, False)
     >>> r.distance((-3, -4))
-    Num('5')
+    5
     """
 
     _low = Num(0)
@@ -339,7 +339,7 @@ class Circle(_Flat):
     >>> Circle.through((1, 0), (0, 1), (-1, 0))
     Circle((0, 0), 1)
     >>> c.power((13, 0))
-    Num('144')
+    144
     """
 
     def __init__(self, center, radius, normal=None):
@@ -491,7 +491,7 @@ class Polygon(_Flat):
     --------
     >>> house = Polygon((0, 0), (4, 0), (4, 3), (2, 5), (0, 3))
     >>> house.area()
-    Num('16')
+    16
     >>> house.is_convex()
     True
     >>> house.centroid()
@@ -499,7 +499,7 @@ class Polygon(_Flat):
     >>> house.encloses((1, 1)), house.encloses((0, 5))
     (True, False)
     >>> Polygon.regular(6).perimeter()
-    Num('6')
+    6
     """
 
     def __init__(self, *points):
@@ -647,7 +647,7 @@ class Triangle(Polygon):
     --------
     >>> t = Triangle((0, 0), (4, 0), (0, 3))
     >>> t.side_lengths()
-    (Num('5'), Num('3'), Num('4'))
+    (5, 3, 4)
     >>> t.describe()
     'right triangle'
     >>> t.incircle()
@@ -657,7 +657,7 @@ class Triangle(Polygon):
     >>> t.orthocenter()
     Vector(0, 0)
     >>> Triangle.from_sides(5, 5, 6).area()
-    Num('12')
+    12
     """
 
     def __init__(self, a, b, c):
@@ -813,7 +813,7 @@ class Plane(_Flat):
     >>> p.equation()
     lambda x, y, z: x + y + z - 1
     >>> p.distance((1, 1, 1))
-    Num('1.1547005383792515290182975610039149112952035025402')
+    1.1547005383792515290182975610039149112952035025402
     >>> p.intersection(Line((0, 0, 0), (1, 1, 2)))
     [Vector(0.25, 0.25, 0.5)]
     >>> p.intersection(Plane((0, 0, 0), (0, 0, 1)))
@@ -947,7 +947,7 @@ class Sphere(_Flat):
     --------
     >>> s = Sphere((0, 0, 0), 5)
     >>> s.volume()
-    Num('523.5987755982988730771072305465838140328615665625')
+    523.5987755982988730771072305465838140328615665625
     >>> s.intersection(Plane((0, 0, 3), (0, 0, 1)))
     [Circle((0, 0, 3), 4, (0, 0, 1))]
     >>> s.intersection(Line((0, 0, 0), (0, 3, 4)))

@@ -36,7 +36,7 @@ class OptionPrice:
     --------
     >>> option = black_scholes(100, 100, 1, "0.05", "0.2")
     >>> round(option.delta, 6), round(option.vega, 6)
-    (Num('0.636831'), Num('37.524035'))
+    (0.636831, 37.524035)
     """
 
     def __init__(self, value, delta, gamma, vega, theta, rho):
@@ -151,7 +151,7 @@ def implied_volatility(value, price, strike, time, rate, kind="call", dividend=0
     Examples
     --------
     >>> implied_volatility(12, 100, 100, 1, "0.05")
-    Num('0.24111689368216441635262629818152099128804657374427')
+    0.24111689368216441635262629818152099128804657374427
     """
     sign, value, S, K = _kind(kind), Num(value), _positive_number(price, "the price"), _positive_number(strike, "the strike")
     T, r, q = _positive_number(time, "the time"), Num(rate), Num(dividend)
@@ -219,7 +219,7 @@ def american_option(price, strike, time, rate, volatility, kind="put", dividend=
     Examples
     --------
     >>> american_option(100, 100, 1, "0.05", "0.2")
-    Num('6.0904')
+    6.0904
     >>> black_scholes(100, 100, 1, "0.05", "0.2", "put")
     <option worth 5.57353, delta -0.3632>
     """

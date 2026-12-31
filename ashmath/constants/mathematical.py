@@ -111,7 +111,7 @@ def golden_ratio():
     Examples
     --------
     >>> golden_ratio()
-    Num('1.6180339887498948482045868343656381177203091798058')
+    1.6180339887498948482045868343656381177203091798058
     >>> continued_fraction(golden_ratio(), 8)
     [1, 1, 1, 1, 1, 1, 1, 1]
     """
@@ -136,7 +136,7 @@ def silver_ratio():
     Examples
     --------
     >>> silver_ratio()
-    Num('2.4142135623730950488016887242096980785696718753769')
+    2.4142135623730950488016887242096980785696718753769
     """
     return 1 + sqrt(2)
 
@@ -159,7 +159,7 @@ def plastic_ratio():
     Examples
     --------
     >>> plastic_ratio()
-    Num('1.3247179572447460259609088544780973407344040569017')
+    1.3247179572447460259609088544780973407344040569017
     """
     return _newton(lambda x: x - (x ** 3 - x - 1) / (3 * x * x - 1), "1.32471795724474602596")
 
@@ -183,7 +183,7 @@ def square_ice_constant():
     Examples
     --------
     >>> square_ice_constant()
-    Num('1.5396007178390020386910634146718865483936046700537')
+    1.5396007178390020386910634146718865483936046700537
     """
     return 8 * sqrt(3) / 9
 
@@ -207,7 +207,7 @@ def parabolic_constant():
     Examples
     --------
     >>> parabolic_constant()
-    Num('2.2955871493926380740342980491894903875978322036386')
+    2.2955871493926380740342980491894903875978322036386
     """
     return sqrt(2) + ln(1 + sqrt(2))
 
@@ -230,7 +230,7 @@ def gelfond_constant():
     Examples
     --------
     >>> gelfond_constant()
-    Num('23.1406926327792690057290863679485473802661062426')
+    23.1406926327792690057290863679485473802661062426
     """
     return exp(pi())
 
@@ -254,7 +254,7 @@ def gelfond_schneider_constant():
     Examples
     --------
     >>> gelfond_schneider_constant()
-    Num('2.6651441426902251886502972498731398482742113137147')
+    2.6651441426902251886502972498731398482742113137147
     """
     return exp(sqrt(2) * ln(2))
 
@@ -279,7 +279,7 @@ def levy_constant():
     Examples
     --------
     >>> levy_constant()
-    Num('3.2758229187218111597876818824538438636084755259824')
+    3.2758229187218111597876818824538438636084755259824
     """
     return exp(pi() ** 2 / (12 * ln(2)))
 
@@ -305,7 +305,7 @@ def lemniscate_constant():
     Examples
     --------
     >>> lemniscate_constant()
-    Num('2.6220575542921198104648395898911194136827549514316')
+    2.6220575542921198104648395898911194136827549514316
     """
     return gamma(Num(1) / 4) ** 2 / (2 * sqrt(2 * pi()))
 
@@ -329,9 +329,9 @@ def gauss_constant():
     Examples
     --------
     >>> gauss_constant()
-    Num('0.83462684167407318628142973279904680899399301349035')
+    0.83462684167407318628142973279904680899399301349035
     >>> 1 / agm(1, sqrt(2))
-    Num('0.83462684167407318628142973279904680899399301349038')
+    0.83462684167407318628142973279904680899399301349038
     """
     return gamma(Num(1) / 4) ** 2 / (2 * pi() * sqrt(2 * pi()))
 
@@ -354,9 +354,9 @@ def omega_constant():
     Examples
     --------
     >>> omega_constant()
-    Num('0.56714329040978387299996866221035554975381578718651')
+    0.56714329040978387299996866221035554975381578718651
     >>> omega_constant() * exp(omega_constant())
-    Num('1')
+    1
     """
     return lambertw(1)
 
@@ -379,7 +379,7 @@ def gompertz_constant():
     Examples
     --------
     >>> gompertz_constant()
-    Num('0.59634736232319407434107849936927937607417786015255')
+    0.59634736232319407434107849936927937607417786015255
     """
     return e() * e1(1)
 
@@ -403,7 +403,7 @@ def catalan_constant():
     Examples
     --------
     >>> catalan_constant()
-    Num('0.91596559417721901505460351493238411077414937428167')
+    0.91596559417721901505460351493238411077414937428167
     """
     return dirichlet_beta(2)
 
@@ -426,9 +426,9 @@ def apery_constant():
     Examples
     --------
     >>> apery_constant()
-    Num('1.2020569031595942853997381615114499907649862923405')
+    1.2020569031595942853997381615114499907649862923405
     >>> zeta(3)
-    Num('1.2020569031595942853997381615114499907649862923405')
+    1.2020569031595942853997381615114499907649862923405
     """
     return zeta(3)
 
@@ -452,7 +452,7 @@ def sierpinski_constant():
     Examples
     --------
     >>> sierpinski_constant()
-    Num('2.5849817595792532170658935873831711600880516518526')
+    2.5849817595792532170658935873831711600880516518526
     """
     return pi() * (2 * ln(2) + 3 * ln(pi()) + 2 * euler_gamma() - 4 * ln(gamma(Num(1) / 4)))
 
@@ -476,7 +476,7 @@ def glaisher_constant():
     Examples
     --------
     >>> glaisher_constant()
-    Num('1.282427129100622636875342568869791727767688927325')
+    1.282427129100622636875342568869791727767688927325
     """
     return exp(_log_glaisher())
 
@@ -499,7 +499,7 @@ def soldner_constant():
     Examples
     --------
     >>> soldner_constant()
-    Num('1.451369234883381050283968485892027449493032283648')
+    1.451369234883381050283968485892027449493032283648
     """
     return _newton(lambda x: x - li(x) * ln(x), "1.45136923488338105028")
 
@@ -523,9 +523,9 @@ def dottie_number():
     Examples
     --------
     >>> dottie_number()
-    Num('0.73908513321516064165531208767387340401341175890076')
+    0.73908513321516064165531208767387340401341175890076
     >>> cos(dottie_number())
-    Num('0.73908513321516064165531208767387340401341175890076')
+    0.73908513321516064165531208767387340401341175890076
     """
     return _newton(lambda x: x - (x - cos(x)) / (1 + sin(x)), "0.73908513321516064166")
 
@@ -549,7 +549,7 @@ def laplace_limit():
     Examples
     --------
     >>> laplace_limit()
-    Num('0.66274341934918158097474209710925290705623354911502')
+    0.66274341934918158097474209710925290705623354911502
     """
     # sqrt(y**2 - 1) for the y where y = coth(y)
     y = _newton(lambda y: y - (y - coth(y)) / (1 + 1 / sinh(y) ** 2), "1.19967864025773383392")
@@ -587,7 +587,7 @@ def khinchin_constant():
     Examples
     --------
     >>> khinchin_constant()
-    Num('2.6854520010653064453097148354817956938203822939945')
+    2.6854520010653064453097148354817956938203822939945
     """
     # ln(2) ln(K) = -sum_{k=2}^{N} ln(1 - 1/k) ln(1 + 1/k)
     #     + sum_n zeta(2n, N + 1)/n * (1 - 1/2 + ... + 1/(2n - 1))
@@ -627,7 +627,7 @@ def liouville_constant():
     Examples
     --------
     >>> liouville_constant()
-    Num('0.110001000000000000000001')
+    0.110001000000000000000001
     """
     total, place, k = Num(0), 1, 1
     while place <= Num.precision:
@@ -670,7 +670,7 @@ def champernowne_constant():
     Examples
     --------
     >>> champernowne_constant()
-    Num('0.12345678910111213141516171819202122232425262728293')
+    0.12345678910111213141516171819202122232425262728293
     """
     return _joined(_count(1, lambda n: n + 1))
 
@@ -693,7 +693,7 @@ def copeland_erdos_constant():
     Examples
     --------
     >>> copeland_erdos_constant()
-    Num('0.23571113171923293137414347535961677173798389971011')
+    0.23571113171923293137414347535961677173798389971011
     """
     return _joined(_count(2, nextprime))
 
@@ -717,7 +717,7 @@ def erdos_borwein_constant():
     Examples
     --------
     >>> erdos_borwein_constant()
-    Num('1.6066951524152917637833015231909245804805796715058')
+    1.6066951524152917637833015231909245804805796715058
     """
     total, n = Num(0), 1
     while n * n < 4 * Num.precision:         # Clausen's faster sum
@@ -744,7 +744,7 @@ def reciprocal_fibonacci_constant():
     Examples
     --------
     >>> reciprocal_fibonacci_constant()
-    Num('3.359885666243177553172011302918927179688905133732')
+    3.359885666243177553172011302918927179688905133732
     """
     total, a, b = Num(0), 1, 1
     while _digits(a) <= Num.precision:
@@ -772,7 +772,7 @@ def madelung_constant():
     Examples
     --------
     >>> madelung_constant()
-    Num('1.7475645946331821906362120355443974034851614366247')
+    1.7475645946331821906362120355443974034851614366247
     """
     # 12 pi times the sum of sech(pi/2 sqrt(m**2 + n**2))**2 for odd m, n > 0
     end = (Num.precision * 3 // 2) ** 2            # sech**2 is below 10**-precision there
@@ -839,7 +839,7 @@ def meissel_mertens_constant():
     Examples
     --------
     >>> meissel_mertens_constant()
-    Num('0.2614972128476427837554268386086958590515666482612')
+    0.2614972128476427837554268386086958590515666482612
     """
     return euler_gamma() + _sum_over_primes(lambda p: ln(1 - 1 / p) + 1 / p, lambda n: Num(-1) / n)
 
@@ -863,7 +863,7 @@ def twin_prime_constant():
     Examples
     --------
     >>> twin_prime_constant()
-    Num('0.66016181584686957392781211001455577843262336028473')
+    0.66016181584686957392781211001455577843262336028473
     """
     return exp(_sum_over_primes(lambda p: ln(1 - 1 / (p - 1) ** 2),
                                 lambda n: Num(2 - 2 ** n) / n, first=3))
@@ -888,7 +888,7 @@ def artin_constant():
     Examples
     --------
     >>> artin_constant()
-    Num('0.37395581361920228805472805434641641511162924860615')
+    0.37395581361920228805472805434641641511162924860615
     """
     return exp(_sum_over_primes(lambda p: ln(1 - 1 / (p * (p - 1))),
                                 lambda n: Num(1 - lucas(n)) / n))
@@ -912,7 +912,7 @@ def landau_ramanujan_constant():
     Examples
     --------
     >>> landau_ramanujan_constant()
-    Num('0.76422365358922066299069873125009232811679054139341')
+    0.76422365358922066299069873125009232811679054139341
     """
     # 1/sqrt(2) times the product of ((1 - 2**-m) zeta(m)/dirichlet_beta(m))**(1/(2m))
     # for m = 2, 4, 8, 16, ... (P. Flajolet and I. Vardi, 1996)
@@ -945,9 +945,9 @@ def mills_constant():
     Examples
     --------
     >>> mills_constant()
-    Num('1.3063778838630806904686144926026057129167845851567')
+    1.3063778838630806904686144926026057129167845851567
     >>> floor(mills_constant()**27)
-    Num('1361')
+    1361
     """
     p, n = 2, 1                                # each prime is the next one after p**3
     while 3 * _digits(p) < Num.precision + 10:
@@ -1008,7 +1008,7 @@ def golomb_dickman_constant():
     Examples
     --------
     >>> golomb_dickman_constant()
-    Num('0.62432998854355087099293638310083724417964262018053')
+    0.62432998854355087099293638310083724417964262018053
     """
     return _integral_to_infinity(lambda x, log: exp(-x - e1(x)))
 
@@ -1032,7 +1032,7 @@ def fransen_robinson_constant():
     Examples
     --------
     >>> fransen_robinson_constant()
-    Num('2.8077702420285193652215011865577729323080859209302')
+    2.8077702420285193652215011865577729323080859209302
     """
     return e() + _integral_to_infinity(lambda x, log: exp(-x) / (pi() ** 2 + log * log))
 
@@ -1157,7 +1157,7 @@ def feigenbaum_delta():
     Examples
     --------
     >>> feigenbaum_delta()
-    Num('4.6692016091029906718532038204662016172581855774758')
+    4.6692016091029906718532038204662016172581855774758
     """
     return _feigenbaum(want_delta=True)
 
@@ -1181,6 +1181,6 @@ def feigenbaum_alpha():
     Examples
     --------
     >>> feigenbaum_alpha()
-    Num('2.5029078750958928222839028732182157863812713767271')
+    2.5029078750958928222839028732182157863812713767271
     """
     return _feigenbaum()

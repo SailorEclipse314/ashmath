@@ -20,10 +20,10 @@ A `FourVector` has a time and a place. Everyone agrees on its interval, however 
 
 >>> event = FourVector(5, 3, 0, 0)
 >>> event.interval, event.kind
-(Num('-16'), 'timelike')
+(-16, 'timelike')
 >>> there = event.seen_from("0.6")
 >>> there, there.interval
-(FourVector(4, 0, 0, 0), Num('-16'))
+(FourVector(4, 0, 0, 0), -16)
 
 So on a ship with 0.6 c both ends of the trip are at the same place, and its clock shows 4 and not 5.
 
@@ -32,7 +32,7 @@ after the other. ``.fields`` says what happens to electric and magnetic fields:
 
 >>> boost = lorentz_boost("0.6")
 >>> (boost * boost).velocity[0]
-Num('0.88235294117647058823529411764705882352941176470588')
+0.88235294117647058823529411764705882352941176470588
 >>> boost.fields([1, 1, 0], [0, 0, 0])
 (Vector(1, 1.25, 0), Vector(0, 0, -0.75))
 
@@ -73,7 +73,7 @@ feels. This is the twin who flies in a circle at 0.8 c and comes back younger:
 
 >>> twin = WorldLine(lambda t: [cos(0.8*t), sin(0.8*t)])
 >>> twin.proper_time(0, 10), f"{twin.proper_acceleration(3):.4}"
-(Num('6'), '1.778')
+(6, '1.778')
 
 A `RelativisticRocket` pushes as hard all the time. With the acceleration of gravity on earth, the nearest star is not far
 away for those on board:

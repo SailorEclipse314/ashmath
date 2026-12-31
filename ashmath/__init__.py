@@ -10,30 +10,30 @@ Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
     >>> Num(1) / 3
-    Num('0.33333333333333333333333333333333333333333333333333')
+    0.33333333333333333333333333333333333333333333333333
     >>> print(Num("3+4i") * Num("3-4i"))     # imaginary part is zero, so it's hidden
     25
     >>> from ashmath import *
     >>> sqrt(Num(-4))                        # same as Num(-4).sqrt()
-    Num('2i')
+    2i
     >>> derivative(lambda x: x**2 * sin(x))
     lambda x: x**2*cos(x) + 2*x*sin(x)
     >>> derivative(lambda x: x**2 * sin(x))(2)   # its value at 2
-    Num('1.9726023611141572335938065456439306117450168014894')
+    1.9726023611141572335938065456439306117450168014894
     >>> partial(lambda x, y: x**2 * y, "x")      # partial derivative
     lambda x, y: 2*x*y
     >>> integral(0, pi(), sin)                   # definite integral
-    Num('2')
+    2
     >>> integral(-inf, inf, lambda x: exp(-x**2))   # to infinity, also I*inf
-    Num('1.77245385090552')
+    1.77245385090552
     >>> antiderivative(lambda x: x * exp(x))     # indefinite integral
     lambda x: exp(x)*(x - 1)
     >>> contour_integral(lambda z: 1/z, circle(0, 1))
-    Num('6.28318530717959i')
+    6.28318530717959i
     >>> find_root(lambda x: x**2 - 2, 1)          # where f(x) = 0
-    Num('1.4142135623730950488016887242096980785696718753769')
+    1.4142135623730950488016887242096980785696718753769
     >>> minimize(lambda x: x**2 - 4*x, 1)         # the lowest point
-    Extremum(x=Num('2'), value=Num('-4'))
+    Extremum(x=2, value=-4)
     >>> find_root(lambda x, y: [x + y - 3, x*y - 2], [0, 5])   # several equations
     Vector(1, 2)
     >>> taylor(sin)                               # Taylor polynomials
@@ -51,7 +51,7 @@ Written from scratch on top of Python's built-in int. No outside packages.
     lambda t: Vector(-sin(t), cos(t), 1)
     >>> F = VectorField(lambda x, y: -y, lambda x, y: x)
     >>> line_integral(F, Vector(cos, sin), 0, 2*pi())   # work around a circle
-    Num('6.28318530717959')
+    6.28318530717959
     >>> solve_ode(lambda t, y, dy: -y, 0, [1, 0])   # y'' = -y, y(0)=1, y'(0)=0
     <solution of an equation of order 2: y = lambda t: cos(t)>
     >>> solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), boundary={"all": 0},
@@ -73,7 +73,7 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)     # what must be 0
     lambda x: 2*(y(x) - derivative(y, 2)(x))
     >>> eigenvectors(Matrix([[2, 1], [1, 2]]))         # linear algebra
-    [(Num('1'), 1, [Vector(-1, 1)]), (Num('3'), 1, [Vector(1, 1)])]
+    [(1, 1, [Vector(-1, 1)]), (3, 1, [Vector(1, 1)])]
     >>> SesquilinearForm([[1, 2*I], [-2*I, 1]]).signature()      # with complex numbers
     (1, 1, 0)
     >>> factorint(360), isprime(2**61 - 1), primepi(10**9)   # primes
@@ -83,9 +83,9 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> partitions(6, distinct=True)
     [(6,), (5, 1), (4, 2), (3, 2, 1)]
     >>> gamma(Num("0.5"))                                   # special functions
-    Num('1.7724538509055160272981674833411451827975494561224')
+    1.7724538509055160272981674833411451827975494561224
     >>> hyper([1, 1], [2], Num("0.5"))                    # 2F1 = 2 ln 2
-    Num('1.3862943611198906188344642429163531361510002687205')
+    1.3862943611198906188344642429163531361510002687205
     >>> tetration(3, 3), LargeNumber("3^^^4") < graham_number()   # large numbers
     (7625597484987, True)
     >>> omega + 1 > 1 + omega == omega, Cardinal("aleph_0") < Cardinal("c")       # ordinals and cardinals
@@ -100,20 +100,20 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> QProduct(q_sum(lambda n: q**(n**2)/q_pochhammer(q, q, n)))
     1/(q_pochhammer(q, q**5)*q_pochhammer(q**4, q**5))
     >>> golden_ratio()                                     # constants
-    Num('1.6180339887498948482045868343656381177203091798058')
+    1.6180339887498948482045868343656381177203091798058
     >>> electron_mass                                      # physical ones in SI units
     <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
     >>> t_test([5, 6, 7, 9], mean=4).p_value               # statistics
-    Num('0.048566856559801038684899754819433772876404414901101')
+    0.048566856559801038684899754819433772876404414901101
     >>> X, Y = RandomVariable.normal(0, 3), RandomVariable.normal(1, 4)      # probability
     >>> probability(X + Y > 6)
-    Num('0.15865525393145705141476745436796207752208703327395')
+    0.15865525393145705141476745436796207752208703327395
     >>> interpolate([0, 1, 2], [1, 3, 7])                 # the curve through points
     x**2 + x + 1
     >>> pade(exp, 2, 2)                                   # Pade approximants
     lambda x: (x**2 + 6*x + 12)/(x**2 - 6*x + 12)
     >>> laplace_transform(sin, 2)                         # transforms
-    Num('0.2')
+    0.2
     >>> laplace_transform(sin)                            # and their formulas
     lambda s: 1/(s**2 + 1)
     >>> Interval(1, 2) * Interval(-3, 5)                  # sure to hold the true answer
@@ -132,7 +132,7 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> factor(lambda x: x**4 + 1, GF(5))
     (1, [(x**2 + 2, 1), (x**2 + 3, 1)])
     >>> MatrixGroup("SU(2)").average(lambda A: A.trace()**4)     # matrix groups
-    Num('2')
+    2
     >>> V = highest_weight_representation("G2", 1, 0)      # Lie theory
     >>> (V * V).decompose()
     {(2, 0): 1, (0, 1): 1, (1, 0): 1, (0, 0): 1}
@@ -196,13 +196,13 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> TypeTheory().check("λn. refl", "(n : Nat) -> 0 + n = n")     # proofs as programs
     True
     >>> cantor_measure()((0, Num(1)/3))                    # measure theory
-    Num('0.5')
+    0.5
     >>> LebesgueSpace(4, "[0, 16]").norm(lambda x: 1)      # functional analysis
-    Num('2')
+    2
     >>> toeplitz_operator({1: 1, -1: 1}).norm()            # operator theory
-    Num('2')
+    2
     >>> SchrodingerOperator(lambda x: x**2).eigenvalues(3) # spectral theory
-    [Num('1'), Num('3'), Num('5')]
+    [1, 3, 5]
     >>> CStarAlgebra(Matrix([[0, 1, 0], [0, 0, 0], [0, 0, 5]]))            # C*-algebras
     <C*-algebra M_2(C) + C>
     >>> GeneralizedFunction(cos).fourier_transform()       # Fourier analysis
@@ -217,7 +217,7 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> f"{Orbit('1 au', around='sun').period.to('day'):.6}"      # orbits, planets, spaceflight
     '365.257 day'
     >>> van_der_waals_gas(a=3, b=1, R=1).critical_point().V     # thermodynamics
-    Num('3')
+    3
     >>> EnergyLevels([0, 1]).formula("energy")             # statistical mechanics
     lambda T: 1/(exp(1/T) + 1)
     >>> PotentialFlow.cylinder(speed=1, radius=1).velocity(0, 1)      # fluids

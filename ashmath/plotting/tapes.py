@@ -19,12 +19,14 @@ except ImportError:            # not built, or built from older code
 
 __all__ = []
 
-_TAPE = {"color": None, "opacity": 1, "label": None, "visible": True}
+_TAPE = {"full": False, "cells": None, "color": None, "opacity": 1, "label": None, "visible": True}
 _SOON = 1000                 # without a number of steps, a machine that halts this early is shown whole
 _FIRST = 100                 # and of the others, so many steps are in the view at first
 _FARTHEST = 2**62
 _PATIENCE = 0.4              # seconds of work until the page gets what is there. It asks again for the rest
-_WIDEST = 19                 # how many cells are shown at once if only one step is
+_WIDEST = 19                 # how many cells are shown at once if only one step is, unless cells says something else
+_MOST = 100_000              # and what that can say
+_LOWEST = 0.4                # how high small cells are at least, next to ordinary ones
 _FULL = "the tape is too long to go on"
 _WORDS = {"L": "move left", "R": "move right", "N": "stay"}
 
@@ -33,6 +35,16 @@ class _TapeLayer(Layer):
     """Rows of cells with a head. In the plot each cell is 1 wide and 1 high."""
 
     kind, graph, _defaults = "tape", False, _TAPE
+
+    def _set(self, style):
+        if style.get("cells") is not None:
+            cells = style["cells"]
+            if isinstance(cells, bool) or not isinstance(cells, (int, float)) or cells != int(cells) or not 1 <= cells <= _MOST:
+                raise ValueError(f"cells must be a whole number from 1 to {_MOST}")
+            style = dict(style, cells=int(cells))
+        if "full" in style:
+            style = dict(style, full=bool(style["full"]))
+        super()._set(style)
 
     def __init__(self, machine, tape, steps, at, states, changed, style):
         if not isinstance(machine, TuringMachine):
@@ -43,9 +55,12 @@ class _TapeLayer(Layer):
         self.run = _Run(machine, tape, steps)
         self.machine, self.at, self.signs = machine, at, [_vertex(a) for a in self.run.signs]
         shown = _FIRST if self.run.last is None else self.run.last
+        if isinstance(at, _Live) and not (self.run.halted or self.run.full):
+            self.run.last = None                                 # the slider can go on after these steps
         _, _, _, self.low, self.high, *_ = self.run.go(shown)
         self.many = shown + 1                                    # how many rows are in the view at first
-        self.fixed = self.run.last is not None and self.high - self.low + 1 <= _WIDEST      # all of the tape fits, if only one step is shown
+        self.known = steps is not None or self.run.last is not None                         # is that all of it, or as much as was asked for?
+        self.wide = _WIDEST if self.run.last is None else max(9, min(_WIDEST, self.high - self.low + 3))
         self.uneven = at is None and self.many > 40              # square cells would be too small
         self.true_shape = not self.uneven
         self.diagram = self._diagram() if at is not None and states else None
@@ -59,8 +74,24 @@ class _TapeLayer(Layer):
     # ---- one step ----
 
     def _wide(self):
-        """How many cells to show if only one step is shown."""
-        return max(9, min(_WIDEST, self.high - self.low + 3)) if self.fixed else _WIDEST
+        """How wide the view is if only one step is shown, in cells of the ordinary size."""
+        return self.wide
+
+    def _part(self, head, low, high):
+        """The first of the cells to show if only one step is shown, and how many. The tape was used from low to high until now."""
+        cells, base, many = self._style["cells"], self._wide(), self.high - self.low + 1
+        if self._style["full"]:
+            low, high = min(low, self.low) - 1, max(high, self.high) + 1
+            if high - low < base:                          # there's room for more
+                return (low + high - base + 1) // 2, base
+            step = _power((high - low) / 8)                # so that it doesn't move at each step
+            low, high = low // step * step, -(-high // step) * step
+            return low, high - low + 1
+        if self.known and many <= (cells or _WIDEST) and self.low <= low and high <= self.high:
+            n = cells or base                              # a short tape stays where it is
+            return (self.low + self.high - n + 1) // 2, n
+        n = cells or _WIDEST
+        return head - n // 2, n                            # of a long one, the part around the head is shown
 
     def _diagram(self):
         """The states above the tape: (state, place) for each, and (from, to, line, arrowhead, what is read, its place)."""
@@ -123,16 +154,16 @@ class _TapeLayer(Layer):
         cells, rows, more = array("f"), [], {}
         patience = 60 if view.get("still") else _PATIENCE         # a saved page can't ask again
 
-        def add(k, state, head, y, runs, a, b, wide):
-            """A row with the cells from a to b. Each run ends with a cell that stands for as many as wide says."""
+        def add(k, state, head, y, runs, a, b, several):
+            """A row with the cells from a to b. Each run ends with a cell that stands for as many as several says."""
             for x0, x1, sign in zip(*[iter(runs)] * 3):
-                x0, x1 = max(x0, a), min(x1 + wide - 1, b)
+                x0, x1 = max(x0, a), min(x1 + several - 1, b)
                 if x0 <= x1:
-                    (left, up), (right, _) = place((x0 - 0.5 - shift, y)), place((x1 + 0.5 - shift, y))
+                    (left, up), (right, _) = place(((x0 - 0.5 - shift) * wide, y)), place(((x1 + 0.5 - shift) * wide, y))
                     cells.extend((left, right, up, sign))
-            rows.append([*place((head - shift, y)), _vertex(self.machine.states[state]), k])
+            rows.append([*place(((head - shift) * wide, y)), _vertex(self.machine.states[state]), k])
         if self.at is None:
-            shift, every = 0, _power(1 / scale[1])                # rows and columns of less than a pixel are left out
+            shift, wide, every = 0, 1, _power(1 / scale[1])                # rows and columns of less than a pixel are left out
             last, low, high, done = self._visible(ranges, every, _power(1 / scale[0]), patience, add)
             total = self.run.last
             bottom = -last + 0.5 - every
@@ -147,18 +178,22 @@ class _TapeLayer(Layer):
             else:
                 bottom, more["end"] = -total - 0.5, "still running"
         else:
-            every, bottom, n = 1, -0.5, self._wide()
+            every = 1
             wanted = min(_FARTHEST, floor(_real(self.at) + 0.5)) if _real(self.at) > 0 else 0
             now = self.run.go(wanted, patience)
             k, state, head = now[:3]
             wanted = wanted if self.run.last is None else min(wanted, self.run.last)
-            # A short tape stays where it is. Of a long one, the part around the head is shown.
-            low = (self.low + self.high - n + 1) // 2 if self.fixed else head - n // 2
+            low, n = self._part(head, *now[3:5])
             high, shift = low + n - 1, low + (n - 1) / 2
-            add(k, state, head, 0.0, self.run.cells(low, high, 1), low, high, 1)
-            more.update(one=self._one(now, wanted, place), more=self.run.last is None and k < wanted)
-        return dict(more, center=center, scale=scale, cells=out.add(cells.tobytes()), rows=rows, every=every,
-                    area=[place((low - 0.5 - shift, 0.5)), place((high + 0.5 - shift, bottom))])
+            wide = min(1.0, self._wide() / n)                       # many cells are smaller, so that all fit in the view
+            tall = max(wide, _LOWEST)
+            several = _power(1 / (scale[0] * wide))                 # cells of less than a pixel are left out
+            add(k, state, head, 0.0, self.run.cells(low // several * several, high, several), low, high, several)
+            shown = [place(((low - 0.5 - shift) * wide, tall / 2)), place(((high + 0.5 - shift) * wide, -tall / 2))]
+            more.update(one=self._one(now, wanted, place), more=self.run.last is None and k < wanted, size=[wide, tall])
+        if self.at is None:
+            shown = [place((low - 0.5, 0.5)), place((high + 0.5, bottom))]
+        return dict(more, center=center, scale=scale, cells=out.add(cells.tobytes()), rows=rows, every=every, area=shown)
 
     def _visible(self, ranges, every, wide, patience, add):
         """Add the rows in the view and around it. The answer is the last of them, the cells from where to where the tape was

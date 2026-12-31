@@ -80,7 +80,7 @@ Karush, Kuhn and Tucker:
 <saddle point at (0, 0), value 0>
 >>> check = check_optimum(lambda x, y: (x - 2)**2 + y**2, [1, 0], nonnegative=lambda x, y: 1 - x**2 - y**2)
 >>> check, check.multipliers
-(<strict local minimum at (1, 0), value 1>, [Num('1')])
+(<strict local minimum at (1, 0), value 1>, [1])
 
 `critical_points` finds all such places in a box:
 
@@ -111,7 +111,7 @@ Matrices as unknowns
 
 >>> G = Graph.petersen()
 >>> lovasz_number(G), G.independence_number()
-(Num('4'), 4)
+(4, 4)
 
 Ways downhill
 -------------
@@ -134,7 +134,7 @@ lowest dip of all:
 >>> def bumpy(x, y):
 ...     return 20 + x**2 + y**2 - 10*cos(2*pi()*x) - 10*cos(2*pi()*y)
 >>> global_minimum(bumpy, (-5, 4), (-5, 4), seed=1)
-Extremum(x=Vector(0, 0), value=Num('0'))
+Extremum(x=Vector(0, 0), value=0)
 
 What to watch out for
 ---------------------

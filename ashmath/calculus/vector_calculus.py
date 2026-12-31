@@ -413,7 +413,7 @@ def directional_derivative(f, direction, normalize=True):
     >>> directional_derivative(f, Vector(3, 4))
     lambda x, y: 0.4*(2*x**2 + 3*x*y)
     >>> directional_derivative(f, Vector(3, 4))(1, 2)
-    Num('3.2')
+    3.2
     """
     u = direction if isinstance(direction, Vector) else Vector(direction)
     F = _vector_field_of(f)
@@ -481,15 +481,15 @@ def line_integral(field, path, start=None, end=None, precision=15):
 
     >>> path = Vector(cos, sin)
     >>> line_integral(lambda x, y: x*y, path, 0, pi()/2)
-    Num('0.5')
+    0.5
 
     A vector field once around the circle, and along two lines:
 
     >>> F = VectorField(lambda x, y: -y, lambda x, y: x)
     >>> line_integral(F, path, 0, 2*pi())
-    Num('6.28318530717959')
+    6.28318530717959
     >>> line_integral(F, [(0, 0), (1, 0), (1, 1)])
-    Num('1')
+    1
     """
     if not isinstance(precision, int) or precision < 1:
         raise ValueError("precision must be a whole number, 1 or more")

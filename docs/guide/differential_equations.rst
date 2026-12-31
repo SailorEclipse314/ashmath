@@ -10,9 +10,9 @@ One equation
 
 >>> sol = solve_ode(lambda t, y: -2*y, 0, 3)
 >>> sol(1)
-Num('0.406005849709838')
+0.406005849709838
 >>> 3 * exp(-2)
-Num('0.40600584970983807568199848491745321022289463772874')
+0.40600584970983807568199848491745321022289463772874
 
 You get something you can call at any t, also before the start.
 
@@ -21,7 +21,7 @@ pendulum that starts at angle 1:
 
 >>> swing = solve_ode(lambda t, y, dy: -sin(y), 0, [1, 0])
 >>> swing(2)
-Num('-0.306200957588524')
+-0.306200957588524
 
 Until something happens
 -----------------------
@@ -51,9 +51,9 @@ slopes:
 
 >>> sol = solve_bvp(lambda t, y, dy: -y, 0, 1, left=[0, None], right=[2, None])
 >>> sol(0.5)
-Num('1.13949392732455')
+1.13949392732455
 >>> 2 * sin(Num("0.5")) / sin(1)
-Num('1.139493927324549122313327768204949928423725246049')
+1.139493927324549122313327768204949928423725246049
 
 Derivatives of a fractional order
 ---------------------------------
@@ -62,7 +62,7 @@ Derivatives of a fractional order
 start. :doc:`fractional` is about them:
 
 >>> solve_fde(lambda t, y: -2*y, 0.5, 0, 3)(1)
-Num('0.766187028931517')
+0.766187028931517
 
 Partial differential equations
 ------------------------------
@@ -73,7 +73,7 @@ give what u_t is. Heat in a bar with both ends kept at 0:
 >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), precision=6,
 ...               boundary={"all": 0}, initial=lambda x: sin(pi()*x))
 >>> u(0.1, 0.5)
-Num('0.372708')
+0.372708
 >>> print(round(exp(-pi()**2 / 10), 6))
 0.372708
 

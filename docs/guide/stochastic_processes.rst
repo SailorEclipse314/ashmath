@@ -48,7 +48,7 @@ A `MarkovProcess` can jump at any time, and you give the rates. A machine breaks
 A `BirthDeathProcess` counts something that goes up and down by one, such as animals. It may have infinitely many states:
 
 >>> BirthDeathProcess(lambda n: 3*n, lambda n: n).extinction_chance(2)
-Num('0.11111111111111111111111111111111111111111111111111')
+0.11111111111111111111111111111111111111111111111111
 
 Waiting
 -------
@@ -71,7 +71,7 @@ A `RenewalProcess` has any random time from one to the next. It explains why you
 
 >>> bus = RenewalProcess(RandomVariable({2: "0.5", 18: "0.5"}))
 >>> bus.wait_from_now()
-Num('8.2')
+8.2
 
 Families and walks
 ------------------
@@ -79,12 +79,12 @@ Families and walks
 Does a family name die out? In a `BranchingProcess` everyone has a random number of children:
 
 >>> BranchingProcess({0: "1/4", 1: "1/4", 2: "1/2"}).extinction_chance()
-Num('0.5')
+0.5
 
 A `RandomWalk` goes to the left or to the right at each step. On a line and in a plane it always comes home, but not in space:
 
 >>> [round(lattice_return_chance(d), 6) for d in (1, 2, 3)]
-[Num('1'), Num('1'), Num('0.340537')]
+[1, 1, 0.340537]
 
 At a roulette table, the chance to win 10 before you lose 10 is not a half, and it is worse if you play for longer:
 
@@ -101,9 +101,9 @@ Random curves
 >>> W.at(4)
 <random variable: normal(0, 2)>
 >>> W.chance_before(1, -3), W.time_between(1, -3)
-(Num('0.75'), Num('3'))
+(0.75, 3)
 >>> probability(W.maximum(1) < 1)
-Num('0.68268949213708589717046509126407584495582593345321')
+0.68268949213708589717046509126407584495582593345321
 
 The page about :doc:`Itô calculus <stochastic_calculus>` goes on from here.
 

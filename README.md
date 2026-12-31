@@ -180,8 +180,10 @@ Installing also builds `ashmath._native`, a C++ core written from scratch in
 give them in C++ (`ashmath/core/compiled.py`). To do that they call it once with
 symbols to read its formula. A function with an `if` that depends on its input,
 or one that uses special functions, is called as usual instead.
-Matrix arithmetic, `det`, `solve`, `inverse`, row reduction, `sieve`, `isprime`,
-`factorint` and `primepi` run in C++ too, on all CPU cores when the job is large.
+Matrix arithmetic, `det`, `solve`, `inverse`, row reduction, `lu`, `qr`, `polyroots` (and so
+`eigenvalues`), `sieve`, `isprime`, `factorint` and `primepi` run in C++ too, on all CPU cores
+when the job is large. The inverse of a 100 x 100 matrix with 50 digits takes about 0.05 seconds,
+and the eigenvalues of a 50 x 50 one about half a second.
 So do the slowest parts of the special functions: gamma, hypergeometric series,
 zeta and the continued fractions for incomplete gamma and beta. The zeros of
 zeta (`find_zeta_zeros`, `gram_point`, `siegelz_rs`, `theta_prime` and
@@ -280,6 +282,7 @@ hyperbolic, spherical and metric geometry. It also draws graphs, Hasse diagrams,
 A Turing machine can run in a plot, or show its tape after each step:
 
     busy_beaver(4).animate().show()              # press Play. The page can save it as a GIF
+    busy_beaver(5).animate(full=True).show()     # with the whole tape, and it goes on for as long as it plays
     p = Plot()
     p.tape(busy_beaver(5), steps=50_000_000)     # all 47176870 steps until it halts. Zoom in on any of them
     p.show()
@@ -365,7 +368,7 @@ Other coordinates and complex functions work too:
 | `differential_equations` | ODEs, fractional differential equations, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions; q-series: q-Pochhammer symbols, q-binomials, basic hypergeometric series, theta functions and eta quotients, and finding their identities |
-| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
+| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, factorials of numbers of any size, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
 | `ordinal_theory` | ordinals up to the small Veblen ordinal with all their arithmetic, epsilon numbers, infinite cardinals and what the axioms of set theory say about them, Goodstein's sequences, the Hydra, the Hardy and slow-growing hierarchies |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants with their units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests (t, F, chi-square, exact and rank tests), linear regression |
@@ -377,7 +380,7 @@ Other coordinates and complex functions work too:
 | `geometry` | curves, surfaces; differential forms, the codifferential, Hodge Laplacian and potentials, and discrete forms on triangle meshes; spheres, hyperbolic space and other ready-made spaces; Euclidean and analytic geometry (lines, circles, triangles, conics, planes, spheres, quadrics); affine and projective maps, cross ratios and finite projective planes; the hyperbolic plane, spheres and the elliptic plane, with tilings; finite metric spaces and the distances between them |
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, split-complex, dual and other hypercomplex numbers, quaternion matrices, motions in space, number systems with your own rules |
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, graphs, points and sliders |
-| `simulations` | simulations that run in the browser, with sliders and things to drag: gravity from orbits to galaxies, pendulums, springs, collisions, spinning bodies, thrown things, heat in plates of any material, gases with pressure and entropy, random walks, wind tunnels with drag and lift, smoke, waves on water, splashing drops, light in lenses and slits, charges in fields, magnets, circuits with switches and transistors, solids that bend and crack, cloth in the wind, atoms that freeze and melt, black holes and what they look like, things near the speed of light, quantum waves, your own forces and rules, and your own equations as text, with units, sliders, and switches from one formula to another |
+| `simulations` | simulations that run in the browser, with sliders and things to drag: gravity from orbits to galaxies, pendulums, springs, collisions, spinning bodies, thrown things, heat in plates of any material, gases with pressure and entropy, random walks, wind tunnels with drag and lift, smoke, waves on water, splashing drops, light in lenses and slits, charges in fields, magnets, circuits with switches and transistors, solids that bend and crack, cloth in the wind, atoms that freeze and melt, black holes and what they look like, things near the speed of light, quantum waves, your own forces and rules, and your own equations as text, with units, sliders, and switches from one formula to another. Every number that a simulation was made with has a slider in the page (or `s.change(masses=3)`), and `s.settings(theme="dark")` changes how it looks |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |

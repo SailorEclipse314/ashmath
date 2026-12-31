@@ -62,6 +62,8 @@ def test_basics():
     for kind in (Graph, DirectedGraph):
         for _ in range(30):
             G = small(rng, kind, weights=rng.choice((None, [1, 2, Num(1) / 3])))
+            assert G == pickle.loads(pickle.dumps(G)) == copy.copy(G)
+            G = small(rng, kind, weights=rng.choice((None, [1, 2, Num("0.5")])))       # Python reads 0.5 back exactly, but not 1/3
             assert eval(repr(G)) == G == pickle.loads(pickle.dumps(G)) == copy.copy(G) and eval(repr(G)).vertices == G.vertices
             assert hash(eval(repr(G))) == hash(G) and kind.from_matrix(G.adjacency_matrix(), G.vertices) == G
             assert set(G.relation()) == {(a, b) for a in G for b in G if G.has_edge(a, b)}

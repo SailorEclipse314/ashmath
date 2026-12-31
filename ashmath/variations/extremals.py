@@ -53,11 +53,11 @@ class Extremal:
     >>> y = UnknownFunction("y")
     >>> best = extremal(lambda x: derivative(y)(x)**2, 0, 1, left=0, right=3)
     >>> best(0.5)
-    Num('1.5')
+    1.5
     >>> best.state(0.5)
-    [Num('1.5'), Num('3')]
+    [1.5, 3]
     >>> best.value
-    Num('9')
+    9
     """
 
     def __init__(self, solution, names, inside, size, count, a, b, precision):
@@ -164,15 +164,15 @@ def extremal(L, a, b, left=None, right=None, constants=(), fixed=None, vary=None
     >>> length = lambda x: sqrt(1 + derivative(y)(x)**2)
     >>> best = extremal(length, 0, 1, left=0, right=2)
     >>> best(0.5)
-    Num('1')
+    1
     >>> best.value
-    Num('2.23606797749979')
+    2.23606797749979
 
     The most area under a rope of length 1.2:
 
     >>> rope = extremal(y, 0, 1, left=0, right=0, fixed={length: 1.2}, precision=6)
     >>> rope.value
-    Num('0.199385')
+    0.199385
     """
     pairs = list(fixed.items() if isinstance(fixed, dict) else fixed or [])
     if not all(isinstance(p, (list, tuple)) and len(p) == 2 for p in pairs):

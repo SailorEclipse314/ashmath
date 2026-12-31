@@ -117,6 +117,9 @@ class GravitySimulation(Simulation):
         far = max(places) if units else 0
         self._length = (_AU, "au") if far > _AU / 10 else (1000.0, "km") if far > 1e5 else (1.0, "m" if units else "")
 
+    def _input_name(self, call, path, given):
+        return None if path[0] == "G" and self._units else super()._input_name(call, path, given)
+
     def _usual_pace(self):
         """About a quarter of the fastest orbit."""
         n, d = len(self._masses), self._dimensions

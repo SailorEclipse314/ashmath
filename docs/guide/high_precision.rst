@@ -52,9 +52,9 @@ If each term of a sum is the one before times a fraction p(k)/q(k), `split_sum` 
 1/k!, and one for pi:
 
 >>> split_sum(1, lambda k: k)
-Num('2.7182818284590452353602874713526624977572470937')
+2.7182818284590452353602874713526624977572470937
 >>> split_sum(lambda k: k, lambda k: 2*k + 1, 2)
-Num('3.1415926535897932384626433832795028841971693993751')
+3.1415926535897932384626433832795028841971693993751
 
 The constants zeta(3), `catalan_constant` and `euler_gamma` use this, so even 10000 digits take less than a second.
 
@@ -70,7 +70,7 @@ Digits that are proven
 30 digits, which cancel:
 
 >>> proven_value(lambda: exp(pi()*sqrt(163)) - 262537412640768744, 10)
-Num('-7.499274028e-13')
+-7.499274028e-13
 
 `digits_lost` shows how many digits a formula loses with ordinary rounding. These two are the same function:
 

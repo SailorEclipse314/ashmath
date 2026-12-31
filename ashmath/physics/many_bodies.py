@@ -97,7 +97,7 @@ class RestrictedThreeBody:
         Examples
         --------
         >>> RestrictedThreeBody(1, 1).effective_potential(0, 0)
-        Num('-2')
+        -2
         """
         mu = self.mu
         return -(x*x + y*y) / 2 - (1 - mu) / sqrt((x + mu)**2 + y*y + z*z) - mu / sqrt((x - 1 + mu)**2 + y*y + z*z)
@@ -223,7 +223,7 @@ class RestrictedThreeBody:
         Examples
         --------
         >>> RestrictedThreeBody(1, 1).jacobi([0, 0])
-        Num('4')
+        4
         """
         r, v = _three(position, "the position"), _three(velocity, "the velocity")
         return -2 * self.effective_potential(*r) - v.dot(v)
@@ -323,7 +323,7 @@ class NBodySystem:
     >>> [f"{part:.4f}" for part in eight.positions("6.32591398")[0]]
     ['0.9700', '-0.2431']
     >>> eight.energy(0) - eight.energy(3)
-    Num('0')
+    0
     """
 
     def __init__(self, masses, positions, velocities, G=None, precision=15):

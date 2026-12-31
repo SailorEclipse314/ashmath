@@ -195,7 +195,7 @@ def monte_carlo_integral(f, *ranges, where=None, count=100000, method="sobol", s
 
     >>> ball = monte_carlo_integral(lambda *x: 1, *[(-1, 1)]*6, where=lambda *x: sum(v*v for v in x) < 1, seed=1)
     >>> ball, round(pi()**3/6, 4)
-    (<5.180 +- 0.025 from 65536 points>, Num('5.1677'))
+    (<5.180 +- 0.025 from 65536 points>, 5.1677)
     """
     n = len(ranges)
     if not n:
@@ -352,7 +352,7 @@ def monte_carlo_mean(f, source, count=10000, control=None, control_mean=None):
     >>> monte_carlo_mean(exp, X, control=lambda x: x + x**2/2, control_mean="0.125")
     <1.13193 +- 0.00054 from 10000 points>
     >>> round(exp(Num("0.125")), 5)
-    Num('1.13315')
+    1.13315
     """
     if (control is None) != (control_mean is None):
         raise ValueError("control and control_mean belong together")

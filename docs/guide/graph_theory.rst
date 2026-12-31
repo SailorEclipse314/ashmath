@@ -165,7 +165,7 @@ Matrix([[0, 1, 0],
         [1, 0, 1],
         [0, 1, 0]])
 >>> P.spectrum()
-[Num('-2'), Num('-2'), Num('-2'), Num('-2'), Num('1'), Num('1'), Num('1'), Num('1'), Num('1'), Num('3')]
+[-2, -2, -2, -2, 1, 1, 1, 1, 1, 3]
 >>> G.count_walks("a", "d", 4)                         # ways with 4 steps
 4
 

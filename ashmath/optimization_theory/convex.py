@@ -150,7 +150,7 @@ class ConvexConjugate:
     --------
     >>> g = ConvexConjugate(exp, -inf, inf)
     >>> g(1), g.argmax(1)
-    (Num('-1'), Num('0'))
+    (-1, 0)
     """
 
     def __init__(self, f, lower, upper):
@@ -264,10 +264,10 @@ def convex_conjugate(f, lower=-inf, upper=inf):
     --------
     >>> g = convex_conjugate(lambda x: x**2/2)
     >>> g(3), g.argmax(3)
-    (Num('4.5'), Num('3'))
+    (4.5, 3)
     >>> h = convex_conjugate(abs)
     >>> h("0.5"), h(2)
-    (Num('0'), inf)
+    (0, inf)
     """
     if not _is_function(f):
         raise TypeError("f must be a function")

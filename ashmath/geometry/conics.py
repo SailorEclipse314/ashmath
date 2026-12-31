@@ -87,7 +87,7 @@ class Conic(_Flat):
     >>> c.foci()
     [Vector(-4, 0), Vector(4, 0)]
     >>> c.eccentricity()
-    Num('0.8')
+    0.8
     >>> Conic(0, 1, 0, 0, 0, -1).asymptotes()
     [Line((0, 0), (0, 1)), Line((0, 0), (1, 0))]
     >>> Conic.through((0, 0), (1, 1), (-1, 1), (2, 4), (3, 9)).equation()

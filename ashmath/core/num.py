@@ -43,6 +43,9 @@ class Num(Number):
     ``+ - * **`` on whole numbers stay exact, also when they have more digits than that. Division
     is always rounded.
 
+    A Num prints as its digits, also inside a list. Those of a formula do too, so read a long one back with ``Num("...")``: Python
+    keeps only 16 digits of what it reads without quotes.
+
     A float is read the way it prints, so Num(0.1) is exactly 0.1. But Num(1/3) has only the 16
     digits that Python's own 1/3 has. Write Num(1)/3 for all of them.
 
@@ -53,17 +56,17 @@ class Num(Number):
     Examples
     --------
     >>> Num("0.1") + Num("0.2")
-    Num('0.3')
+    0.3
     >>> Num(1)/3
-    Num('0.33333333333333333333333333333333333333333333333333')
+    0.33333333333333333333333333333333333333333333333333
     >>> Num(3, 4)
-    Num('3 + 4i')
+    3 + 4i
     >>> Num(3, 4)*Num("3-4i")
-    Num('25')
+    25
     >>> Num(2)**100
-    Num('1267650600228229401496703205376')
+    1267650600228229401496703205376
     >>> Num(7) // 2, Num(7) % 2
-    (Num('3'), Num('1'))
+    (3, 1)
     >>> f"{Num(2).sqrt():.10f}"
     '1.4142135624'
 
@@ -71,7 +74,7 @@ class Num(Number):
 
     >>> Num.precision = 20
     >>> Num(1)/3
-    Num('0.33333333333333333333')
+    0.33333333333333333333
     >>> Num.precision = 50
     """
 
@@ -146,7 +149,7 @@ class Num(Number):
         return Num._make, (self._z,)
 
     def __repr__(self):
-        return f"Num('{self}')"
+        return str(self)
 
     def __format__(self, spec):
         """f'{x:.10f}' gives 10 decimal places, f'{x:.10}' 10 significant digits."""

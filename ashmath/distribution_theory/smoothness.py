@@ -398,7 +398,7 @@ class TestFunction:
     >>> phi.derivative()
     <test function of x: -2*x*exp(-x**2)>
     >>> bump(0, 2)(0), bump(0, 2)(2)
-    (Num('0.36787944117144232159552377016146086744581113103177'), Num('0'))
+    (0.36787944117144232159552377016146086744581113103177, 0)
     """
 
     __test__ = False                              # for pytest, which looks for names like this
@@ -545,7 +545,7 @@ def bump(center=0, radius=1):
     >>> bump()
     <test function of x: exp(-1/(1 - x**2)) for -1 < x < 1>
     >>> bump().integral()
-    Num('0.443993816168079')
+    0.443993816168079
     >>> bump([0, 1], 2)(0, 1) == exp(-2)
     True
     """

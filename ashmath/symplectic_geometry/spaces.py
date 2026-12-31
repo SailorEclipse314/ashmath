@@ -55,7 +55,7 @@ class SymplecticSpace:
     >>> V = SymplecticSpace(2)
     >>> q1, q2, p1, p2 = V.basis
     >>> V(q1, p1), V(p1, q1), V(q1, q2)
-    (Num('1'), Num('-1'), Num('0'))
+    (1, -1, 0)
     >>> V.kind(q1, q2), V.kind(q1, p1), V.kind(q1)
     ('Lagrangian', 'symplectic', 'isotropic')
 
@@ -261,7 +261,7 @@ def williamson(A):
     --------
     >>> S, d = williamson([[4, 0], [0, 1]])
     >>> d
-    [Num('2')]
+    [2]
     >>> [[f"{v:.3f}" for v in row] for row in (S.T @ Matrix([[4, 0], [0, 1]]) @ S).entries]
     [['2.000', '0.000'], ['0.000', '2.000']]
 
@@ -319,9 +319,9 @@ def symplectic_eigenvalues(A):
     Examples
     --------
     >>> symplectic_eigenvalues([[9, 0], [0, 1]])
-    [Num('3')]
+    [3]
     >>> symplectic_eigenvalues([[2, 0, 0, 0], [0, 1, 0, 0], [0, 0, 2, 0], [0, 0, 0, 9]])
-    [Num('2'), Num('3')]
+    [2, 3]
     """
     return williamson(A)[1]
 

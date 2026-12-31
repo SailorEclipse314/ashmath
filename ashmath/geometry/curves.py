@@ -104,7 +104,7 @@ class Curve:
     >>> helix.torsion()
     lambda t, a, b: b/(a**2 + b**2)
     >>> helix.length(0, 2*pi(), constants={"a": 3, "b": 4})
-    Num('31.4159265358979')
+    31.4159265358979
 
     A circle in the plane:
 

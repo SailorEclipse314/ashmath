@@ -3,6 +3,7 @@
 from ..core.state import _wanted
 from ..core.num import I, Num
 from ..core.functions import exp
+from ..core.matrix import _native
 from ..core.precision import _round_to
 from ..core.compiled import _compiled_slopes
 from .derivatives import _derivative_once, _value_and_slope
@@ -152,11 +153,11 @@ def find_root(f, start, precision=None, _scale=None):
     Examples
     --------
     >>> find_root(lambda x: x**2 - 2, 1)
-    Num('1.4142135623730950488016887242096980785696718753769')
+    1.4142135623730950488016887242096980785696718753769
     >>> find_root(lambda x: x**3 - x - 1, (1, 2))
-    Num('1.3247179572447460259609088544780973407344040569017')
+    1.3247179572447460259609088544780973407344040569017
     >>> find_root(lambda x: x**2 + 1, 1 + I)
-    Num('i')
+    i
 
     The equations x + y = 3 and ``x*y = 2``:
 
@@ -280,11 +281,11 @@ def polyroots(coefficients, precision=None):
     Examples
     --------
     >>> polyroots([1, 0, -2])
-    [Num('-1.4142135623730950488016887242096980785696718753769'), Num('1.4142135623730950488016887242096980785696718753769')]
+    [-1.4142135623730950488016887242096980785696718753769, 1.4142135623730950488016887242096980785696718753769]
     >>> polyroots([1, -3, 3, -1])
-    [Num('1'), Num('1'), Num('1')]
+    [1, 1, 1]
     >>> polyroots([1, 0, 1])
-    [Num('-i'), Num('i')]
+    [-i, i]
     """
     p = Num.precision if precision is None else precision
     if not isinstance(p, int) or p < 1:
@@ -312,7 +313,13 @@ def polyroots(coefficients, precision=None):
     old = Num.precision
     Num.precision = p + 15
     try:
-        if n == 1:
+        Num.precision = p
+        found = _native.separate_roots(c) if _native and n > 1 else None
+        Num.precision = p + 15
+        if found:
+            roots += found
+            approximate = []
+        elif n == 1:
             approximate = [-c[1] / c[0]]
         else:
             approximate = _aberth(c, p + 15)

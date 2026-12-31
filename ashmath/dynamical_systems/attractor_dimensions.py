@@ -42,7 +42,7 @@ def kaplan_yorke_dimension(exponents):
     Lorenz's attractor:
 
     >>> kaplan_yorke_dimension(["0.906", 0, "-14.572"])
-    Num('2.0621740323908866318967883612407356574251990118035')
+    2.0621740323908866318967883612407356574251990118035
     """
     values = sorted((Num(v) for v in exponents), reverse=True)
     if not values:

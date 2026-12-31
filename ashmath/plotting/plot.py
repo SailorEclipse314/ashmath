@@ -1056,13 +1056,14 @@ class Plot:
         in 100 million cells.
 
         With at=3 you see only the tape after 3 steps, below the states and the rule that comes next. at can be a slider.
-        TuringMachine.animate makes one, so that the machine runs. states=False leaves out the states there. A tape with
-        more than 19 cells then moves along, with the head in the middle.
+        TuringMachine.animate makes one, so that the machine runs, also further than steps says. states=False leaves out the states
+        there. A tape with more than 19 cells then moves along, with the head in the middle. With cells=51 you see 51 of them, and with
+        full=True all that were used so far, in cells that get smaller as the tape gets longer. The page can change both.
 
         If the plot is empty, this turns off its axes and grid. The cell x has its middle at x, the first sign of the input is
         at 0, and the row for step n is at y = -n.
 
-        Styles: color (of the first sign that isn't blank), opacity, label, visible."""
+        Styles: color (of the first sign that isn't blank), opacity, label, visible, and with at also full and cells."""
         if self.dimensions != 2:
             raise ValueError("a tape needs a 2D plot")
         layer = _TapeLayer(machine, tape, steps, at, states, self._changed, style)

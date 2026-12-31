@@ -83,7 +83,7 @@ def fftn(values):
     Examples
     --------
     >>> fftn([[1, 2], [3, 4]])
-    [[Num('10'), Num('-2')], [Num('-4'), Num('0')]]
+    [[10, -2], [-4, 0]]
     """
     return _grid(values, "fftn", False)
 
@@ -113,7 +113,7 @@ def ifftn(values):
     Examples
     --------
     >>> ifftn([[10, -2], [-4, 0]])
-    [[Num('1'), Num('2')], [Num('3'), Num('4')]]
+    [[1, 2], [3, 4]]
     """
     return _grid(values, "ifftn", True)
 
@@ -159,7 +159,7 @@ def fft_frequencies(n, spacing=1):
     Examples
     --------
     >>> fft_frequencies(4, 0.5)
-    [Num('0'), Num('0.5'), Num('-1'), Num('-0.5')]
+    [0, 0.5, -1, -0.5]
     """
     n, spacing = _count(n), Num(spacing)
     if not spacing.is_real() or spacing <= 0:
@@ -322,7 +322,7 @@ def dct(values, kind=2):
     Examples
     --------
     >>> [round(v, 6) for v in dct([1, 2, 3, 4])]
-    [Num('10'), Num('-3.154322'), Num('0'), Num('-0.224171')]
+    [10, -3.154322, 0, -0.224171]
     """
     return _with_waves(values, kind, "dct", False, False)
 
@@ -354,7 +354,7 @@ def idct(values, kind=2):
     Examples
     --------
     >>> [round(v, 40) for v in idct(dct([1, 2, 3, 4]))]
-    [Num('1'), Num('2'), Num('3'), Num('4')]
+    [1, 2, 3, 4]
     """
     return _with_waves(values, kind, "idct", False, True)
 
@@ -396,7 +396,7 @@ def dst(values, kind=2):
     One arch of a sine has only the first:
 
     >>> [round(v, 10) for v in dst([sin(pi()*k/4) for k in (1, 2, 3)], kind=1)]
-    [Num('2'), Num('0'), Num('0')]
+    [2, 0, 0]
     """
     return _with_waves(values, kind, "dst", True, False)
 
@@ -428,7 +428,7 @@ def idst(values, kind=2):
     Examples
     --------
     >>> [round(v, 40) for v in idst(dst([1, 2, 3]))]
-    [Num('1'), Num('2'), Num('3')]
+    [1, 2, 3]
     """
     return _with_waves(values, kind, "idst", True, True)
 
@@ -461,7 +461,7 @@ def circular_convolution(a, b):
     Examples
     --------
     >>> circular_convolution([1, 2, 3, 4], [0, 1, 0, 0])
-    [Num('4'), Num('1'), Num('2'), Num('3')]
+    [4, 1, 2, 3]
     """
     a, b = _numbers(a, "circular_convolution"), _numbers(b, "circular_convolution")
     n = len(a)
@@ -509,9 +509,9 @@ def cross_correlation(a, b=None):
 
     >>> c = cross_correlation([0, 0, 1, 5, 2, 0], [1, 5, 2])
     >>> max(c, key=c.get), c[2]
-    (2, Num('30'))
+    (2, 30)
     >>> cross_correlation([1, 2])
-    {-1: Num('2'), 0: Num('5'), 1: Num('2')}
+    {-1: 2, 0: 5, 1: 2}
     """
     a = _numbers(a, "cross_correlation")
     b = a if b is None else _numbers(b, "cross_correlation")
@@ -551,7 +551,7 @@ def deconvolve(c, b):
     Examples
     --------
     >>> deconvolve([1, 3, 5, 3], [1, 1])
-    ([Num('1'), Num('2'), Num('3')], [Num('0'), Num('0'), Num('0'), Num('0')])
+    ([1, 2, 3], [0, 0, 0, 0])
     """
     rest, b = _numbers(c, "deconvolve"), _numbers(b, "deconvolve")
     if len(rest) < len(b):
@@ -612,7 +612,7 @@ def walsh_hadamard_transform(values):
     Examples
     --------
     >>> walsh_hadamard_transform([1, 0, 1, 0, 0, 1, 1, 0])
-    [Num('4'), Num('2'), Num('0'), Num('-2'), Num('0'), Num('2'), Num('0'), Num('2')]
+    [4, 2, 0, -2, 0, 2, 0, 2]
     """
     return _signs(values, "walsh_hadamard_transform")
 
@@ -642,7 +642,7 @@ def inverse_walsh_hadamard_transform(values):
     Examples
     --------
     >>> inverse_walsh_hadamard_transform([4, 2, 0, -2, 0, 2, 0, 2])
-    [Num('1'), Num('0'), Num('1'), Num('0'), Num('0'), Num('1'), Num('1'), Num('0')]
+    [1, 0, 1, 0, 0, 1, 1, 0]
     """
     x = _signs(values, "inverse_walsh_hadamard_transform")
     return [v / len(x) for v in x]

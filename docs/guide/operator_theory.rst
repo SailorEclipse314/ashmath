@@ -11,7 +11,7 @@ what kind it is:
 
 >>> A = Matrix([[0, 4], [1, 0]])
 >>> operator_norm(A), spectral_radius(A), operator_norm(A, 1, inf)
-(Num('4'), Num('2'), Num('4'))
+(4, 2, 4)
 >>> operator_properties(Matrix([[0, 1], [0, 0]]))
 ['nilpotent', 'contraction', 'partial isometry']
 
@@ -34,7 +34,7 @@ True
 
 >>> T = toeplitz_operator({-1: 1, 0: -2.5, 1: 1})
 >>> T.norm(), T.index(), T.in_spectrum(-3), T.in_spectrum(0)
-(Num('4.5'), 0, True, False)
+(4.5, 0, True, False)
 
 Others are `laurent_operator`, `weighted_shift`, `diagonal_operator` and `JacobiOperator`.
 
@@ -49,7 +49,7 @@ A `FunctionOperator` takes a function and gives another one. With an `UnknownFun
 lambda x: f(x)
 >>> p = momentum_operator()
 >>> ((p**2 + x**2)/2).eigenvalue_of(lambda x: exp(-x**2/2))
-Num('0.5')
+0.5
 
 There are ready-made ones to multiply, put a function inside, translate, modulate, stretch, mirror, integrate and take means.
 `deficiency_indices` says if a differential operator can be made self-adjoint.
@@ -63,7 +63,7 @@ integral equations:
 >>> K = IntegralOperator(lambda s, t: s*t)
 >>> f = K.solve(lambda s: s)                          # f(s) = s + integral of s*t*f(t) from 0 to 1
 >>> f(0.5)
-Num('0.75')
+0.75
 
 Differential operators
 ----------------------
@@ -71,9 +71,9 @@ Differential operators
 `SturmLiouvilleOperator` is for finite intervals, and `SchrodingerOperator` for the whole line or half of it:
 
 >>> SturmLiouvilleOperator(on=(0, pi())).eigenvalues(3)
-[Num('1'), Num('4'), Num('9')]
+[1, 4, 9]
 >>> SchrodingerOperator(lambda x: x**2).eigenvalues(3)
-[Num('1'), Num('3'), Num('5')]
+[1, 3, 5]
 
 Both have ``eigenfunctions`` and ``weyl_count``, and the first one ``solve`` and ``green_function`` too.
 

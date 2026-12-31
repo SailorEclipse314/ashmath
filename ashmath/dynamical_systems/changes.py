@@ -56,7 +56,7 @@ class Bifurcation:
     >>> branch.bifurcations
     [<supercritical pitchfork at 0, x = 0>]
     >>> branch.bifurcations[0].coefficients
-    (Num('1'), Num('-1'))
+    (1, -1)
     """
 
     def __init__(self, kind, parameter, x, coefficients, frequency=None):
@@ -414,7 +414,7 @@ def follow_fixed_points(f, start, parameter, is_map=False, steps=400):
     >>> brusselator = lambda b, x, y: [1 + x**2*y - (b + 1)*x, b*x - x**2*y]
     >>> hopf, = follow_fixed_points(brusselator, [1, 1], (1, 3)).bifurcations
     >>> hopf, hopf.frequency, hopf.coefficients[0]
-    (<supercritical hopf at 2, x = (1, 2)>, Num('1'), Num('0.5'))
+    (<supercritical hopf at 2, x = (1, 2)>, 1, 0.5)
     """
     F = _Family(f, is_map)
     x = [float(Num(v).real) for v in (start if isinstance(start, (list, tuple, Vector)) else [start])]

@@ -1,5 +1,8 @@
 // Matrix work on lists of rows of Nums.
 
+#include <cstdlib>
+
+#include "dot.hpp"
 #include "matrix.hpp"
 #include "python.hpp"
 
@@ -98,11 +101,74 @@ PyObject* run_reduce(PyObject*, PyObject* args) {
     });
 }
 
+// (rows of a, rows of b or None for the determinant, is a known to have an inverse?). None if that has to be checked.
+PyObject* run_solve_surely(PyObject*, PyObject* args) {
+    return guard([&]() -> PyObject* {
+        PyObject *a, *b;
+        int checked;
+        if (!PyArg_ParseTuple(args, "OOp", &a, &b, &checked)) return nullptr;
+        Grid x = grid_from(a), y, answer;
+        need_square(x);
+        bool has_b = b != Py_None;
+        if (has_b) y = grid_from(b);
+        if (has_b && y.rows != x.rows) throw std::invalid_argument("the shapes don't fit");
+        if (!solve_surely(x, has_b ? &y : nullptr, answer, checked != 0, precision())) Py_RETURN_NONE;
+        return rows_of(answer);
+    });
+}
+
+PyObject* run_is_singular(PyObject*, PyObject* a) {
+    return guard([&]() -> PyObject* {
+        Grid x = grid_from(a);
+        need_square(x);
+        try {
+            return PyBool_FromLong(is_singular(x));
+        } catch (const TooFar&) {
+            Py_RETURN_NONE;
+        }
+    });
+}
+
+PyObject* run_qr(PyObject*, PyObject* a) {
+    return guard([&]() -> PyObject* {
+        Grid x = grid_from(a);
+        if (x.v.empty()) throw std::invalid_argument("needs at least one row and column");
+        try {
+            Grid q = split_qr(x, precision());
+            Ref first(rows_of(q)), second(rows_of(x));
+            return PyTuple_Pack(2, first.get(), second.get());
+        } catch (const TooFar&) {
+            Py_RETURN_NONE;
+        }
+    });
+}
+
+PyObject* run_roots(PyObject*, PyObject* o) {
+    return guard([&]() -> PyObject* {
+        Ref all(PySequence_Tuple(o));
+        std::vector<Complex> c;
+        for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) c.push_back(number(PyTuple_GetItem(all.get(), i)));
+        if (c.size() < 2 || c.front().is_zero() || c.back().is_zero())
+            throw std::invalid_argument("the first and last coefficient can't be 0");
+        for (const Complex& z : c)
+            for (const Real* x : {&z.re, &z.im})
+                if (std::abs(x->k.clamp()) > 1000000) Py_RETURN_NONE;
+        std::vector<Complex> roots = separate_roots(c, precision());
+        if (roots.empty()) Py_RETURN_NONE;
+        return list_of(roots, [](Complex& z) { return wrap(std::move(z)); });
+    });
+}
+
 PyMethodDef methods[] = {
     {"matrix_multiply", run_multiply, METH_VARARGS, "(rows, rows) -> rows"},
     {"matrix_factor", run_factor, METH_VARARGS, "(rows, smallest pivot) -> (lu, order, sign)"},
     {"matrix_solve", run_solve, METH_VARARGS, "(lu, order, rows of b) -> rows of x"},
     {"matrix_reduce", run_reduce, METH_VARARGS, "(rows, tolerance) -> (rows, pivot columns)"},
+    {"matrix_solve_surely", run_solve_surely, METH_VARARGS,
+     "(rows, rows of b or None, checked) -> rows of x, [[determinant]] or None"},
+    {"matrix_is_singular", run_is_singular, METH_O, "(rows) -> bool, or None if it can't tell"},
+    {"matrix_qr", run_qr, METH_O, "(rows) -> (rows of q, rows of r), or None"},
+    {"separate_roots", run_roots, METH_O, "(coefficients, highest power first) -> roots, or None"},
     {nullptr, nullptr, 0, nullptr},
 };
 

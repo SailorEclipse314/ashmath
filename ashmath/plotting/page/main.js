@@ -66,7 +66,7 @@ async function getPoints(rough) {
   for (const [name, value] of news) {         // sliders that the user's function wants to hear about
     news.delete(name);
     const state = await (await ask("event", { event: "slider", name, sliders: { ...newValues(), [name]: value } })).json();
-    if (state.shape !== shape) { setTimeout(() => load().catch(failed)); return; }     // it asks for the points itself
+    if (state.shape !== shape && !sliding) { setTimeout(() => load().catch(failed)); return; }     // it asks for the points itself
     await follow(state);
   }
   const answer = await ask("points", {
@@ -121,7 +121,11 @@ async function getPoints(rough) {
 const news = new Map();
 async function follow(state) {
   version = state.version;
-  if (state.shape !== shape) { await load(); return; }
+  if (state.wrong) say(state.wrong, "inputs"); else hush("inputs");
+  if (state.shape !== shape) {
+    if (!sliding) { await load(); return; }
+    later = true;
+  }
   for (const slider of plot.sliders) {
     const value = state.sliders[slider.name];
     if (value === undefined || (slider.value !== slider.known && slider.value !== value)) continue;    // it has moved on here
@@ -761,111 +765,128 @@ const ENDS = [["back", "go back"], ["loop", "loop"], ["stop", "stop"], ["grow", 
 // A saved page has nothing beyond the end, so there it can't keep growing.
 const endOf = slider => slider.endless ? "grow" : still && slider.end === "grow" ? "stop" : slider.end;
 
+// While a slider moves, the panel stays as it is, because a new one wouldn't follow the mouse.
+let sliding = false, later = false;
+const endSliding = () => {
+  sliding = false;
+  if (later) { later = false; load().catch(failed); }
+};
+addEventListener("pointerup", endSliding);
+addEventListener("pointercancel", endSliding);
+
 function buildSliders() {
   const shown = plot.sliders.filter(s => !s.point);      // points are dragged in the plot
   $("sliders-part").hidden = !shown.length;
-  $("sliders").replaceChildren(...shown.map(slider => {
-    if (slider.choices) return buildSwitch(slider);
-    const range = make("input", { type: "range", min: slider.low, max: slider.high, step: "any", value: slider.value, ariaLabel: slider.name });
-    const number = make("input", { type: "number", step: "any", value: Number(slider.value.toPrecision(10)), ariaLabel: `Value of ${slider.name}` });
-    const set = value => {
-      slider.value = value;
-      touched.sliders[slider.name] = true;
-      if (still) {                            // it has only some places, and only for one slider at a time
-        const many = still.frames[slider.name].length;
-        moved = slider.name;
-        for (const other of plot.sliders) if (other !== slider && other.value !== other.start) { other.value = other.start; other.show(); }
-        slider.value = slider.low + Math.round((value - slider.low) / (slider.high - slider.low) * (many - 1)) / (many - 1) * (slider.high - slider.low);
-      }
-      if (plot.events.includes("slider")) news.set(slider.name, slider.value);
-      moving();
-    };
-    const steps = plot.layers.findIndex(l => l.at === slider.name);       // the layer with a machine whose steps these are
-    slider.show = () => { range.value = slider.value; number.value = Number(slider.value.toPrecision(steps < 0 ? 5 : 15)); };
-    if (steps >= 0) number.className = "long";
-    slider.wide ??= slider.high - slider.low;            // typing a number outside doesn't make one that grows faster
-    range.oninput = () => {
-      const steps = Math.round((Number(range.value) - slider.low) / slider.step);
-      const value = Math.min(slider.high, Number((slider.low + steps * slider.step).toPrecision(12)));
-      number.value = value;
-      set(value);
-    };
-    number.readOnly = !!still;
-    number.onchange = () => {
-      if (number.value === "" || !Number.isFinite(Number(number.value))) { number.value = slider.value; return; }
-      const value = Number(number.value);
-      range.min = slider.low = Math.min(slider.low, value);
-      range.max = slider.high = Math.max(slider.high, value);
-      range.value = value;
-      set(value);
-    };
-    // At speed 1, playing takes 8 seconds from one end to the other, or adds 1 each second if there are no ends.
-    const play = make("button", { textContent: "Play", ariaLabel: `Play ${slider.name}` });
-    const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
-    let played = slider.value;                // a saved page only shows some of these
-    const go = before => now => {
-      const way = playing.get(slider.name), whole = steps >= 0;
-      if (!way || plot.sliders.every(s => s !== slider)) return;
-      const { low, high } = slider, end = endOf(slider);
-      const step = slider.speed * (slider.endless ? 1 : (end === "grow" ? slider.wide : high - low) / 8) * Math.min(now - before, 100) / 1000;
-      let value = Math.min(played + way * step, 1e300);
-      if (end === "loop" && value >= high) value = played < high && step < (high - low) / 4 ? high : low + (value - low) % (high - low);
-      else if (end === "stop" && value >= high) { value = high; playing.delete(slider.name); show(); }
-      else if (end === "back" && step && (value >= high || value <= low)) {
-        value = Math.max(low, Math.min(high, value));
-        playing.set(slider.name, value === high ? -1 : 1);
-      }
-      const over = whole && end === "grow" ? data[steps]?.one?.last ?? null : null;
-      if (over !== null && value >= over) { value = over; playing.delete(slider.name); show(); }      // nothing comes after that
-      played = value;
-      if (whole) value = Math.round(value);
-      range.value = value;
-      number.value = Number(value.toPrecision(whole ? 15 : 4));
-      if (value !== slider.value) set(value);
-      requestAnimationFrame(go(now));
-    };
-    play.onclick = () => {
-      if (!playing.delete(slider.name)) {
-        playing.set(slider.name, 1);
-        played = endOf(slider) === "stop" && slider.value >= slider.high ? slider.low : slider.value;
-        requestAnimationFrame(go(performance.now()));
-      }
-      show();
-    };
+  const inputs = shown.filter(s => s.group);             // the numbers that a simulation was made with
+  if ($("inputs-part").hidden) $("inputs-part").open = inputs.length <= 12;
+  $("inputs-part").hidden = !inputs.length;
+  $("inputs").replaceChildren(...inputs.map(buildSlider));
+  $("sliders").replaceChildren(...shown.filter(s => !s.group).map(buildSlider));
+}
+
+function buildSlider(slider) {
+  if (slider.choices) return buildSwitch(slider);
+  const range = make("input", { type: "range", min: slider.low, max: slider.high, step: "any", value: slider.value, ariaLabel: slider.name });
+  const number = make("input", { type: "number", step: "any", value: Number(slider.value.toPrecision(10)), ariaLabel: `Value of ${slider.name}` });
+  const set = value => {
+    slider.value = value;
+    touched.sliders[slider.name] = true;
+    if (still) {                            // it has only some places, and only for one slider at a time
+      const many = still.frames[slider.name].length;
+      moved = slider.name;
+      for (const other of plot.sliders) if (other !== slider && other.value !== other.start) { other.value = other.start; other.show(); }
+      slider.value = slider.low + Math.round((value - slider.low) / (slider.high - slider.low) * (many - 1)) / (many - 1) * (slider.high - slider.low);
+    }
+    if (plot.events.includes("slider")) news.set(slider.name, slider.value);
+    moving();
+  };
+  const steps = plot.layers.findIndex(l => l.at === slider.name);       // the layer with a machine whose steps these are
+  slider.show = () => { range.value = slider.value; number.value = Number(slider.value.toPrecision(steps < 0 ? 5 : 15)); };
+  if (steps >= 0) number.className = "long";
+  slider.wide ??= slider.high - slider.low;            // typing a number outside doesn't make one that grows faster
+  range.onpointerdown = () => { sliding = true; };
+  range.oninput = () => {
+    const steps = Math.round((Number(range.value) - slider.low) / slider.step);
+    const value = Math.min(slider.high, Number((slider.low + steps * slider.step).toPrecision(12)));
+    number.value = value;
+    set(played = value);
+  };
+  number.readOnly = !!still;
+  number.onchange = () => {
+    if (number.value === "" || !Number.isFinite(Number(number.value))) { number.value = slider.value; return; }
+    const value = Number(number.value);
+    range.min = slider.low = Math.min(slider.low, value);
+    range.max = slider.high = Math.max(slider.high, value);
+    range.value = value;
+    set(played = value);                    // if it plays, it goes on from there
+  };
+  // At speed 1, playing takes 8 seconds from one end to the other, or adds 1 each second if there are no ends.
+  const play = make("button", { textContent: "Play", ariaLabel: `Play ${slider.name}` });
+  const show = () => { play.textContent = playing.has(slider.name) ? "Stop" : "Play"; };
+  let played = slider.value;                // a saved page only shows some of these
+  const go = before => now => {
+    const way = playing.get(slider.name), whole = steps >= 0;
+    if (!way || plot.sliders.every(s => s !== slider)) return;
+    const { low, high } = slider, end = endOf(slider);
+    const step = slider.speed * (slider.endless ? 1 : (end === "grow" ? slider.wide : high - low) / 8) * Math.min(now - before, 100) / 1000;
+    let value = Math.min(played + way * step, 1e300);
+    if (end === "loop" && value >= high) value = played < high && step < (high - low) / 4 ? high : low + (value - low) % (high - low);
+    else if (end === "stop" && value >= high) { value = high; playing.delete(slider.name); show(); }
+    else if (end === "back" && step && (value >= high || value <= low)) {
+      value = Math.max(low, Math.min(high, value));
+      playing.set(slider.name, value === high ? -1 : 1);
+    }
+    const over = whole && end === "grow" ? data[steps]?.one?.last ?? null : null;
+    if (over !== null && value >= over) { value = over; playing.delete(slider.name); show(); }      // nothing comes after that
+    if (end === "grow" && value > high) range.max = slider.high = Math.max(value, 2 * high - low);  // more room, and it goes on in the middle
+    played = value;
+    if (whole) value = Math.round(value);
+    range.value = value;
+    number.value = Number(value.toPrecision(whole ? 15 : 4));
+    if (value !== slider.value) set(value);
+    requestAnimationFrame(go(now));
+  };
+  play.onclick = () => {
+    if (!playing.delete(slider.name)) {
+      playing.set(slider.name, 1);
+      played = endOf(slider) === "stop" && slider.value >= slider.high ? slider.low : slider.value;
+      requestAnimationFrame(go(performance.now()));
+    }
     show();
-    if (playing.has(slider.name)) requestAnimationFrame(go(performance.now()));
-    // How it plays, and whether it's a slider or only the box. Python hears about it too.
-    const change = (what, value) => {
-      slider[what] = value;
-      (touched.playing[slider.name] ||= {})[what] = value;
-      if (what === "end" && playing.has(slider.name)) playing.set(slider.name, 1);
-      slider.choose();
-      ask("playing", { name: slider.name, speed: slider.speed, end: slider.end, box: slider.box }).catch(problem => say(problem.message, "playing"));
-    };
-    const speed = make("input", { type: "number", min: 0, step: "any", value: slider.speed, ariaLabel: `Speed of ${slider.name}` });
-    speed.onchange = () => {
-      const value = Number(speed.value);
-      if (speed.value === "" || !Number.isFinite(value) || value < 0) speed.value = slider.speed; else change("speed", value);
-    };
-    const ends = make("select", { ariaLabel: `What ${slider.name} does at the end`, title: "What Play does at the end" },
-      ...ENDS.filter(([v]) => !still || v !== "grow").map(([value, textContent]) => make("option", { value, textContent })));
-    ends.onchange = () => change("end", ends.value);
-    const swap = make("button", { className: "swap" });
-    swap.onclick = () => change("box", !slider.box);
-    slider.choose = () => {
-      speed.value = slider.speed;
-      ends.value = endOf(slider);
-      range.hidden = slider.box && !still;
-      swap.textContent = slider.box ? "Slider" : "Box";
-      swap.title = slider.box ? "Show a slider" : "Show only a box to type the number in";
-    };
+  };
+  show();
+  if (playing.has(slider.name)) requestAnimationFrame(go(performance.now()));
+  // How it plays, and whether it's a slider or only the box. Python hears about it too.
+  const change = (what, value) => {
+    slider[what] = value;
+    (touched.playing[slider.name] ||= {})[what] = value;
+    if (what === "end" && playing.has(slider.name)) playing.set(slider.name, 1);
     slider.choose();
-    play.hidden = !!still && slider.endless;            // a saved page has only one place of it
-    ends.hidden = slider.endless;                       // it can only grow
-    swap.hidden = !!still || slider.endless;
-    return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.unit ? `${slider.name} (${slider.unit})` : slider.name }), number, play), range,
-      make("div", { className: "row playing", hidden: play.hidden }, make("label", {}, "Speed ", speed), ends, swap));
-  }));
+    ask("playing", { name: slider.name, speed: slider.speed, end: slider.end, box: slider.box }).catch(problem => say(problem.message, "playing"));
+  };
+  const speed = make("input", { type: "number", min: 0, step: "any", value: slider.speed, ariaLabel: `Speed of ${slider.name}` });
+  speed.onchange = () => {
+    const value = Number(speed.value);
+    if (speed.value === "" || !Number.isFinite(value) || value < 0) speed.value = slider.speed; else change("speed", value);
+  };
+  const ends = make("select", { ariaLabel: `What ${slider.name} does at the end`, title: "What Play does at the end" },
+    ...ENDS.filter(([v]) => !still || v !== "grow").map(([value, textContent]) => make("option", { value, textContent })));
+  ends.onchange = () => change("end", ends.value);
+  const swap = make("button", { className: "swap" });
+  swap.onclick = () => change("box", !slider.box);
+  slider.choose = () => {
+    speed.value = slider.speed;
+    ends.value = endOf(slider);
+    range.hidden = slider.box && !still;
+    swap.textContent = slider.box ? "Slider" : "Box";
+    swap.title = slider.box ? "Show a slider" : "Show only a box to type the number in";
+  };
+  slider.choose();
+  play.hidden = !!still && slider.endless || !!slider.group;            // a saved page has only one place of it
+  ends.hidden = slider.endless;                       // it can only grow
+  swap.hidden = !!still || slider.endless;
+  return make("div", { className: "slider" }, make("div", { className: "row" }, make("span", { className: "name", textContent: slider.unit ? `${slider.name} (${slider.unit})` : slider.name }), number, play), range,
+    make("div", { className: "row playing", hidden: play.hidden }, make("label", {}, "Speed ", speed), ends, swap));
 }
 
 // A box to tick for "off" and "on", and otherwise a list to choose from.
@@ -940,6 +961,15 @@ function buildLayers() {
       };
       more.push(make("label", { className: "row" }, "Dots", dots));
     }
+    if (layer.kind === "tape" && !layer.all && !still) {        // one step at a time
+      const cells = make("input", { type: "number", min: 1, max: 100000, step: 1, value: style.cells ?? "", placeholder: "auto", title: "How many cells to show, with the head in the middle", disabled: style.full });
+      cells.onchange = () => {
+        if (cells.value !== "") cells.value = Math.max(1, Math.min(100000, Math.round(Number(cells.value))));
+        change("cells", true)(cells.value === "" ? null : Number(cells.value));
+      };
+      more.push(control("Whole tape", style.full, value => { cells.disabled = value; change("full", true)(value); }));
+      more.push(make("label", { className: "row" }, "Cells in view", cells));
+    }
     if (style.surface !== undefined) {
       const choose = change("surface");
       more.push(control("Height", style.surface, value => { choose(value); fit(); }, { choices: [["size", "size"], ["log", "ln(1 + size)"], ["real", "real part"], ["imag", "imaginary part"], ["flat", "flat"], ["sphere", "on a sphere"]] }));
@@ -970,7 +1000,7 @@ function buildLayers() {
     if (style.light !== undefined) more.push(control("Light", style.light, change("light")));
     return make("div", { className: "layer" },
       make("div", { className: "top" }, visible, make("span", { className: "name", textContent: layer.label }), ...style.color === undefined ? [] : [color]),
-      make("details", { open: !!open[k] }, make("summary", { textContent: "Style" }), ...more));
+      make("details", { open: open[k] ?? (layer.kind === "tape" && !layer.all) }, make("summary", { textContent: "Style" }), ...more));
   }));
 }
 
@@ -1225,7 +1255,7 @@ function build() {
   for (const id of ["fit", "html", "python", "code"]) $(id).hidden = !!still;
   $("svg").hidden = !!space;
   $("along").hidden = !space;
-  const choices = [...plot.events.includes("restart") ? [[" run", "the simulation"]] : [], ...plot.sliders.filter(s => !s.point && !s.choices && !s.endless).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
+  const choices = [...plot.events.includes("restart") ? [[" run", "the simulation"]] : [], ...plot.sliders.filter(s => !s.point && !s.choices && !s.endless && !s.group).map(s => [s.name, s.name]), ...space ? [["", "turning"]] : []], before = $("what").value;
   $("what").replaceChildren(...choices.map(([value, text]) => make("option", { value, textContent: text })));
   if (choices.some(([v]) => v === before)) $("what").value = before;
   $("video-row").hidden = !choices.length;
@@ -1263,7 +1293,8 @@ load().then(() => {
     const [now, other] = e.data.split(" ").map(Number);
     if (now === version || running) return;
     version = now;
-    if (other !== shape) load().catch(failed);
+    if (other !== shape && sliding) later = true;
+    if (other !== shape && !sliding) load().catch(failed);
     else ask("event", { event: "look" }).then(a => a.json()).then(follow).then(() => refresh(false)).catch(failed);
   };
   events.onerror = () => say("Python has stopped, so the plot can't get new points. You can still save it.", "events");

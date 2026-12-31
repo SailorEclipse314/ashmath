@@ -401,7 +401,7 @@ class EnergyLevels(StatisticalSystem):
         Examples
         --------
         >>> EnergyLevels.box(1).energy("0.01")
-        Num('1')
+        1
         """
         lowest = _positive(lowest, "the lowest energy")
         return cls(lambda n: lowest * (n + 1) ** 2)
@@ -425,7 +425,7 @@ class EnergyLevels(StatisticalSystem):
         Examples
         --------
         >>> EnergyLevels.spin(1, 2).levels()
-        [(Num('-2'), 1), (Num('0'), 1), (Num('2'), 1)]
+        [(-2, 1), (0, 1), (2, 1)]
         """
         twice = 2 * Num(j)
         if not (twice.is_real() and twice.is_integer() and twice >= 0):
@@ -451,7 +451,7 @@ class EnergyLevels(StatisticalSystem):
         Examples
         --------
         >>> EnergyLevels.rotor(1).levels(3)
-        [(Num('0'), 1), (Num('2'), 3), (Num('6'), 5)]
+        [(0, 1), (2, 3), (6, 5)]
         """
         found = self._list[:count] if self._list is not None else \
             [self._rule(n) for n in range(10 if count is None else count)]
@@ -581,7 +581,7 @@ class EnergyLevels(StatisticalSystem):
 
         >>> one = EnergyLevels.oscillator(1)
         >>> one.particles(3, "bosons").energy("0.001"), one.particles(3, "fermions").energy("0.001")
-        (Num('1.5'), Num('4.5'))
+        (1.5, 4.5)
         """
         _kind(kind)
         if isinstance(N, bool) or N != int(N) or N < 1:
@@ -682,7 +682,7 @@ class EnergyLevels(StatisticalSystem):
         Examples
         --------
         >>> EnergyLevels([0, 1]).chemical_potential(0.1, N=1)
-        Num('0.5')
+        0.5
         """
         _kind(kind)
         N = Num(N)

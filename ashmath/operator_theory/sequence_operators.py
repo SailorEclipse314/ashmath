@@ -38,7 +38,7 @@ class SequenceOperator:
     --------
     >>> S = SequenceOperator({1: 1})                    # the shift
     >>> S([1, 2, 3])
-    [Num('0'), Num('1'), Num('2'), Num('3')]
+    [0, 1, 2, 3]
     >>> (S.H*S).matrix(3)
     Matrix([[1, 0, 0],
             [0, 1, 0],
@@ -239,9 +239,9 @@ def shift_operator(two_sided=False):
     --------
     >>> S = shift_operator()
     >>> S([1, 2]), S.H([1, 2])
-    ([Num('0'), Num('1'), Num('2')], [Num('2')])
+    ([0, 1, 2], [2])
     >>> S.index(), S.in_spectrum(0.5), S.norm()
-    (-1, True, Num('1'))
+    (-1, True, 1)
     """
     return LaurentOperator({1: 1}) if two_sided else ToeplitzOperator({1: 1})
 
@@ -270,7 +270,7 @@ def weighted_shift(weights):
 
     >>> T = weighted_shift(lambda n: 1/(n + 1))
     >>> [round((T**k).norm(), 6) for k in (1, 2, 3, 4)]
-    [Num('1'), Num('0.5'), Num('0.166667'), Num('0.041667')]
+    [1, 0.5, 0.166667, 0.041667]
     """
     return SequenceOperator({1: weights})
 
@@ -296,9 +296,9 @@ def diagonal_operator(numbers):
     --------
     >>> D = diagonal_operator(lambda n: 1/2**n)
     >>> D([1, 1, 1]), D.norm()
-    ([Num('1'), Num('0.5'), Num('0.25')], Num('1'))
+    ([1, 0.5, 0.25], 1)
     >>> round(D.hilbert_schmidt_norm()**2, 20)
-    Num('1.33333333333333333333')
+    1.33333333333333333333
     """
     return SequenceOperator({0: numbers})
 
@@ -325,7 +325,7 @@ def annihilation_operator():
     >>> position = (a + a.H)/sqrt(2)
     >>> energy = a.H*a + 0.5
     >>> [round(energy.entry(n, n), 40) for n in range(4)]
-    [Num('0.5'), Num('1.5'), Num('2.5'), Num('3.5')]
+    [0.5, 1.5, 2.5, 3.5]
     >>> commutator(energy, a).agrees_with(-a)
     True
     """
@@ -456,7 +456,7 @@ class ToeplitzOperator(_Symbol, SequenceOperator):
     --------
     >>> T = ToeplitzOperator({1: 1, -1: 1})
     >>> T.norm(), T.in_spectrum(1.5), T.in_spectrum(2.5)
-    (Num('2'), True, False)
+    (2, True, False)
     >>> T.matrix(3)
     Matrix([[0, 1, 0],
             [1, 0, 1],
@@ -576,10 +576,10 @@ def toeplitz_operator(coefficients):
     --------
     >>> T = toeplitz_operator({-1: 1, 0: -2.5, 1: 1})
     >>> T.index(), T.is_invertible(), T.norm()
-    (0, True, Num('4.5'))
+    (0, True, 4.5)
     >>> G, E = T.szego_limit()
     >>> G, E, T.determinant(20)/(E*G**20) - 1 < Num("1e-12")
-    (Num('-2'), Num('1.3333333333333333333333333333333333333333333333333'), True)
+    (-2, 1.3333333333333333333333333333333333333333333333333, True)
     """
     return ToeplitzOperator(coefficients)
 
@@ -607,7 +607,7 @@ def laurent_operator(coefficients):
 
     >>> L = laurent_operator({-1: -1, 0: 2, 1: -1})
     >>> L.norm(), L.in_spectrum(3), L.in_spectrum(5)
-    (Num('4'), True, False)
+    (4, True, False)
     """
     return LaurentOperator(coefficients)
 
@@ -670,7 +670,7 @@ def hankel_matrix(numbers, size=None):
 
     >>> H = hankel_matrix(lambda n: 1/(n + 1), 8)
     >>> H[1, 2], operator_norm(H) < pi()
-    (Num('0.25'), True)
+    (0.25, True)
     """
     if callable(numbers):
         if size is None:

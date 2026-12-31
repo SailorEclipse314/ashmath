@@ -368,7 +368,7 @@ def global_minimum(f, *ranges, seed=None, precision=None):
     >>> minimize(bumpy, [3, 2]).value > 12
     True
     >>> global_minimum(bumpy, (-5, 4), (-5, 4), seed=1)
-    Extremum(x=Vector(0, 0), value=Num('0'))
+    Extremum(x=Vector(0, 0), value=0)
     """
     from ..calculus.float_code import _float_function, _NoCode, _TROUBLE
     from ..calculus.optimization import Extremum, minimize

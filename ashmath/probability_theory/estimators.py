@@ -124,12 +124,12 @@ def confidence_interval(data, of="mean", level="0.95"):
     --------
     >>> low, high = confidence_interval([101, 106, 98, 110, 104])
     >>> round(low, 2), round(high, 2)
-    (Num('98.08'), Num('109.52'))
+    (98.08, 109.52)
 
     7 of 10 people like tea. How many of all people?
 
     >>> [round(x, 3) for x in confidence_interval([1]*7 + [0]*3, "proportion")]
-    [Num('0.348'), Num('0.933')]
+    [0.348, 0.933]
     """
     if of not in _INTERVALS:
         raise ValueError(f"of must be one of {', '.join(_INTERVALS)}")
@@ -196,7 +196,7 @@ def maximum_likelihood(data, model, start, precision=15):
 
     >>> fit = maximum_likelihood([3, 8, 1, 12, 6], lambda x, rate: rate*exp(-rate*x), start=1)
     >>> fit.values, round(fit.errors, 4)
-    (Num('0.166666666666667'), Num('0.0745'))
+    (0.166666666666667, 0.0745)
 
     A normal distribution with two unknown numbers:
 
@@ -430,7 +430,7 @@ def fit_distribution(data, kind, method="likelihood"):
     <random variable: normal(6, 1.41421)>
     >>> waits = fit_distribution([3, 8, 1, 12, 6], "exponential")
     >>> round(probability(waits > 10), 4)
-    Num('0.1889')
+    0.1889
     >>> fit_distribution([2.1, 3.7, 1.4, 5.2, 2.8], "gamma")
     <random variable: gamma(5.21894, 0.582494)>
     """
@@ -490,9 +490,9 @@ def bootstrap(data, statistic, count=1000, level="0.95"):
     >>> set_seed(1)
     >>> result = bootstrap([12, 15, 9, 22, 14, 17, 11, 30, 13], median, count=200)
     >>> result.value
-    Num('14')
+    14
     >>> result.interval
-    (Num('11.975'), Num('22'))
+    (11.975, 22)
     """
     data, count = list(data), _whole_number(count, "count")
     if len(data) < 2 or count < 2:
@@ -554,7 +554,7 @@ def fisher_information(kind, *at):
     Examples
     --------
     >>> fisher_information(RandomVariable.poisson, 4)
-    Num('0.25')
+    0.25
     >>> fisher_information(RandomVariable.normal, 0, 2)
     Matrix([[0.25,   0],
             [   0, 0.5]])
@@ -562,7 +562,7 @@ def fisher_information(kind, *at):
     So the mean of 100 numbers with standard deviation 2 can't be known better than with this standard error:
 
     >>> sqrt(1 / (100 * fisher_information(lambda m: RandomVariable.normal(m, 2), 0)))
-    Num('0.2')
+    0.2
     """
     if not at:
         raise ValueError("give the unknown numbers too")

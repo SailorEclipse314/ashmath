@@ -84,7 +84,7 @@ class TuckerDecomposition:
     >>> D.tensor()
     Tensor([[3, 0], [0, 0]])
     >>> D.error
-    Num('1')
+    1
     """
 
     def __init__(self, core, factors, T):
@@ -718,7 +718,7 @@ def hyperdeterminant(T):
     Examples
     --------
     >>> hyperdeterminant(Tensor([[[1, 0], [0, -1]], [[0, 1], [1, 0]]]))
-    Num('-4')
+    -4
     """
     T = _checked(T)
     if T.shape != (2, 2, 2):

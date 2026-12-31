@@ -468,7 +468,7 @@ class SparseMatrix:
         >>> A = SparseMatrix.grid_laplacian(20, 20)
         >>> x = A.solve([1]*400)
         >>> round(norm(A @ x - Vector([1]*400)), 40)
-        Num('0')
+        0
         """
         return self.lu().solve(b)
 
@@ -511,7 +511,7 @@ class SparseLU:
     >>> F.solve([4, 5, 5, 5, 4])
     Vector(1, 1, 1, 1, 1)
     >>> F.det()
-    Num('144')
+    144
     """
 
     def __init__(self, A):

@@ -134,7 +134,7 @@ together with its own spin 1/2, has the spin 3/2 in two of three cases here:
 
 >>> half = "1/2"
 >>> [round(clebsch_gordan(1, half, j, 0, half, half)**2, 20) for j in ("3/2", half)]
-[Num('0.66666666666666666667'), Num('0.33333333333333333333')]
+[0.66666666666666666667, 0.33333333333333333333]
 
 `wigner_3j` is the same with more symmetry. `wigner_6j` and `wigner_9j` are for three and four spins.
 

@@ -240,7 +240,7 @@ class RotationElement(_Element):
     --------
     >>> U, V = RotationAlgebra("1/4").generators()
     >>> V*U, (U*V).trace(), (2 + U).trace()
-    ((-i)*U V, Num('0'), Num('2'))
+    ((-i)*U V, 0, 2)
     """
 
     @property
@@ -326,7 +326,7 @@ class RotationAlgebra:
     >>> H
     V + V* + U + U*
     >>> [(round(a, 6), round(b, 6)) for a, b in A.bands()]
-    [(Num('-2.732051'), Num('-2')), (Num('-0.732051'), Num('0.732051')), (Num('2'), Num('2.732051'))]
+    [(-2.732051, -2), (-0.732051, 0.732051), (2, 2.732051)]
     """
 
     def __init__(self, theta):
@@ -441,7 +441,7 @@ class BratteliDiagram:
     >>> [F.sizes(n) for n in range(5)]
     [[1, 1], [2, 1], [3, 2], [5, 3], [8, 5]]
     >>> F.is_simple(), round(F.growth(), 10)
-    (True, Num('1.6180339887'))
+    (True, 1.6180339887)
     >>> F.algebra(1)
     <C*-algebra M_2(C) + C>
     """
@@ -539,7 +539,7 @@ def car_algebra(n=2):
     --------
     >>> A = car_algebra()
     >>> [A.sizes(k) for k in range(5)], A.trace(3)
-    ([[1], [2], [4], [8], [16]], [Num('0.125')])
+    ([[1], [2], [4], [8], [16]], [0.125])
     """
     if not isinstance(n, int) or n < 2:
         raise ValueError("n must be a whole number, 2 or more")

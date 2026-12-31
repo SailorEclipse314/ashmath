@@ -48,10 +48,10 @@ class BrownianMotion:
     >>> X.at(9)
     <random variable: normal(9, 6)>
     >>> X.chance_to_hit(-3), X.chance_before(5, -5)
-    (Num('0.22313016014842982893328047076401252134217162936108'), Num('0.92414181997875644880669382335375222686928796033922'))
+    (0.22313016014842982893328047076401252134217162936108, 0.92414181997875644880669382335375222686928796033922)
     >>> W = BrownianMotion()
     >>> probability(W.maximum(1) < 1), W.zero_chance(1, 2)
-    (Num('0.68268949213708589717046509126407584495582593345321'), Num('0.5'))
+    (0.68268949213708589717046509126407584495582593345321, 0.5)
     """
 
     def __init__(self, drift=0, sd=1, start=0):
@@ -239,12 +239,12 @@ class GaussianProcess:
     --------
     >>> bridge = GaussianProcess.bridge(1)
     >>> bridge.at("0.5").variance()
-    Num('0.25')
+    0.25
     >>> curve = GaussianProcess.smooth(1).given([0, 1, 3], [1, 2, 0])
     >>> curve.at(0)
-    Num('1')
+    1
     >>> round(curve.mean(2), 6), round(curve.sd(2), 6)
-    (Num('1.140673'), Num('0.539936'))
+    (1.140673, 0.539936)
     """
 
     def __init__(self, covariance, mean=0):

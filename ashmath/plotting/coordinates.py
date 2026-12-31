@@ -170,7 +170,7 @@ class Coordinates:
     >>> c(2, 0, 0)
     Vector(0, 0, 2)
     >>> c.find(0, 3, 0)[0]
-    Num('3')
+    3
 
     One of your own, where the axes aren't at a right angle:
 

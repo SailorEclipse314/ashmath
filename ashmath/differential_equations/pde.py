@@ -67,7 +67,7 @@ def dirichlet(g=0):
     >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
     ...               boundary={"all": dirichlet(0)}, initial=lambda x: sin(pi()*x))
     >>> u(0.1, 0.5)
-    Num('0.3727078389')
+    0.3727078389
     """
     return _Condition("dirichlet", Num(1), Num(0), g)
 
@@ -100,7 +100,7 @@ def neumann(g=0):
     >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
     ...               boundary={"all": neumann(0)}, initial=lambda x: cos(pi()*x))
     >>> u(0.1, 0)
-    Num('0.3727078389')
+    0.3727078389
     """
     return _Condition("neumann", Num(0), Num(1), g)
 
@@ -135,7 +135,7 @@ def robin(a, b, g=0):
     >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), precision=4,
     ...               boundary={"left": 0, "right": robin(1, 1)}, initial=lambda x: x*(3 - 2*x))
     >>> u(0.1, 0.5)
-    Num('0.6532')
+    0.6532
     """
     return _Condition("robin", Num(a), Num(b), g)
 
@@ -161,7 +161,7 @@ def periodic():
     >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
     ...               boundary={"all": periodic()}, initial=lambda x: sin(2*pi()*x))
     >>> u(0.01, 0.25)
-    Num('0.6738254512')
+    0.6738254512
     """
     return _Condition("periodic", None, None, None)
 
@@ -452,7 +452,7 @@ class PDESolution:
     >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
     ...               boundary={"all": 0}, initial=lambda x: sin(pi()*x))
     >>> u(0, 0.5)
-    Num('1')
+    1
     """
 
     def __init__(self, solver, names, time, precision, description):
@@ -601,16 +601,16 @@ def solve_pde(F, domain, boundary=None, initial=None, precision=10, t0=0):
     >>> u = solve_pde(lambda x, y, u, D: D("x", "x") + D("y", "y"),
     ...               [(0, 1), (0, 1)], boundary={"all": lambda x, y: x*y})
     >>> u(0.3, 0.6)
-    Num('0.18')
+    0.18
 
     The heat equation u_t = u_xx, with both ends kept at 0:
 
     >>> u = solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1),
     ...               boundary={"all": 0}, initial=lambda x: sin(pi()*x))
     >>> u(0.1, 0.5)
-    Num('0.3727078389')
+    0.3727078389
     >>> exp(-pi()**2 / 10)
-    Num('0.37270783885343791357760209283935641313131600768077')
+    0.37270783885343791357760209283935641313131600768077
     """
     if not isinstance(precision, int) or precision < 1:
         raise ValueError("precision must be a whole number, 1 or more")

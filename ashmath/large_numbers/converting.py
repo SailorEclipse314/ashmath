@@ -96,7 +96,8 @@ def convert_notation(x, notation, base=None):
     Notes
     -----
     Most numbers have no exact form in another notation. The two bounds are then the closest of one simple
-    form, with only the last number different, and both are sure. An exact answer is
+    form, with only one number different, and both are sure. Numbers are inside each other at most twice in it,
+    so that you can read it, also where a longer form would be closer. An exact answer is
     found when a rule gives it, as {a, b, c} is a with c arrows and b.
 
     Examples
@@ -109,6 +110,8 @@ def convert_notation(x, notation, base=None):
     <between {10, 101, 101} and {10, 102, 101}>
     >>> convert_notation("G", "fgh")
     <between f_{w + 1}(63) and f_{w + 1}(64)>
+    >>> convert_notation("f_{w^2}(4)", "beaf")
+    <between {10, 4, 4, 4} and {10, 5, 4, 4}>
     """
     x = _entry(x, "convert_notation")
     name = NAMES.get(str(notation).lower().replace("_", "-").replace(" ", "-"))
@@ -260,6 +263,9 @@ def _with_real_entry(k, y, to, name):
 # Bounds of one form, found by trying
 # ---------------------------------------------------------------------------
 
+_DEEPEST = 2                      # with more numbers inside each other than this, nobody can read it
+
+
 def _levels(size):
     """The levels in a size, the outermost first, and a guess for the number inside."""
     levels = []
@@ -325,6 +331,18 @@ def _limit_array(base, level, n):
     return array(entries)
 
 
+def _readable(levels, guess):
+    """Fewer levels, if there are too many to read. F_a(F_a(...)) and F_a(F_b(...)) for a lower b are below F_(a + 1) of a small
+    number."""
+    if len(levels) <= _DEEPEST:
+        return levels, guess
+    a, b = levels[:2]
+    if a != b:                                    # a stays, and what is inside gets simpler
+        return [a, sizes.next_level(b)], 2
+    same = next((k for k, c in enumerate(levels) if c != a), len(levels))
+    return [sizes.next_level(a)], same + 1
+
+
 def _closest(x, size, name, base, to):
     pair = sizes.pair_of(size)
     if name == "arrows" and pair is None:
@@ -336,6 +354,8 @@ def _closest(x, size, name, base, to):
         guess = int(guess)
     else:
         levels, guess = _levels(size)
+    outer = levels[:1]
+    levels, guess = _readable(levels, guess)
     build = _form(name, base)
     while levels:
         def number(n):
@@ -354,7 +374,8 @@ def _closest(x, size, name, base, to):
         if found is not None:
             return number(found)
         levels, guess = levels[:-1], 10
-    return LargeNumber(1)
+    simple = build(outer[0], LargeNumber(10)) if to < 0 and outer else LargeNumber(1)
+    return simple if to < 0 and sizes.compare(simple._size(1), size) <= 0 else LargeNumber(1)
 
 
 def _search(fits, guess, to):

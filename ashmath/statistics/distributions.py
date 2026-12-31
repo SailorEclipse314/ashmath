@@ -172,9 +172,9 @@ def normal_pdf(x, mean=0, sd=1):
     Examples
     --------
     >>> normal_pdf(0)
-    Num('0.39894228040143267793994605993438186847585863116493')
+    0.39894228040143267793994605993438186847585863116493
     >>> normal_pdf(110, 100, 15)
-    Num('0.021296533701490147339332182562963326642181424229629')
+    0.021296533701490147339332182562963326642181424229629
     """
     z = _standard(x, mean, sd)
     return exp(-z * z / 2) / (Num(sd) * sqrt(2 * Num.pi()))
@@ -215,9 +215,9 @@ def normal_cdf(x, mean=0, sd=1, upper=False):
     Examples
     --------
     >>> normal_cdf(1) - normal_cdf(-1)
-    Num('0.6826894921370858971704650912640758449558259334532')
+    0.6826894921370858971704650912640758449558259334532
     >>> normal_cdf(40, upper=True)
-    Num('3.6558935409150297037489858026882836650539446199774e-350')
+    3.6558935409150297037489858026882836650539446199774e-350
     """
     z = _standard(x, mean, sd)
     return erfc((z if upper else -z) / sqrt(Num(2))) / 2
@@ -255,7 +255,7 @@ def normal_quantile(p, mean=0, sd=1, upper=False):
     Examples
     --------
     >>> normal_quantile(0.975)
-    Num('1.9599639845400542355245944305205515279555500778695')
+    1.9599639845400542355245944305205515279555500778695
     """
     mean, sd = _real(mean, "mean"), _positive(sd, "sd")
     below, above = _both_tails(p, upper)
@@ -308,7 +308,7 @@ def gamma_pdf(x, shape, scale=1):
     Examples
     --------
     >>> gamma_pdf(2, 3)
-    Num('0.27067056647322538378799898994496880681526309181915')
+    0.27067056647322538378799898994496880681526309181915
     """
     x, k, scale = _real(x, "x"), _positive(shape, "shape"), _positive(scale, "scale")
     if x < 0 or not x and k > 1:
@@ -357,7 +357,7 @@ def gamma_cdf(x, shape, scale=1, upper=False):
     Examples
     --------
     >>> gamma_cdf(2, 3)
-    Num('0.32332358381693654053000252513757798296184227045212')
+    0.32332358381693654053000252513757798296184227045212
     """
     x, k, scale = _real(x, "x"), _positive(shape, "shape"), _positive(scale, "scale")
     if x <= 0:
@@ -398,7 +398,7 @@ def gamma_quantile(p, shape, scale=1, upper=False):
     Examples
     --------
     >>> gamma_quantile(0.5, 3)
-    Num('2.6740603137235603179134572645916949896227877950278')
+    2.6740603137235603179134572645916949896227877950278
     """
     k, scale = _positive(shape, "shape"), _positive(scale, "scale")
     below, above = _both_tails(p, upper)
@@ -445,7 +445,7 @@ def beta_pdf(x, a, b):
     Examples
     --------
     >>> beta_pdf(0.5, 2, 3)
-    Num('1.5')
+    1.5
     """
     x, a, b = _real(x, "x"), _positive(a, "a"), _positive(b, "b")
     if x < 0 or x > 1:
@@ -493,7 +493,7 @@ def beta_cdf(x, a, b, upper=False):
     Examples
     --------
     >>> beta_cdf(0.5, 2, 3)
-    Num('0.6875')
+    0.6875
     """
     x, a, b = _real(x, "x"), _positive(a, "a"), _positive(b, "b")
     if x <= 0 or x >= 1:
@@ -534,7 +534,7 @@ def beta_quantile(p, a, b, upper=False):
     Examples
     --------
     >>> beta_quantile(0.5, 2, 3)
-    Num('0.3857275681323895482755027511573532671779041772407')
+    0.3857275681323895482755027511573532671779041772407
     """
     a, b = _positive(a, "a"), _positive(b, "b")
     below, above = _both_tails(p, upper)
@@ -578,7 +578,7 @@ def t_pdf(x, df):
     Examples
     --------
     >>> t_pdf(1, 10)
-    Num('0.23036198922913864710786926844885719462177197024718')
+    0.23036198922913864710786926844885719462177197024718
     """
     x, df = _real(x, "x"), _positive(df, "df")
     _more_digits(df)
@@ -621,7 +621,7 @@ def t_cdf(x, df, upper=False):
     A two-sided p-value:
 
     >>> 2 * t_cdf(2.5, 10, upper=True)
-    Num('0.031446844236608804249439706275906867879949939234862')
+    0.031446844236608804249439706275906867879949939234862
     """
     x, df = _real(x, "x"), _positive(df, "df")
     if not x:
@@ -665,7 +665,7 @@ def t_quantile(p, df, upper=False):
     Examples
     --------
     >>> t_quantile(0.975, 10)
-    Num('2.2281388519862747483954906632018067178560193664167')
+    2.2281388519862747483954906632018067178560193664167
     """
     df = _positive(df, "df")
     below, above = _both_tails(p, upper)
@@ -717,7 +717,7 @@ def chi_square_pdf(x, df):
     Examples
     --------
     >>> chi_square_pdf(3, 2)
-    Num('0.11156508007421491446664023538200626067108581468054')
+    0.11156508007421491446664023538200626067108581468054
     """
     return gamma_pdf(x, _positive(df, "df") / 2, 2)
 
@@ -755,7 +755,7 @@ def chi_square_cdf(x, df, upper=False):
     Examples
     --------
     >>> chi_square_cdf(3.84, 1, upper=True)
-    Num('0.050043521248705098947663664162414410269172615337063')
+    0.050043521248705098947663664162414410269172615337063
     """
     return gamma_cdf(x, _positive(df, "df") / 2, 2, upper)
 
@@ -790,7 +790,7 @@ def chi_square_quantile(p, df, upper=False):
     Examples
     --------
     >>> chi_square_quantile(0.95, 1)
-    Num('3.8414588206941259583613754373625968462133681420148')
+    3.8414588206941259583613754373625968462133681420148
     """
     return gamma_quantile(p, _positive(df, "df") / 2, 2, upper)
 
@@ -831,7 +831,7 @@ def f_pdf(x, df1, df2):
     Examples
     --------
     >>> f_pdf(1, 3, 20)
-    Num('0.4308535315946513298445414339245388357629776340383')
+    0.4308535315946513298445414339245388357629776340383
     """
     x, a, b = _real(x, "x"), _positive(df1, "df1") / 2, _positive(df2, "df2") / 2
     if x < 0 or not x and a > 1:
@@ -880,7 +880,7 @@ def f_cdf(x, df1, df2, upper=False):
     The p-value of F = 4:
 
     >>> f_cdf(4, 3, 20, upper=True)
-    Num('0.022076999662362429188208110423954521654702309026547')
+    0.022076999662362429188208110423954521654702309026547
     """
     x, a, b = _real(x, "x"), _positive(df1, "df1") / 2, _positive(df2, "df2") / 2
     if x <= 0:
@@ -923,7 +923,7 @@ def f_quantile(p, df1, df2, upper=False):
     Examples
     --------
     >>> f_quantile(0.95, 3, 20)
-    Num('3.0983912121407800993316724445926578378389313389362')
+    3.0983912121407800993316724445926578378389313389362
     """
     a, b = _positive(df1, "df1") / 2, _positive(df2, "df2") / 2
     below, above = _both_tails(p, upper)
@@ -970,7 +970,7 @@ def exponential_pdf(x, scale=1):
     Examples
     --------
     >>> exponential_pdf(1, 2)
-    Num('0.30326532985631671180189976749559022672095906774359')
+    0.30326532985631671180189976749559022672095906774359
     """
     return gamma_pdf(x, 1, scale)
 
@@ -1008,7 +1008,7 @@ def exponential_cdf(x, scale=1, upper=False):
     Examples
     --------
     >>> exponential_cdf(1, 2)
-    Num('0.39346934028736657639620046500881954655808186451281')
+    0.39346934028736657639620046500881954655808186451281
     """
     return gamma_cdf(x, 1, scale, upper)
 
@@ -1043,7 +1043,7 @@ def exponential_quantile(p, scale=1, upper=False):
     Examples
     --------
     >>> exponential_quantile(0.5, 2)
-    Num('1.3862943611198906188344642429163531361510002687205')
+    1.3862943611198906188344642429163531361510002687205
     """
     scale = _positive(scale, "scale")
     below, above = _both_tails(p, upper)
@@ -1097,7 +1097,7 @@ def uniform_pdf(x, a=0, b=1):
     Examples
     --------
     >>> uniform_pdf(1, 0, 4)
-    Num('0.25')
+    0.25
     """
     x, (a, b) = _real(x, "x"), _ends(a, b)
     return 1 / (b - a) if a <= x <= b else Num(0)
@@ -1136,7 +1136,7 @@ def uniform_cdf(x, a=0, b=1, upper=False):
     Examples
     --------
     >>> uniform_cdf(1, 0, 4)
-    Num('0.25')
+    0.25
     """
     x, (a, b) = _real(x, "x"), _ends(a, b)
     x = min(max(x, a), b)
@@ -1173,7 +1173,7 @@ def uniform_quantile(p, a=0, b=1, upper=False):
     Examples
     --------
     >>> uniform_quantile(0.25, 0, 4)
-    Num('1')
+    1
     """
     a, b = _ends(a, b)
     below, above = _both_tails(p, upper)
@@ -1270,7 +1270,7 @@ def binomial_pmf(k, n, p):
     Examples
     --------
     >>> binomial_pmf(3, 10, 0.5)
-    Num('0.1171875')
+    0.1171875
     """
     k, (n, p) = _real(k, "k"), _trials(n, p)
     if not k.is_integer() or not 0 <= k <= n:
@@ -1321,12 +1321,12 @@ def binomial_cdf(k, n, p, upper=False):
     Examples
     --------
     >>> binomial_cdf(3, 10, 0.5)
-    Num('0.171875')
+    0.171875
 
     60 or more heads in 100 throws of a coin:
 
     >>> binomial_cdf(59, 100, 0.5, upper=True)
-    Num('0.028443966820490395835182151563638523119210886038704')
+    0.028443966820490395835182151563638523119210886038704
     """
     k, (n, p) = _count(k), _trials(n, p)
     if k < 0 or k >= n or not p or p == 1:
@@ -1420,9 +1420,9 @@ def poisson_pmf(k, mean):
     Examples
     --------
     >>> poisson_pmf(0, 2)
-    Num('0.13533528323661269189399949497248440340763154590958')
+    0.13533528323661269189399949497248440340763154590958
     >>> exp(-2)
-    Num('0.13533528323661269189399949497248440340763154590958')
+    0.13533528323661269189399949497248440340763154590958
     """
     k, mean = _real(k, "k"), _positive(mean, "mean")
     if not k.is_integer() or k < 0:
@@ -1463,9 +1463,9 @@ def poisson_cdf(k, mean, upper=False):
     Examples
     --------
     >>> poisson_cdf(1, 2)
-    Num('0.40600584970983807568199848491745321022289463772873')
+    0.40600584970983807568199848491745321022289463772873
     >>> poisson_cdf(1, 2, upper=True)
-    Num('0.59399415029016192431800151508254678977710536227127')
+    0.59399415029016192431800151508254678977710536227127
     """
     k, mean = _count(k), _positive(mean, "mean")
     if k < 0:

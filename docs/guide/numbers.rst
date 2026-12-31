@@ -11,14 +11,14 @@ but it can't bring back digits that Python has already dropped. So put long deci
 make fractions from whole numbers:
 
 >>> Num("0.12345678901234567890123")
-Num('0.12345678901234567890123')
+0.12345678901234567890123
 >>> Num(1) / 7
-Num('0.14285714285714285714285714285714285714285714285714')
+0.14285714285714285714285714285714285714285714285714
 
 ``1 / 7`` without `Num` is an ordinary Python division, with only about 16 right digits:
 
 >>> Num(1 / 7)
-Num('0.14285714285714285')
+0.14285714285714285
 
 How many digits
 ---------------
@@ -28,10 +28,10 @@ it. Many functions also take ``precision=`` for just one answer.
 
 >>> Num.precision = 20
 >>> sqrt(2)
-Num('1.4142135623730950488')
+1.4142135623730950488
 >>> Num.precision = 50
 >>> integral(0, 1, lambda x: exp(-x**2), precision=30)
-Num('0.746824132812427025399467436132')
+0.746824132812427025399467436132
 
 Integrals and differential equations give 15 digits if you don't ask for more, because each
 extra digit takes time.
@@ -41,7 +41,7 @@ more precision:
 
 >>> x = Num("1e-30")
 >>> (1 - cos(x)) / x**2
-Num('0')
+0
 >>> Num.precision = 100
 >>> print(round((1 - cos(x)) / x**2, 30))
 0.5
@@ -55,11 +55,11 @@ square root or logarithm of a negative number is complex:
 
 >>> z = 3 + 4*I
 >>> abs(z), conjugate(z), real(z)
-(Num('5'), Num('3 - 4i'), Num('3'))
+(5, 3 - 4i, 3)
 >>> ln(-1)
-Num('3.1415926535897932384626433832795028841971693993751i')
+3.1415926535897932384626433832795028841971693993751i
 >>> z**2
-Num('-7 + 24i')
+-7 + 24i
 
 Numbers with an error
 ---------------------
@@ -79,9 +79,9 @@ Constants
 Mathematical constants are functions, so that they follow the precision:
 
 >>> pi()
-Num('3.1415926535897932384626433832795028841971693993751')
+3.1415926535897932384626433832795028841971693993751
 >>> golden_ratio()
-Num('1.6180339887498948482045868343656381177203091798058')
+1.6180339887498948482045868343656381177203091798058
 
 If you have a number and want to know what it is, see :doc:`high-precision mathematics <high_precision>`.
 
@@ -92,7 +92,7 @@ Quantity('299792458 m/s')
 >>> electron_mass
 <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
 >>> speed_of_light.value                           # the plain number
-Num('299792458')
+299792458
 
 You can calculate with them and convert them, like every `Quantity`. See :doc:`Physics <physics>`:
 

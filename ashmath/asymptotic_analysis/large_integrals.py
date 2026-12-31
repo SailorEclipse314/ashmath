@@ -272,7 +272,7 @@ def laplace_method(exponent, g=None, lower=None, upper=None, terms=3, at=None):
     >>> s
     sqrt(2*pi())*exp(x)/(2*sqrt(x))*(1 + 1/(8*x) + O(1/x**2))
     >>> round(s(50)/(pi()*besseli(0, 50)), 4)
-    Num('1')
+    1
     """
     f, g, whole = _trees(exponent, g)
     inf = LIBRARY["inf"]
@@ -356,7 +356,7 @@ def stationary_phase(phase, g=None, lower=None, upper=None, terms=2, at=None):
     >>> s                                                        # pi()*besselj(0, x)
     sqrt(pi())*cos(x)/sqrt(x) + sqrt(pi())*sin(x)/sqrt(x) - sqrt(pi())*cos(x)/(8*x**(3/2)) + sqrt(pi())*sin(x)/(8*x**(3/2)) + O(1/x**(5/2))
     >>> round(s(100) - pi()*besselj(0, 100), 5)
-    Num('0')
+    0
 
     Only the ends matter here:
 
@@ -408,9 +408,9 @@ def saddle_points(f, near=None):
     Examples
     --------
     >>> saddle_points(lambda z: z**3/3 + z)
-    [Num('-i'), Num('i')]
+    [-i, i]
     >>> saddle_points(lambda z: exp(z) - 2*z, near=(-1 - I, 1 + I))[0] - ln(2)
-    Num('0')
+    0
     """
     from ..core.expressions import _simplify, _diff
     tree, var = _tree(f)
@@ -493,7 +493,7 @@ def saddle_point_method(exponent, saddle, g=None, terms=3, direction=1):
     >>> s
     exp(-2*x/3)/(2*sqrt(pi())*sqrt(x))*(1 - 5/(48*x) + O(1/x**2))
     >>> round(root(30, 3)*s(30)/airyai(root(900, 3)), 3)
-    Num('1')
+    1
     """
     f, g, whole = _trees(exponent, g)
     saddle, direction = Num(saddle), Num(direction)

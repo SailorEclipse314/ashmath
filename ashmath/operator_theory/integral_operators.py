@@ -88,16 +88,16 @@ class IntegralOperator:
 
     >>> K = IntegralOperator(lambda s, t: min(s, t))
     >>> K.eigenvalues(2)                                # 4/pi**2 and 4/(9*pi**2)
-    [Num('0.405284734569351'), Num('0.0450316371743723')]
+    [0.405284734569351, 0.0450316371743723]
     >>> K.trace(), K.determinant(-1)                    # cosh(1)
-    (Num('0.5'), Num('1.5430806348'))
+    (0.5, 1.5430806348)
 
     An equation: f(s) = 1 + the integral of f from 0 to s has the solution exp(s).
 
     >>> V = IntegralOperator(lambda s, t: 1, volterra=True)
     >>> f = V.solve(lambda s: 1)
     >>> round(f(1) - exp(1), 14)
-    Num('0')
+    0
     """
 
     def __init__(self, kernel, on="[0, 1]", volterra=False):

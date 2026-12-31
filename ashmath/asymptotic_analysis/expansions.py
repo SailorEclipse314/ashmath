@@ -261,7 +261,7 @@ class AsymptoticSeries:
     >>> s - asymptotic_series(lambda x: x)
     1/2 - 1/(8*x) + 1/(16*x**2) - 5/(128*x**3) + 7/(256*x**4) + O(1/x**5)
     >>> round(s(100), 8), round(sqrt(10100), 8)
-    (Num('100.49875625'), Num('100.49875621'))
+    (100.49875625, 100.49875621)
     """
 
     def __init__(self, make, at, terms):

@@ -300,7 +300,7 @@ def spinor_bilinears(psi, basis="dirac"):
     --------
     >>> found = spinor_bilinears(dirac_spinor([5, 0, 0, 3]))
     >>> found["scalar"], found["vector"], found["axial vector"]
-    (Num('8'), Vector(10, 0, 0, 6), Vector(6, 0, 0, 10))
+    (8, Vector(10, 0, 0, 6), Vector(6, 0, 0, 10))
     """
     psi = Vector(_numbers(psi, 4, "a Dirac spinor"))
     if basis not in ("dirac", "weyl", "majorana"):

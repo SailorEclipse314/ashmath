@@ -82,7 +82,7 @@ def sphere(n=2, radius=1):
     From the pole to the equator:
 
     >>> sphere().distance([0, 0], [pi()/2, 1])
-    Num('1.5707963267948966192313216916397514420985846996876')
+    1.5707963267948966192313216916397514420985846996876
     >>> sphere(3).scalar_curvature()
     lambda psi, theta, phi: 6
     >>> sphere(2, "R").scalar_curvature()
@@ -135,7 +135,7 @@ def hyperbolic_space(n=2, radius=1, model="half"):
     Examples
     --------
     >>> hyperbolic_space().distance([0, 1], [0, e()])
-    Num('1')
+    1
     >>> hyperbolic_space(2, model="ball").sectional_curvature()
     lambda x, y: -1
     """
@@ -192,7 +192,7 @@ def flat_space(n=3, time=False):
     Examples
     --------
     >>> flat_space(2).distance([0, 0], [3, 4])
-    Num('5')
+    5
     >>> flat_space(1, time=True)
     lambda t, x: Matrix([[-1, 0], [0, 1]])
     """

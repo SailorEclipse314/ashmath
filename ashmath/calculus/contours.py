@@ -52,7 +52,7 @@ class Path:
     >>> half
     <path: arc around 0, radius 1 + line -1 to 1>
     >>> contour_integral(lambda z: z**2, half)
-    Num('0')
+    0
     """
 
     def __init__(self, pieces, label, shapes=None):
@@ -124,7 +124,7 @@ def curve(z, t0, t1):
 
     >>> ellipse = curve(lambda t: 2*cos(t) + I*sin(t), 0, 2*pi())
     >>> contour_integral(lambda z: 1/z, ellipse)
-    Num('6.28318530717959i')
+    6.28318530717959i
     """
     if not callable(z):
         raise TypeError("curve needs a function of t, like curve(lambda t: ..., 0, 1)")
@@ -155,7 +155,7 @@ def line(a, b):
     >>> line(0, 1 + I)
     <path: line 0 to 1 + i>
     >>> contour_integral(lambda z: z, line(0, 1 + I))
-    Num('i')
+    i
     """
     a, b = Num(a), Num(b)
     return Path([(lambda t: a + (b - a) * t, Num(0), Num(1))], f"line {a} to {b}",
@@ -193,9 +193,9 @@ def circle(center, radius):
     >>> circle(0, 1)
     <path: circle around 0, radius 1>
     >>> contour_integral(lambda z: 1/z, circle(0, 1))
-    Num('6.28318530717959i')
+    6.28318530717959i
     >>> contour_integral(lambda z: 1/z, -circle(0, 1))
-    Num('-6.28318530717959i')
+    -6.28318530717959i
     """
     c, r = Num(center), Num(radius)
     if not (r.is_real() and r > 0):
@@ -237,7 +237,7 @@ def arc(center, radius, start, end):
     The upper half of a circle:
 
     >>> contour_integral(lambda z: 1/z, arc(0, 1, 0, pi()))
-    Num('3.14159265358979i')
+    3.14159265358979i
     """
     c, r = Num(center), Num(radius)
     if not (r.is_real() and r > 0):
@@ -296,12 +296,12 @@ def contour_integral(f, path, precision=15):
     Examples
     --------
     >>> contour_integral(lambda z: 1/z, circle(0, 1))
-    Num('6.28318530717959i')
+    6.28318530717959i
     >>> contour_integral(exp, line(0, I))
-    Num('-0.45969769413186 + 0.841470984807897i')
+    -0.45969769413186 + 0.841470984807897i
     >>> square = [1 + I, -1 + I, -1 - I, 1 - I, 1 + I]
     >>> contour_integral(lambda z: 1/z, square)
-    Num('6.28318530717959i')
+    6.28318530717959i
     """
     if not callable(f):
         raise TypeError("f must be a function, like contour_integral(exp, circle(0, 1))")

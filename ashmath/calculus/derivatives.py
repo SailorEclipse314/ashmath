@@ -131,7 +131,7 @@ def derivative(f, n=1):
     >>> df
     lambda x: x**2*cos(x) + 2*x*sin(x)
     >>> df(3)
-    Num('-8.0632124210448057828396863357326900424615122840267')
+    -8.0632124210448057828396863357326900424615122840267
     >>> derivative(f, 2)
     lambda x: 4*x*cos(x) - x**2*sin(x) + 2*sin(x)
     >>> derivative(Vector(cos, sin))
@@ -298,7 +298,7 @@ def partial(f, *wrt):
     >>> partial(f, "y")
     lambda x, y: x**2 + x*cos(x*y)
     >>> partial(f, "x")(1, 0)
-    Num('0')
+    0
 
     First by x, then by y:
 

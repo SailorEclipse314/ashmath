@@ -10,14 +10,14 @@ __all__ = ["fixed_point", "lax_milgram", "Frame"]
 
 
 def fixed_point(f, start, precision=None, steps=10000):
-    """The fixed point of a map that brings points closer together, by the theorem of Banach.
+    """The fixed point of a map near a place, whether it attracts or repels.
 
     Parameters
     ----------
     f : function
         The map. It takes and gives a number, or a Vector or Matrix.
     start : number, Vector, list or Matrix
-        Where to begin.
+        Where to begin. If there are several fixed points, it usually finds one close to this.
     precision : int, optional
         How many significant digits to work out, Num.precision if left out.
     steps : int, optional
@@ -31,50 +31,141 @@ def fixed_point(f, start, precision=None, steps=10000):
     Raises
     ------
     ArithmeticError
-        If the steps don't get smaller, so f isn't a contraction near there.
+        If neither way finds one from there.
 
     See Also
     --------
-    find_root : Much faster, if f has a derivative.
-    solve_ode : Its solutions exist by this theorem too (Picard and Lindelof).
+    find_root : Solves other equations.
+    IteratedMap : Finds all fixed points in a range, and says which are stable.
+    solve_ode : Its solutions exist by the theorem of Banach (Picard and Lindelof).
+
+    Notes
+    -----
+    It uses Newton's method on f(x) - x. That also works for a fixed point that repels, where the steps
+    x, f(x), f(f(x)), ... move away. If Newton's method doesn't settle, it takes those steps instead. By the theorem of Banach they
+    always arrive if f brings points closer together, also where f has no derivative.
+
+    From a real start it stays with real numbers if f does. Start at a complex number for a complex fixed point.
 
     Examples
     --------
     >>> fixed_point(cos, 1)
-    Num('0.73908513321516064165531208767387340401341175890076')
+    0.73908513321516064165531208767387340401341175890076
     >>> fixed_point(lambda v: Vector(v[1]/2 + 1, v[0]/3), [0, 0])
     Vector(1.2, 0.4)
+
+    This one repels, because the slope there is -1.2:
+
+    >>> fixed_point(lambda x: Num("3.2")*x*(1 - x), 0.6)
+    0.6875
     """
     old = Num.precision
     p = old if precision is None else precision
-    if not isinstance(p, int) or p < 1:
+    if not isinstance(p, int) or isinstance(p, bool) or p < 1:
         raise ValueError("precision must be a whole number, 1 or more")
-    Num.precision = p + 10
     try:
-        x = Vector(start) if isinstance(start, (list, tuple)) else start if isinstance(start, (Vector, Matrix)) else Num(start)
-        gaps = []
-        for _ in range(steps):
-            y = f(x)
-            y = Vector(y) if isinstance(y, (list, tuple)) else y if isinstance(y, (Vector, Matrix)) else Num(y)
-            gaps.append(_size(y - x))
-            x = y
-            if len(gaps) > 1:
-                # What is left is at most gap*q/(1 - q), if each step is q times as long as the one before.
-                q = min(gaps[-1] / gaps[-2], Num("0.9999")) if gaps[-2] else Num(0)
-                if gaps[-1] * q / (1 - q) <= Num(10) ** -(p + 3) * max(_size(x), Num(10) ** -p) and gaps[-1] <= gaps[0]:
-                    break
-            if len(gaps) > 60 and gaps[-1] > gaps[-40] or gaps[-1] > Num(10) ** 50:
-                raise ArithmeticError("the steps don't get smaller, so this map isn't a contraction here")
-        else:
-            raise ArithmeticError(f"this didn't settle in {steps} steps")
+        Num.precision = p + 10
+        x = _value(start)
+        many = len(_numbers(x))
+        found = _by_newton(f, x, p, steps) if many <= _FEW else None
+        if found is None:
+            try:
+                found = _by_steps(f, x, p, steps)
+            except (ArithmeticError, ValueError):
+                found = _by_newton(f, x, p, steps) if many > _FEW else None
+                if found is None:
+                    raise
+        if _size(found) < Num(10) ** -p:                 # it may be exactly 0
+            zero = _like(found, [Num(0)] * many)
+            if not any(_numbers(_value(f(zero)))):
+                return zero
+        Num.precision = p
+        return _rounded_parts(found, _size(found))
     finally:
         Num.precision = old
-    Num.precision = p
+
+
+_FEW = 30             # with more unknowns than this, Newton's method is slower than plain steps
+
+
+def _value(y):
+    return Vector(y) if isinstance(y, (list, tuple)) else y if isinstance(y, (Vector, Matrix)) else Num(y)
+
+
+def _numbers(x):
+    """All numbers in a Num, Vector or Matrix."""
+    return [c for r in x.entries for c in r] if isinstance(x, Matrix) else list(x) if isinstance(x, Vector) else [x]
+
+
+def _like(x, numbers):
+    """The other way: these numbers in the shape of x."""
+    if isinstance(x, Matrix):
+        n = x.shape[1]
+        return Matrix([numbers[k:k + n] for k in range(0, len(numbers), n)])
+    return Vector(numbers) if isinstance(x, Vector) else numbers[0]
+
+
+def _by_steps(f, x, p, steps):
+    """x, f(x), f(f(x)), ... until it settles."""
+    Num.precision, gaps = p + 10, []
+    for _ in range(steps):
+        y = _value(f(x))
+        gaps.append(_size(y - x))
+        x = y
+        if len(gaps) > 1:
+            # What is left is at most gap*q/(1 - q), if each step is q times as long as the one before.
+            q = min(gaps[-1] / gaps[-2], Num("0.9999")) if gaps[-2] else Num(0)
+            if gaps[-1] * q / (1 - q) <= Num(10) ** -(p + 3) * max(_size(x), Num(10) ** -p) and gaps[-1] <= gaps[0]:
+                return x
+        if len(gaps) > 60 and gaps[-1] > gaps[-40] or gaps[-1] > Num(10) ** 50:
+            raise ArithmeticError("found no fixed point from there: Newton's method doesn't settle, and the steps f(x), f(f(x)), ... "
+                                  "don't get smaller")
+    raise ArithmeticError(f"this didn't settle in {steps} steps")
+
+
+def _by_newton(f, x, p, steps):
+    """Newton's method for f(x) - x, or None if it doesn't settle. The slopes are differences, with twice the digits."""
+    Num.precision = 2 * p + 20
+    tiny, h = Num(10) ** -(p + 3), Num(10) ** -(p + 5)
     try:
-        size = _size(x)
-        return _rounded_parts(x, size)
-    finally:
-        Num.precision = old
+        gap = _off(f, x)
+        for _ in range(min(steps, 100)):
+            at, away = _numbers(x), max(map(abs, gap))
+            if not away:
+                return x
+            each = h * max(_size(x), Num(1))
+            columns = []
+            for k in range(len(at)):
+                moved = _off(f, _like(x, at[:k] + [at[k] + each] + at[k + 1:]))
+                columns.append([(a - b) / each for a, b in zip(moved, gap)])
+            step = [-gap[0] / columns[0][0]] if len(at) == 1 else list(solve(Matrix(columns).T, Vector([-v for v in gap])))
+            long = max(map(abs, step))
+            part = Num(1)
+            while True:                       # a shorter step if this one leads further away
+                new = _like(x, [a + part * b for a, b in zip(at, step)])
+                try:
+                    after = _off(f, new)
+                    if max(map(abs, after)) < away or long <= tiny * max(_size(x), Num(1)):
+                        break
+                except (ArithmeticError, ValueError):
+                    pass
+                part = part / 2
+                if part < Num("1e-6"):
+                    return None
+            x, gap = new, after
+            if part == 1 and long <= tiny * max(_size(x), Num(10) ** -p):
+                return x if max(map(abs, gap)) <= Num(10) ** -p * max(_size(x), Num(10) ** -p) else None
+    except (ArithmeticError, ValueError):
+        pass
+    return None
+
+
+def _off(f, x):
+    """The numbers of f(x) - x."""
+    y = _value(f(x))
+    if type(y) is not type(x):
+        raise TypeError("f must give the same kind of thing as it takes")
+    return _numbers(y - x)
 
 
 def _size(x):
@@ -165,13 +256,13 @@ class Frame:
 
     >>> star = Frame([Vector(0, 1), Vector(-sqrt(3)/2, -0.5), Vector(sqrt(3)/2, -0.5)])
     >>> [round(b, 40) for b in star.bounds()], star.is_tight()
-    ([Num('1.5'), Num('1.5')], True)
+    ([1.5, 1.5], True)
     >>> f = Frame([(1, 0), (1, 1), (0, 1)])
     >>> f.bounds()
-    (Num('1'), Num('3'))
+    (1, 3)
     >>> numbers = f.analyze((2, 5))
     >>> numbers, f.synthesize(numbers)
-    ([Num('2'), Num('7'), Num('5')], Vector(2, 5))
+    ([2, 7, 5], Vector(2, 5))
     """
 
     def __init__(self, vectors):

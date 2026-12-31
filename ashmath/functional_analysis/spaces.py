@@ -66,9 +66,9 @@ class NormedSpace:
     --------
     >>> X = NormedSpace(lambda v: max(abs(v[0]), abs(v[0] + v[1])), "my norm")
     >>> X.norm(Vector(1, 2)), X.distance(Vector(1, 2), Vector(0, 2))
-    (Num('3'), Num('1'))
+    (3, 1)
     >>> X.parallelogram_gap(Vector(1, 0), Vector(0, 1))       # not 0, so no inner product gives this norm
-    Num('1')
+    1
     """
 
     _is_hilbert = False
@@ -155,7 +155,7 @@ class InnerProductSpace(NormedSpace):
     --------
     >>> H = InnerProductSpace(lambda f, g: integral(0, 1, lambda x: f(x)*g(x)), "polynomials on [0, 1]")
     >>> H.inner(lambda x: x, lambda x: x**2)
-    Num('0.25')
+    0.25
     >>> H.gram_schmidt([lambda x: 1, lambda x: x], normalize=False)
     [lambda x: 1, lambda x: x - Num(1)/2]
 
@@ -163,7 +163,7 @@ class InnerProductSpace(NormedSpace):
 
     >>> p = H.project(exp, [lambda x: 1, lambda x: x, lambda x: x**2])
     >>> round(p(0), 6), round(H.distance(exp, p), 6)
-    (Num('1.012991'), Num('0.005276'))
+    (1.012991, 0.005276)
     """
 
     _is_hilbert = True

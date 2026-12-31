@@ -160,11 +160,11 @@ class Spline:
     --------
     >>> s = spline([0, 1, 2, 3], [0, 1, 8, 27])
     >>> s(2.5)
-    Num('15.625')
+    15.625
     >>> s.knots
-    [Num('0'), Num('1'), Num('2'), Num('3')]
+    [0, 1, 2, 3]
     >>> s.derivative(2)(1)
-    Num('6')
+    6
     """
 
     def __init__(self, knots, pieces, periodic=False):
@@ -336,11 +336,11 @@ def spline(xs, ys, ends="not-a-knot"):
     --------
     >>> s = spline([0, 1, 2, 3], [0, 1, 0, 1])
     >>> s(1.5)
-    Num('0.5')
+    0.5
     >>> s.derivative()(1.5)
-    Num('-1.1666666666666666666666666666666666666666666666667')
+    -1.1666666666666666666666666666666666666666666666667
     >>> s.integral(0, 3)
-    Num('1.5')
+    1.5
     """
     xs, ys = _points(xs, ys, "spline", 2)
     if isinstance(ends, (list, tuple)):

@@ -44,13 +44,13 @@ class CantorSet:
     >>> "1/4" in C, 0.5 in C
     (True, False)
     >>> C.measure(), C.dimension()
-    (Num('0'), Num('0.63092975357145743709952711434276085429958564013189'))
+    (0, 0.63092975357145743709952711434276085429958564013189)
 
     One of the fat ones, after Smith, Volterra and Cantor. It has no interval in it, and still a length:
 
     >>> fat = CantorSet(lambda n: Num(2)/(2**n + 2)/2)
     >>> fat.measure()
-    Num('0.5')
+    0.5
     """
 
     def __init__(self, removed="1/3"):
@@ -143,7 +143,7 @@ def cantor_function(x):
     Examples
     --------
     >>> cantor_function(0.5), cantor_function("1/4"), cantor_function(1)
-    (Num('0.5'), Num('0.33333333333333333333333333333333333333333333333333'), Num('1'))
+    (0.5, 0.33333333333333333333333333333333333333333333333333, 1)
     """
     old = Num.precision
     Num.precision = old + 20

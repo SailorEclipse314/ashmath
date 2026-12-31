@@ -52,7 +52,7 @@ class OptimumCheck:
     >>> check
     <strict local minimum at (1, 1), value 2>
     >>> check.zero_multipliers, check.curvatures
-    ([Num('2')], [Num('2')])
+    ([2], [2])
     """
 
     def __init__(self, point, value, kind, zero_multipliers=None, multipliers=None, curvatures=(), regular=True):
@@ -256,7 +256,7 @@ def check_optimum(f, point, zero=None, nonnegative=None, precision=None):
     >>> check
     <strict local minimum at (1, 0), value 1>
     >>> check.multipliers
-    [Num('1')]
+    [1]
     """
     one = not isinstance(point, (list, tuple, Vector))
     x = [Num(point)] if one else [Num(v) for v in point]

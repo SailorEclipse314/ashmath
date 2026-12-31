@@ -73,6 +73,8 @@ def method_examples(*classes):
     for cls in classes:
         for method in dir(cls):
             text = "" if method.startswith("_") else inspect.getdoc(getattr(cls, method)) or ""
+            if "--python" in sys.argv and "Without the C++ core" in text:
+                continue
             test = doctest.DocTestParser().get_doctest(text, dict(names), method, None, 0)
             assert not doctest.DocTestRunner().run(test).failed, f"{cls.__name__}.{method}"
 

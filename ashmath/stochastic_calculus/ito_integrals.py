@@ -32,7 +32,7 @@ class ItoIntegral:
     >>> J.formula, J.rest
     (lambda t, W: W**3/3, lambda t, W: W)
     >>> J.variance(2)
-    Num('8')
+    8
     """
 
     def __init__(self, f, formula, rest):

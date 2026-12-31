@@ -7,6 +7,7 @@ from ..plotting.plot import Plot
 from . import kernels
 from .circuit_symbols import amplifier, ground, leads_of, symbol, transistor
 from .engine import _number, _place, Simulation
+from .inputs import remembered
 from .showing import _BodiesLayer, _joined, _LinesLayer
 
 __all__ = ["CircuitSimulation"]
@@ -145,6 +146,18 @@ class CircuitSimulation(Simulation):
             self._put(*part)
         self._connect()
 
+    def _input_name(self, call, path, given):
+        """The values of the parts have the names of these, like R1_resistance. The places aren't something to turn."""
+        name, *keys = path
+        if name not in ("parts", "given"):
+            return super()._input_name(None, path, given)
+        which = keys[0] if name == "parts" else len(self._parts) - len(self._recipe.added + self._recipe.calls) + call[0]
+        part, at = self._parts[which], keys[-1] - (name == "parts") - len(self._parts[which].places)
+        if len(keys) != (2 if name == "parts" else 1) or at < 0 or part.kind in ("switch", "button"):
+            return None
+        return f"{part.name}_{_KINDS[part.kind][2 + at][0]}"
+
+    @remembered
     def add(self, kind, *given, name=None):
         """Put in one more part.
 

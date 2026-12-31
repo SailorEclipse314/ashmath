@@ -258,7 +258,7 @@ class PerturbedSolution:
     >>> s.parts
     [lambda t: exp(-t), lambda t: exp(-t) - exp(-2*t)]
     >>> round(s(1, 0.01), 5), round(1/(0.01 + 0.99*exp(1)), 5)         # the second one is exact
-    (Num('0.3702'), Num('0.37022'))
+    (0.3702, 0.37022)
     """
 
     def __init__(self, parts, names):
@@ -476,7 +476,7 @@ class LindstedtSeries:
     >>> s.solution
     lambda theta, a, eps: a*cos(theta) - eps*(a**3*cos(theta)/32 - a**3*cos(3*theta)/32)
     >>> round(s(1, 1, 0.01), 5), round(solve_ode(lambda t, x, v: -x - 0.01*x**3, 0, [1, 0])(1), 5)
-    (Num('0.53667'), Num('0.53668'))
+    (0.53667, 0.53668)
     """
 
     def __init__(self, frequency, solution):
@@ -638,7 +638,7 @@ class SlowVibration:
     lambda a: -a/2
     >>> x = v.solution(1, 0, 0.1)
     >>> round(x(10), 2), round(solve_ode(lambda t, x, v: -x - 0.1*v, 0, [1, 0])(10), 2)
-    (Num('-0.51'), Num('-0.53'))
+    (-0.51, -0.53)
     """
 
     def __init__(self, omega, amplitude_rate, phase_rate):
@@ -726,7 +726,7 @@ def multiple_scales(f, omega=1):
     >>> v
     <vibration that changes slowly: a' = eps*(a/2 - a**3/8), phase' = 0>
     >>> v.limit_cycles()
-    [(Num('2'), True)]
+    [(2, True)]
     """
     omega = Num(omega)
     if not omega.is_real() or omega <= 0:

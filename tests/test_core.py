@@ -19,7 +19,7 @@ def test_reading_and_printing():
     for written, printed in [("0.10", "0.1"), ("-5", "-5"), ("1e3", "1000"), ("3+4i", "3 + 4i"),
                              ("-i", "-i"), ("2.5e-3", "0.0025"), (0.1, "0.1"), (7, "7")]:
         assert str(Num(written)) == printed, written
-    assert str(Num(1, -2)) == "1 - 2i" and repr(Num(2)) == "Num('2')"
+    assert str(Num(1, -2)) == "1 - 2i" and repr(Num(2)) == "2" and repr([Num("0.5"), Num(1, 2)]) == "[0.5, 1 + 2i]"
     assert f"{Num('3.14159'):.2f}" == "3.14"
     for bad in ("", "abc", "1/3", "1..2"):
         raises(ValueError, Num, bad)

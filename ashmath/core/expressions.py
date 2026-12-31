@@ -1039,11 +1039,17 @@ def _choices(functions, trees):
     return out
 
 
+_as_program = [0]        # above 0 while formulas are written for a program, which must read all digits back
+
+
 def _number_text(v):
-    """(text, precedence) for a number, written so Python can read it back."""
+    """(text, precedence) for a number."""
     if not v.is_real():
         if v.real:
-            return f"Num('{v}')", 5
+            if _as_program[0]:
+                return f"Num('{v}')", 5
+            im = _number_text(Num(0, abs(v.imag)))
+            return f"({_number_text(v.real)[0]} {'-' if v.imag < 0 else '+'} {im[0]})", 5
         im = v.imag
         if im == 1:
             return "I", 5
@@ -1055,7 +1061,7 @@ def _number_text(v):
     elif _digits(v._re[0]) <= 15:      # Python reads it back exactly
         text = str(v)
     else:
-        text = f"Num('{v}')"
+        text = f"Num('{v}')" if _as_program[0] else str(v)
     return text, 3 if text.startswith("-") else 5
 
 

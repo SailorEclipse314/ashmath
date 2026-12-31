@@ -287,7 +287,7 @@ def derivative_operator(order=1):
     --------
     >>> D = derivative_operator()
     >>> D(lambda x: x**3), D.eigenvalue_of(lambda x: exp(2*x))
-    (lambda x: 3*x**2, Num('2'))
+    (lambda x: 3*x**2, 2)
     """
     if not isinstance(order, int) or order < 1:
         raise ValueError("the order must be a whole number, 1 or more")
@@ -338,11 +338,11 @@ def momentum_operator(hbar=1):
     --------
     >>> p = momentum_operator()
     >>> p.eigenvalue_of(lambda x: exp(3*I*x))
-    Num('3')
+    3
     >>> x = position_operator()
     >>> energy = (p**2 + x**2)/2                              # the harmonic oscillator
     >>> energy.eigenvalue_of(lambda x: x*exp(-x**2/2))
-    Num('1.5')
+    1.5
     """
     hbar = _real(hbar, "hbar")
 
@@ -482,7 +482,7 @@ def parity_operator():
     --------
     >>> P = parity_operator()
     >>> P.eigenvalue_of(cos), P.eigenvalue_of(sin), P.eigenvalue_of(exp)
-    (Num('1'), Num('-1'), None)
+    (1, -1, None)
     """
     return FunctionOperator(lambda f: lambda x: f(-x), "P", parity_operator)
 
@@ -509,9 +509,9 @@ def volterra_operator(start=0):
     --------
     >>> V = volterra_operator()
     >>> round(V(cos)(1) - sin(1), 14)
-    Num('0')
+    0
     >>> round((V*V)(lambda x: x)(3), 14)                     # x**3/6
-    Num('4.5')
+    4.5
     """
     start = _real(start, "start")
 
@@ -535,7 +535,7 @@ def averaging_operator():
     --------
     >>> A = averaging_operator()
     >>> A(lambda x: x**2)(3), A.eigenvalue_of(lambda x: x**2)       # x**s has the eigenvalue 1/(s + 1)
-    (Num('3'), Num('0.33333333333333'))
+    (3, 0.33333333333333)
     """
     def rule(f):
         g = _integrated(Num(0), f)

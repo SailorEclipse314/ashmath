@@ -30,7 +30,7 @@ all of it is 0, it is a solution, like this field that holds a plasma with its o
 
 >>> left = mhd_residual(0, lambda x, y, z: [-y, x, 5], lambda x, y, z: -(x**2 + y**2))
 >>> [f(1, 2, 3, 0) for f in left["momentum"]]
-[Num('0'), Num('0'), Num('0')]
+[0, 0, 0]
 
 Liquid metal
 ------------

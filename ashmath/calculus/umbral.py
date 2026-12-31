@@ -644,12 +644,12 @@ def umbral(p, sequence):
     Examples
     --------
     >>> umbral(lambda B: (B + 1)**5 - B**5, bernfrac)
-    Num('0')
+    0
 
     The Bell numbers follow the rule that ``(B + 1)**n`` is ``B**(n + 1)``:
 
     >>> umbral(lambda B: (B + 1)**6, bell), bell(7)
-    (Num('877'), 877)
+    (877, 877)
 
     With polynomials, ``x**k`` becomes the k-th Hermite polynomial here:
 

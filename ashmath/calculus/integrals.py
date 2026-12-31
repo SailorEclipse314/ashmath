@@ -232,23 +232,23 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
     Examples
     --------
     >>> integral(0, pi(), sin)
-    Num('2')
+    2
     >>> integral(0, 1, lambda x: exp(-x**2), precision=40)
-    Num('0.7468241328124270253994674361318530053545')
+    0.7468241328124270253994674361318530053545
     >>> integral(-inf, inf, lambda x: exp(-x**2))
-    Num('1.77245385090552')
+    1.77245385090552
 
     Up the line through 2 in the complex plane, which gives ``2*pi*i``:
 
     >>> integral(2 - I*inf, 2 + I*inf, lambda s: exp(s)/s**2)
-    Num('6.28318530717959i')
+    6.28318530717959i
 
     Over a square, and over the triangle where y goes from 0 to x:
 
     >>> integral(0, 1, lambda x, y: x*y, n=2)
-    Num('0.25')
+    0.25
     >>> integral([0, 0], [1, lambda x: x], lambda x, y: x*y, n=2)
-    Num('0.125')
+    0.125
 
     The distance after 3 s with a growing speed:
 

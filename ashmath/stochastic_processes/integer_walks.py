@@ -232,7 +232,7 @@ def lattice_return_chance(dimensions):
     Examples
     --------
     >>> [round(lattice_return_chance(d), 10) for d in (1, 2, 3, 4)]
-    [Num('1'), Num('1'), Num('0.3405373296'), Num('0.1932016732')]
+    [1, 1, 0.3405373296, 0.1932016732]
     """
     d = _count_of(dimensions, "dimensions", 1)
     if d <= 2:

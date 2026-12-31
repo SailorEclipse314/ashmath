@@ -41,9 +41,9 @@ class WorldLine:
 
     >>> twin = WorldLine(lambda t: [cos(0.8*t), sin(0.8*t)])
     >>> twin.proper_time(0, 10)
-    Num('6')
+    6
     >>> twin.proper_acceleration(3)
-    Num('1.7777777777777777777777777777777777777777777777778')
+    1.7777777777777777777777777777777777777777777777778
     """
 
     def __init__(self, position):

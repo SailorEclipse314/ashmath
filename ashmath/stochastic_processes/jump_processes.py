@@ -44,7 +44,7 @@ class MarkovProcess(_States):
     >>> machine.stationary()
     {'works': Fraction(10, 11), 'broken': Fraction(1, 11)}
     >>> round(machine.after("0.1", "works")["works"], 10)
-    Num('0.9191639235')
+    0.9191639235
     """
 
     def __init__(self, rates, states=None):
@@ -200,12 +200,12 @@ class BirthDeathProcess:
 
     >>> herd = BirthDeathProcess(lambda n: n + 1, lambda n: 2*n)
     >>> herd.chance(0), herd.mean()
-    (Num('0.5'), Num('1'))
+    (0.5, 1)
 
     Without newcomers it can die out:
 
     >>> BirthDeathProcess(lambda n: 3*n, lambda n: n).extinction_chance(2)
-    Num('0.11111111111111111111111111111111111111111111111111')
+    0.11111111111111111111111111111111111111111111111111
     """
 
     def __init__(self, birth, death, most=None):

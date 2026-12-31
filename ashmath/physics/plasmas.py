@@ -369,7 +369,7 @@ class Plasma:
         >>> f"{plasma.refractive_index('60 GHz', mode='O'):.6}"
         '0.880877'
         >>> plasma.refractive_index("20 GHz", mode="O").real       # it doesn't get in
-        Num('0')
+        0
         """
         S, D, P = self._stix(self._angular(frequency))
         R, L = S + D, S - D

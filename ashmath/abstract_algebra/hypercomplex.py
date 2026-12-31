@@ -53,7 +53,7 @@ class Hypercomplex:
     --------
     >>> x = split_complex(3, 1)
     >>> x * x, x.conjugate(), x.norm()
-    (10 + 6j, 3 - j, Num('8'))
+    (10 + 6j, 3 - j, 8)
     >>> x.inverse()
     0.375 - 0.125j
     >>> dual_number(4, 1).sqrt()
@@ -465,7 +465,7 @@ def split_complex(a, b=0):
     >>> split_complex(1, 1) * split_complex(1, -1)
     0
     >>> split_complex(2, 1).norm()
-    Num('3')
+    3
     """
     return _SPLIT(a, b)
 
@@ -599,7 +599,7 @@ def split_quaternion(a, b=0, c=0, d=0):
     >>> i * j, j * i, j * j
     (k, -k, 1)
     >>> split_quaternion(1, 2, 3, 4).norm()
-    Num('-20')
+    -20
     """
     return _SPLIT_QUATERNIONS(a, b, c, d)
 

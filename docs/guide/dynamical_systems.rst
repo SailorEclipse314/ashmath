@@ -43,7 +43,7 @@ Van der Pol's oscillator always ends in the same rhythm, wherever it starts. Tha
 >>> cycle
 <stable limit cycle with period 6.66329>
 >>> cycle.period
-Num('6.66328685932313')
+6.66328685932313
 
 Its multipliers tell how fast others come closer: that much is left of a small distance after one turn.
 
@@ -82,7 +82,7 @@ An `IteratedMap` goes in steps. The logistic map is chaotic, but it has cycles o
 Each step doubles an error, so after 50 steps ordinary floats have nothing right. `IteratedMap.orbit` uses more digits inside, and every digit you see is right:
 
 >>> logistic.orbit("0.3", 1000)[-1]
-Num('0.33527482889054827598737507211480998404860885520867')
+0.33527482889054827598737507211480998404860885520867
 
 For maps with two numbers there are Lyapunov exponents, cycles and the curves of a saddle too:
 

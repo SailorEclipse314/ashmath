@@ -58,7 +58,7 @@ class Medium:
     --------
     >>> glass = Medium(epsilon_r="2.25")
     >>> glass.index
-    Num('1.5')
+    1.5
     >>> copper = Medium(conductivity="5.96e7 S/m")
     >>> f"{copper.skin_depth('50 Hz').to('mm'):.3}"
     '9.22 mm'
@@ -1003,7 +1003,7 @@ def solve_maxwell(E, B=0, medium=None, precision=8):
     >>> ring = lambda x, y, z: Vector(-y, x, 0) * exp(-x**2 - y**2 - z**2)
     >>> light = solve_maxwell(ring, 0, Medium.natural())
     >>> light.E(1, 0, 0, 0)[1], light.E(1, 0, 0, 1)[1]
-    (Num('0.36787944'), Num('-0.20878981'))
+    (0.36787944, -0.20878981)
     """
     m = _medium(medium)
     if m.conductivity:
@@ -1088,7 +1088,7 @@ def flux(F, surface, u, v, precision=10):
 
     >>> half = lambda u, v: [sin(u)*cos(v), sin(u)*sin(v), cos(u)]
     >>> flux(lambda x, y, z: Vector(0, 0, 1), half, (0, pi()/2), (0, 2*pi()))
-    Num('3.141592654')
+    3.141592654
     """
     F = _vector(F, _names_of(F), "the field")
     parts = [_written(lambda a, b, i=i: surface(a, b)[i], ["u", "v"]) for i in range(3)]

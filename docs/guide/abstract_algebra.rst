@@ -106,7 +106,7 @@ Quaternions do this without the trouble that angles give:
 
 >>> q = rotation_quaternion([1, 1, 1], 2*pi()/3)
 >>> [round(x, 30) for x in q.rotate([1, 2, 3])]
-[Num('3'), Num('1'), Num('2')]
+[3, 1, 2]
 
 Hypercomplex numbers
 --------------------

@@ -56,7 +56,7 @@ An integral like this is 0 on average, and its variance is an ordinary integral:
 
 >>> J = ito_integral(lambda t, W: t*W)
 >>> J.mean(), J.variance(2)
-(Num('0'), Num('4'))
+(0, 4)
 
 Averages and densities
 ----------------------
@@ -65,11 +65,11 @@ Where is X after some time? For many equations the mean and the variance are exa
 
 >>> warm = ItoProcess.ornstein_uhlenbeck(pull=1, level=20, sd=2)          # a room that is kept at 20 degrees
 >>> warm.mean(1, start=10)
-Num('16.321205588285576784044762298385391325541888689682')
+16.321205588285576784044762298385391325541888689682
 >>> warm.at(1, start=10)
 <random variable: normal(16.3212, 1.31504)>
 >>> warm.chance_before(22, 18, start=19)
-Num('0.313698952704013')
+0.313698952704013
 
 The density changes by an ordinary partial differential equation, that of Fokker and Planck:
 
@@ -99,7 +99,7 @@ A call lets you buy a stock later for a price that is fixed now. If the stock is
 >>> call
 <option worth 10.4506, delta 0.6368>
 >>> implied_volatility(12, 100, 100, 1, "0.05")          # what volatility gives the price 12?
-Num('0.24111689368216441635262629818152099128804657374427')
+0.24111689368216441635262629818152099128804657374427
 
 `american_option` is for options that you can use at any time.
 

@@ -14,7 +14,7 @@ Which frequencies are in this data?
 >>> data = [sin(2*pi()*5*k/100) + sin(2*pi()*12*k/100)/2 for k in range(100)]
 >>> S = power_spectrum(data, rate=100)
 >>> [(f, round(p, 10)) for f, p in S.peaks()]
-[(Num('5'), Num('0.5')), (Num('12'), Num('0.125'))]
+[(5, 0.5), (12, 0.125)]
 
 If the waves don't fit the length of the data, their peaks spill over. A `window` such as ``window="hann"`` stops that. With
 ``length=`` it takes the average over shorter stretches, which is good for noise.
@@ -23,7 +23,7 @@ If the waves don't fit the length of the data, their peaks spill over. A `window
 
 >>> slow = frequency_filter(data, high=8, rate=100)
 >>> round(slow[7] - sin(2*pi()*5*7/100), 40)
-Num('0')
+0
 
 If the frequencies change with time, `short_time_fourier_transform` looks at one stretch after the other. This sound gets higher:
 
@@ -52,7 +52,7 @@ Other transforms of lists
 `walsh_hadamard_transform` only the numbers 1 and -1:
 
 >>> walsh_hadamard_transform([1, 0, 1, 0, 0, 1, 1, 0])
-[Num('4'), Num('2'), Num('0'), Num('-2'), Num('0'), Num('2'), Num('0'), Num('2')]
+[4, 2, 0, -2, 0, 2, 0, 2]
 
 `number_theoretic_transform` works with whole numbers modulo a prime, without any rounding. Multiplying the transforms of two lists
 gives their convolution, as always:
@@ -70,12 +70,12 @@ Next to a jump, the sums of a Fourier series swing past the function by about 9%
 
 >>> S = fourier_series(lambda x: 1 if x > 0 else -1, terms=9)
 >>> S(0.3)
-Num('1.18020450546331')
+1.18020450546331
 
 Fejér's averages of the sums never do that:
 
 >>> S.smoothed()(0.3)
-Num('0.751513491569026')
+0.751513491569026
 
 ``S.smoothed("lanczos")`` follows the function more closely, and there are others. The averages come from `fejer_kernel`, the
 sums themselves from `dirichlet_kernel`, and `poisson_kernel` solves Laplace's equation in a disk. ``S.energy()`` adds up the
@@ -85,7 +85,7 @@ squares of the waves, which by Parseval's theorem goes to the average of f squar
 
 >>> s = poisson_summation(lambda t: 1/(1 + t**2))
 >>> round(s.direct - s.waves, 45), round(s.waves - pi()/tanh(pi()), 45)
-(Num('0'), Num('0'))
+(0, 0)
 
 Spikes and steps
 ----------------
@@ -106,7 +106,7 @@ waves, and take derivatives, where a jump becomes a spike:
 >>> (unit_step() * cos).derivative() + unit_step() * sin
 <generalized function of t: delta(t)>
 >>> dirac_delta(2).pair(lambda t: t**3)
-Num('8')
+8
 
 `pulse` goes up and down again, and `principal_value` is 1/t.
 
@@ -123,7 +123,7 @@ copies in all sizes and at all places are a basis too:
 
 >>> C = wavelet_transform([5, 5, 5, 5, 9, 9, 9, 9])
 >>> [[round(v, 6) for v in level] for level in C.details]
-[[Num('0'), Num('0'), Num('0'), Num('0')], [Num('0'), Num('0')], [Num('-5.656854')]]
+[[0, 0, 0, 0], [0, 0], [-5.656854]]
 >>> C.inverse() == [5, 5, 5, 5, 9, 9, 9, 9]
 True
 
@@ -133,7 +133,7 @@ their values:
 
 >>> W = Wavelet("db2")
 >>> round(W.scaling_function(1) - (1 + sqrt(3))/2, 45)
-Num('0')
+0
 
 `continuous_wavelet_transform` works with a function, for any size and place.
 
@@ -147,10 +147,10 @@ the rest:
 >>> G = symmetric_group(3)
 >>> S = group_fourier_series(dict(zip(G, [10, 4, 7, 1, 5, 3])), G)
 >>> [round(v, 6) for v in S.energies()]
-[Num('25'), Num('0'), Num('8.333333')]
+[25, 0, 8.333333]
 
 On a sphere the waves are the spherical harmonics:
 
 >>> S = spherical_harmonic_series(lambda theta, phi: cos(theta)**2, 2)
 >>> S.c(2, 0), S(pi()/3, 1)
-(Num('1.0568872793616'), Num('0.25'))
+(1.0568872793616, 0.25)

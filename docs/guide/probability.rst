@@ -12,14 +12,14 @@ it like with a number. What comes out is a random variable again:
 >>> a, b = RandomVariable.die().copies(2)
 >>> total = a + b
 >>> probability(total == 7)
-Num('0.16666666666666666666666666666666666666666666666667')
+0.16666666666666666666666666666666666666666666666667
 >>> total.mean(), total.support()
-(Num('7'), (Num('2'), Num('12')))
+(7, (2, 12))
 
 ``copies`` makes independent ones. The same variable stays the same: ``a + a`` is twice one die, not two dice.
 
 >>> (a + a).variance(), (a + b).variance()
-(Num('11.666666666666666666666666666666666666666666666667'), Num('5.8333333333333333333333333333333333333333333333333'))
+(11.666666666666666666666666666666666666666666666667, 5.8333333333333333333333333333333333333333333333333)
 
 There are ready-made ones for the usual distributions, and you can give your own chances as a dict or your own
 density as a function:
@@ -29,10 +29,10 @@ density as a function:
 0.682689
 >>> prize = RandomVariable({0: 0.9, 10: 0.09, 500: 0.01})
 >>> prize.mean()
-Num('5.9')
+5.9
 >>> T = RandomVariable(lambda x: 2*x, on=(0, 1))
 >>> T.mean()
-Num('0.666666666667')
+0.666666666667
 
 If ashmath knows the distribution of a sum or another mix, the answer has all digits:
 
@@ -46,9 +46,9 @@ Else it works out integrals, and then you get about 12 digits:
 
 >>> U, V = RandomVariable.uniform(), RandomVariable.exponential(1)
 >>> probability(U * V > 1)
-Num('0.148495506776')
+0.148495506776
 >>> largest(U, V).mean()
-Num('1.13212055883')
+1.13212055883
 
 What a variable can tell you
 ----------------------------
@@ -60,7 +60,7 @@ Besides ``mean``, ``variance`` and ``standard_deviation`` there are ``quantile``
 >>> print(round(wait.quantile(0.9), 6))
 11.512925
 >>> wait.moment(3)
-Num('750')
+750
 
 A generating function holds all moments at once. Its derivatives at 0 are the moments:
 
@@ -68,7 +68,7 @@ A generating function holds all moments at once. Its derivatives at 0 are the mo
 >>> M
 lambda t: 1/(1 - 5*t)
 >>> derivative(M, 3)(0)
-Num('750')
+750
 
 A mean that doesn't exist gives an error rather than a wrong number:
 
@@ -83,15 +83,15 @@ If you know something
 ``given`` says what you know. For a chance and for a mean:
 
 >>> probability(a == 6, given=a + b >= 10)
-Num('0.5')
+0.5
 >>> expectation(a, given=a + b >= 10)
-Num('5.3333333333333333333333333333333333333333333333333')
+5.3333333333333333333333333333333333333333333333333
 
 ``X.given`` gives a new variable. It also works for an exact value of a continuous one:
 
 >>> X, Y = RandomVariable.normal().copies(2)
 >>> X.given(X + Y == 2).mean()
-Num('1')
+1
 
 An exponential waiting time doesn't remember how long you have waited already:
 
@@ -115,7 +115,7 @@ in 10 throws:
 >>> coin
 <random variable: beta(8, 4)>
 >>> probability(coin > 0.5)
-Num('0.88671875')
+0.88671875
 
 Several variables at once
 -------------------------
@@ -125,17 +125,17 @@ covariances of normal ones:
 
 >>> X, Y = JointDistribution.normal([0, 0], [[1, 0.6], [0.6, 1]])
 >>> X.correlation(Y)
-Num('0.6')
+0.6
 >>> (X - Y).variance()
-Num('0.8')
+0.8
 >>> Y.given(X == 2).mean()
-Num('1.2')
+1.2
 
 A random point in a triangle. ``where`` says where the density is above 0:
 
 >>> x, y = JointDistribution(lambda x, y: 2, on=[(0, 1), (0, 1)], where=lambda x, y: x + y < 1)
 >>> x.covariance(y)
-Num('-0.0277777777778')
+-0.0277777777778
 
 If a density jumps, always say where, with ``where`` or ``breaks``. An integral over a jump that ashmath doesn't
 know about is slow or fails.
@@ -163,7 +163,7 @@ work out from data:
 0.659 11.341
 >>> set_seed(1)
 >>> bootstrap(data, median, count=200).interval
-(Num('1'), Num('12'))
+(1, 12)
 
 `fisher_information` says how much one number of data can tell at most. The hypothesis tests are in
 :doc:`statistics`, and measures without a density are in :doc:`measure_theory`.

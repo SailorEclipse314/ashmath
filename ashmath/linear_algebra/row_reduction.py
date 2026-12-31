@@ -5,7 +5,7 @@ from functools import wraps
 from ..core.num import Num
 from ..core.precision import _round_to
 from ..core.vector import Vector
-from ..core.matrix import Matrix, _all_nums, _native
+from ..core.matrix import Matrix, _all_nums, _dot, _native, _with_sums
 
 __all__ = ["rref", "rank", "nullity", "null_space", "column_space", "row_space",
            "left_null_space"]
@@ -45,10 +45,12 @@ def _round_all(x):
         return x + 0
     if isinstance(x, Vector):
         size = max([abs(c) for c in x] + [Num(0)])
-        return Vector([_clean(c, size) for c in x])
+        tiny = _tiny(size)
+        return Vector([_clean(c, size, tiny) for c in x])
     if isinstance(x, Matrix):
         size = max([abs(c) for r in x.entries for c in r] + [Num(0)])
-        return Matrix([[_clean(c, size) for c in r] for r in x.entries])
+        tiny = _tiny(size)
+        return Matrix([[_clean(c, size, tiny) for c in r] for r in x.entries])
     if isinstance(x, tuple):
         return tuple(_round_all(v) for v in x)
     if isinstance(x, list):
@@ -58,10 +60,14 @@ def _round_all(x):
     return x
 
 
-def _clean(c, size):
-    if not isinstance(c, Num):
+def _tiny(size):
+    return size * Num(10) ** -(Num.precision - 3)
+
+
+def _clean(c, size, tiny=None):
+    if not isinstance(c, Num) or not c:
         return c
-    if size and abs(c) <= size * Num(10) ** -(Num.precision - 3):
+    if size and abs(c) <= (_tiny(size) if tiny is None else tiny):
         return Num(0)
     return _round_to(c, size or abs(c), Num.precision)
 
@@ -101,13 +107,63 @@ def _vectors(vectors):
 
 def _rref_raw(rows, tol=None):
     """Row reduce a list of lists in place; returns pivot columns."""
-    m = len(rows)
-    n = len(rows[0]) if rows else 0
     scale = max([abs(v) for r in rows for v in r] + [Num(0)])
     tol = _tolerance(scale) if tol is None else tol
-    if _native and _all_nums(rows):
+    if not _all_nums(rows):
+        rows[:], pivots = _reduced_by_steps(rows, tol)
+    elif _native:
         rows[:], pivots = _native.matrix_reduce(rows, Num(tol))
-        return pivots
+    else:
+        rows[:], pivots = _with_sums(_reduced_by_sums, _reduced_by_steps, rows, tol)
+    return pivots
+
+
+def _reduced_by_sums(rows, tol):
+    """Columns from the left, each with sums of products like in an LU factorization, and then rows from below."""
+    m, n = len(rows), len(rows[0]) if rows else 0
+    rows, left = [list(r) for r in rows], [[] for _ in rows]
+    pivots = []
+    for c in range(n):
+        r = len(pivots)
+        if r == m:
+            break
+        above = [rows[t][c] for t in range(r)]
+        if r:
+            for i in range(r, m):
+                rows[i][c] = _dot(rows[i][c], left[i], above, True)
+        p = max(range(r, m), key=lambda i: abs(rows[i][c]))
+        if abs(rows[p][c]) <= tol:
+            for i in range(r, m):
+                rows[i][c] = Num(0)
+            continue
+        rows[r], rows[p] = rows[p], rows[r]
+        left[r], left[p] = left[p], left[r]
+        if r:
+            for j in range(c + 1, n):
+                rows[r][j] = _dot(rows[r][j], left[r], [rows[t][j] for t in range(r)], True)
+        for i in range(r + 1, m):
+            left[i].append(rows[i][c] / rows[r][c] if rows[i][c] else Num(0))
+            rows[i][c] = Num(0)
+        pivots.append(c)
+    rank = len(pivots)
+    rows[rank:] = [[Num(0)] * n for _ in range(rank, m)]
+    for j in range(n):
+        if j in pivots:
+            continue
+        for r in range(rank - 1, -1, -1):
+            if r + 1 < rank:
+                after = range(r + 1, rank)
+                rows[r][j] = _dot(rows[r][j], [rows[r][pivots[s]] for s in after], [rows[s][j] for s in after], True)
+            rows[r][j] = rows[r][j] / rows[r][pivots[r]]
+    for r in range(rank):
+        for s in range(r, rank):
+            rows[r][pivots[s]] = Num(int(r == s))
+    return [[Num(0) if abs(v) <= tol else v for v in row] for row in rows], pivots
+
+
+def _reduced_by_steps(rows, tol):
+    rows = list(rows)
+    m, n = len(rows), len(rows[0]) if rows else 0
     pivots = []
     r = 0
     for c in range(n):
@@ -127,9 +183,7 @@ def _rref_raw(rows, tol=None):
                 rows[i] = [a - f * b for a, b in zip(rows[i], rows[r])]
         pivots.append(c)
         r += 1
-    for i in range(m):
-        rows[i] = [Num(0) if abs(v) <= tol else v for v in rows[i]]
-    return pivots
+    return [[Num(0) if abs(v) <= tol else v for v in row] for row in rows], pivots
 
 
 @_guarded()
