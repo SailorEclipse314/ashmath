@@ -196,6 +196,7 @@ def linear_regression(xs, ys):
     --------
     polyfit : A polynomial instead of a line.
     curve_fit : Any other curve.
+    fit_report : A fit to points that have uncertainties.
     correlation : How close the points are to a line.
 
     Notes

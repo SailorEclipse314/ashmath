@@ -1894,6 +1894,17 @@ class Plot:
             plots[0]._server.wait([plot._server for plot in plots])
             self.close()
 
+    def _repr_html_(self):
+        """The plot in a notebook, as a page by itself that needs no Python."""
+        if not self.layers or self._running:
+            return None
+        try:
+            page = self._page(10)
+        except ValueError:
+            return None
+        from html import escape
+        return f'<iframe srcdoc="{escape(page)}" style="width:100%;height:480px;border:0" sandbox="allow-scripts allow-downloads"></iframe>'
+
     def close(self):
         """Stop a plot that was shown with wait=False, and those beside it."""
         for plot in self._group.plots:

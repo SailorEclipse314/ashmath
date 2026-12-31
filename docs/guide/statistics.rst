@@ -108,4 +108,6 @@ x**2 + 1
 >>> s(1.5)
 0.5
 
+Points with uncertainties, and a full report about the fit, are in :doc:`scientists_toolbox`. Columns of data from a file are in :doc:`data_tables`.
+
 If you have a function instead of points, see :doc:`approximation theory <approximation_theory>`.

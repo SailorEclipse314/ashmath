@@ -30,6 +30,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    variations
    statistics
    probability
+   error_propagation
+   data_tables
+   scientists_toolbox
    transforms
    tensors
    geometry

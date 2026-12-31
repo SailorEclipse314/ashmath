@@ -153,6 +153,11 @@ Arbitrary-precision math in pure Python, with no dependencies.
     solve_volterra(lambda s, t: t - s, lambda s: s)     # f(s) = sin(s): integral equations
     green_function(lambda D: -D**2)              # x*(1 - s) for x < s: a string that is pushed at s; also mirror images
     electron_mass                                # <electron_mass: 9.1093837139e-31 +- 2.8e-40 kg>
+    Measurement("1.204 +- 0.003 m")/Measurement("2.202 +- 0.008 s")**2    # 0.2483 +- 0.0019 m/s^2: uncertainties go along, also correlated ones
+    read_csv("data.csv").group("metal").summary(mean=("density", "measurement"))    # tables with units: filter, group, join, plot
+    print(fit_report(lambda t, N, k: N*exp(-k*t), hours, counts, [1000, 1], y_errors=30))    # a fit with chi-square, correlations and intervals
+    factor_effects(factorial_design({"T": (20, 80), "p": (1, 5)}).with_column("y", results), "y")    # which experiments to do, and what they say
+    to_latex(derivative(lambda x: sin(x)/x))     # formulas, tables and fits for a paper
     Num.precision = 100                          # work with 100 digits
 
 ## Install
@@ -451,6 +456,9 @@ Other coordinates and complex functions work too:
 | `clifford_theory` | how the characters of a group split over a normal subgroup: orbits, inertia groups, Clifford's correspondence, extensions, Gallagher's theorem; characters that come from smaller groups, M-groups |
 | `high_precision` | whole-number relations between numbers (PSLQ), polynomials and formulas for a number from its digits, short vectors in lattices (LLL), sums to very many digits, far digits of pi, digits that are proven |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
+| `error_propagation` | numbers with an uncertainty that goes along through every formula, also when they are correlated: repeated readings, weighted means, what the uncertainty consists of, rounding for reports, random inputs |
+| `data_tables` | tables whose columns have units: read and write CSV and JSON, filter, sort, group, join, plot |
+| `scientists_toolbox` | fits with full error reports, also with errors in x, and which curve is best; design of experiments, effects of factors, best conditions, how many measurements it takes; results as LaTeX and in notebooks |
 | `relativity` | four-vectors, Lorentz boosts, world lines, rockets and collisions; 24 ready-made spacetimes, from Minkowski to Kerr-Newman, wormholes and warp drives, and your own; Einstein's field equations, energy-momentum tensors, geodesics, light rays, horizons, tidal forces; black holes, neutron stars, the expanding universe, and gravitational waves |
 
 `ashmath_summary.txt` lists every function.
@@ -576,6 +584,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_plasma_physics.py     # plasmas, waves, drifts, fusion
     python tests/test_mhd.py                # magnetohydrodynamics
     python tests/test_relativity.py         # special and general relativity
+    python tests/test_error_propagation.py  # uncertainties against exact rules and random numbers
+    python tests/test_data_tables.py        # tables against plain lists, files written and read back
+    python tests/test_scientists_toolbox.py # fits, designs, LaTeX
     python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_parallel_computing.py # other processes, arrays, and graphics cards if there is an OpenCL driver
     python tests/test_distributed_mathematics.py    # speedup laws, plans, simulated clusters, equations in parts

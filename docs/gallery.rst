@@ -2680,6 +2680,52 @@ smaller. With 50 digits, nothing is left when x gets to about 10**-25. Here x is
        p.points([(k, digits_lost(f, Num(10)**k/3)) for k in range(-30, 1)], line=True, size=7, width=2, color=color, label=label)
    p.show()
 
+Data and measurements
+---------------------
+
+.. image:: _static/gallery/decay_fit.png
+   :alt: Points with error bars that go down, a curve through them, and a narrow band around it
+
+Counts from a radioactive sample, each with its uncertainty, and the curve that fits best. The band is where the true curve is with a chance of 95%:
+
+.. code-block:: python
+
+   t = Table({"time [h]": range(10), "count": [212, 148, 107, 69, 58, 36, 22, 20, 11, 8]})
+   fit = fit_report(lambda t, N, k: N*exp(-k*t), t["time"], t["count"], [200, 0.3], y_errors=[sqrt(n) for n in t["count"]])
+   p = fit.plot()
+   p.settings(title=f"Half-life {ln(2)/fit['k']} hours")
+   p.show()
+
+.. image:: _static/gallery/badly_known_ratio.png
+   :alt: Bars that rise steeply and fall slowly, with a symmetric bell curve on top that doesn't fit
+
+10.0 +- 0.5 divided by 2.0 +- 0.4. The usual rule gives the red bell curve. Random inputs show that large answers are much likelier than it says:
+
+.. code-block:: python
+
+   x, y = Measurement("10.0 +- 0.5"), Measurement("2.0 +- 0.4")
+   spread = propagate_randomly(lambda x, y: x/y, x, y, count=20000, seed=1)
+   p = Plot(title="Is the uncertainty the same on both sides?", x=(1.5, 13), y=(-0.03, 0.46))
+   p.histogram([v for v in spread.values if 1.5 < v < 13], bins=70, density=True, label="random inputs")
+   p.distribution("normal", (x/y).value, (x/y).uncertainty, color="#d62728", width=3, label=f"the usual rule: {x/y}")
+   p.show()
+
+.. image:: _static/gallery/best_conditions.png
+   :alt: A colored hill from above with a cross at its top and 13 points around it
+
+Which temperature and time give the most? Dots are the 13 experiments, and the colors are the curved surface that fits their results. The cross is its top:
+
+.. code-block:: python
+
+   t = central_composite_design({"T [degC]": (50, 70), "time [min]": (20, 40)}, center=5)
+   t = t.with_column("yield", [61, 72, 65, 70, 60, 73, 66, 69, 79, 78, 80, 79, 78], "%")
+   s = response_surface(t, "yield")
+   p = Plot(title=f"{s.value:.3g} at {s.best['T']:.3g} and {s.best['time']:.3g}", x=(44, 80), y=(14, 48), legend=False, x_label="T [degC]", y_label="time [min]")
+   p.heatmap(lambda x, y: s(T=x, time=y).value, x=(44, 76), y=(14, 46))
+   p.points(t["T"].numbers, t["time"].numbers, color="black", size=8)
+   p.points([(s.best["T"].value, s.best["time"].value)], shape="cross", size=16, color="white")
+   p.show()
+
 Surfaces
 --------
 
