@@ -6,6 +6,8 @@ from ..core.functions import exp
 from ..core.matrix import _native
 from ..core.precision import _round_to
 from ..core.compiled import _compiled_slopes
+from ..core.dual import _Dual, _primal
+from ..core.flows import _depth, _plain, _rounded_slopes, _sampled
 from .derivatives import _derivative_once, _value_and_slope
 
 __all__ = ["find_root", "polyroots"]
@@ -172,6 +174,12 @@ def find_root(f, start, precision=None, _scale=None):
     from .systems import _find_root_of_system, _is_system
     if _is_system(f, start):
         return _find_root_of_system(f, start, p)
+    start = _primal(start) if not isinstance(start, (list, tuple)) else [_primal(v) for v in start]
+    inside = isinstance(start, list) and len(start) == 2
+    sample = _sampled(f, Num(start[0]) + (Num(start[1]) - Num(start[0])) * Num("0.4137") if inside else Num(start), near=not inside) \
+        if inside or not isinstance(start, list) else None
+    if isinstance(sample, _Dual):
+        return _with_slopes(f, find_root(_plain(f, sample.tag), start, precision, _scale), _depth([sample]))
     d1 = _derivative_once(f)
     wanted_before = _wanted[0]
     _wanted[0] = max(_wanted[0] or 0, p + 5)   # digits asked of solutions inside
@@ -243,6 +251,22 @@ def find_root(f, start, precision=None, _scale=None):
     return _round_to(x, abs(x), p)
 
 
+def _with_slopes(f, x, depth):
+    """A root x of f, when f has numbers in it that carry slopes. A step of Newton's method gives x the right ones.
+    depth is how many slopes are inside each other."""
+    old = Num.precision
+    Num.precision = old + 10
+    try:
+        for _ in range(depth):
+            value, slope = _value_and_slope(f, x)
+            if abs(_primal(slope)) <= Num(10) ** -(old // 2):
+                raise ZeroDivisionError("a repeated root has no derivative")
+            x = x - value / slope
+    finally:
+        Num.precision = old
+    return _rounded_slopes(x)
+
+
 # ---------------------------------------------------------------------------
 # All the roots of a polynomial
 # ---------------------------------------------------------------------------
@@ -291,6 +315,13 @@ def polyroots(coefficients, precision=None):
     if not isinstance(p, int) or p < 1:
         raise ValueError("precision must be a whole number, 1 or more")
     c = [Num(a) for a in coefficients]
+    if any(isinstance(a, _Dual) for a in c):
+        def value(x):
+            total = c[0]
+            for a in c[1:]:
+                total = total * x + a
+            return total
+        return [_with_slopes(value, x, _depth(c)) for x in polyroots([_primal(a) for a in c], precision)]
     while c and not c[0]:
         c.pop(0)
     if not c:

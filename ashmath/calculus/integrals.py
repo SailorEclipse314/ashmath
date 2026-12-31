@@ -5,6 +5,8 @@ from ..core.state import _NeedsUnits, _wanted, _WithUnits
 from ..core.arithmetic import ZERO, _div, _mul, _norm
 from ..core.constants import _constant, _fix, _sin_cos
 from ..core.num import Num
+from ..core.dual import _Dual, _dual, _plus, _primal, _times
+from ..core.flows import _apart, _linear_in_f, _outer_tag, _sampled
 from ..core.functions import exp
 from ..core.precision import _round_to
 from ..core.compiled import _Compiled, _compiled, Formula
@@ -283,12 +285,44 @@ def integral(lower, upper=None, f=None, n=1, precision=15):
         if callable(first) and not isinstance(first, Num):
             raise ValueError(f"the outermost {name} limit must be a number")
     if not any(isinstance(limit, _WithUnits) for limit in lows + highs):
+        moved = _with_slopes(lows, highs, f, n, precision)
+        if moved is not None:
+            return moved
         try:
             return _plain_integral(lower, upper, f, n, precision)
         except _NeedsUnits:                # f gives a number with a unit, or a limit has one
             pass
     from .with_units import _integral_with_units
     return _integral_with_units(lows, highs, f, n, precision, _plain_integral)
+
+
+def _with_slopes(lows, highs, f, n, precision):
+    """The integral if a limit is a number that carries a slope, or if f has such numbers in it. Otherwise None."""
+    tag = _outer_tag(lows + highs)
+    (a, b), (da, db) = ([lows[0], highs[0]], (0, 0)) if tag is None else _apart([lows[0], highs[0]], tag)
+    point = []
+    for low, high in zip(lows, highs):
+        try:
+            low, high = [_primal(v(*point)) if callable(v) and not isinstance(v, Num) else _primal(v) for v in (low, high)]
+            point.append(_between(low, high))
+        except (TypeError, ValueError, ArithmeticError):
+            return None
+    sample = _sampled(f, *point)
+    if tag is None or isinstance(sample, _Dual) and sample.tag > tag:
+        return _linear_in_f(lambda g: integral(lows if n > 1 else a, highs if n > 1 else b, g, n, precision), f, sample)
+    if n > 1:
+        raise TypeError("inside derivative(), only the limits of single integrals can move. Write the others inside each other")
+    (value,), (inside,) = _apart([integral(a, b, f, 1, precision)], tag)
+    ends = [_times(_apart([f(x)], tag)[0][0], dx) for x, dx in ((b, db), (a, da))]           # f(b) db - f(a) da
+    return _dual(tag, value, _plus(inside, _plus(ends[0], -ends[1])))
+
+
+def _between(a, b):
+    """A number between two limits, which can be infinite."""
+    from .series import _infinite
+    if _infinite(a) or _infinite(b):
+        return Num("0.7") if _infinite(a) and _infinite(b) else Num(b) - Num("0.7") if _infinite(a) else Num(a) + Num("0.7")
+    return Num(a) + (Num(b) - Num(a)) * Num("0.4137")
 
 
 def _plain_integral(lower, upper, f, n, precision, asked=None):

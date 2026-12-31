@@ -483,9 +483,13 @@ def solve_ode(f, t0, initial, precision=15, method="auto", stop=None):
     old = Num.precision
     Num.precision = precision + 15
     try:
-        sample = f(Num(t0), *[Num(v) for v in initial])
+        sample = f(Num(_primal(t0)), *[Num(_primal(v)) for v in initial])
     finally:
         Num.precision = old
+    if isinstance(sample, Vector) and any(isinstance(v, Expr) for v in sample) or isinstance(sample, Expr):
+        raise _CantWrite("solve_ode can't be part of a formula")
+    if any(isinstance(v, _Dual) for v in [t0] + initial + (list(sample) if isinstance(sample, Vector) else [sample])):
+        raise TypeError("inside derivative() or value_and_gradient(), solve_ode can't use the numbers that you take derivatives by. ode_gradient does that")
     m = len(sample) if isinstance(sample, Vector) else 1
     if s % m:
         raise ValueError(f"f returns {m} values but there are {s} initial values; "

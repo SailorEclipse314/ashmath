@@ -2,9 +2,10 @@
 
 from ..core.state import _wanted
 from ..core.num import Num
-from ..core.dual import _Dual
+from ..core.dual import _Dual, _primal
+from ..core.flows import _depth, _newest, _plain, _rounded_slopes, _sampled
 from ..core.compiled import _Compiled, Formula
-from ..core.expressions import _arity
+from ..core.expressions import _arity, _CantWrite, Expr
 from ..core.matrix import Matrix, solve
 from ..core.precision import _round_to
 from ..core.vector import Vector, _is_function
@@ -173,6 +174,16 @@ def _find_root_of_system(f, start, p):
         variables = len(g) if isinstance(g, VectorField) else _arity(g)
         if variables not in (0, n):            # 0: lambda *x
             raise ValueError(f"f has {variables} variables, but start has {n} numbers")
+    start = [_primal(c) for c in start]
+    sample = _sampled((lambda *x: [g(*x) for g in f]) if isinstance(f, list) else f, *[Num(c) for c in start], near=True)
+    if sample is not None and not isinstance(sample, (list, tuple, Vector)):
+        sample = [sample]
+    if any(isinstance(v, Expr) for v in sample or []):
+        raise _CantWrite("find_root can't be part of a formula")
+    tag = None if sample is None else _newest(sample)
+    if tag is not None:
+        g = [_plain(h, tag) for h in f] if isinstance(f, list) else _plain(f, tag)
+        return _with_slopes(_System(f, n), _find_root_of_system(g, start, p), _depth(list(sample)))
     old, wanted_before = Num.precision, _wanted[0]
     _wanted[0] = max(_wanted[0] or 0, p + 5)   # digits asked of solutions inside
     wp = p + 15
@@ -216,3 +227,15 @@ def _find_root_of_system(f, start, p):
         Num.precision = old
         _wanted[0] = wanted_before
     return Vector([_round_to(c, abs(c), p) for c in x])
+
+
+def _with_slopes(system, x, depth):
+    """A solution x of equations that have numbers in them that carry slopes. A step of Newton's method gives x the right ones."""
+    old = Num.precision
+    Num.precision = old + 10
+    try:
+        for _ in range(depth):
+            x = x - solve(Matrix(system.slopes(list(x))), Vector(system.values(list(x))))
+    finally:
+        Num.precision = old
+    return Vector([_rounded_slopes(c) for c in x])

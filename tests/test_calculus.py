@@ -140,8 +140,9 @@ def test_no_minimum():
         raises(ArithmeticError, minimize, f, [0, 0])
         raises(ArithmeticError, minimize, f, [1, 2])
     # integral gives 15 digits, which isn't enough for 50 here
-    raises(ArithmeticError, minimize, lambda x: integral(0, x, lambda t: t - 1), "0.5")
-    raises(ArithmeticError, minimize, lambda x, y: integral(0, x, lambda t: t - 1) + y**2, [1, 1])
+    raises(ArithmeticError, minimize, lambda x, y: integral(0, x, lambda t: exp(t) - 2) + y**2, [1, 1])
+    # but its slope is exact, and that is enough with one variable
+    assert minimize(lambda x: integral(0, x, lambda t: t - 1), "0.5") == (1, -Num("0.5"))
     raises(ValueError, minimize, sqrt, -2)
     raises(ValueError, minimize, sin, (0, inf))
     raises(ValueError, minimize, sin, I)

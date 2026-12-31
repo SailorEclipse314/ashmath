@@ -2,6 +2,8 @@
 
 from ..core.num import I, Num
 from ..core.functions import exp, ln
+from ..core.expressions import Expr, _CantWrite
+from ..core.flows import _linear_in_f, _sampled
 from ..core.precision import _log10_size, _special_guard, _whole_number
 from ..core.compiled import _compiled
 
@@ -445,6 +447,16 @@ def _sum_any(f, a, b, digits):
     return total
 
 
+def _term(f, a, b):
+    """The second or third term, because the first often has no slope even if the others do: 1/1**x and x*0."""
+    first, way = (1, 1) if _infinite(a) and _infinite(b) else (b, -1) if _infinite(a) else (a, 1)
+    many = 3 if _infinite(a) or _infinite(b) else max(1, min(3, int(b - a) + 1))
+    term = _sampled(f, Num(first + way * (many - 1)))
+    if isinstance(term, Expr):
+        raise _CantWrite("nsum can't be part of a formula")
+    return term
+
+
 def nsum(f, start, end=inf):
     """The sum of f(n) over whole numbers n, usually without end.
 
@@ -490,6 +502,9 @@ def nsum(f, start, end=inf):
     5050
     """
     a, b = _sum_bounds(start, end, "nsum")
+    moved = _linear_in_f(lambda g: nsum(g, start, end), f, _term(f, a, b))
+    if moved is not None:
+        return moved
     old = Num.precision
     Num.precision = old + 10
     try:

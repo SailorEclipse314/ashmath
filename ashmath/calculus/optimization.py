@@ -4,10 +4,13 @@ from collections import namedtuple
 
 from ..core.state import _wanted
 from ..core.num import Num
-from ..core.expressions import Expr, _arity, _as_expr, _diff
+from ..core.dual import _Dual, _primal
+from ..core.flows import _depth, _newest, _plain, _rounded_slopes, _sampled
+from ..core.expressions import _CantWrite, Expr, _arity, _as_expr, _diff
 from ..core.precision import _round_to
 from ..core.compiled import _compiled
 from ..core.vector import Vector, _is_function
+from ..core.matrix import Matrix, solve
 from .derivatives import _partial_once
 from .roots import find_root
 from .series import _infinite
@@ -176,7 +179,16 @@ def _optimize(f, start, precision, name, zero=None, nonnegative=None):
     numbers = list(start) if several else [start]
     if any(_infinite(x) for x in numbers):
         raise ValueError("start can't be infinite")
-    numbers = [Num(x) for x in numbers]
+    numbers = [Num(_primal(x)) for x in numbers]
+    sample = _sampled(f, numbers[0] + (numbers[1] - numbers[0]) * Num("0.4137")) if interval else _sampled(f, *numbers, near=True)
+    if isinstance(sample, Expr):
+        raise _CantWrite(f"{name} can't be part of a formula")
+    limits = [g for rule in (zero, nonnegative) if rule is not None for g in (rule if isinstance(rule, (list, tuple)) else [rule]) if callable(g)]
+    if limits and any(_newest(y) is not None for y in [sample] + [_sampled(g, *numbers, near=True) for g in limits] if y is not None):
+        raise TypeError(f"{name} with constraints doesn't work inside derivative()")
+    if isinstance(sample, _Dual):
+        found = _optimize(_plain(f, sample.tag), numbers if several else numbers[0], p, name)
+        return _with_slopes(f, found.x, _depth([sample]))
     if not all(x.is_real() for x in numbers):
         raise ValueError("start must be real")
 
@@ -204,6 +216,26 @@ def _optimize(f, start, precision, name, zero=None, nonnegative=None):
         Num.precision = old
         _wanted[0] = wanted_before
     return Extremum(x, sign * value)
+
+
+def _with_slopes(f, x, depth):
+    """The Extremum of f at x, when f has numbers in it that carry slopes. A step of Newton's method for the slope of f gives x the right ones. At the end of
+    an interval f isn't flat, and x stays there."""
+    point, old = list(x) if isinstance(x, Vector) else [x], Num.precision
+    slopes = [_partial_once(f, k) for k in range(len(point))]
+    Num.precision = old + 10
+    try:
+        if len(point) > 1 or abs(_primal(slopes[0](*point))) < Num(10) ** -(old // 3):
+            for _ in range(depth):
+                bends = Matrix([[_partial_once(s, k)(*point) for k in range(len(point))] for s in slopes])
+                point = [a - b for a, b in zip(point, solve(bends, Vector([s(*point) for s in slopes])))]
+        value = f(*point)
+    except ZeroDivisionError:
+        raise ZeroDivisionError("f is too flat at its lowest or highest point, so that has no derivative") from None
+    finally:
+        Num.precision = old
+    point = [_rounded_slopes(v) for v in point]
+    return Extremum(Vector(point) if isinstance(x, Vector) else point[0], _rounded_slopes(value))
 
 
 class _Problem(Exception):
