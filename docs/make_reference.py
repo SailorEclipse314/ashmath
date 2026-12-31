@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "relativity", "plotting", "simulations", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "relativity", "plotting", "simulations", "parallel_computing", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -124,6 +124,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "enumerative_combinatorics": "Enumerative combinatorics", "classes": "Things made of smaller things", "symmetry": "The same up to symmetry", "permutation_statistics": "Permutations and patterns",
           "clifford_theory": "Clifford theory", "clifford_theory.splitting": "Over a normal subgroup", "sources": "Characters from smaller groups",
           "high_precision": "High-precision mathematics", "high_precision.relations": "What a number could be", "lattices": "Short vectors", "high_precision.sums": "Very many digits", "sure_digits": "Proven digits",
+          "parallel_computing": "Several cores and graphics cards", "devices": "Processors and graphics cards", "arrays": "Long lists of floats", "many_cores": "Your functions on all cores",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

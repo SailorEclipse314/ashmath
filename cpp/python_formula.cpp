@@ -115,6 +115,31 @@ PyObject* pack(Estimate&& e) {
     return PyTuple_Pack(2, value.get(), size.get());
 }
 
+PyObject* run_many(PyObject* self, PyObject* list) {   // [(x, y, ...), ...]
+    return guard([&] {
+        Formula& f = formula_of(self);
+        Ref all(PySequence_Tuple(list));
+        std::vector<std::vector<Complex>> points;
+        for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) {
+            points.push_back(numbers(PyTuple_GetItem(all.get(), i)));
+            if (points.back().size() != f.variables()) wrong_type("wrong number of values for this formula");
+        }
+        auto values = values_at(f, points, precision());
+        return list_of(values, [](Complex& z) { return wrap(std::move(z)); });
+    });
+}
+
+PyObject* run_sum(PyObject* self, PyObject* args) {   // the first number, how many
+    return guard([&]() -> PyObject* {
+        long long first;
+        Py_ssize_t count;
+        if (!PyArg_ParseTuple(args, "Ln", &first, &count)) return nullptr;
+        if (count < 0) throw std::invalid_argument("count must be 0 or more");
+        if (formula_of(self).variables() != 1) wrong_type("wrong number of values for this formula");
+        return wrap(sum_of(formula_of(self), first, (std::size_t)count, precision()));
+    });
+}
+
 PyObject* run_gauss(PyObject* self, PyObject* args) {   // outside, a, b, [(t, w), ...]
     return guard([&]() -> PyObject* {
         PyObject *outside, *a, *b, *nodes;
@@ -171,6 +196,8 @@ PyObject* make_nodes(PyObject*, PyObject* args) {   // m, digits
 }
 
 PyMethodDef methods[] = {
+    {"many", run_many, METH_O, "The values at many points, on all cores."},
+    {"sum", run_sum, METH_VARARGS, "The sum over whole numbers in a row, on all cores."},
     {"gauss", run_gauss, METH_VARARGS, "Gauss-Legendre quadrature over the last variable."},
     {"tanh_sinh", run_tanh_sinh, METH_VARARGS, "Tanh-sinh quadrature over the last variable."},
     {"taylor", run_taylor, METH_VARARGS, "Taylor series of an ODE's solution."},

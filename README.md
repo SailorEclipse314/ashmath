@@ -105,6 +105,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     tetration(3, 3)                              # 7625597484987, a tower of three 3s; real numbers work too
     LargeNumber("3^^^4") < graham_number()       # True: numbers too large to write out, compared for sure
     convert_notation("E100#100", "beaf")         # about {10, 101.30103, 2}: Hyper-E, BEAF, arrows, fast-growing hierarchy
+    parallel_map(lambda n: factorint(2**n - 1), range(1, 120))    # any function on all cores of the processor
+    FloatArray.random(10**7).apply(lambda x: exp(-x*x)).mean()    # millions of floats at once; after use_device("gpu"), on a graphics card
     golden_ratio(), feigenbaum_delta()           # 35 mathematical constants, to any number of digits
     electron_mass * speed_of_light**2            # 8.187e-14 kg m^2/s^2: 104 physical constants, with their units
     (electron_mass * speed_of_light**2).to("keV")    # 511 keV; electron_mass.value is the plain number in SI units
@@ -223,6 +225,25 @@ On Windows, building needs the free
 with "Desktop development with C++" ticked. Without a compiler, ashmath still
 installs, but as Python only. After changing a file in `cpp/`, run
 `pip install -e .` again.
+
+## Several cores and graphics cards
+
+The C++ core uses all cores by itself. For your own functions there are `parallel_map` and `parallel_sum`, which
+work with all digits. A function that isn't a formula runs in other Python processes, also a lambda, and also on
+Windows without `if __name__ == "__main__"`.
+
+    parallel_map(f, range(10000))                # like map, but on all cores
+    parallel_sum(lambda k: sin(k)/k, 1, 10**6)
+    use_cores(2)                                 # leave the others for something else
+
+With 15 digits, a graphics card can help. It is used through OpenCL, which comes with the usual drivers, so nothing
+has to be installed.
+
+    compute_devices()                            # what there is
+    use_device("gpu")                            # single=True is faster on many cards, but has only 7 digits
+    t = FloatArray.spread(0, 1, 10**7)
+    t.apply(lambda t: exp(-t*t)).sum()/10**7
+    Matrix(rows, fast=True) @ Matrix(rows, fast=True)
 
 ## Plots
 
@@ -381,6 +402,7 @@ Other coordinates and complex functions work too:
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, split-complex, dual and other hypercomplex numbers, quaternion matrices, motions in space, number systems with your own rules |
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, graphs, points and sliders |
 | `simulations` | simulations that run in the browser, with sliders and things to drag: gravity from orbits to galaxies, pendulums, springs, collisions, spinning bodies, thrown things, heat in plates of any material, gases with pressure and entropy, random walks, wind tunnels with drag and lift, smoke, waves on water, splashing drops, light in lenses and slits, charges in fields, magnets, circuits with switches and transistors, solids that bend and crack, cloth in the wind, atoms that freeze and melt, black holes and what they look like, things near the speed of light, quantum waves, your own forces and rules, and your own equations as text, with units, sliders, and switches from one formula to another. Every number that a simulation was made with has a slider in the page (or `s.change(masses=3)`), and `s.settings(theme="dark")` changes how it looks |
+| `parallel_computing` | your own functions on all cores with all digits, sums, how many cores to use; long lists of floats and products of fast matrices on a graphics card, with the driver it already has |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
@@ -547,6 +569,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_mhd.py                # magnetohydrodynamics
     python tests/test_relativity.py         # special and general relativity
     python tests/test_units_in_calculus.py  # derivatives and integrals with units
+    python tests/test_parallel_computing.py # other processes, arrays, and graphics cards if there is an OpenCL driver
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows
 

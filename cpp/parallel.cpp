@@ -95,14 +95,22 @@ Team& team() {
 }
 
 std::atomic<bool> busy{false};
+std::atomic<std::size_t> wanted_cores{0};
 
 }  // namespace
+
+std::size_t cores() {
+    static const std::size_t all = std::max(1u, std::thread::hardware_concurrency());
+    std::size_t wanted = wanted_cores;
+    return wanted ? wanted : all;
+}
+
+void set_cores(std::size_t count) { wanted_cores = count; }
 
 void in_parallel(std::size_t count, double nanoseconds,
                  const std::function<void(std::size_t)>& job) {
     constexpr double WORTH_A_THREAD = 10e3;
-    static const std::size_t cores = std::max(1u, std::thread::hardware_concurrency());
-    std::size_t workers = std::min(cores, count);
+    std::size_t workers = std::min(cores(), count);
     if (nanoseconds < WORTH_A_THREAD * (double)workers)
         workers = (std::size_t)(nanoseconds / WORTH_A_THREAD);
     // The team may be busy if this is called while handling a signal.

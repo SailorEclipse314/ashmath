@@ -88,6 +88,9 @@ class Vector:
                            for c in parts)
         return self
 
+    def __reduce__(self):      # for pickle and copy
+        return Vector, self.parts
+
     # ---- looking inside ----
 
     def __len__(self):

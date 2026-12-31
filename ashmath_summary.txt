@@ -1,5 +1,5 @@
 ASHMATH - PROJECT SUMMARY
-As of December 28, 2026
+As of December 31, 2026
 
 
 1. WHAT IT IS
@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1528 public names in about 226,000 lines of Python and 21,400 of C++.
-It began as one file, num.py, and is now a package of 571 Python files in
-62 folders (section 23).
+It has 1535 public names in about 230,000 lines of Python and 23,000 of C++.
+It began as one file, num.py, and is now a package of 582 Python files in
+63 folders (section 23).
 
     from ashmath import *
 
@@ -3028,11 +3028,32 @@ same answers as the Python version and is used for:
     plots          the points and triangles, and solving differential equations
                    for them, with ordinary floats, and the steps of Turing machines
 
-Large matrix, prime and zeta zero jobs use all CPU cores. Without a compiler, ashmath
+Large matrix, prime and zeta zero jobs use all CPU cores. use_cores(n) allows only n of
+them. Without a compiler, ashmath
 installs as Python only. To see which one you have:
 
     from ashmath.core.number import Number
     print(Number)                 ashmath._native.Number is the C++ one
+
+
+Several cores and graphics cards (folder parallel_computing)
+
+parallel_map(f, *inputs)                 the list of f(x), on all cores, with all digits. A formula of Nums runs in C++,
+                                         any other function, also a lambda, in other Python processes
+parallel_sum(f, start, end)              the sum of f(k) for whole numbers k
+use_cores(count)                         how many cores to use. use_cores() is all. Also: with use_cores(2):
+FloatArray(values, device, single)       a long list of 15-digit floats that is worked out all at once. + - * / ** abs
+    .spread(a, b, count)  .random(count, seed)  .apply(f, *others)  .sum()  .mean()  .dot(other)  .min()  .max()
+    .floats()  .to(device)  .device  .digits  x[3]  x[10:20]
+use_device(device, single)               "gpu", "cpu" or one from compute_devices(): where new arrays are, and where products
+                                         of large matrices with fast=True are worked out. single=True has 7 digits
+compute_devices()                        a list of ComputeDevice: .name  .kind  .cores  .memory  .digits  .runs_with
+
+    parallel_map(lambda n: factorint(2**n - 1), [29, 37, 41])
+    FloatArray.spread(0, 1, 1000001).apply(lambda t: exp(-t*t)).sum()/1000000         0.746824816752086
+
+Graphics cards are used through OpenCL, which comes with their drivers. ashmath calls it with ctypes, so
+nothing has to be installed. More than 15 digits only work on the processor.
 
 
 20. CONVENTIONS TO REMEMBER
@@ -3203,7 +3224,8 @@ test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geomet
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes, test_special and test_polynomials check the C++ core, mostly against
-the Python version. README.md lists the commands.
+the Python version. test_parallel_computing
+needs an OpenCL driver for its tests of graphics cards, and leaves them out without one. README.md lists the commands.
 
 GitHub runs all of them on Windows and Linux for every pull request and
 every push to main, shared between three computers for each of them
@@ -3478,6 +3500,9 @@ separate scripts that are not part of the package.
   smaller at a steady pace.
 - eigenvalues of a fast matrix whose rows have very different sizes are worked out with more digits, in groups of up to 20 rows. In larger groups the smallest
   ones are only right to about 1e-15 of the largest. Without fast=True all have their digits.
+- On a graphics card there are only 15 digits, or 7 on some. zeta and the incomplete gamma and beta functions don't run there, and solving, det and eigenvalues of
+  fast matrices stay on the processor. FloatArray.apply needs a function without an if. The cards were tested with an OpenCL driver for processors.
+- parallel_map can't send classes from the program that runs to other processes, or open files. Then it works on one core, with a warning.
 - The norm of a SequenceOperator with several diagonals is that of a finite part, so it's a bit too small.
 - IntegralOperator, SturmLiouvilleOperator and SchrodingerOperator need smooth functions, and give at most 15 digits.
 - MatrixAlgebra.characters works for commutative algebras, RotationAlgebra.bands and .norm for fractions.
@@ -4213,5 +4238,16 @@ ashmath_project/
             quantum.py          QuantumSimulation
             custom.py           CustomSimulation
             rules.py            reads its equations, checks units, and turns them into steps
+
+        parallel_computing/
+            __init__.py
+            many_cores.py       parallel_map, parallel_sum
+            workers.py          the other processes
+            sending.py          sends functions to them, also a lambda
+            devices.py          compute_devices, use_device, use_cores, matrices on a card
+            arrays.py           FloatArray
+            plain.py            what it does without the C++ core
+            opencl.py           talks to the driver of a graphics card
+            kernels.py          the programs that run on the card
 
 

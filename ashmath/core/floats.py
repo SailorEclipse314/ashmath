@@ -6,6 +6,14 @@ otherwise. Numbers are Python floats or complexes.
 
 __all__ = []
 
+on_card = [None]          # use_device puts a function here that multiplies two Floats on a graphics card, or gives None
+
+
+def product(a, b):
+    """The matrix product of two Floats, on the graphics card if use_device chose one and it is worth it."""
+    found = on_card[0](a, b) if on_card[0] else None
+    return a.multiply(b) if found is None else found
+
 
 def _scale_for(size):
     """(p, e) where p is 2**e and size * p is about 1."""

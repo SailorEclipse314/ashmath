@@ -5,7 +5,7 @@ from .num import Num
 from .dual import _Dual
 from .expressions import Expr
 from .vector import Vector, _is_function
-from .floats import Floats
+from .floats import Floats, product
 
 try:
     from .. import _native
@@ -37,6 +37,7 @@ class Matrix:
     eigenvalues, eigenvectors : Its eigenvalues and eigenvectors.
     rref, rank : Row reduction and rank.
     Vector : A vector of numbers.
+    use_device : Products of large fast matrices on a graphics card.
 
     Notes
     -----
@@ -50,7 +51,7 @@ class Matrix:
     **Fast matrices.** For big jobs where 15 digits are enough, Matrix(rows, fast=True) uses
     ordinary floats, whatever Num.precision is. That's much faster for ``+ - * @``, powers, det,
     solve, inverse and eigenvalues, and their results are fast matrices too, also when only one of
-    the matrices was fast. Numbers you take out are Nums again, rounded to 15 digits. All other
+    the matrices was fast. With use_device("gpu"), a graphics card does large products. Numbers you take out are Nums again, rounded to 15 digits. All other
     functions work, but at their usual speed.
 
     Examples
@@ -109,6 +110,10 @@ class Matrix:
         if self._entries is None:
             self._entries = tuple(tuple(_from_float(c) for c in r) for r in self._floats.rows())
         return self._entries
+
+    def __reduce__(self):      # for pickle and copy
+        rows = self._floats.rows() if self.is_fast else self.entries
+        return Matrix, (rows, self.is_fast)
 
     def _as_floats(self):
         return Matrix(self, fast=True)._floats
@@ -310,7 +315,7 @@ class Matrix:
             if m != m2:
                 raise ValueError(f"can't multiply a {n}x{m} matrix by a {m2}x{k} matrix")
             if self.is_fast or other.is_fast:
-                return Matrix._of_floats(self._as_floats().multiply(other._as_floats()))
+                return Matrix._of_floats(product(self._as_floats(), other._as_floats()))
             return Matrix(_products(self.entries, other.entries))
         if isinstance(other, Vector):
             if len(other) != self.shape[1]:

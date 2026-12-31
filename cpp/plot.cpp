@@ -17,7 +17,7 @@ namespace {
 using C = std::complex<double>;
 
 constexpr double NONE = std::numeric_limits<double>::quiet_NaN();
-constexpr std::size_t LANES = 64;       // points worked out together
+constexpr std::size_t LANES = FloatFormula::TOGETHER;    // points worked out together
 constexpr double STEP_TIME = 8;         // nanoseconds for a step at one point, roughly
 
 // -0i would put a number on the wrong side of a branch cut.
@@ -115,10 +115,15 @@ void FloatFormula::operator()(std::size_t count, const double* in,
     });
 }
 
+void FloatFormula::only_real(std::size_t count, const double* in, double* out) const {
+    if (!real_ || outputs_.size() != 1) throw std::invalid_argument("this formula has complex numbers");
+    some(count, in, {}, out, false);
+}
+
 // Real numbers first, because they are much faster. A step that has no real
 // answer gives NaN, and only those points are worked out again with complex ones.
 void FloatFormula::some(std::size_t count, const double* in, const std::vector<double>& more,
-                        double* out) const {
+                        double* out, bool complex_too) const {
     std::size_t given = variables_ - more.size(), width = outputs_.size();
     thread_local std::vector<double> results;
     results.resize(steps_.size() * LANES);
@@ -218,6 +223,7 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
                 if (std::isinf(r)) r = NONE;
                 continue;
             }
+            if (!complex_too) continue;
             if (!complex) complex = with_complex(in + k * given, more);
             C z = complex[outputs_[j]];
             bool real = is_finite(z) && std::fabs(z.imag()) <= 1e-12 * std::fabs(z.real());
