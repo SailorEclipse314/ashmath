@@ -176,6 +176,7 @@ def test_hierarchical():
             A = HierarchicalMatrix(kernel, points, others, precision=7, leaf=16)
             D = Matrix([[kernel(x, y) for y in others or points] for x in points], fast=True)
             x = _some(A.shape[1])
+            assert sum(n*m for _, _, n, m, _ in A.blocks) == A.shape[0]*A.shape[1]
             assert A.shape == D.shape and A.count <= D.shape[0]*D.shape[1]
             assert _size(A.to_matrix() - D) < 3e-7*_size(D) and _off(A @ x, D @ Vector(x)) < 1e-4
             for i, j in ((0, 0), (5, 77), (-1, 3)):

@@ -5,7 +5,7 @@ Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, probability, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
 Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
-Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, discrete mathematics, asymptotic analysis and perturbation methods, integral equations and Green's functions, matrix groups, Lie theory, Grassmann algebra, Clifford algebras and spinors, representation theory, commutative algebra, optimization theory, dynamical systems, approximation theory, stochastic processes, Itô calculus, Monte Carlo methods, sums of divergent series, integro-differential equations, symplectic geometry, enumerative combinatorics, Clifford theory, high-precision mathematics, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, all cores and graphics cards, and mathematical and physical constants.
+Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, automatic differentiation, fast algorithms such as multigrid and tensor trains, discrete mathematics, asymptotic analysis and perturbation methods, integral equations and Green's functions, matrix groups, Lie theory, Grassmann algebra, Clifford algebras and spinors, representation theory, commutative algebra, optimization theory, dynamical systems, approximation theory, stochastic processes, Itô calculus, Monte Carlo methods, sums of divergent series, integro-differential equations, symplectic geometry, enumerative combinatorics, Clifford theory, high-precision mathematics, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, all cores and graphics cards, the mathematics of splitting up work, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
     >>> from ashmath import Num, I
@@ -69,6 +69,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     <distribution of x: 2*delta(x)>
     >>> conjugate_gradient(SparseMatrix.grid_laplacian(3), [1, 0, 1]).x     # large systems step by step
     Vector(1, 1, 1)
+    >>> value_and_gradient(lambda x, y: x**2*y + sin(y), 3, 0)      # all slopes at once, also through solvers
+    (0, (0, 10))
+    >>> Multigrid(SparseMatrix.grid_laplacian(30, 30, fast=True))    # fast algorithms for large problems
+    <multigrid with 5 levels: 900, 450, 118, 32, 10 rows>
     >>> y = UnknownFunction("y")                       # calculus of variations
     >>> euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)     # what must be 0
     lambda x: 2*(y(x) - derivative(y, 2)(x))
@@ -240,6 +244,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     True
     >>> parallel_map(zeta, [2, 4])           # any function on all cores
     [1.6449340668482264364724151666460251892189499012068, 1.0823232337111381915160036965411679027747509519187]
+    >>> amdahl_speedup("0.05", 100) < 17     # what is gained by splitting up work
+    True
     >>> FloatArray.spread(0, 1, 11).sum()    # many floats at once, also on a graphics card
     5.5
     >>> Num.precision = 100                  # significant digits, default 50

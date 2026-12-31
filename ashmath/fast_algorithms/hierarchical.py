@@ -125,6 +125,7 @@ class HierarchicalMatrix:
             else:
                 self._other_order = list(range(len(columns)))
                 other_tree = _Cluster(column_places, self._other_order, 0, len(columns), leaf)
+            self._sizes = []                              # (rows, columns) of those of low rank
             self._full, self._low = [], []                # (start of rows, start of columns, rows), and (the same, us, vs)
             self._build(kernel, rows, columns, tree, other_tree)
         finally:
@@ -162,6 +163,7 @@ class HierarchicalMatrix:
                 us, vs = _shortest(us, vs, tolerance, zero)
                 if len(us) * (n + m) < n * m:
                     self._low.append((r.start, c.start, us, vs))
+                    self._sizes.append((n, m))
                     continue
                 self._full.append((r.start, c.start, [[sum([u[i] * v[j] for u, v in zip(us, vs)], zero) for j in range(m)] for i in range(n)]))
             elif not r.parts and not c.parts:
@@ -188,6 +190,18 @@ class HierarchicalMatrix:
     def count(self):
         """How many numbers it keeps."""
         return sum(len(b) * len(b[0]) for _, _, b in self._full) + sum(len(us) * (len(us[0]) + len(vs[0])) for _, _, us, vs in self._low if us)
+
+    @property
+    def blocks(self):
+        """The blocks that the matrix consists of, as (first row, first column, rows, columns, rank). The rank is None for a block that is kept in full. Rows and columns are
+        counted in the order of the boxes, where points that are close together are neighbors.
+
+        >>> A = HierarchicalMatrix(lambda x, y: 1/(1 + abs(x - y)), [k/64 for k in range(64)], leaf=16)
+        >>> A.blocks[:2]
+        [(48, 48, 16, 16, None), (48, 32, 16, 16, None)]
+        """
+        return ([(i, j, len(b), len(b[0]), None) for i, j, b in self._full] +
+                [(i, j, size[0], size[1], len(us)) for (i, j, us, vs), size in zip(self._low, self._sizes)])
 
     def _times(self, x):
         zero = 0.0 if self._fast else Num(0)

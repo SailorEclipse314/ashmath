@@ -19,7 +19,7 @@ SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
-            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "relativity", "plotting", "simulations", "parallel_computing", "constants"]
+            "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "automatic_differentiation", "fast_algorithms", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "relativity", "plotting", "simulations", "parallel_computing", "distributed_mathematics", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
 TITLES = {"core": "Numbers and basics", "special": "Special functions",
@@ -125,6 +125,12 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "clifford_theory": "Clifford theory", "clifford_theory.splitting": "Over a normal subgroup", "sources": "Characters from smaller groups",
           "high_precision": "High-precision mathematics", "high_precision.relations": "What a number could be", "lattices": "Short vectors", "high_precision.sums": "Very many digits", "sure_digits": "Proven digits",
           "parallel_computing": "Several cores and graphics cards", "devices": "Processors and graphics cards", "arrays": "Long lists of floats", "many_cores": "Your functions on all cores",
+          "automatic_differentiation": "Automatic differentiation", "backwards": "All slopes at once", "forwards": "One direction at a time", "automatic_differentiation.patterns": "Slopes that are mostly 0", "own_rules": "Your own rules",
+          "motions": "Through differential equations",
+          "distributed_mathematics": "Parallel and distributed mathematics", "speedups": "Laws of speedup", "tasks": "Tasks and plans", "combining": "Your own work on all cores",
+          "clusters": "Simulated clusters", "cluster_algebra": "Matrices on a cluster", "distributed_mathematics.splitting": "Equations in parts", "slices_of_time": "Time in parts", "agreement": "Averages in networks",
+          "fast_algorithms": "Fast and structured algorithms", "multigrid": "Multigrid", "multipole": "The fast multipole method", "low_rank": "Matrices of low rank", "hierarchical": "Hierarchical matrices",
+          "tensor_trains": "Tensor trains", "toeplitz": "Toeplitz and circulant matrices", "uneven_fourier": "Fourier sums at any points",
           "graphs": "Graphs", "directed": "Directed graphs",
           "mathematical": "Mathematical constants", "physical": "Physical constants"}
 

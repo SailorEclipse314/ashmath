@@ -104,7 +104,8 @@ less, like metal that cools down slowly.
 What to watch out for
 ---------------------
 
-- For many millions of points, take `FloatArray.random` and :doc:`all cores or a graphics card <parallel_computing>`.
+- For many millions of points, take `FloatArray.random` and :doc:`all cores or a graphics card <parallel_computing>`. `parallel_monte_carlo` runs any random experiment on all cores.
+- For a smooth function of many variables, `tensor_train_integral` can give many more digits.
 - The points are floats, so no answer has more than 15 digits. For few dimensions `integral` is far better.
 - An error can only tell about what the points have seen. A narrow peak that no point found is missing in the answer and in the error.
 - A chain can stay at one of several peaks. `gelman_rubin` shows that only if the starts are far apart.

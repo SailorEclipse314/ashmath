@@ -15,7 +15,10 @@ Read :doc:`Getting started <../getting_started>` first. The
    fractional
    linear_algebra
    numerical_algebra
+   automatic_differentiation
+   fast_algorithms
    parallel_computing
+   distributed_mathematics
    number_theory
    discrete_mathematics
    large_numbers

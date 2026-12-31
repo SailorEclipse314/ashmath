@@ -148,6 +148,14 @@ Extremum(x=Vector(3, 4), value=25)
 functions in :doc:`proofs` look everywhere. The page about :doc:`optimization theory <optimization_theory>` has linear programs, whole numbers, and
 ways to see if a point really is a minimum.
 
+The answers of `find_root`, `minimize`, `integral` and `nsum` can depend on a number in their equation. `derivative` works through them. This is how the root of x**3 + a*x = 2
+moves with a:
+
+>>> derivative(lambda a: find_root(lambda x: x**3 + a*x - 2, 1))(1)
+-0.25
+
+For functions of very many variables there is :doc:`automatic differentiation <automatic_differentiation>`.
+
 In the complex plane
 --------------------
 

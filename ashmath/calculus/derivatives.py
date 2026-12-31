@@ -110,6 +110,7 @@ def derivative(f, n=1):
     See Also
     --------
     partial : Derivatives of functions of several variables.
+    reverse_gradient : The slopes at one place by very many variables.
     antiderivative : The opposite.
     taylor : All derivatives at one point, as a polynomial.
     difference : f(x + 1) - f(x), and other steps.
@@ -120,6 +121,9 @@ def derivative(f, n=1):
 
     If f has an if statement or a comparison on x, the derivative still works and is still exact, but
     it can't be printed as one formula. Complex numbers work too.
+
+    `find_root`, `minimize`, `integral`, `nsum` and solving matrices also work inside f, and their answers
+    keep their slopes. Then there is no formula either, only values.
 
     Numbers with units work: a length by a time gives a speed. A derivative by a temperature is per
     kelvin, and one by an angle per radian.

@@ -2069,6 +2069,73 @@ How far conjugate gradients are from solving 2500 equations after each step, as 
        p.points([(k, log(r)) for k, r in enumerate(s.residuals) if r], line=True, size=4, width=3, label=name)
    p.show()
 
+Automatic differentiation
+-------------------------
+
+.. image:: _static/gallery/learning_to_aim.png
+   :alt: Five paths of a ball, each one ending closer to a cross than the one before
+
+A ball with air drag should be at the cross after 2 seconds. The first throw in gray misses by far. `ode_gradient` says how the end depends on the two parts of the speed, and each of the next
+throws goes a step in that direction:
+
+.. code-block:: python
+
+   def flight(t, x, y, u, v):
+       drag = sqrt(u*u + v*v)/20
+       return Vector(u, v, -drag*u, -10 - drag*v)
+
+   goal, u, v = (14, 6), Num(4), Num(9)
+   miss = lambda x, y, u, v: (x - goal[0])**2 + (y - goal[1])**2
+   p = Plot(title="Learning to aim", x=(-1, 22), y=(-3, 10), equal=True)
+   for k in range(5):
+       path = solve_ode(flight, 0, [0, 0, u, v], precision=8)
+       p.points([tuple(path(Num(i)/10)[:2]) for i in range(21)], line=True, size=5 if k else 4, width=3, color="#888888" if k == 0 else None, label=f"throw {k + 1}")
+       slopes = ode_gradient(flight, 0, [0, 0, u, v], 2, loss=miss, precision=8).initial
+       u, v = u - slopes[2]/4, v - slopes[3]/4
+   p.points([goal], shape="cross", size=14, color="black", label="goal")
+   p.show()
+
+Work in parts
+-------------
+
+.. image:: _static/gallery/split_disc.png
+   :alt: A ring of points in four colors, one for each quarter
+
+A ring of 1048 points is split into four parts of the same size, with as few connections between them as possible. So four processors can each work on one of them, and rarely have to
+talk to each other:
+
+.. code-block:: python
+
+   places = [(x, y) for x in range(-20, 21) for y in range(-20, 21) if 64 < x*x + y*y < 400]
+   near = set(places)
+   ring = Graph([(v, w) for v in places for w in ((v[0] + 1, v[1]), (v[0], v[1] + 1)) if w in near])
+   parts = split_graph(ring, 4)
+   p = Plot(title=f"Only {len(parts.cut)} connections are cut", x=(-22, 30), y=(-22, 22), equal=True)
+   for k, part in enumerate(parts.parts):
+       p.points(part, size=7, label=f"processor {k + 1}")
+   p.show()
+
+Fast algorithms
+---------------
+
+.. image:: _static/gallery/hierarchical_blocks.png
+   :alt: A square with small bright squares along its diagonal and larger and larger dark ones away from it
+
+A matrix of forces between 512 points on a line. Far away from the diagonal, large blocks have such a low rank that hardly any numbers are needed (dark). Only next to the diagonal all of them
+are kept (bright):
+
+.. code-block:: python
+
+   A = HierarchicalMatrix(lambda x, y: 1/(0.01 + abs(x - y)), [k/512 for k in range(512)], precision=6, leaf=16)
+   share = [[0]*128 for _ in range(128)]                            # one cell for 4 x 4 numbers
+   for i, j, n, m, rank in A.blocks:
+       for a in range(i//4, (i + n)//4):
+           for b in range(j//4, (j + m)//4):
+               share[127 - a][b] = 100 if rank is None else 100*rank*(n + m)/(n*m)
+   p = Plot(title="Percent of the numbers that are kept", x=(-20, 720), y=(-30, 580), equal=True)
+   p.heatmap(share, x=(0, 512), y=(0, 512), limits=(0, 100), smooth=False)
+   p.show()
+
 Discrete mathematics
 --------------------
 

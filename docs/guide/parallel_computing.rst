@@ -103,6 +103,9 @@ newest driver from its maker.
 
 ashmath never does that without being asked. Matrices always keep 15 digits, so a card that can't do that leaves them to the processor.
 
+How much faster it can get, who should do what, and how equations are split into parts is in :doc:`parallel and distributed mathematics <distributed_mathematics>`, with
+`parallel_reduce`, `parallel_scan` and `parallel_monte_carlo` for your own work.
+
 What to watch out for
 ---------------------
 
