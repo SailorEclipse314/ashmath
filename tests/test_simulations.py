@@ -1,5 +1,6 @@
 """Simulations, against what physics says: energies that stay the same, periods, and ways that are known exactly."""
 
+import inspect
 import json
 import math
 import random
@@ -8,10 +9,12 @@ from array import array
 
 from checks import method_examples, raises, run
 
-from ashmath import (AtomSimulation, ChargeSimulation, ClothSimulation, CollisionSimulation, cos, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, LightSimulation, MagnetSimulation, PendulumSimulation, CircuitSimulation,
-                     Quantity, RandomWalkSimulation, RigidBody, Simulation, SolidSimulation, SpinSimulation, SplashSimulation, SpringSimulation, WaterSimulation)
+import ashmath
+from ashmath import (AtomSimulation, ChargeSimulation, ClothSimulation, CollisionSimulation, cos, CustomSimulation, FlowSimulation, ForceSimulation, GasSimulation, GravitySimulation, HeatSimulation, LightSimulation, MagnetSimulation, PendulumSimulation, CircuitSimulation,
+                     Quantity, RandomWalkSimulation, RelativitySimulation, RigidBody, Simulation, SolidSimulation, SpinSimulation, SplashSimulation, SpringSimulation, WaterSimulation)
 from ashmath.plotting.drawing import Drawer
-from ashmath.simulations import kernels
+from ashmath.plotting.server import _Asked
+from ashmath.simulations import inputs, kernels
 
 CLASSES = (Simulation, ForceSimulation, GravitySimulation, PendulumSimulation, SpringSimulation, CollisionSimulation, SpinSimulation,
            HeatSimulation, GasSimulation, RandomWalkSimulation, FlowSimulation, WaterSimulation, SplashSimulation, LightSimulation, ChargeSimulation, MagnetSimulation,
@@ -940,6 +943,100 @@ def test_in_a_browser():
                LightSimulation.fiber().plot, ChargeSimulation.bottle(3).plot, MagnetSimulation.pair().plot, CircuitSimulation.blinker().plot,
                SolidSimulation.crack(20).plot, ClothSimulation.tearing(points=12).plot, AtomSimulation.freezing(60).plot,
                ChargeSimulation([1, -1], [(0, 0), (1, 0)], [(0, 0)] * 2, potential=True, softening=0.1).plot)
+
+
+def ready_ones():
+    """One of each kind of simulation that is ready to use, small ones."""
+    small = {"n": 40, "points": 20, "cells": 60}
+    for name in dir(ashmath.simulations):
+        kind = getattr(ashmath.simulations, name)
+        if not (isinstance(kind, type) and issubclass(kind, Simulation)) or name == "AccretionDiskSimulation":
+            continue
+        for make in [k for k, f in vars(kind).items() if isinstance(f, classmethod) and k[0] != "_"][:2]:
+            f = getattr(kind, make)
+            given = {k: v for k, v in small.items() if k in inspect.signature(f).parameters and not name.startswith("Light")}
+            yield f"{name}.{make}", f(**(dict(speed=20, angle=45) if make == "projectile" else given))
+
+
+def test_inputs():
+    """All numbers that a simulation was made with can change while it runs."""
+    for name, s in ready_ones():
+        s.settings(title="mine", theme="dark")
+        sliders = s.plot.sliders
+        s._go(s._pace / 60)
+        before, time = {k: getattr(s, k) for k in s._kept}, s.time
+        inputs.change_inputs(s, {})                               # nothing new, so it goes on where it was
+        assert s.time == time and all(inputs._same(v, getattr(s, k)) for k, v in before.items()), name
+        assert set(s.inputs) <= set(sliders) | {"speed"} and s.plot._settings["title"] == "mine", name
+        tried = 0
+        for one in list(s._inputs)[:6]:
+            new, was = one.value + 1 if one.whole else one.value * 1.1 or 0.1, s.inputs
+            try:
+                assert s.change(**{one.name: new}) is s
+            except ValueError:
+                assert s.inputs == was, (name, one.name)
+                continue
+            assert abs(s.inputs[one.name] - new) < 1e-9 and sliders[one.name].value == s.inputs[one.name], (name, one.name)
+            s._go(s._pace / 60)
+            assert all(layer.about() and layer.now() is not None for layer in s.plot.layers if hasattr(layer, "now"))
+            tried += 1
+        assert tried, name
+
+
+def test_changes():
+    s = PendulumSimulation([90, 120], lengths=[1, 0.5]).run(1)
+    other = PendulumSimulation([90, 120], lengths=[1, 0.5], masses=3)
+    plot, slider = s.plot, s.plot.sliders["masses"]
+    s.gravity = 3
+    angles = s.angles
+    s.change(masses=3)                                      # a mass doesn't change the start, so it goes on
+    assert (s.time, s.angles, s.gravity, s.plot, slider.value) == (1, angles, 3, plot, 3)
+    s.change(gravity=9.80665).start_again().run(1)
+    assert s.angles == other.run(1).angles
+    s.change(angles_0=45)                                   # but this does
+    assert s.time == 0 and near(s.angles, [45, 120], 1e-9) is None
+    plot.sliders["angles_1"].value = 10                     # as code from the page does it
+    near(s.angles, [45, 10], 1e-9)
+    for wrong in ({"lengths_1": 0}, {"mass": 1}, {"copies": 0}, {"masses": 2, "lengths_0": -1}):
+        before = s.inputs
+        raises(ValueError, s.change, **wrong)
+        assert s.inputs == before and s.run(0.1).time > 0 and s.start_again()
+    # the page moves a slider, first to something that can't be
+    page = _Asked(plot)
+    page._use({"lengths_1": 0.0})
+    assert "lengths_1 stays at 0.5" in page.wrong and s.inputs["lengths_1"] == 0.5
+    page._use({"lengths_1": 0.25})
+    assert page.wrong == "" and s.inputs["lengths_1"] == 0.25 and s._lengths[1] == 0.25
+    # your own layers and styles stay
+    s = SpringSimulation([(0, 0), (0, -1)], [(0, 1)], gravity="9.8 m/s^2", masses="2 kg")
+    mine = s.plot.points([(1, 1)])
+    s.plot.layers[-2].style(size=30)
+    s.change(masses=5, springs_0_length=2) if "springs_0_length" in s.inputs else s.change(masses=5)
+    assert mine in s.plot.layers and s.plot.layers[-2]._style["size"] == 30 and list(s._masses) == [5, 5]
+    # ready ones: their own numbers, and those that they give the class
+    s = SpringSimulation.weight(mass=1)
+    s.change(damping=0.5, mass=2)
+    assert list(s._masses) == [2, 2] and s._damping == 0.5
+    s = GasSimulation.mixing(n=30)
+    assert len(s.change(n=20).positions) == 40 and s.inputs["n"] == 20
+    # parts and things that were added later
+    s = CircuitSimulation([("battery", (0, 0), (0, 2), 9), ("resistor", (0, 2), (2, 2), 100)])
+    s.add("resistor", (2, 2), (2, 0), 50).add("wire", (2, 0), (0, 0)).run(1)
+    assert abs(s.change(R2_resistance=200, B1_voltage=6).run(1).current("R1") - 0.02) < 1e-6
+    s = HeatSimulation(cells=20).put(lambda x, y: x < 0.5, temperature=80)
+    assert s.change(put1_temperature=60).at(0.1, 0.1) == 60 and s.time == 0
+    s = CustomSimulation(["x'' = -k*x - c*x'"], {"x": "1 m", "x'": "0 m/s"}, k=("4 1/s^2", 0, 9), c="0 1/s")
+    s.run(1).k = 5
+    s.change(start_x=2)
+    assert s.time == 0 and s["x"] == Quantity("2 m") and s.k == 5
+    assert RelativitySimulation.twins().change(speed=0.6).run(10).clock("traveler") == 8
+    # what a function takes stays yours
+    given = [[0, 0], [1, 0]]
+    s = GravitySimulation([1, 1], given, [(0, 0), (0, 1)])
+    s.change(positions_1_x=3)
+    assert given == [[0, 0], [1, 0]] and s.positions[1] == (3, 0)
+    raises(TypeError, PendulumSimulation)
+    raises(TypeError, PendulumSimulation, [1], lengthz=3)
 
 
 if __name__ == "__main__":

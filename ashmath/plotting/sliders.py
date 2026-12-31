@@ -36,7 +36,7 @@ class Slider(_Live):
     type the number in, without the slider.
     """
 
-    __slots__ = ("name", "low", "high", "step", "how", "unit", "choices", "_value", "_changed", "_speed", "_end", "_box")
+    __slots__ = ("name", "low", "high", "step", "how", "unit", "choices", "group", "_value", "_changed", "_speed", "_end", "_box")
 
     def __init__(self, name, value, low, high, step, changed, loop=False, speed=1, end=None, box=False):
         if not isinstance(name, str) or not name.isidentifier():
@@ -58,6 +58,7 @@ class Slider(_Live):
             raise ValueError("step must be more than 0")
         self.name, self.low, self.high, self.step = name, low, high, step
         self.unit, self.choices = "", None        # choices: names, and the value is the number of one
+        self.group = ""                  # "inputs" for the numbers that a simulation was made with
         self.how = "slider"              # None if something else made it, such as p.pde
         self._value, self._changed = value, lambda: None
         self.speed, self.box = speed, box

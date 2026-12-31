@@ -1502,6 +1502,9 @@ Simulations run in the browser with Pause, Start again, sliders and a video, and
 and thrown. They use ordinary floats.
 .input_box("k") shows a box to type a number in instead of a slider, and .plot.sliders["k"] has
 speed, end and box, as in plots.
+Under "All inputs" the page has a slider for every number that the simulation was made with.
+.inputs shows them, and .change(masses=3, angles_0=45) changes them. It goes on from where it is,
+or starts again if the start changes. .settings(title=, theme="dark", grid=False) are those of plots.
 
 GravitySimulation(masses, positions, velocities, G=, softening=, names=, colors=, pace=, trail=)
                                   .solar_system(date, bodies), .figure_eight(), .cluster(n),
@@ -4181,6 +4184,7 @@ ashmath_project/
         simulations/
             __init__.py
             engine.py           Simulation: running, showing, charts and recordings
+            inputs.py           the numbers it was made with, and changing them while it runs
             kernels.py          the steps in Python, or those of the C++ core
             showing.py          bodies, lines and boxes in the page
             forces.py           ForceSimulation, and solving your own rules

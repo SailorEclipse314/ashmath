@@ -13,6 +13,7 @@ from ..physics.unit_table import dimension, factor, is_offset, read, si_units, w
 from ..plotting.plot import Plot
 from . import kernels, rules as r
 from .engine import _Chart, _window, Simulation
+from .inputs import remembered
 from .showing import _BodiesLayer, _ChartLayer, _ColorsLayer, _joined, _LinesLayer, _trails
 
 __all__ = ["CustomSimulation"]
@@ -1107,6 +1108,7 @@ class CustomSimulation(Simulation):
 
     _KINDS = "ball", "line", "spring", "arrow", "field"
 
+    @remembered
     def draw(self, kind, *what, color=None, size=None, name=None, trail=None, scale=None, colors=None, limits=None, unit=None):
         """Say what the page shows. Call it once for each thing.
 

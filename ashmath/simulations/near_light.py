@@ -6,6 +6,7 @@ from bisect import bisect_right
 
 from ..plotting.plot import Plot
 from .engine import _number, _place, Simulation
+from .inputs import remembered
 from .showing import _BodiesLayer, _joined, _LinesLayer
 
 __all__ = ["RelativitySimulation"]
@@ -161,6 +162,7 @@ class RelativitySimulation(Simulation):
             raise ValueError("this must be slower than light, which has the speed 1")
         return velocity
 
+    @remembered
     def add_clock(self, at=0, velocity=0, path=None, name=None):
         """A clock.
 
@@ -192,6 +194,7 @@ class RelativitySimulation(Simulation):
             way = _Way(events, rest, rest)
         return self._add(kind="clock", ways=[way], name=name)
 
+    @remembered
     def add_shape(self, points, at=0, velocity=0, closed=True, name=None):
         """Something solid, that moves with a constant velocity.
 
@@ -228,6 +231,7 @@ class RelativitySimulation(Simulation):
                                             for m, a, w in zip(middle, p, v)])], v, v))
         return self._add(kind="shape", ways=ways, name=name)
 
+    @remembered
     def add_rod(self, length, at=0, velocity=0, name=None):
         """A rod along x.
 
@@ -246,6 +250,7 @@ class RelativitySimulation(Simulation):
         length = _number(length, "", "the length", above=0)
         return self.add_shape([[-length / 2], [length / 2]], at, velocity, name=name)
 
+    @remembered
     def add_flash(self, time=0, at=0, name=None):
         """A flash of light that spreads in all directions.
 
@@ -266,6 +271,7 @@ class RelativitySimulation(Simulation):
         rest = [0.0] * self._dimensions
         return self._add(kind="flash", ways=[_Way([(_number(time, "", "the time"), *self._full(at, "the place"))], rest, rest)], name=name)
 
+    @remembered
     def add_light(self, path, name=None):
         """Light that goes from place to place, such as between mirrors.
 
@@ -473,9 +479,9 @@ class RelativitySimulation(Simulation):
         speed : number, optional
             Of the one that moves.
         """
-        v = cls()._velocity(speed)[0]
-        g = 1 / math.sqrt(1 - v * v)
         made = cls(size=12, pace=1)
+        v = made._velocity(speed)[0]
+        g = 1 / math.sqrt(1 - v * v)
         for x, u, y, name in ((-3.0, 0.0, 0.4, "at rest"), (-5.0, v, -1.9, "moving")):
             for high, where in ((y, "lower"), (y + 1, "upper")):
                 made.add_shape([(-0.3, high), (0.3, high)], at=(x, 0), velocity=(u, 0), name=f"{where} mirror, {name}")
@@ -501,9 +507,9 @@ class RelativitySimulation(Simulation):
         >>> s.when("front") < s.when("back")
         True
         """
-        v = cls()._velocity(speed)[0]
-        long = 4 / math.sqrt(1 - v * v)
         made = cls(begin=-2, size=12, diagram=True)
+        v = made._velocity(speed)[0]
+        long = 4 / math.sqrt(1 - v * v)
         made.add_shape([(-long / 2, -0.25), (long / 2, -0.25), (long / 2, 0.25), (-long / 2, 0.25)], velocity=v, name="train")
         made.add_flash(0, 2, "front").add_flash(0, -2, "back")
         return made.add_clock((0, -0.8), name="beside the rails").add_clock(0, v, name="in the train")

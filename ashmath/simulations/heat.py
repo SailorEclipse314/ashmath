@@ -7,6 +7,7 @@ from array import array
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, Simulation
+from .inputs import remembered
 from .showing import _ColorsLayer, _joined, _LinesLayer, _TouchedLine
 
 __all__ = ["HeatSimulation"]
@@ -130,6 +131,7 @@ class HeatSimulation(Simulation):
             return [((i + 0.5) * a,) for i in range(nx)]
         return [((i + 0.5) * a, (j + 0.5) * b) for j in range(ny) for i in range(nx)]
 
+    @remembered
     def put(self, where, temperature=None, material=None, keep=False, heating=None):
         """Change a part of it, before it runs.
 

@@ -6,6 +6,7 @@ from array import array
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, _place, Simulation
+from .inputs import remembered
 from .showing import _ColorsLayer
 
 __all__ = ["FlowSimulation"]
@@ -176,6 +177,7 @@ class FlowSimulation(Simulation):
                 self._solid[k] = 1.0 if solid else 0.0
                 self._state[9 * k:9 * k + 9], self._state[9 * n + k] = still, 0.0
 
+    @remembered
     def put(self, where, solid=False, smoke=None, keep=False):
         """Change a part of it, before it runs.
 

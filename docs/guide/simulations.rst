@@ -69,6 +69,28 @@ Play moves a slider by itself. Below it you can choose how fast, and whether it 
 ``s.input_box("strength")`` shows a box to type the number in instead of that slider, and so does the button "Box" in the page. From Python,
 ``s.plot.sliders["strength"]`` has ``speed``, ``end`` and ``box``, as in :doc:`plots <plotting>`.
 
+The page also has a slider for every other number that the simulation was made with, under "All inputs": lengths, masses, first
+places, how many bodies or cells there are. ``inputs`` shows them, and ``change`` changes them from Python:
+
+>>> s = PendulumSimulation([120, 90])
+>>> s.inputs["angles_0"], s.inputs["masses"]
+(120.0, 1.0)
+>>> s.run(1).change(masses=3)
+<PendulumSimulation: 2 rods at t = 1>
+>>> s.change(angles_0=45, lengths=2)
+<PendulumSimulation: 2 rods at t = 0>
+
+A simulation goes on from where it is when the number has nothing to do with the start, like a mass, and starts again when it
+has, like a first angle. If it can't have a value, such as a length of 0, the page says why, and the simulation stays as it was. Lists of
+more than 24 numbers have no sliders.
+
+``settings`` changes how it looks, with the same words as for :doc:`plots <plotting>`:
+
+.. code-block:: python
+
+   s = PendulumSimulation([120, 90])
+   s.settings(title="Two rods", theme="dark", grid=False).show()
+
 The page has one more slider, ``speed``, for how fast time passes. ``pace=`` sets how much time passes in each second when that
 is 1.
 

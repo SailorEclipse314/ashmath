@@ -158,6 +158,7 @@ class _Asked:
 
     def __init__(self, plot):
         self.plot, self.lock = plot, threading.Lock()
+        self.wrong = ""                       # what the inputs of a simulation can't be
         self.waiting = False                  # does the user's program only wait for the page?
         self._names, self._own = {}, set()    # for code from the page
 
@@ -170,6 +171,9 @@ class _Asked:
                 for plot in self.plot._group.plots:
                     if plot is not self.plot:
                         plot._version += 1
+        for plot in self.plot._group.plots:
+            if plot._simulation is not None:
+                self.wrong = plot._simulation._follow_page()
 
     def _restyle(self, styles):
         """Take over the styles of the page that change which points it needs."""
@@ -216,7 +220,7 @@ class _Asked:
                                for d, (a, text) in enumerate(zip(plot._scales, plain))],
                     "functions": AXIS_FUNCTIONS,
                     "sliders": [{"name": s.name, "value": s.value, "low": s.low, "high": s.high,
-                                 "step": s.step, "speed": s.speed, "end": s.end, "box": s.box, "endless": s._endless, "unit": s.unit, "choices": s.choices, "point": s.how == "point"} for s in plot.sliders.values()]}
+                                 "step": s.step, "speed": s.speed, "end": s.end, "box": s.box, "endless": s._endless, "unit": s.unit, "choices": s.choices, "group": s.group, "point": s.how == "point"} for s in plot.sliders.values()]}
             return "application/json", json.dumps(data).encode()
 
     def points(self, view):
@@ -298,7 +302,7 @@ class _Asked:
         values for the sliders."""
         plot = self.plot
         return "application/json", json.dumps(dict(
-            more, version=plot._version, shape=plot._shape,
+            more, version=plot._version, shape=plot._shape, wrong=self.wrong,
             sliders={s.name: s.value for s in plot.sliders.values()},
             playing={s.name: [s.speed, s.end, s.box] for s in plot.sliders.values() if s.how != "point"})).encode()
 

@@ -7,6 +7,7 @@ from ..core.num import Num
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, _place, Simulation
+from .inputs import remembered
 from .showing import _BodiesLayer, _LinesLayer
 
 __all__ = ["SolidSimulation"]
@@ -189,6 +190,7 @@ class SolidSimulation(Simulation):
 
     _hand_on = None
 
+    @remembered
     def cut(self, start, end):
         """Cut through it along a line. Cracks begin at the ends of cuts.
 
