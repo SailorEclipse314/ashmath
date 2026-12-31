@@ -184,7 +184,11 @@ def _optimize(f, start, precision, name, zero=None, nonnegative=None):
     if isinstance(sample, Expr):
         raise _CantWrite(f"{name} can't be part of a formula")
     limits = [g for rule in (zero, nonnegative) if rule is not None for g in (rule if isinstance(rule, (list, tuple)) else [rule]) if callable(g)]
-    if limits and any(_newest(y) is not None for y in [sample] + [_sampled(g, *numbers, near=True) for g in limits] if y is not None):
+    try:
+        slopes = [sample] + [_sampled(g, *numbers, near=True) for g in limits]
+    except TypeError:                                    # a rule with another number of variables, which is found below
+        slopes = [sample]
+    if limits and any(_newest(y) is not None for y in slopes if y is not None):
         raise TypeError(f"{name} with constraints doesn't work inside derivative()")
     if isinstance(sample, _Dual):
         found = _optimize(_plain(f, sample.tag), numbers if several else numbers[0], p, name)
