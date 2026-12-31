@@ -113,6 +113,7 @@ class Multigrid:
     --------
     conjugate_gradient : Needs more and more steps for finer grids without this.
     SchwarzPreconditioner : Parts instead of levels.
+    FiniteElements : Uses this for large problems on any shape.
     SparseMatrix.grid_laplacian : A matrix to try it with.
 
     Notes

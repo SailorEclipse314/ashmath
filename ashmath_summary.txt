@@ -10,9 +10,9 @@ It uses no outside packages, not even Python's own math module. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1633 public names in about 245,000 lines of Python and 23,000 of C++.
-It began as one file, num.py, and is now a package of 641 Python files in
-72 folders (section 23).
+It has 1642 public names in about 249,000 lines of Python and 23,000 of C++.
+It began as one file, num.py, and is now a package of 652 Python files in
+73 folders (section 23).
 
     from ashmath import *
 
@@ -289,7 +289,8 @@ solve_fde   equations with derivatives of a fractional order (Caputo's), such as
             solution of the simple linear ones
 solve_bvp   conditions at both ends
 solve_pde   partial differential equations on an interval or a rectangle,
-            steady or changing in time (heat, wave, Laplace and others)
+            steady or changing in time (heat, wave, Laplace and others).
+            Other shapes and shocks: section with the folder numerical_pdes
 
 Boundary conditions for PDEs: dirichlet  neumann  robin  periodic
 Solution objects: ODESolution  FDESolution  BVPSolution  PDESolution
@@ -1425,7 +1426,7 @@ Plot(dimensions=2, x=None, y=None, z=None, **settings)
                                   sliders. point("A", 1, on=f) stays on the graph of f
     draw(Circle((0, 0), 1))       an object of geometry (section 14): lines, triangles, conics, planes,
                                   spheres, affine and projective maps, hyperbolic and spherical shapes
-                                  and tilings, metric balls, finite metric spaces, Hasse diagrams and
+                                  and tilings, triangle meshes, metric balls, finite metric spaces, Hasse diagrams and
                                   graphs (section 16). A list is one layer. draw(lambda A, r: Circle(A, r)) follows the point A and the
                                   slider r
     tangent(f, 1)                 the tangent at x = 1, a number, a slider or a point, with its
@@ -2164,6 +2165,26 @@ solve_functional(f, t0, history, future, end, order, start, corners, precision) 
 pantograph(a, b, q, t)                   the solution of y'(t) = a*y(t) + b*y(q*t) with y(0) = 1
 
     solve_functional(lambda t, y: -y.integral(t - 1, t), 0, 1)(3)                -0.0196699395212722
+
+Numerical methods for partial differential equations (folder numerical_pdes)
+
+TriangleMesh.of(shape, size, holes)      fills a Polygon, a Circle, a list of corners or a curve with triangles. Also .rectangle(...) and TriangleMesh(points, triangles)
+    .points  .triangles  .names  .name(...)  .refine(where)  .area()  .smallest_angle()  .longest_edge()  .contains(x, y)  .to_mesh()
+FiniteElements(mesh, boundary, source, conduct, flow, absorb, capacity, degree)
+                                         -div(conduct grad u) + flow . grad u + absorb u = source, also with a source that depends on u
+    .solve(error=0.01)                   a FiniteElementSolution: u(x, y)  .gradient(x, y)  .error  .errors  .integral(f)  .flux(name)  .highest()  .lowest()  .nodes  .values
+    .heat(start, time)  .waves(start, time, push, damping=)     a FiniteElementMotion: u(t, x, y)  .at(t)  .speed(t)  .energy(t)  .times
+    .vibrations(count)                   the tones of a drum: pairs (k, u)
+ConservationLaw(flux, speed, source, dimensions)     u_t + flux(u)_x = source. Also .traffic(speed, jam)  .shallow_water(g, dimensions)  .gas(gamma, dimensions)
+    .solve(start, domain, time, cells, boundary, adapt)      a FiniteVolumeSolution: u(t, x) or u(t, x, y)  .part(k)  .total(t)  .cells(t)  .edges(t)
+    .riemann(left, right)                the exact solution where two states meet, a RiemannSolution: r(x/t)  .waves
+DifferenceScheme(old, new)               a finite difference scheme. Also .heat(r, kind)  .advection(c, kind)
+    .growth(angle)  .largest_growth()  .is_stable()  .stable_up_to(make)  .effective(count)  .run(values, steps, ends)
+grid_convergence(values, ratio)          (order, limit, error) from the results on 3 grids
+
+    u = FiniteElements(TriangleMesh.of(Circle((0, 0), 1)), source=4).solve(error=0.001)        u(0, 0) is 1
+    ConservationLaw(lambda u: u**2/2).riemann(1, 0)          <shock at 0.5*t>
+    DifferenceScheme.stable_up_to(DifferenceScheme.heat)     0.5
 
 Symplectic geometry (folder symplectic_geometry)
 
@@ -3345,7 +3366,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_numerical_pdes.py (against exact solutions, estimated errors against true ones, nothing gets lost), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3623,6 +3644,8 @@ separate scripts that are not part of the package.
   many steps. fit_sde needs short times between the data, except for ItoProcess.brownian and ItoProcess.ornstein_uhlenbeck.
 - solve_dde and solve_functional need smooth functions, and end their steps at the corners that they know: list the others in corners. Solutions that look both ways are
   found all at once, so only for short times. DelaySystem.stable_delays is for one delay and up to 4 unknown functions.
+- FiniteElements and ConservationLaw use floats, on shapes in the plane or on a line. 3 to 6 right digits are usual. The error that FiniteElements gives is an estimate for the slopes. adapt works only on
+  a line, and in the plane 1000 triangles and 100 steps take about 3 seconds. riemann knows gases, shallow water and equations for one unknown function.
 - A SymplecticManifold has one set of coordinates. darboux_coordinates needs integrals that have formulas. symplectic_flow uses floats.
 - A CombinatorialClass counts sizes of up to a few hundred. count_avoiding makes all the permutations, except for one pattern of 3 numbers, and domino_tilings
   needs a floor that isn't much wider than 16 squares in one direction.
@@ -4323,6 +4346,19 @@ ashmath_project/
             solving.py          solve_functional, FunctionalSolution
             both_sides.py       equations that look back and ahead
             pantographs.py      pantograph
+
+        numerical_pdes/
+            __init__.py
+            triangles.py        TriangleMesh
+            triangulating.py    Delaunay's triangulation, better triangles
+            finite_elements.py  FiniteElements, FiniteElementSolution
+            elements.py         the work in one triangle, its error
+            motions.py          FiniteElementMotion: heat, waves, vibrations
+            laws.py             ConservationLaw: gases, water, traffic
+            volumes.py          FiniteVolumeSolution, the grids that adapt
+            riemann.py          RiemannSolution
+            schemes.py          DifferenceScheme, grid_convergence
+            numbers.py          functions as fast functions of floats
 
         symplectic_geometry/
             __init__.py

@@ -582,6 +582,8 @@ def solve_pde(F, domain, boundary=None, initial=None, precision=10, t0=0):
     See Also
     --------
     solve_ode, solve_bvp : Equations with one variable.
+    FiniteElements : Other shapes than rectangles.
+    ConservationLaw : Equations with shocks.
     Metric.laplacian : The Laplace operator in other coordinates.
 
     Notes

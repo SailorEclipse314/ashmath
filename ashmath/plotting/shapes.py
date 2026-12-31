@@ -24,6 +24,7 @@ from ..graph_theory.layouts import _drawn_edges
 from ..graph_theory.networks import _Network
 from ..graph_theory.trees import _Tree
 from ..logic.orders import Poset
+from ..numerical_pdes.triangles import TriangleMesh
 from ..ordinal_theory.hydras import Hydra
 from .axes import ORDINARY
 from .drawing import _names_of, _tidy
@@ -37,7 +38,7 @@ __all__ = []
 _NONE = float("nan")
 _SHAPE = dict(_CURVE, fill=0, size=7)
 _FACES = {"color": None, "opacity": 0.7, "light": True, "mesh": 1, "label": None, "visible": True}
-_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace, Poset, _Network, _Machine, _Tree)
+_EVERYTHING = (_Shape, _CurvedPlane, ProjectivePlane, FiniteMetricSpace, Poset, _Network, _Machine, _Tree, TriangleMesh)
 
 
 def _floats(p):
@@ -344,6 +345,14 @@ class _Pieces:
 
     # ---- projective and metric ----
 
+    def triangles(self, thing):
+        if self.dimensions != 2:
+            raise ValueError("draw a TriangleMesh in a 2D plot")
+        path = []                                         # one line with gaps, since there can be thousands
+        for line in thing._lines():
+            path += [*line, (_NONE, _NONE)]
+        self.lines.append(path[:-1])
+
     def finite_plane(self, thing):
         if self.dimensions != 2:
             raise ValueError("draw a finite projective plane in a 2D plot")
@@ -544,6 +553,8 @@ class _Pieces:
             self.finite_plane(thing)
         elif isinstance(thing, FiniteMetricSpace):
             self.space(thing)
+        elif isinstance(thing, TriangleMesh):
+            self.triangles(thing)
         elif isinstance(thing, Poset):
             self.hasse(thing)
         elif isinstance(thing, _Network):
@@ -641,7 +652,7 @@ def _word(thing):
              "ProjectivePlane": "projective plane", "FiniteMetricSpace": "metric space",
              "DirectedGraph": "directed graph", "FiniteAutomaton": "finite automaton",
              "PushdownAutomaton": "pushdown automaton", "TuringMachine": "Turing machine", "ParseTree": "parse tree",
-             "KripkeModel": "Kripke model", "LinearProof": "proof"}
+             "KripkeModel": "Kripke model", "TriangleMesh": "mesh", "LinearProof": "proof"}
     name = type(thing).__name__
     return names.get(name, name.lower())
 
