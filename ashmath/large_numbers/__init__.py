@@ -1,5 +1,5 @@
 """Large numbers: hyperoperations, tetration and its inverses, Graham's number, the fast-growing hierarchy,
-and the notations for them: arrows, linear arrays (BEAF) and extended Hyper-E."""
+and the notations for them: arrows, arrays (BEAF), extended Hyper-E and Cascading-E."""
 
 from ..ordinal_theory.ordinals import Ordinal, omega          # its levels, which belong to ordinal_theory
 from .large_number import LargeNumber

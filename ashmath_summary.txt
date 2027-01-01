@@ -450,19 +450,27 @@ LargeNumber(text)         keeps the definition of a number of any size, and
                           compares, adds, multiplies and takes powers. It reads
                           "3^4"  "3^^4"  "3{7}4"  "{3, 4, 2}"  "E100#100##100"
                           "E[3]4#5"  "f_{w+1}(64)"  "G"  "g_2"  "A(4, 3)"  "(10^^10)!"
+                          and past level w^w: "E10#^{8}10" (8 # in a row),
+                          "E100#^#^#100" (Cascading-E), "{10, 10 (1) 2}" (two rows,
+                          (2) a new plane, (w) or (0, 1) tetrational), "f_{e_0}(5)",
+                          "f_{veblen(w, 0)}(5)". beaf(10, 10, "(1)", 2) works too
 factorial(x)              also for a LargeNumber: LargeNumber("10^^10").factorial() is the same as "(10^^10)!"
-convert_notation(x, to)   to "beaf", "hyper-e", "arrows" or "fgh", as a Conversion:
+convert_notation(x, to)   to "beaf", "hyper-e" (or "cascading-e"), "arrows" or "fgh", as a Conversion:
                           .exact  .lower  .upper  .nearest
 
     LargeNumber("3^^^4") < graham_number()       True
     convert_notation("3^^^4", "beaf")            {3, 4, 3}
     convert_notation("f_{w^2}(4)", "beaf")       between {10, 4, 4, 4} and {10, 5, 4, 4}
     convert_notation("G", "fgh")                 between f_{w + 1}(63) and f_{w + 1}(64)
+    convert_notation("E100#^#^#100", "fgh")      between f_{w^(w^w)}(98) and f_{w^(w^w)}(102)
 
 Ordinals and cardinals (folder ordinal_theory):
 
 Ordinal(text)  omega      omega**2*3 + omega + 1, or Ordinal("w^2*3 + w + 1").
-                          + - * // % ** and comparing. step(n) goes up to a limit
+                          Also Ordinal("veblen(w, 0)"), "epsilon_0", "zeta_0", "Gamma_0".
+                          + - * // % ** and comparing. step(n) goes up to a limit,
+                          and steps(count) gives the first ones. log(base=None)
+                          in_base(base): pairs (c, d) for base**c * d
                           predecessor  cofinality  is_finite  is_limit
                           is_successor  is_indecomposable  is_epsilon_number
                           natural_sum  natural_product  from_base(n, base)
@@ -479,6 +487,21 @@ Hydra(text)               "((()()))"  ordinal  heads  cut  play  graph  path(n)
 
     veblen(1, 0) == omega**veblen(1, 0)          True
     Cardinal("c").compare(Cardinal.aleph(1))     '>='
+
+Surreal numbers (folder surreal_numbers):
+
+Surreal(x)                a whole number, Fraction, Ordinal, or text such as "w^2*3 - w/2 + 1/3",
+                          "w^(1/2)", "e_0 - 1", "{0, 1 | 2}". Finite sums of w^y * r, where y is
+                          a Surreal and r a fraction. + - * / ** and comparing, in any order
+  .divide(y, terms=5)     the first terms of a quotient that never ends
+  .ordinal()  .real_part()  .floor()  .is_ordinal()  .is_real()  .is_infinite()
+  .is_infinitesimal()  .is_omnific_integer()
+  .birthday()  .sign_expansion()  .signs(count)  .options(count)
+Surreal.between(left, right)     the simplest number between, {left | right}
+Surreal.from_signs("++-")  Surreal.born_by(day)
+
+    Surreal("w")/2 < Surreal("w") - 1            True
+    Surreal("w - 1").birthday()                  w + 1
 
 
 9. ORTHOGONAL POLYNOMIALS AND GAUSS QUADRATURE
@@ -3487,7 +3510,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_formal_verification.py (systems against trying all ways, programs against running them, also after changing them at random), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_numerical_pdes.py (against exact solutions, estimated errors against true ones, nothing gets lost), test_differential_algebraic_equations.py (against formulas, ordinary equations, and systems made from known ones), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_surreal_numbers.py (arithmetic, sign expansions both ways, birthdays), test_formal_verification.py (systems against trying all ways, programs against running them, also after changing them at random), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_numerical_pdes.py (against exact solutions, estimated errors against true ones, nothing gets lost), test_differential_algebraic_equations.py (against formulas, ordinary equations, and systems made from known ones), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3510,6 +3533,11 @@ separate scripts that are not part of the package.
   and entropy to 9. That is quick for two continuous variables in one formula and slow for four, and
   for more there is only X.sample(n). A joint density that jumps needs where= or breaks=. mann_whitney_test is
   exact up to 120 numbers, and kruskal_wallis_test never is.
+- Large numbers from level w^w on are compared by their levels. A few pairs raise a ValueError, mostly if numbers
+  in them are 5 or less. Arrays and Cascading-E end before level epsilon_0. Tetrational arrays have no agreed
+  definition, and the docstring of LargeNumber has the rules that ashmath uses.
+- Surreal has no endless sums, so 1/(w + 1) raises a ValueError, and there is no sqrt(2). Sign expansions need
+  exponents whose denominators are powers of 2.
 - Ordinals stop below the small Veblen ordinal, so all of them are countable, and Cardinal.aleph(a) needs such an
   a. TuringMachine.halts finds machines that repeat themselves, but not others that never halt, so it can answer
   None. ambiguous_word and difference_word of a Grammar only look at short words, because no method can
@@ -3949,7 +3977,8 @@ ashmath_project/
         large_numbers/
             __init__.py
             sizes.py            one scale for all sizes, with sure steps on it
-            growth.py           bounds for arrows, arrays, Hyper-E and f_a(n)
+            growth.py           bounds for arrows, linear arrays, Hyper-E and f_a(n)
+            beyond.py           sizes from level w^w on, Cascading-E and arrays with more rows
             large_number.py     LargeNumber
             reading.py          reads the notations
             functions.py        tetration, super_log, graham_number, beaf, ...
@@ -4104,6 +4133,11 @@ ashmath_project/
             hierarchies.py      hardy, slow_growing
             goodstein.py        goodstein_sequence, goodstein_end
             hydras.py           Hydra
+
+        surreal_numbers/
+            __init__.py
+            surreals.py         Surreal
+            signs.py            sign expansions, and back from them
 
         automata_theory/
             __init__.py

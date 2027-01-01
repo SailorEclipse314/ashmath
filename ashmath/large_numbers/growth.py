@@ -426,6 +426,9 @@ def _far_hyper_e(base, before, level, last, to):
 
 def fast_growing(level, n, to):
     """f_level(n) for a level below w**w and a whole n."""
+    if n[0] == 2:
+        from .beyond import grow, level_ordinal
+        return grow(level_ordinal(level), n, to)
     n = _snapped(n, to)
     x = number(n)
     if x == 0:
@@ -437,9 +440,11 @@ def fast_growing(level, n, to):
     if len(level) == 1:
         return _finite_growing(level[0], n, to)
     if x is None or x >= MANY or _work(level, int(x)) > DEEP:
+        # For whole n below MANY, f_a(n) is at most F_a(n + 2), and from 13 on at least F_a(n), or F_w(n - 1) for a = w
         if to < 0:
-            return apply(level, plus(n, -3, to), to) if x is None or x > 3 else n
-        return apply(level, square(n, to), to)
+            less = 3 if x is None or x < 13 or x >= MANY else int(level == OMEGA)
+            return apply(level, plus(n, -less, to), to) if x is None or x > 3 else n
+        return apply(level, square(n, to) if x is None or x >= MANY else plus(n, 2 if level[0] else 1, to), to)
     if not level[0]:
         return fast_growing(step_to(level, int(x)), n, to)
     before = level_before(level)

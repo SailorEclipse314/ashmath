@@ -5,8 +5,8 @@ import re
 from ..core import float_functions as floats
 from ..core.arithmetic import MAX_EXACT
 from ..core.num import Num
-from . import growth, sizes
-from ..ordinal_theory.ordinals import Ordinal, _ordinal
+from . import beyond, growth, sizes
+from ..ordinal_theory.ordinals import Ordinal, _ordinal, _power, _quick_step
 
 __all__ = ["LargeNumber"]
 
@@ -16,6 +16,7 @@ SHOWN = 60                      # whole numbers with more digits than this get a
 # What a LargeNumber can be, with its args:
 #   number   value                         arrows   a, b, k (a with k up-arrows and b)
 #   beaf     a, b, c, ...                  hyper_e  base, ((entry, marks), ...), last entry
+#   space    a, b, ((position, entry), ...)         marks is how many #, or an infinite Ordinal X for #^X
 #   growing  level, n                      graham   n
 #   ackermann   m, n                       sum, product   x, y
 #   factorial   x
@@ -35,9 +36,12 @@ class LargeNumber:
 
         - ``"3^4"`` is a power, ``"3^^4"`` is tetration, ``"3^^^4"`` is pentation and so on. ``↑`` works
           too, and ``"3{5}4"`` has 5 arrows. They are worked out from right to left.
-        - ``"{3, 4, 2}"`` is a linear array (BEAF), with as many entries as you like.
-        - ``"E100#100##100"`` is extended Hyper-E notation, and ``"E[3]4#5"`` has base 3.
-        - ``"f_3(4)"`` and ``"f_{w^2+1}(5)"`` are in the fast-growing hierarchy.
+        - ``"{3, 4, 2}"`` is a linear array (BEAF), with as many entries as you like. ``"{3, 4 (1) 2}"`` has two rows,
+          (2) starts a new plane, and so on. ``(w)`` or ``(0, 1)`` comes after all of these, for tetrational arrays.
+        - ``"E100#100##100"`` is extended Hyper-E notation, and ``"E[3]4#5"`` has base 3. ``"E10#^{8}10"`` has 8
+          hyperions (#) in a row, and ``"E100#^#^#100"`` is Cascading-E.
+        - ``"f_3(4)"``, ``"f_{w^2+1}(5)"``, ``"f_{e_0}(6)"`` and ``"f_{veblen(w, 0)}(7)"`` are in the fast-growing
+          hierarchy, with any `Ordinal` as level.
         - ``"G"`` is Graham's number, ``"g_2"`` the second step on the way to it, and ``"A(4, 3)"`` is
           the Ackermann function.
 
@@ -48,7 +52,7 @@ class LargeNumber:
     Raises
     ------
     ValueError
-        If the text can't be read, the number is below 0, or an array or Hyper-E number has an entry
+        If the text can't be read, the number is below 0, or an array or Hyper-E number has an entry or a delimiter
         that isn't allowed there.
 
     See Also
@@ -71,6 +75,16 @@ class LargeNumber:
     ``... x##n`` is ``... x#x#...#x`` with n times x. In the same way each longer row of # repeats
     the row that is one shorter.
 
+    Cascading-E goes on from there. In ``... x & n``, where & ends with ``*#``, & stands for n times x with the rest of & between
+    them. Otherwise its last exponent goes down: ``#^#`` becomes ``#^{n}``, ``#^(X*#)`` becomes n times ``#^X`` with ``*`` between them,
+    and the last entry becomes x. In a product such as ``#^#*##``, no part can be below the next one.
+
+    The entries of an array with more dimensions have positions: 0, 1, 2, ... in the first row, w, w + 1, ... in the second,
+    w^2 in the next plane, w^w after all dimensions. (k) goes on by w^k. The first entry after b that isn't 1 goes down by 1.
+    If it isn't the first in its row, the one before it becomes the array with b - 1. All before these that are in the prime
+    block become a, as does b. The prime block has b entries of each endless row, b rows of each endless plane, and so on, and
+    b is also in the place of w in the exponents. For tetrational arrays there is no agreed definition, and this is the one here.
+
     Entries are whole numbers, but a and b in ``a^^b`` and ``{a, b, c}`` can be any real numbers, as in
     `hyperoperation`. So can the last entry of ``E1#1#x``, or the first of ``E2.5#3``.
 
@@ -85,6 +99,10 @@ class LargeNumber:
     >>> LargeNumber("E100##100") < LargeNumber("f_{w+1}(3)")
     True
     >>> LargeNumber("(10^^10)!") > LargeNumber("10^^11")
+    True
+    >>> LargeNumber("{3, 3 (1) 2}") == LargeNumber("{3, 3, 3}")
+    True
+    >>> LargeNumber("E100#^#^#100") < LargeNumber("f_{e_0}(5)") < LargeNumber("f_{veblen(w, 0)}(5)")
     True
     >>> LargeNumber("G").convert("fgh")
     <between f_{w + 1}(63) and f_{w + 1}(64)>
@@ -111,7 +129,7 @@ class LargeNumber:
         """The lower (to = -1) or upper (to = 1) bound. None is no upper bound."""
         if self._bounds is None:
             with sizes._Digits():
-                bounds = [_bound(self, -1), _bound(self, 1)]
+                bounds = _both_bounds(self)
             self._bounds = bounds
         return self._bounds[to > 0]
 
@@ -153,13 +171,26 @@ class LargeNumber:
         return self._ordered(other, lambda order: order < 0)
 
     def __le__(self, other):
-        return self._ordered(other, lambda order: order <= 0)
+        return self._surely_at_most(other) or self._ordered(other, lambda order: order <= 0)
 
     def __gt__(self, other):
         return self._ordered(other, lambda order: order > 0)
 
     def __ge__(self, other):
-        return self._ordered(other, lambda order: order >= 0)
+        other = _large(other)
+        if other is None:
+            return NotImplemented
+        return other is False or other._surely_at_most(self) or self._ordered(other, lambda order: order >= 0)
+
+    def _surely_at_most(self, other):
+        """Do the bounds alone say that this is at most the other one? They can be the same size."""
+        other = _large(other)
+        if not other or self._size(1) is None:
+            return False
+        try:
+            return sizes.compare(self._size(1), other._size(-1)) <= 0
+        except beyond.Unknown:
+            return False
 
     def _ordered(self, other, test):
         other = _large(other)
@@ -312,6 +343,8 @@ def _is_whole(x):
         return isinstance(x.args[0], int) or x.args[0].is_integer()
     if x.kind == "arrows":
         return _is_whole(x.args[0]) and _is_whole(x.args[1])
+    if x.kind == "space":
+        return True
     if x.kind in ("sum", "product", "beaf", "factorial"):
         return all(map(_is_whole, x.args))
     if x.kind == "hyper_e":
@@ -401,12 +434,86 @@ def array(entries):
     return _make("beaf", *entries, key=_array_key(entries))
 
 
+def spaced_array(a, b, cells):
+    """An array with more than one row, from {position: entry} for the entries after the first two."""
+    cells = {Ordinal(k): _whole_entry(x, "an array with more than one row") for k, x in cells.items()}
+    a, b = (_whole_entry(x, "an array with more than one row") for x in (a, b))
+    if any(_is_epsilon_in(k) for k in cells):
+        raise ValueError("the positions in an array must be below epsilon_0")
+    return _make("space", a, b, tuple(sorted(cells.items())), key=_space_key(a, b, cells))
+
+
+def _is_epsilon_in(k):
+    return bool(k.arguments) or any(_is_epsilon_in(e) for e, _ in k.terms)
+
+
+def _space_key(a, b, cells):
+    """The key after the steps that are easy to do: those that don't put an array inside another one."""
+    a, b, cells = _space_steps(a, b, cells)
+    if all(k.is_finite() for k in cells):
+        return _array_key(_row(a, b, cells))
+    return ("space", _key_of(a), _key_of(b)) + tuple((k, _key_of(x)) for k, x in sorted(cells.items()))
+
+
+def _row(a, b, cells):
+    one = _make("number", 1)
+    return [a, b] + [cells.get(Ordinal(k), one) for k in range(2, int(max(cells, default=Ordinal(1))) + 1)]
+
+
+def _space_steps(a, b, cells):
+    for _ in range(50):
+        cells = {k: x for k, x in cells.items() if x.value != 1}
+        if 1 in (a.value, b.value):
+            return a, _make("number", 1), {}
+        if all(k.is_finite() for k in cells):
+            break
+        if a.value == 2:
+            return a, a, {}                                  # it is always 4
+        pilot, p = min(cells), b.value
+        if p is None or p > 10 or cells[pilot].value is None or not (p == 2 or pilot.is_limit()):
+            break
+        end = pilot if pilot.is_limit() else pilot._before()
+        if beyond.block_size(end, p) > beyond.CELLS:
+            break
+        block = list(beyond.prime_block(end, p))
+        cells[pilot] = _make("number", cells[pilot].value - 1)
+        cells.update({k: a for k in block + [end] * (end < pilot) if k >= 2})
+        b = a
+    return a, b, cells
+
+
+def _cascade_steps(before, last):
+    """The same number, without delimiters that are easy to get rid of."""
+    before = list(before)
+    for _ in range(50):
+        cut = next((i for i, (x, marks) in enumerate(before) if x == 1 and marks != 1), None)
+        if cut is not None:
+            before, last = before[:cut], _make("number", 1)
+        if not before:
+            break
+        entry, marks = before[-1]
+        if last.value == 1:
+            before, last = before[:-1], LargeNumber(entry)
+        elif entry == 2 and not isinstance(marks, int):      # 2 #^# n is always 2#2
+            before, last = before[:-1] + [(2, 1)], _make("number", 2)
+        elif isinstance(marks, int) or last.value is None:
+            break
+        elif marks.is_limit() and last.value <= 30:
+            before[-1], last = (entry, beyond.simple_marks(marks.step(last.value))), LargeNumber(entry)
+        else:
+            break
+    return before, last
+
+
 def hyper_e(base, before, last):
-    """Extended Hyper-E, with before = [(entry, how many # come after it), ...]."""
+    """Hyper-E and Cascading-E, with before = [(entry, delimiter after it), ...]. A delimiter is how many # it has, or an
+    infinite Ordinal X for #^X."""
     base, last = _entry(base, "Hyper-E notation"), _entry(last, "Hyper-E notation")
     if base.value is not None and base.value < 2:
         raise ValueError("Hyper-E notation needs a base of 2 or more")
-    before = [(x.value if x.value is not None else x, marks) for x, marks in before]
+    before = [(x.value if x.value is not None else x, beyond.simple_marks(marks)) for x, marks in before]
+    if any(not isinstance(marks, int) and _is_epsilon_in(marks) for _, marks in before):
+        raise ValueError("the delimiters of Cascading-E must be below epsilon_0")
     ones = True                               # is there nothing but 1# so far?
     for x, marks in before:
         if isinstance(x, LargeNumber):
@@ -417,9 +524,9 @@ def hyper_e(base, before, last):
     if not ones:
         _whole_entry(last, "the last entry of Hyper-E notation")
     # the simplest form, for equality
-    short, end = list(before), last
+    short, end = _cascade_steps(before, last) if any(not isinstance(m, int) for _, m in before) else (list(before), last)
     while True:
-        cut = next((i for i, (x, marks) in enumerate(short) if x == 1 and marks > 1), None)
+        cut = next((i for i, (x, marks) in enumerate(short) if x == 1 and marks != 1), None)
         if cut is not None:
             short, end = short[:cut], _make("number", 1)
         if not (short and end.value == 1):
@@ -454,7 +561,10 @@ def growing(level, n):
     x, steps = n.value, 0
     simple = level
     while simple.is_limit() and x is not None and steps < 100:       # f_w(5) is f_5(5)
-        simple, steps = simple.step(x), steps + 1
+        following, steps = _quick_step(simple, x), steps + 1
+        if following is None or beyond.depth(following) > beyond.DEEPEST:
+            break
+        simple = following
     return _make("growing", level, n, key=("growing", simple, _key_of(n)))
 
 
@@ -481,6 +591,23 @@ def result(text, low, high):
 # Bounds
 # ---------------------------------------------------------------------------
 
+def _both_bounds(x):
+    """Some rules can't go on with two sizes that they can't compare. Then there is no upper bound."""
+    found = []
+    for to in (-1, 1):
+        try:
+            found.append(_bound(x, to))
+        except beyond.Unknown:
+            found.append(None if to > 0 else max(
+                (a._size(-1) for a in x.args if isinstance(a, LargeNumber)), default=sizes.small(0), key=_rough))
+    return found
+
+
+def _rough(size):
+    """Something to choose a large one of these sizes by. Each of them is right."""
+    return size[0], size[1]
+
+
 def _bound(x, to):
     kind, args = x.kind, x.args
     if kind == "number":
@@ -501,11 +628,19 @@ def _bound(x, to):
         return growth.huge_array(parts, to)
     if kind == "hyper_e":
         base, before, last = args
-        last = _part(last, to)
-        return None if last is None else growth.hyper_e(_part(base, to), before, last, to)
+        last, base = _part(last, to), _part(base, to)
+        if last is None or base is None:
+            return None
+        if all(isinstance(marks, int) for _, marks in before):
+            return growth.hyper_e(base, before, last, to)
+        return beyond.cascade(base, before, last, to)
+    if kind == "space":
+        a, b = _part(args[0], to), _part(args[1], to)
+        cells = {k: _part(x, to) for k, x in args[2]}
+        return None if a is None or b is None or None in cells.values() else beyond.spatial(a, b, cells, to)
     if kind == "growing":
         n = _part(args[1], to)
-        return None if n is None else _growing_bound(args[0], args[1], n, to)
+        return None if n is None else beyond.grow(args[0], n, to)
     if kind == "graham":
         three, value = sizes.small(3), sizes.small(4)
         times, done = args[0], 0
@@ -573,29 +708,6 @@ def _below_1(a, level, y):
     return value
 
 
-def _growing_bound(level, number, n, to):
-    """f_level(n) for any level. Those above w**w may have no upper bound."""
-    for _ in range(100):
-        coefficients = level._coefficients()
-        if coefficients is not None:
-            return growth.fast_growing(coefficients, n, to)
-        if isinstance(number.value, int) and number.value < 2:
-            return sizes.small(2 * number.value)
-        if level.is_limit() and isinstance(number.value, int) and number.value < sizes.MANY:
-            level = level.step(number.value)
-        elif to > 0:
-            return None
-        elif not level.is_limit() and number.value is not None:
-            # f_(a + 1)(n) is at least f_a(f_a(n)). There f_a(n) is at least f_b(n) for b = w**w, and
-            # from 20 on f_a is above f_(w**20)
-            inside = growth.fast_growing((0,) * min(number.value, 1000) + (1,), n, to)
-            return inside if sizes.compare(inside, sizes.small(20)) < 0 else \
-                growth.fast_growing((0,) * 20 + (1,), inside, to)
-        else:
-            return growth.fast_growing((0,) * 20 + (1,), n, to)
-    return None if to > 0 else growth.fast_growing((0,) * min(number.value, 1000) + (1,), n, to)
-
-
 def _ackermann_bound(m, n, to):
     level, x = m.value, _part(n, to)
     if level is None:
@@ -622,7 +734,7 @@ def _value(x):
     if kind == "beaf" and len(args) == 1:
         return args[0].value
     high = x._size(1)
-    if high is None or sizes.compare(high, LIMIT) >= 0:
+    if high is None or not _surely_below(high, LIMIT):
         return None
     if not _is_whole(x):
         return _agreed(x)
@@ -631,7 +743,13 @@ def _value(x):
         values = [e.value for e in entries] + [1, 1]
         return values[0] if len(entries) == 1 else _exact_arrows(*values[:3])
     if kind == "hyper_e":
-        return _exact_hyper_e(args[0].value, list(args[1]), args[2].value)
+        before, last = args[1:]
+        if any(not isinstance(marks, int) for _, marks in before):
+            before, last = _cascade_steps(before, last)
+        return _exact_hyper_e(args[0].value, list(before), last.value)
+    if kind == "space":
+        a, b, cells = _space_steps(args[0], args[1], dict(args[2]))
+        return array(_row(a, b, cells)).value
     if kind == "growing":
         level, n = args[0], args[1].value
         if n < 2:
@@ -665,12 +783,16 @@ def _exact_arrows(a, b, k):
 def _exact_hyper_e(base, before, last):
     if not before:
         return base ** last
+    if last == 1:
+        return _exact_hyper_e(base, before[:-1], before[-1][0])
     for i, (entry, marks) in enumerate(before):
-        if entry == 1 and marks > 1:
+        if entry == 1 and marks != 1:
             return _exact_hyper_e(base, before[:i], 1)
     if all(entry == 1 for entry, _ in before):
         return _exact_arrows(base, last, len(before) + 1)
     entry, marks = before[-1]
+    if not isinstance(marks, int):                       # the others are far too large
+        return _exact_hyper_e(base, before[:-1] + [(2, 1)], 2)
     if marks > 1:
         return _exact_hyper_e(base, before[:-1] + [(entry, marks - 1)] * (last - 1), entry)
     value = entry
@@ -710,7 +832,7 @@ def _agreed(x):
         extra = 60
         with sizes._Digits(p + 80):
             x = _make(x.kind, *(_fresh(a) for a in x.args), key=x._key)
-            x._bounds = [_bound(x, -1), _bound(x, 1)]
+            x._bounds = _both_bounds(x)
 
 
 def _fresh(x):
@@ -718,7 +840,7 @@ def _fresh(x):
     if not isinstance(x, LargeNumber) or x.kind in ("number", "result"):
         return x
     new = _make(x.kind, *map(_fresh, x.args), key=x._key)
-    new._bounds = [_bound(new, -1), _bound(new, 1)]
+    new._bounds = _both_bounds(new)
     return new
 
 
@@ -736,7 +858,7 @@ def _compare(x, y):
         return (a > b) - (a < b)
     for one, other, sign in ((x, y, 1), (y, x, -1)):
         high = one._size(1)
-        if high is not None and sizes.compare(high, other._size(-1)) < 0:
+        if high is not None and _surely_below(high, other._size(-1)):
             return -sign
         if _grows_from(one, other):
             return sign
@@ -748,6 +870,13 @@ def _compare(x, y):
             if order is not None:
                 return order * sign
     return _by_entries(x._key, y._key)
+
+
+def _surely_below(x, y):
+    try:
+        return sizes.compare(x, y) < 0
+    except beyond.Unknown:
+        return False
 
 
 def _factorial_and_power(n, y):
@@ -771,6 +900,11 @@ def _grows_from(x, y):
     if x.kind in ("number", "result", "graham") or not _is_whole(x):
         return False
     parts = [a for a in x.args if isinstance(a, LargeNumber)]
+    if x.kind == "space":
+        a, b, cells = x.args
+        if a.value is not None and a.value < 3 or b.value is not None and b.value < 3:
+            return False
+        parts += [e for _, e in cells]
     if x.kind == "sum":
         rises = all(p.value != 0 for p in parts)
     elif x.kind == "growing":
@@ -780,7 +914,7 @@ def _grows_from(x, y):
     elif x.kind == "factorial":
         rises = parts[0].value is None or parts[0].value > 2
     elif x.kind == "hyper_e":
-        rises = all(entry > 1 for entry, _ in x.args[1])
+        rises = all(entry > (1 if marks == 1 else 2) for entry, marks in x.args[1])
     else:
         rises = all(p.value != 1 for p in parts[:2]) and x.value is None
     return rises and any(_key_of(p) == _key_of(y) or _grows_from(p, y) for p in parts)
@@ -799,11 +933,17 @@ def _by_entries(x, y):
         a_and_b = [v for pair in pairs[:2] for v in pair if v[0] == "number"]
         if any(v[1] < 3 or not isinstance(v[1], int) for v in a_and_b):
             return None
+    elif x[0] == "space":
+        a, b = ([dict(k[3:]), k[1:3]] for k in (x, y))
+        if any(v[0] == "number" and v[1] < 3 for v in a[1] + b[1]):
+            return None
+        one = ("number", 1)
+        pairs = list(zip(a[1], b[1])) + [(a[0].get(k, one), b[0].get(k, one)) for k in a[0].keys() | b[0].keys()]
     elif x[0] == "growing":
         if x[2][0] == "number" and x[2][1] < 2 or y[2][0] == "number" and y[2][1] < 2:
             return None
-        levels = _by_level(x[1], y[1])
-        pairs = [x[2:], y[2:]]
+        n, m = (k[2][1] if k[2][0] == "number" else None for k in (x, y))
+        levels = _by_level(x[1], y[1], min(n or sizes.MANY, m or sizes.MANY))
         pairs = [(x[2], y[2])]
         if levels is None:
             return None
@@ -825,18 +965,14 @@ def _together(orders):
     return sum(orders) and (1 if sum(orders) > 0 else -1)
 
 
-def _by_level(a, b):
-    """f_a(n) < f_b(n) for n >= 2 is sure if b is a and some steps of 1."""
+def _by_level(a, b, n):
+    """The order of f_a(n) and f_b(n), if steps with n lead from one level to the other."""
     if a == b:
         return 0
-    low, high = min(a, b), max(a, b)
-    gap = high.terms[len(low.terms):] if high.terms[:len(low.terms)] == low.terms else None
-    if gap is None and low.terms and high.terms[:-1] == low.terms[:-1] \
-            and high.terms[-1][0] == low.terms[-1][0] and not high.terms[-1][0].terms:
-        gap = ()
-    if gap is None or gap and gap[0][0].terms:
+    n = n if isinstance(n, int) else sizes.MANY
+    if n < 2:
         return None
-    return -1 if a < b else 1
+    return -1 if beyond.reaches(b, a, n) else 1 if beyond.reaches(a, b, n) else None
 
 
 def _order_of_keys(x, y):
@@ -862,6 +998,40 @@ def _number_text(x):
     return str(x)
 
 
+def _delimiter(marks):
+    """The text of #^marks."""
+    if isinstance(marks, int) or marks.is_finite():
+        return "#" * int(marks) if marks <= 5 else "#^{" + str(marks) + "}"
+    parts = []
+    for e, c in marks.terms:
+        if not e.terms:
+            parts.append(_delimiter(c))
+            continue
+        inside = _delimiter(e)
+        part = "#^" + (f"({inside})" if "*" in inside else inside)
+        parts += [part] * c if c < 4 else [f"({part})^{{{c}}}"]
+    return "*".join(parts)
+
+
+def _space_text(a, b, cells):
+    text, place = f"{{{_text(a)}, {_text(b)}", Ordinal(1)
+    for k, x in cells:
+        if x.value == 1:
+            continue
+        steps = []
+        same = 0
+        while same < len(place.terms) and same < len(k.terms) and place.terms[same] == k.terms[same]:
+            same += 1
+        for e, c in k.terms[same:]:
+            if same < len(place.terms) and place.terms[same][0] == e:
+                c -= place.terms[same][1]
+            same = len(place.terms)
+            steps += [e] * c
+        text += " 1".join("," if not e.terms else f" ({e})" for e in steps) + " " + _text(x)
+        place = k
+    return text + "}"
+
+
 def _text(x, inside=False):
     kind, args = x.kind, x.args
     if kind == "number":
@@ -876,8 +1046,10 @@ def _text(x, inside=False):
     if kind == "hyper_e":
         base, before, last = args
         text = "E" + (f"[{_text(base)}]" if base.value != 10 else "")
-        text += "".join(_number_text(entry) + "#" * marks for entry, marks in before) + _text(last, True)
+        text += "".join(_number_text(entry) + _delimiter(marks) for entry, marks in before) + _text(last, True)
         return f"({text})" if inside else text
+    if kind == "space":
+        return _space_text(*args)
     if kind == "growing":
         level = str(args[0])
         return f"f_{level if re.fullmatch(r'[0-9]+|w', level) else '{' + level + '}'}({_text(args[1])})"

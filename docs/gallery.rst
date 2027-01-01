@@ -2057,6 +2057,24 @@ the hydra always loses:
    p.draw(Hydra("((()(())))").play(3))
    p.show()
 
+.. image:: _static/gallery/surreal_numbers.png
+   :alt: A tree that starts at 0 and splits in two at each step, with the numbers 1, 2 and 1/2 on its branches
+
+The first surreal numbers by their birthdays. Each has two children on the next day, the simplest numbers below and above it:
+
+.. code-block:: python
+
+   numbers = Surreal.born_by(4)
+   place = {x: (k, -int(x.birthday())) for k, x in enumerate(numbers)}
+   p = Plot(title="Surreal numbers of the first days", x=(-1, 31), y=(-4.6, 0.7), axes=False, grid=False, legend=False)
+   for x in numbers:
+       for sign in "+-":
+           child = Surreal.from_signs(x.signs() + sign)
+           if child in place:
+               p.points([place[x], place[child]], line=True, size=5, color="#3b6fd4")
+       p.text(str(x), place[x][0], place[x][1] + (0.2 if x.birthday() < 4 else -0.2), dot=False)
+   p.show()
+
 .. image:: _static/gallery/automaton.png
    :alt: Three circles with arrows between them that have 0 or 1 on them
 

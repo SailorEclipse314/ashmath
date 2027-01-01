@@ -23,6 +23,8 @@ MANY or more, or ("n", n, rest) with 10 <= n < MANY. That is n and a bit more:
 
 With this, sizes compare from left to right, like words in a dictionary.
 
+From level w**w on there is a third kind, (2, a, inner), in beyond.py.
+
 Every step takes `to`, -1 or 1. The answer is then sure to be at most, or at least, the true one.
 Steps that aren't exact move it a little that way.
 """
@@ -208,6 +210,9 @@ def compare(x, y):
     """-1, 0 or 1 for two sizes, or two inner parts."""
     if x == y:
         return 0
+    if x[0] == 2 or y[0] == 2:
+        from . import beyond
+        return beyond.compare(x, y)
     if x[0] == "n" or y[0] == "n":
         if x[0] != y[0]:
             return -1 if x[0] == "n" else 1
@@ -239,6 +244,9 @@ def moved(x, to):
     """A size, or inner part, that is certainly a bit larger (or smaller).
 
     This is enough for x + m, x * m or F_b(x), for an m and a level b far below x."""
+    if x[0] == 2:
+        from . import beyond
+        return beyond.moved(x, to)
     if x[0] == "n":
         n, rest = x[1:]
         if rest is None:             # n and n - 1 are enough, as F of them is far away
@@ -384,6 +392,9 @@ def _shortened(x, to):
 
 def apply(a, y, to):
     """F_a(y) for a level a and a size y. An infinite a takes y down or up to a whole number."""
+    if y[0] == 2:
+        from . import beyond
+        return beyond.apply(a, y, to)
     x = _applied(a, y, to)
     return x if x[0] == 0 else _shortened(x, to) or x
 

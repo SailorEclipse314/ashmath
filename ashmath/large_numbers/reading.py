@@ -1,10 +1,11 @@
-"""Reads text such as "3^^4", "{3, 4, 2}", "E100##100", "f_{w+1}(5)" and "(10^^10)!"."""
+"""Reads text such as "3^^4", "{3, 4 (1) 2}", "E100##100", "E100#^#100", "f_{w+1}(5)" and "(10^^10)!"."""
 
 import re
 
 from ..core.num import Num
 from .large_number import (
-    LargeNumber, ackermann_number, array, arrows, factorial_of, graham, growing, hyper_e)
+    LargeNumber, ackermann_number, array, arrows, factorial_of, graham, growing, hyper_e, spaced_array)
+from ..ordinal_theory.ordinals import Ordinal, _power
 
 __all__ = []
 
@@ -92,12 +93,33 @@ class _Reader:
         if self.token == "{":
             self.take()
             entries = [self.total()]
-            while self.token == ",":
-                self.take()
-                entries.append(self.total())
-            self.need("}")
-            return array(entries)
+            while self.token != "}":
+                if self.token == ",":
+                    self.take()
+                    entries.append(self.total())
+                    continue
+                separator = self.separator()
+                if separator is None:
+                    self.fail()
+                entries.append(separator)
+                entries.append(LargeNumber(1) if self.separator(look=True) else self.total())
+            self.take()
+            return entries_with_separators(entries)
         self.fail()
+
+    def separator(self, look=False):
+        """The text in a pair of brackets such as (1), if it comes before an entry or another pair."""
+        if self.token != "(":
+            return None
+        end = closing(self.text, self.end)
+        after = self.text[end:].lstrip()[:1] if end else ""
+        if not after or after in ",})+*^!↑·×":
+            return None
+        inside = self.text[self.end:end - 1]
+        if not look:
+            self.end = end
+            self.take()
+        return Separator(inside)
 
     def in_brackets(self):
         self.need("(")
@@ -116,9 +138,13 @@ class _Reader:
         entries = []
         while True:
             entry = self.one()
-            if self.kind != "marks":
+            start = self.end - len(self.token)
+            if not re.match(r"\(*#", self.text[start:]):
                 return hyper_e(base, entries, entry)
-            entries.append((entry, len(self.take())))
+            marks = _Delimiter(self.text, start)
+            entries.append((entry, marks.value))
+            self.end = marks.end
+            self.take()
 
     def read_G(self, below):
         if below:
@@ -145,11 +171,116 @@ class _Reader:
     def read_f(self, below):
         if not below:
             self.fail()
-        # the level is an ordinal, so it has its own rules: all of it is in { } or one number or letter
-        rest = re.compile(r"\{((?:[^{}]|\{[^{}]*\})*)\}|(\d+|[wω])").match(
-            self.text, self.end - len(self.token))
-        if not rest:
+        # the level is an ordinal, so it has its own rules: all of it is in { }, or it is one number, letter or name
+        start = self.end - len(self.token)
+        if self.token == "{":
+            end = closing(self.text, self.end)
+            level = self.text[start + 1:(end or 0) - 1]
+        else:
+            rest = re.compile(r"\d+|[wω]|(?:epsilon|zeta|Gamma|[eεζΓ])_?[\d₀-₉]+").match(self.text, start)
+            end, level = (rest.end(), rest.group()) if rest else (None, "")
+        if not end:
             self.fail()
-        self.end = rest.end()
+        self.end = end
         self.take()
-        return growing(rest.group(1) or rest.group(2), self.in_brackets())
+        return growing(level, self.in_brackets())
+
+
+def closing(text, start):
+    """The place after the bracket that closes the one before start, or None."""
+    depth = 1
+    for i in range(start, len(text)):
+        depth += (text[i] in "({") - (text[i] in ")}")
+        if not depth:
+            return i + 1
+    return None
+
+
+class Separator:
+    """What is between two entries of an array: (1), (2), (w + 1), or a list such as (0, 1) for w."""
+
+    def __init__(self, text):
+        parts = re.split(r",(?![^(]*\))", text)
+        value = Ordinal(0)
+        for i, part in reversed(list(enumerate(parts))):
+            if len(parts) > 1 and not part.strip().isdigit():
+                raise ValueError(f"({text}) isn't a separator of an array")
+            value = value + _power(Ordinal(i)) * Ordinal(part) if len(parts) > 1 else Ordinal(part)
+        self.value = value
+
+
+def entries_with_separators(entries):
+    """An array from its entries, with a Separator between two of them where it isn't a comma."""
+    if not any(isinstance(x, Separator) for x in entries):
+        return array(entries)
+    place, cells, separated = None, {}, False
+    for x in entries:
+        if isinstance(x, Separator):
+            if place is None or separated:
+                raise ValueError("a separator must be between two entries of an array")
+            place, separated = place + _power(x.value), True
+        else:
+            if not separated:
+                place = Ordinal(0) if place is None else place + 1
+            cells[place], separated = x, False
+    if separated:
+        raise ValueError("an array can't end with a separator")
+    one = LargeNumber(1)
+    first, second = cells.pop(Ordinal(0)), cells.pop(Ordinal(1), one)
+    if all(k.is_finite() for k in cells):
+        return array([first, second] + [cells[k] for k in sorted(cells)])
+    return spaced_array(first, second, cells)
+
+
+class _Delimiter:
+    """Reads a delimiter of Hyper-E or Cascading-E, such as ##, #^{8} or #^#*#. Its value is the X of #^X."""
+
+    def __init__(self, text, start):
+        self.text, self.end = text, start
+        self.value = self.product()
+
+    def next(self, pattern):
+        found = re.compile(r"\s*(" + pattern + ")").match(self.text, self.end)
+        if not found:
+            return None
+        self.end = found.end()
+        return found.group(1)
+
+    def fail(self):
+        raise ValueError(f"can't read {self.text!r} as a number: a delimiter is wrong")
+
+    def product(self):
+        value = self.factor()
+        while self.next(r"\*(?=\s*\(*\s*#)"):
+            after = self.factor()
+            if value.terms[-1][0] < after.terms[0][0]:
+                raise ValueError(f"in the delimiters of {self.text!r}, no part can be below the next one, as in #*#^#. "
+                                 "Write #^#*#")
+            value = value + after
+        return value
+
+    def factor(self):
+        row = self.next(r"\#+")
+        if row:
+            value = Ordinal(len(row))
+        elif self.next(r"\("):
+            value = self.product()
+            if not self.next(r"\)"):
+                self.fail()
+        else:
+            self.fail()
+        if not self.next(r"\^"):
+            return value
+        if row and len(row) > 1:
+            raise ValueError(f"{self.text!r} has a power of more than one #. Write #^(...) or (##)^(...)")
+        opened = self.next(r"[({]")
+        number = self.next(r"\d+")
+        if number:
+            power = Ordinal(int(number))
+        elif opened:
+            power = _power(self.product())
+        else:
+            power = _power(self.factor())
+        if not power.terms or opened and not self.next(r"\)" if opened == "(" else r"\}"):
+            self.fail()
+        return value * power

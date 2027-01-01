@@ -68,6 +68,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    orders
    set_theory
    ordinals
+   surreal_numbers
    proof_system
    automatic_proofs
    nonclassical_logic

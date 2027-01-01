@@ -16,7 +16,7 @@ from ashmath.constants.physical import PhysicalConstant
 from ashmath.physics.equations import _TOPICS
 
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
-            "large_numbers", "ordinal_theory",
+            "large_numbers", "ordinal_theory", "surreal_numbers",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
             "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "higher_order_logic", "interactive_proofs", "formal_mathematics", "formal_verification", "knowledge", "conjectures", "measure_theory", "functional_analysis",
             "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "automatic_differentiation", "fast_algorithms", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "stochastic_differential_equations", "delay_differential_equations", "functional_differential_equations", "numerical_pdes", "differential_algebraic_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "error_propagation", "data_tables", "scientists_toolbox", "relativity", "plotting", "simulations", "parallel_computing", "distributed_mathematics", "constants"]
@@ -44,7 +44,7 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "affine": "Affine geometry", "projective": "Projective geometry",
           "geodesics": "Non-Euclidean geometry", "metric_spaces": "Metric geometry",
           "large_number": "LargeNumber", "ordinals": "Ordinals", "ordinal_theory": "Ordinals and cardinals", "hierarchies": "Slow, fast and faster functions",
-          "goodstein": "Goodstein's sequences", "hydras": "The Hydra",
+          "goodstein": "Goodstein's sequences", "hydras": "The Hydra", "surreal_numbers": "Surreal numbers", "surreals": "Surreal",
           "automata_theory": "Automata and languages", "finite": "Finite automata", "regular": "Regular expressions",
           "pushdown": "Pushdown automata", "cellular": "Cellular automata",
           "computability_theory": "Computability", "turing": "Turing machines", "lambda_calculus": "Lambda calculus",
