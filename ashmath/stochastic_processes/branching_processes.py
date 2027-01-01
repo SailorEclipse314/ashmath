@@ -1,8 +1,7 @@
 """Families that grow or die out."""
 
-from math import lcm
-
 from ..core.expressions import _Formula, _K, _simplify, Expr
+from ..core.float_functions import lcm
 from ..core.num import Num
 from ..probability_theory.random_variables import RandomVariable
 from .chances import _as_number, _checked_chances, _count_of, _Digits, _done, _Picker, _randomness, _short, _to_num

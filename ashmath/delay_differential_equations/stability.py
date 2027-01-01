@@ -1,11 +1,10 @@
 """What linear equations with delays do in the long run: their rates, and the delays for which everything dies out."""
 
-import cmath
-from math import pi as _pi
-
 from ..calculus.roots import polyroots
 from ..calculus.series import inf
+from ..core import float_functions as floats
 from ..core.expressions import _arity
+from ..core.float_functions import pi as _pi
 from ..core.functions import arg, cos, exp, sin
 from ..core.matrix import det, Matrix
 from ..core.num import I, Num
@@ -170,12 +169,12 @@ class DelaySystem:
         n = self.n
         rows = [[(s if i == j else 0) - A[i][j] for j in range(n)] for i in range(n)]
         for d, B in delayed:
-            e = cmath.exp(-s * d)
+            e = floats.complex_exp(-s * d)
             for i in range(n):
                 for j in range(n):
                     rows[i][j] -= e * B[i][j]
         for d, C in neutral:
-            e = s * cmath.exp(-s * d)
+            e = s * floats.complex_exp(-s * d)
             for i in range(n):
                 for j in range(n):
                     rows[i][j] -= e * C[i][j]
@@ -196,10 +195,10 @@ class DelaySystem:
         def norm(rows):
             return max(sum(abs(v) for v in row) for row in rows)
         A, delayed, neutral = self._floats
-        rest = 1 - sum(norm(C) * cmath.exp(-x * d).real for d, C in neutral)
+        rest = 1 - sum(norm(C) * floats.complex_exp(-x * d).real for d, C in neutral)
         if rest <= 0.02:
             return None
-        return (norm(A) + sum(norm(B) * cmath.exp(-x * d).real for d, B in delayed)) / rest
+        return (norm(A) + sum(norm(B) * floats.complex_exp(-x * d).real for d, B in delayed)) / rest
 
     def _turns(self, a, b):
         """How much the angle of the determinant changes along the line from a to b."""
@@ -217,7 +216,7 @@ class DelaySystem:
             w = self._fast(m)
             if not w:
                 raise _OnTheEdge
-            one, two = cmath.phase(w / u), cmath.phase(v / w)
+            one, two = floats.phase(w / u), floats.phase(v / w)
             if abs(one) < 0.6 and abs(two) < 0.6 and 0.4 < abs(w) / abs(u) < 2.5 and 0.4 < abs(v) / abs(w) < 2.5:
                 total += one + two
             else:

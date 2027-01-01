@@ -1,9 +1,8 @@
 """Random points from any density, by walks that come more often to where it is large."""
 
-from math import exp as _exp, fsum, isfinite, log as _log, sqrt as _root
-
 from ..calculus.float_code import _float_function, _NoCode, _outputs, _slopes_of, _TROUBLE
 from ..core.expressions import _arity
+from ..core.float_functions import exp as _exp, fsum, isfinite, log as _log, sqrt as _root
 from ..core.num import Num
 from ..core.vector import Vector
 from ..probability_theory.random_variables import RandomVariable

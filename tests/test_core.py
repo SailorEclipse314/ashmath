@@ -279,7 +279,8 @@ def test_every_folder_exports_its_names():
                    "differential_equations"):
         module = getattr(ashmath, folder)
         for name in module.__all__:
-            assert getattr(ashmath, name) is getattr(module, name)
+            found = getattr(ashmath, name)          # perhaps with a layer over it, for use_floats()
+            assert getattr(module, name) in (found, getattr(found, "__wrapped__", None)), name
             assert name in ashmath.__all__, name
 
 

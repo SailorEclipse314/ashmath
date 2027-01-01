@@ -1,10 +1,13 @@
 """Matrices, determinants, inverses and linear systems."""
 
+from sys import _getframe
+
 from .arithmetic import MAX_EXACT, _norm, _round, _top
 from .num import Num
 from .dual import _Dual
 from .flows import _rounded_slopes, _slopes_of_det, _slopes_of_product, _slopes_of_solution
 from .expressions import Expr
+from .state import _floats
 from .vector import Vector, _is_function
 from .floats import Floats, product
 
@@ -87,6 +90,8 @@ class Matrix:
             raise ValueError("a matrix needs at least one row and one column")
         if any(len(r) != len(rows[0]) for r in rows):
             raise ValueError("all rows of a matrix must be the same length")
+        if fast is None and _floats[0] and not _getframe(1).f_globals.get("__name__", "").startswith("ashmath."):
+            fast = all(isinstance(c, (Num, int, float, complex)) for r in rows for c in r)   # use_floats(), and the user makes it
         if fast:
             self._entries = None
             self._floats = Floats([[_to_float(c) for c in r] for r in rows])

@@ -117,8 +117,16 @@ A formula with several variables works the same way. ``derivative`` needs to kno
 charged ring:
 
 >>> ring = Distribution.layer(lambda t: [cos(t), sin(t)], 0, 2*pi())
->>> round(ring.pair(lambda x, y: exp(-x**2 - y**2)) - 2*pi()*exp(-1), 12)
-0
+>>> ring.pair(lambda x, y: exp(-x**2 - y**2)), 2*pi()*exp(-1)
+(2.3114546995818434358201863666253925982417020463288, 2.3114546995818434358201863666253925982417020463288)
+
+The integral of ln(r) exp(-r\ :sup:`2`) over the plane, where ln(r) blows up in the middle, is -pi times Euler's constant over 2. Here it is
+with 8 digits. Without the 8 you get all 50, if the C++ core is built:
+
+>>> Distribution(lambda x, y: ln(sqrt(x**2 + y**2))).pair(lambda x, y: exp(-x**2 - y**2), 8)
+-0.90668825
+>>> -pi()*euler_gamma()/2
+-0.9066882461958017498065672656355200095538320906863
 
 ``tensor`` puts two distributions in different variables together.
 
@@ -162,5 +170,9 @@ What to watch out for
 
 - The function must be a formula, without if statements. Use `piecewise` or add pieces with ``on=``.
 - ``==`` compares formulas. ``agrees`` compares what two distributions do to a few test functions, and works for all of them.
-- In one variable ``pair`` has 15 digits, and in several about 9 for two and 6 for three. Corners along a slanted line, as in
-  ``abs(x - y)``, cost some of them.
+- ``pair`` has all ``Num.precision`` digits, or as many as you ask for. In one variable that takes a moment, and in two about a second.
+  Three variables that belong together take from a second to several minutes for 50 digits, so there ``precision=10`` helps: then it is
+  a few seconds at most. If not all digits can be made sure of, for example where the formula has corners along a complicated curve, you get
+  fewer. A layer on a surface has 9 digits if the test function ends somewhere, as `bump` does. Without the
+  C++ core, there are up to 9 digits for two such variables and 6 for three, and about 3 if
+  there is a corner, like that of `abs(x - y)`.

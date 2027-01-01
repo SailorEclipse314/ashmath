@@ -1,7 +1,6 @@
 """Processes that jump at random times: Markov chains in continuous time, births and deaths."""
 
-from fractions import Fraction
-
+from ..core.fraction import Fraction
 from ..core.matrix import Matrix
 from ..core.num import Num
 from .chances import _alike_rows, _as_number, _count_of, _Digits, _done, _null_chances, _Picker, _positive_number, _randomness, _solve, _to_num

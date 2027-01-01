@@ -1,9 +1,9 @@
 """Water with waves, over an uneven ground."""
 
-import math
 import time
 from array import array
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, Simulation
@@ -148,13 +148,13 @@ class WaterSimulation(Simulation):
         if self._wave is None:
             return
         (nx, ny), n = self._counts, len(self.ground)
-        up = self.waves / 2 * math.sin(2 * math.pi * now / self._wave) * min(1.0, now / self._wave)
+        up = self.waves / 2 * floats.sin(2 * floats.pi * now / self._wave) * min(1.0, now / self._wave)
         for k in range(0, n, nx):
             for i in (k, k + 1):
                 depth = max(0.0, self._usual - self.ground[i])
                 if depth:
                     self._state[i] = max(0.0, depth + up)
-                    self._state[n + i] = self._state[i] * up * math.sqrt(self.gravity / depth)
+                    self._state[n + i] = self._state[i] * up * floats.sqrt(self.gravity / depth)
                     self._state[2 * n + i] = 0.0
 
     def _touch(self, place):
@@ -164,7 +164,7 @@ class WaterSimulation(Simulation):
         inner, ring, moved = [], [], 0.0
         for j in range(max(0, int((y - 2 * far) / b)), min(ny, int((y + 2 * far) / b) + 1)):
             for i in range(max(0, int((x - 2 * far) / a)), min(nx, int((x + 2 * far) / a) + 1)):
-                r, k = math.hypot((i + 0.5) * a - x, 0.0 if self._channel else (j + 0.5) * b - y) / far, j * nx + i
+                r, k = floats.hypot((i + 0.5) * a - x, 0.0 if self._channel else (j + 0.5) * b - y) / far, j * nx + i
                 if self._state[k] > _WET and r < 2:
                     (inner if r < 1 else ring).append((k, 1 - r * r))
         if not ring:
@@ -324,7 +324,7 @@ class WaterSimulation(Simulation):
             How many cells each side has.
         """
         height = _number(height, "m", "the height")
-        return cls(lambda x, y: height * math.exp(-2 * ((x - 3.5) ** 2 + (y - 4) ** 2)), cells=cells)
+        return cls(lambda x, y: height * floats.exp(-2 * ((x - 3.5) ** 2 + (y - 4) ** 2)), cells=cells)
 
     @classmethod
     def dam_break(cls, cells=120):
@@ -363,4 +363,4 @@ class WaterSimulation(Simulation):
         cells : int, optional
             How many cells it is long.
         """
-        return cls(0, lambda x, y: -1.5 + 2.1 * math.exp(-((x - 9) ** 2 + (y - 6) ** 2) / 4), (18, 12), cells, (height, period), 0.02, True)
+        return cls(0, lambda x, y: -1.5 + 2.1 * floats.exp(-((x - 9) ** 2 + (y - 6) ** 2) / 4), (18, 12), cells, (height, period), 0.02, True)

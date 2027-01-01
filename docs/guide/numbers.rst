@@ -15,6 +15,13 @@ make fractions from whole numbers:
 >>> Num(1) / 7
 0.14285714285714285714285714285714285714285714285714
 
+A `Fraction` stays exact, and turns into digits when it meets a `Num`:
+
+>>> Fraction(1, 3) + Fraction(1, 6)
+Fraction(1, 2)
+>>> Fraction(1, 7) * Num(1)
+0.14285714285714285714285714285714285714285714285714
+
 ``1 / 7`` without `Num` is an ordinary Python division, with only about 16 right digits:
 
 >>> Num(1 / 7)
@@ -32,6 +39,8 @@ it. Many functions also take ``precision=`` for just one answer.
 >>> Num.precision = 50
 >>> integral(0, 1, lambda x: exp(-x**2), precision=30)
 0.746824132812427025399467436132
+
+If you need speed more than digits, `use_floats` makes the functions give ordinary floats. :doc:`parallel_computing` shows how.
 
 Integrals and differential equations give 15 digits if you don't ask for more, because each
 extra digit takes time.

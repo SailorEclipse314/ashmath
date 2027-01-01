@@ -1,8 +1,8 @@
 """Polytopes of toric manifolds."""
 
-from fractions import Fraction
 from itertools import combinations
 
+from ..core.fraction import Fraction
 from ..core.integers import _gcd
 from ..core.num import Num
 from ..core.precision import _whole_number

@@ -8,6 +8,12 @@ from ..core.precision import _accurate_sum, _log10_size, _special_guard, _with_d
 from ..calculus.integrals import integral
 from .theta_modular import _theta
 
+try:
+    from .. import _native
+    _native.polygamma
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = ["elliprf", "elliprc", "elliprj", "elliprd", "elliprg", "ellipk", "ellipe", "ellipf",
            "ellippi", "nome", "ellipfun", "jacobi_am"]
 
@@ -340,12 +346,16 @@ def elliprg(x, y, z):
 def _ellipk(m):
     if m == 1:
         raise ValueError("K(m) is infinite at m = 1")
+    if _native and m.is_real() and m < 1:
+        return _native.elliptic_K_and_E(m)[0]
     return _rf(Num(0), 1 - m, Num(1))
 
 
 def _ellipe(m):
     if m == 1:
         return Num(1)
+    if _native and m.is_real() and m < 1:
+        return _native.elliptic_K_and_E(m)[1]
     y = 1 - m
     return _accurate_sum(lambda: [_rf(Num(0), y, Num(1)), -m * _rj(Num(0), y, Num(1), Num(1)) / 3])
 

@@ -1,8 +1,8 @@
 """Finite elements with time: heat, waves, and the tones of a drum."""
 
 from bisect import bisect_right
-from math import hypot
 
+from ..core.float_functions import hypot
 from ..numerical_algebra.sparse import SparseLU, SparseMatrix
 from .numbers import _out, _real
 

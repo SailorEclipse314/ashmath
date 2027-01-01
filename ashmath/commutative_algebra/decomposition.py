@@ -7,12 +7,12 @@ degree that has l as a zero is found and factored, and that splits the ideal. Wh
 Fractions in u are never written down: it is all done with Groebner bases for an order that looks at the other variables first.
 """
 
-import random
 from itertools import combinations
 
 from ..abstract_algebra.ideals import Ideal
 from ..abstract_algebra.many_variables import _divides, groebner, ManyVariables
 from ..abstract_algebra.rings import MatrixRing, RingElement
+from ..core.randomness import Random
 
 __all__ = []
 
@@ -126,7 +126,7 @@ class _OverFractions:
 
     def split(self, I):
         """[(Q, P), ...]: primary ideals Q over K(u) whose intersection is I, and their prime ideals P."""
-        out, chance = [], random.Random(3)
+        out, chance = [], Random(3)
         first = [getattr(self.R, n) for n in self.x]
         todo = [(I, self.with_radical(I), 0)]
         while todo:

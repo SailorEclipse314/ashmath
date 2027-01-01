@@ -192,7 +192,7 @@ class HiddenMarkovModel:
             start = here
             A = [[v / sum(row) for v in row] if sum(row) else A[i] for i, row in enumerate(moves)]
             B = [[v / sum(row) for v in row] if sum(row) else B[i] for i, row in enumerate(seen_at)]
-            from math import log
+            from ..core.float_functions import log
             size = sum(map(log, sizes))
             if last is not None and size - last < 1e-9 * abs(size):
                 break

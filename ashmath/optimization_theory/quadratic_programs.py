@@ -1,8 +1,7 @@
 """Goals with squares, and pairs of numbers of which one must be 0, solved exactly."""
 
-from fractions import Fraction
-from math import lcm
-
+from ..core.float_functions import lcm
+from ..core.fraction import Fraction
 from .linear_programs import _Standard, _Tableau, LinearProgram, OptimalSolution
 from .reading import _exact, _Reader, _shown
 

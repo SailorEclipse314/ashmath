@@ -1,8 +1,8 @@
 """Layers for vector fields and for the solutions of differential equations."""
 
 from array import array
-from math import ceil, floor
 
+from ..core.float_functions import ceil, floor
 from ..core.num import Num
 from ..core.state import _Live
 from ..core.vector import Vector

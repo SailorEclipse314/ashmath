@@ -1,8 +1,6 @@
 """Fourier sums for points that aren't evenly spaced."""
 
-import cmath
-import math
-
+from ..core import float_functions as floats
 from ..core.functions import cos, exp, floor, sin
 from ..core.num import Num
 from ..core.precision import _round_to, _whole_number
@@ -17,8 +15,8 @@ class _Bells:
 
     def __init__(self, points, n, precision, fast):
         self.fast, self.n, self.shift = fast, n, n // 2
-        pi = math.pi if fast else Num.pi()
-        self.exp = math.exp if fast else exp
+        pi = floats.pi if fast else Num.pi()
+        self.exp = floats.exp if fast else exp
         self.reach = int(precision * 1.15) + 3
         self.size = _power_of_2(max(2 * n, 2 * self.reach + 2))
         over = self.size / n if fast else Num(self.size) / n
@@ -27,7 +25,7 @@ class _Bells:
         self.places = []                                  # (first place, weights) for each point
         side = [self.exp(-(m * step) ** 2 / (4 * width)) for m in range(self.reach + 1)]
         for x in points:
-            middle = math.floor(x / step) if fast else int(floor(x / step))
+            middle = floats.floor(x / step) if fast else int(floor(x / step))
             off = x - middle * step
             peak, ratio = self.exp(-off * off / (4 * width)), self.exp(off * step / (2 * width))
             weights, up, down = {}, peak, peak
@@ -36,14 +34,14 @@ class _Bells:
                 up, down = up * ratio, down / ratio
                 weights[m], weights[-m] = up * side[m], down * side[m]
             self.places.append((middle - self.reach, [weights[m] for m in range(-self.reach, self.reach + 1)]))
-        root = math.sqrt(pi / width) if fast else (pi / width) ** Num("0.5")
+        root = floats.sqrt(pi / width) if fast else (pi / width) ** Num("0.5")
         self.undo = [root * self.exp((k - self.shift) ** 2 * width) / self.size for k in range(n)]
         self.turns = [_wave(-self.shift * x, fast) for x in points]
 
 
 def _wave(angle, fast):
     """e**(i angle)."""
-    return cmath.exp(1j * angle) if fast else Num(cos(angle), sin(angle))
+    return floats.complex_exp(1j * angle) if fast else Num(cos(angle), sin(angle))
 
 
 def nonuniform_fft(values, points, n, precision=10, fast=None):

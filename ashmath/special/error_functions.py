@@ -3,7 +3,7 @@
 from ..core.num import I, Num
 from ..core.functions import exp, ln, sqrt
 from ..core.precision import _asym_series, _big_cutoff, _special_guard, _with_digits
-from .hypergeometric import _series_with_guard
+from .hypergeometric import _hyper_series, _native, _series_with_guard
 
 __all__ = ["erf", "erfc", "erfi", "erfinv", "dawson", "fresnels", "fresnelc"]
 
@@ -11,6 +11,9 @@ __all__ = ["erf", "erfc", "erfi", "erfinv", "dawson", "fresnels", "fresnelc"]
 # ---- error functions ----
 def _erf_series(z):
     """erf(z) = 2z/sqrt(pi) 1F1(1/2; 3/2; -z**2)."""
+    if z.is_real():                      # times e^(z^2), where nothing cancels
+        w = z * z
+        return 2 * z / sqrt(Num.pi()) * exp(-w) * _hyper_series([Num(1)], [Num(3) / 2], w)[0]
     return 2 * z / sqrt(Num.pi()) * _series_with_guard([Num(1) / 2], [Num(3) / 2], -z * z)
 
 
@@ -47,6 +50,8 @@ def _erfc_asymptotic(z):
 
 
 def _fraction_region(z):
+    if _native and z.is_real():           # the series is faster below this
+        return z.real ** 2 > 2 * Num.precision
     return z.real >= 4 and z.real * 2 >= abs(z.imag)
 
 

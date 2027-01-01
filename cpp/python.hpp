@@ -145,6 +145,8 @@ bool add_plot(PyObject* module);
 bool add_simulations(PyObject* module);
 bool add_tape(PyObject* module);
 bool add_arrays(PyObject* module);
+bool add_float_math(PyObject* module);
+bool add_random(PyObject* module);
 
 bool add_functions(PyObject* module, PyMethodDef* methods);
 bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObject** type);

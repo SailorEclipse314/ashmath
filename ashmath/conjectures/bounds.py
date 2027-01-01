@@ -1,8 +1,8 @@
 """Inequalities between numbers that belong to things, and properties that follow from others."""
 
-from fractions import Fraction
 from itertools import combinations
 
+from ..core.fraction import Fraction
 from .conjecture import Conjecture, exact
 
 __all__ = ["conjecture_bounds", "conjecture_rules"]

@@ -1,8 +1,8 @@
 """Bodies that are joined by springs."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _each, _number, _places, _wide, Simulation
@@ -94,7 +94,7 @@ class SpringSimulation(Simulation):
                 raise ValueError("a spring joins two bodies, like (0, 1), and may have a length and a stiffness")
             self._ends.append((i, j))
             self._lengths.append(_number(more[0], "m", "the length", low=0) if more and more[0] is not None else
-                                 math.dist(places[i * d:i * d + d], places[j * d:j * d + d]))
+                                 floats.dist(places[i * d:i * d + d], places[j * d:j * d + d]))
             self._parts.append(_number(more[1], "N/m", "the stiffness", above=0) / usual if len(more) > 1 else 1.0)
         self._damping = _number(damping, "s", "damping", low=0)
         self.floor = None if floor is None else _number(floor, "m", "the floor")
@@ -120,7 +120,7 @@ class SpringSimulation(Simulation):
             self._state.tobytes(), d, self._masses.tobytes(), fixed.tobytes(),
             array("d", [v for pair in self._ends for v in pair]).tobytes(), self._lengths.tobytes(),
             array("d", [p * self.stiffness for p in self._parts]).tobytes(), self._damping, self.drag,
-            array("d", [0.0] * (d - 1) + [-self.gravity]).tobytes(), -math.inf if self.floor is None else self.floor,
+            array("d", [0.0] * (d - 1) + [-self.gravity]).tobytes(), -floats.inf if self.floor is None else self.floor,
             *self._floor, duration, 0.05, budget)
         self._state = kernels._numbers(state)
         return done
@@ -150,7 +150,7 @@ class SpringSimulation(Simulation):
     def tensions(self):
         """The force of each spring now, in N. It is below 0 for those that are pressed together."""
         x = self.positions
-        return [p * self.stiffness * (math.dist(x[i], x[j]) - size)
+        return [p * self.stiffness * (floats.dist(x[i], x[j]) - size)
                 for (i, j), size, p in zip(self._ends, self._lengths, self._parts)]
 
     def kinetic_energy(self):
@@ -262,7 +262,7 @@ class SpringSimulation(Simulation):
         if not all(isinstance(v, int) and 2 <= v <= 60 for v in (columns, rows)):
             raise ValueError("columns and rows must be whole numbers from 2 to 60")
         high, turn = _number(height, "m", "the height", low=0), 0.3
-        c, s = math.cos(turn), math.sin(turn)
+        c, s = floats.cos(turn), floats.sin(turn)
         flat = [(i * 0.25, j * 0.25) for j in range(rows) for i in range(columns)]
         joined = [(j * columns + i, (j + b) * columns + i + a) for j in range(rows) for i in range(columns)
                   for a, b in ((1, 0), (0, 1), (1, 1), (-1, 1)) if 0 <= i + a < columns and j + b < rows]

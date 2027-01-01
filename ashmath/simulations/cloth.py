@@ -1,8 +1,8 @@
 """Cloth that hangs, falls, waves in the wind and tears."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from . import kernels
 from .breaking import _true
@@ -115,8 +115,8 @@ class ClothSimulation(Simulation):
             raise ValueError(f"folds must be a whole number from 0 to {nx // 6} with so many points")
         along = [(0.0, 0.0)]                    # one row from above: equally long steps that turn left and right
         for i in range(nx - 1):
-            turn = 1.1 * math.cos(2 * math.pi * folds * (i + 0.5) / (nx - 1)) if folds else 0.0
-            along.append((along[-1][0] + w / (nx - 1) * math.cos(turn), along[-1][1] + w / (nx - 1) * math.sin(turn)))
+            turn = 1.1 * floats.cos(2 * floats.pi * folds * (i + 0.5) / (nx - 1)) if folds else 0.0
+            along.append((along[-1][0] + w / (nx - 1) * floats.cos(turn), along[-1][1] + w / (nx - 1) * floats.sin(turn)))
         middle = along[-1][0] / 2
         for j in range(ny):
             for i in range(nx):
@@ -134,7 +134,7 @@ class ClothSimulation(Simulation):
             for j in range(ny - up):
                 for i in range(max(0, -right), nx - max(0, right)):
                     k = j * nx + i
-                    self._links.extend((k, k + up * nx + right, math.hypot(right * a, up * b), softness, float(tears is not None)))
+                    self._links.extend((k, k + up * nx + right, floats.hypot(right * a, up * b), softness, float(tears is not None)))
         self._threads = nx * (ny - 1) + ny * (nx - 1)                  # those along the sides are the first ones
         self._step = max(a, b)
         self._balls, self._flying = array("d"), []
@@ -148,7 +148,7 @@ class ClothSimulation(Simulation):
         self._friction, self._air = _number(friction, "", "friction", low=0), _number(air, "kg/m^3", "the air", low=0)
         self._loss, g = _number(drag, "1/s", "drag", low=0), _number(gravity, "m/s^2", "gravity")
         wind = _place(wind, "m/s", "the wind", 3)
-        strong = round(math.hypot(*wind), 12)
+        strong = round(floats.hypot(*wind), 12)
         self._way = [v / strong for v in wind] if strong else [0.0, 1.0, 0.0]
         self._slider("wind", strong, 0, max(15, 2 * strong))
         self._slider("gravity", g, min(0, 2 * g), max(20, 2 * g))
@@ -166,7 +166,7 @@ class ClothSimulation(Simulation):
             which, place = self._held
             now = self._balls[4 * (which - n):4 * (which - n) + 3] if which >= n else self._state[3 * which:3 * which + 3]
             way = [a - b for a, b in zip(place, now)]
-            slower = min(1.0, (2 if which >= n else 10) * max(self._size) * duration / (math.hypot(*way) or 1.0))
+            slower = min(1.0, (2 if which >= n else 10) * max(self._size) * duration / (floats.hypot(*way) or 1.0))
             if which >= n:
                 speeds[which - n] = [slower * a / duration for a in way]
             else:
@@ -246,7 +246,7 @@ class ClothSimulation(Simulation):
         for k in range(0, 5 * self._threads, 5):
             if links[k + 2] > 0:
                 p, q = x[int(links[k])], x[int(links[k + 1])]
-                most = max(most, math.sqrt(sum((a - b) ** 2 for a, b in zip(p, q))) / links[k + 2] - 1)
+                most = max(most, floats.sqrt(sum((a - b) ** 2 for a, b in zip(p, q))) / links[k + 2] - 1)
         return most
 
     def torn(self):
@@ -311,7 +311,7 @@ class ClothSimulation(Simulation):
             As for ClothSimulation.
         """
         wind = _number(wind, "m/s", "the wind", low=0)
-        made = cls((1.5, 1), points, "side", mass=0.1, wind=(wind * math.cos(0.15), wind * math.sin(0.15), 0), height=1)
+        made = cls((1.5, 1), points, "side", mass=0.1, wind=(wind * floats.cos(0.15), wind * floats.sin(0.15), 0), height=1)
         made._view = [(-1, 1), (-1, 1), (0, 2.2)]
         return made
 

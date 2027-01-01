@@ -1,8 +1,7 @@
-"""Integrals over boxes in several dimensions, quickly and to about 10 digits, for formulas that may blow up at corners and edges."""
+"""Integrals over boxes in several dimensions, quickly and to about 10 digits, for formulas that may blow up at corners and edges. nested.py
+gets any number of digits."""
 
-import cmath
-import math
-
+from ..core import float_functions as floats
 from ..core.expressions import _is_c, _K, _put, Expr
 from ..core.num import Num
 from .smoothness import _variables
@@ -15,7 +14,7 @@ _REAL = {**_PLAIN, "erf": "erf", "erfc": "erfc"}
 
 
 class _NotFast(Exception):
-    """The formula has something in it that isn't in the math module, or no real value."""
+    """The formula has something in it that floats do not have, or no real value."""
 
 
 def _program(tree, n, conditions, complex_ones):
@@ -37,7 +36,7 @@ def _program(tree, n, conditions, complex_ones):
                 raise _NotFast
             return f"({float(v)!r})" if v.is_real() else f"({complex(v)!r})", frozenset()
         if op in ("pi", "e"):
-            return f"({math.pi if op == 'pi' else math.e!r})", frozenset()
+            return f"({floats.pi if op == 'pi' else floats.e!r})", frozenset()
         if op == "neg":
             a, where = value(args[0])
             text = f"-{a}"
@@ -109,16 +108,16 @@ def _grid(low, high, h, odd, limits):
         if odd and i % 2 == 0:
             continue
         t = i * h
-        s = math.pi / 2 * math.sinh(t)
-        slope = math.pi / 2 * math.cosh(t) * h
+        s = floats.pi / 2 * floats.sinh(t)
+        slope = floats.pi / 2 * floats.cosh(t) * h
         if abs(s) > 300:
             continue
         if low is not None and high is not None:
-            q = 1 / (1 + math.exp(2 * abs(s)))     # the share of the way from the near end
+            q = 1 / (1 + floats.exp(2 * abs(s)))     # the share of the way from the near end
             x = low + (high - low) * q if s < 0 else high - (high - low) * q
             w = (high - low) * 2 * q * (1 - q) * slope
         else:
-            u = math.exp(s)
+            u = floats.exp(s)
             x, w = (low + u if low is not None else high - u), u * slope
         if x != low and x != high:
             out.append((i, x, w))
@@ -126,8 +125,8 @@ def _grid(low, high, h, odd, limits):
 
 
 def _box_integral(tree, cells, digits, conditions=()):
-    """The integral of the formula over a box, with a list of cells for each variable, whose ends are where the formula isn't smooth. The
-    function is 0 where one of the conditions (formula, low, high) isn't met. None if the formula has other functions in it than the usual
+    """(the integral of the formula over a box, how wrong it can be), with a list of cells for each variable, whose ends are where the
+    formula isn't smooth. The function is 0 where one of the conditions (formula, low, high) isn't met. None if the formula has other functions in it than the usual
     ones."""
     n = len(cells)
     most = 3_000_000 if n < 3 else 6_000_000 if n == 3 else 20_000_000
@@ -136,7 +135,7 @@ def _box_integral(tree, cells, digits, conditions=()):
     for complex_ones in (False, True):
         try:
             space = {"abs": abs}
-            space.update({v: getattr(cmath if complex_ones else math, v) for v in (_PLAIN if complex_ones else _REAL).values()})
+            space.update({v: getattr(floats, "complex_" * complex_ones + v) for v in (_PLAIN if complex_ones else _REAL).values()})
             exec(_program(tree, n, conditions, complex_ones), space)
             return _refined(space["add_up"], cells, digits, most)
         except _NotFast:
@@ -144,6 +143,22 @@ def _box_integral(tree, cells, digits, conditions=()):
         except (ValueError, TypeError):           # a root of a negative number, for example
             continue
     return None
+
+
+def _as_shown(total, size, digits):
+    from ..core.precision import _round_to
+    return _round_to(Num(total), Num(size), digits), Num(size) * Num(10)**-digits
+
+
+def _digits_now(change, before, size):
+    """How many digits of the last sum are right, from the last change, which shows the error of the sum before it, and the change before."""
+    change, before = change / size, min(before / size, 1)
+    if not change:
+        return 15
+    faster = floats.log(change) / floats.log(before) if before < 1 else 2
+    if faster > 1.6:                              # each step has about twice as many right digits as the one before
+        return int(-1.8 * floats.log10(change))
+    return int(-floats.log10(change * max(change / before, 0.1)))      # corners: each step is better by about the same factor
 
 
 def _refined(add_up, cells, digits, most):
@@ -156,7 +171,7 @@ def _refined(add_up, cells, digits, most):
         boxes = [b + [c] for b in boxes for c in halves]
     n = len(cells)
     limits = [[(-8, 8)] * n for _ in boxes]
-    h, last, worst = 0.5, None, None
+    h, last, worst, previous = 0.5, None, None, None
     while True:
         total, size, new, count = 0.0, 0.0, [], 0
         for box, some in zip(boxes, limits):
@@ -167,8 +182,8 @@ def _refined(add_up, cells, digits, most):
         if last is not None:
             change = abs(total - last)
             if change <= 10.0**-digits * size * (0.1 if worst is None else 1) or not size:
-                return Num(total)
-            worst = change
+                return _as_shown(total, size, digits)
+            previous, worst = worst, change
         last, before = total, limits
         limits = []
         for (_, seen), old in zip(new, before):   # leave out what is far too small
@@ -183,9 +198,8 @@ def _refined(add_up, cells, digits, most):
             count += cost
         h /= 2
         if count > most:
-            # each step has about twice as many correct digits as the one before, so the last one is far better than its change
             if worst is not None and worst <= (1e-3 if n < 4 else 2e-2) * size:
-                return Num(total)
+                return _as_shown(total, size, max(1, min(digits, _digits_now(worst, size if previous is None else previous, size))))
             raise ArithmeticError("couldn't get this integral. The test function may be too steep or too narrow, or the integral infinite")
 
 

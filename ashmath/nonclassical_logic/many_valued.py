@@ -1,8 +1,8 @@
 """Logics with more values than true and false."""
 
-from fractions import Fraction
 from itertools import count, product
 
+from ..core.fraction import Fraction
 from ..logic.conditions import solve_conditions
 from ..logic.forms import _names_in
 from ..logic.propositions import Proposition

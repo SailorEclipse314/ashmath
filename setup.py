@@ -19,7 +19,7 @@ setup(
             sources=sorted(glob("cpp/*.cpp")),
             depends=sorted(glob("cpp/*.hpp")),
             extra_compile_args=["/std:c++17", "/O2", "/W3"] if windows
-            else ["-std=c++17", "-O3", "-Wall", "-Wextra", "-fvisibility=hidden", "-pthread"],
+            else ["-std=c++17", "-O3", "-ffp-contract=off", "-Wall", "-Wextra", "-fvisibility=hidden", "-pthread"],
             extra_link_args=[] if windows else ["-pthread"],
             py_limited_api=one_build_for_all,
             optional=True,

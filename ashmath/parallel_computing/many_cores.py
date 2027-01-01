@@ -6,6 +6,7 @@ import warnings
 from ..core.compiled import _compiled, _Compiled
 from ..core.matrix import _rounded
 from ..core.num import Num
+from ..core.state import _floats
 from .devices import _cores_now
 from .sending import packed
 
@@ -63,7 +64,7 @@ def _spread_out(work, pieces, seconds, level):
             warnings.warn(f"this runs on only one core, because other processes can't get the function or its inputs: {e}", RuntimeWarning, stacklevel=level)
         else:
             try:
-                return workers.run(sent, Num.precision, data, count)
+                return workers.run(sent, (Num.precision, _floats[0]), data, count)
             except OSError as e:
                 warnings.warn(f"this runs on only one core, because no other process can start: {e}", RuntimeWarning, stacklevel=level)
     return [work(piece) for piece in pieces]

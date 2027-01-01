@@ -1,9 +1,9 @@
 """One path of a stochastic differential equation, with steps so small that it has the error you want."""
 
 from bisect import bisect_right
-from math import isfinite, sqrt as _root
 
 from ..calculus.float_code import _TROUBLE
+from ..core.float_functions import isfinite, sqrt as _root
 from ..core.num import Num
 from ..stochastic_calculus.ito_processes import ItoProcess
 from ..stochastic_processes.chances import _count_of, _positive_number

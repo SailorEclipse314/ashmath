@@ -1,8 +1,8 @@
 """Solids that bend, stay bent, and crack."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..core.num import Num
 from ..plotting.plot import Plot
 from . import kernels
@@ -141,7 +141,7 @@ class SolidSimulation(Simulation):
         self._first = self._state[:2 * n]
         self._floor, self._friction = None if floor is None else _number(floor, "m", "the floor"), _number(friction, "", "friction", low=0)
         self._more = _number(exaggerate, "", "exaggerate", above=0)
-        sound = math.sqrt(stiffness / self._density)
+        sound = floats.sqrt(stiffness / self._density)
         self._damping = _number(damping, "", "damping", low=0) * self._spacing / sound
         self._loose = min(self._yields, self._breaks) < _NEVER or _pieces(n, self._bonds) > 1     # can parts touch each other?
         g, drag = _number(gravity, "m/s^2", "gravity"), _number(drag, "1/s", "drag", low=0)
@@ -173,11 +173,11 @@ class SolidSimulation(Simulation):
             which, place = self._held
             if self._hand_on is None:             # what is close to the mouse goes with it
                 x, y = self._state[2 * which:2 * which + 2]
-                self._hand_on = [k for k in range(n) if math.hypot(self._state[2 * k] - x, self._state[2 * k + 1] - y) < 2.1 * self._spacing]
+                self._hand_on = [k for k in range(n) if floats.hypot(self._state[2 * k] - x, self._state[2 * k + 1] - y) < 2.1 * self._spacing]
             fixed = array("d", fixed)
-            now, most = self._shown_place(which), 0.2 * math.sqrt(self._stiffness / self._density)
+            now, most = self._shown_place(which), 0.2 * floats.sqrt(self._stiffness / self._density)
             speed = [(a - b) / self._more / max(duration, self._pace / 60) for a, b in zip(place, now)]
-            slower = min(1.0, most / (math.hypot(*speed) or 1.0))
+            slower = min(1.0, most / (floats.hypot(*speed) or 1.0))
             for k in self._hand_on:
                 fixed[k] = 1.0
                 speeds[2 * k], speeds[2 * k + 1] = (v * slower for v in speed)
@@ -253,7 +253,7 @@ class SolidSimulation(Simulation):
         x, total = self._state, self.kinetic_energy()
         for i, j, rest, _, k in self._each_bond():
             if k:
-                total += k * (math.hypot(x[2 * i] - x[2 * j], x[2 * i + 1] - x[2 * j + 1]) - rest) ** 2 / 2
+                total += k * (floats.hypot(x[2 * i] - x[2 * j], x[2 * i + 1] - x[2 * j + 1]) - rest) ** 2 / 2
         return total + self.gravity * sum(m * x[2 * k + 1] for k, m in enumerate(self._masses))
 
     def _each_bond(self):
@@ -268,9 +268,9 @@ class SolidSimulation(Simulation):
         for i, j, rest, _, k in self._each_bond():
             if k and (i in mine) != (j in mine):
                 way = [x[2 * j + d] - x[2 * i + d] for d in (0, 1)]
-                a = k * (1 - rest / math.hypot(*way)) * (1 if i in mine else -1)
+                a = k * (1 - rest / floats.hypot(*way)) * (1 if i in mine else -1)
                 total = [t + a * w for t, w in zip(total, way)]
-        return math.hypot(*total)
+        return floats.hypot(*total)
 
     def broken(self):
         """How many bonds are broken or cut now."""
@@ -408,10 +408,10 @@ def _true(where, place):
 def _net(inside, size, points):
     """(places, bonds as rows of 5 for a stiffness of 1, the area of each point): equal triangles that fill a block or a shape."""
     (x0, x1), (y0, y1) = size
-    up = math.sqrt(0.75)
+    up = floats.sqrt(0.75)
     rows = max(1, round((y1 - y0) / (max(x1 - x0, y1 - y0) / points * up)))
     step = (y1 - y0) / rows / up              # so that the height is right
-    columns = max(1, math.ceil((x1 - x0) / step - 1e-9))
+    columns = max(1, floats.ceil((x1 - x0) / step - 1e-9))
     left = (x0 + x1 - columns * step) / 2
     number, places, areas, bonds = {}, [], [], {}
     area = step * step * up / 2

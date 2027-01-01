@@ -9,6 +9,7 @@
 
 #include "parallel.hpp"
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -229,7 +230,7 @@ double gravity(const Gravity& g, std::vector<double>& state, const Run& run) {
     double *x = state.data(), *v = x + n;
     Attraction<D> pull(g, x);
     // Yoshida's method of order 4: three leaps, the middle one backwards.
-    const double c = std::cbrt(2.0), w1 = 1 / (2 - c), w0 = -c / (2 - c);
+    const double c = flt::cbrt(2.0), w1 = 1 / (2 - c), w0 = -c / (2 - c);
     const std::vector<double> leaps = pull.tree() ? std::vector<double>{1} : std::vector<double>{w1, w0, w1};
     auto kick = [&](double h) {
         for (std::size_t i = 0; i < n; i++)
@@ -523,7 +524,7 @@ double run_springs(const Springs& s, std::vector<double>& state, const Run& run)
         }
     };
     auto kick = [&](double h) {
-        double keep = std::exp(-s.drag * h);
+        double keep = flt::exp(-s.drag * h);
         for (std::size_t i = 0; i < n; i++)
             for (std::size_t d = 0; d < D && s.fixed[i] == 0; d++) v[i * D + d] = v[i * D + d] * keep + h * force[i * D + d];
     };
@@ -563,11 +564,11 @@ void swing(const Pendulums& p, const std::vector<double>& below, const double* y
     const double *angle = y, *spin = y + n;
     m.resize(n * (n + 1));
     for (std::size_t i = 0; i < n; i++) {
-        double right = -p.gravity * below[i] * std::sin(angle[i]);
+        double right = -p.gravity * below[i] * flt::sin(angle[i]);
         for (std::size_t j = 0; j < n; j++) {
             double mass = below[std::max(i, j)] * p.lengths[j], between = angle[i] - angle[j];
-            m[i * (n + 1) + j] = mass * std::cos(between);
-            right -= mass * std::sin(between) * spin[j] * spin[j];
+            m[i * (n + 1) + j] = mass * flt::cos(between);
+            right -= mass * flt::sin(between) * spin[j] * spin[j];
         }
         m[i * (n + 1) + n] = right;
     }

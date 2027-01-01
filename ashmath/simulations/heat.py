@@ -1,9 +1,9 @@
 """Heat that spreads through rods and plates."""
 
-import math
-import random
 from array import array
 
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, Simulation
@@ -238,7 +238,7 @@ class HeatSimulation(Simulation):
         x, y = place[0], 0.5 if self._rod else place[1]
         for i in range(max(0, int((x - far) / a)), min(nx, int((x + far) / a) + 1)):
             for j in range(max(0, int((y - far) / b)), min(ny, int((y + far) / b) + 1)):
-                if self._rod or math.hypot((i + 0.5) * a - x, (j + 0.5) * b - y) <= far:
+                if self._rod or floats.hypot((i + 0.5) * a - x, (j + 0.5) * b - y) <= far:
                     self._state[j * nx + i] = value
 
     # ---- how it is now ----
@@ -380,9 +380,9 @@ class HeatSimulation(Simulation):
         pace : number, str or Quantity, optional
             As for HeatSimulation.
         """
-        rng = random.Random(seed)
+        rng = Random(seed)
         spots = [(rng.random(), rng.random(), rng.uniform(0.04, 0.12)) for _ in range(n)]
-        return cls(lambda x, y: 100 if any(math.hypot(x - a, y - b) < r for a, b, r in spots) else 0, material=material, pace=pace)
+        return cls(lambda x, y: 100 if any(floats.hypot(x - a, y - b) < r for a, b, r in spots) else 0, material=material, pace=pace)
 
 
 def _temperature(value, name):

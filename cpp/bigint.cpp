@@ -478,24 +478,56 @@ std::pair<BigInt, BigInt> BigInt::divide_newton(const BigInt& a, const BigInt& b
 // Square root
 // ---------------------------------------------------------------------------
 
-BigInt BigInt::isqrt() const {
-    if (negative_) throw std::domain_error("isqrt of a negative number");
-    if (is_zero()) return BigInt();
-    BigInt x;   // at least the root
-    if (size() <= 2) {
-        double value = (double)mag_[0] + (size() == 2 ? (double)mag_[1] * 1e19 : 0.0);
-        x = from_limb((limb)(std::sqrt(value) * (1 + 1e-15)) + 1);
+namespace {
+
+struct Root {
+    BigInt root, rest;   // x = root**2 + rest, with rest at most 2 root
+};
+
+// x has at most 2n limbs, and the highest of those is at least BASE/4. This is P. Zimmermann's
+// "Karatsuba square root" (1999): the root of the upper half, and then one division.
+Root root_of(const BigInt& x, std::size_t n) {
+    Root out;
+    if (n == 1) {
+        double value = (double)x[1] * 1e19 + (double)x[0];
+        out.root = BigInt::from_limb((limb)std::min(std::sqrt(value), 9.999999999999998e18));
+        out.rest = x - out.root * out.root;
+        BigInt step = BigInt::divmod(out.rest, out.root + out.root).first;
+        out.root = out.root + step;
+        out.rest = x - out.root * out.root;
     } else {
-        std::size_t skip = std::max<std::size_t>(1, (size() - 1) / 4);
-        x = (drop_limbs(2 * skip).isqrt() + 1).raise_limbs(skip);
+        std::size_t low = n / 2;
+        Root high = root_of(x.drop_limbs(2 * low), n - low);
+        auto [q, u] = BigInt::divmod(high.rest.raise_limbs(low) + x.slice(low, 2 * low),
+                                     high.root + high.root);
+        out.root = high.root.raise_limbs(low) + q;
+        out.rest = u.raise_limbs(low) + x.low_limbs(low) - q * q;
     }
-    // Newton's method from above never drops below the floor of the root.
-    for (;;) {
-        BigInt next = divide_small(x + divmod(*this, x).first, 2).first;
-        if (compare_magnitudes(next, x) >= 0) return x;
-        x = std::move(next);
-        if (compare_magnitudes(x * x, *this) <= 0) return x;
+    while (out.rest.is_negative()) {
+        out.rest = out.rest + out.root + out.root - 1;
+        out.root = out.root - 1;
     }
+    while (BigInt::compare(out.rest, out.root + out.root) > 0) {
+        out.rest = out.rest - out.root - out.root - 1;
+        out.root = out.root + 1;
+    }
+    return out;
+}
+
+}  // namespace
+
+BigInt BigInt::isqrt(bool* exact) const {
+    if (negative_) throw std::domain_error("isqrt of a negative number");
+    if (exact) *exact = true;
+    if (is_zero()) return BigInt();
+    // times a square c**2, to get an even number of limbs with a high one in front
+    double top = (double)mag_[size() - 1] + 1, room = size() % 2 ? 1e38 : 1e19;
+    limb c = std::max<limb>(1, (limb)(std::sqrt(room / top) * (1 - 1e-15)));
+    BigInt x = *this;
+    if (c > 1) x = combine(combine(x, c, BigInt(), 0), c, BigInt(), 0);
+    Root found = root_of(x, (x.size() + 1) / 2);
+    if (exact) *exact = found.rest.is_zero();
+    return c > 1 ? found.root.over(c) : std::move(found.root);
 }
 
 }  // namespace ash

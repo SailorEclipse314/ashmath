@@ -2,11 +2,11 @@
 
 import copy
 import inspect
-import math
 import time
 from array import array
 from collections import deque
 
+from ..core import float_functions as floats
 from ..core.num import Num
 from ..core.state import _Live
 from ..core.vector import Vector
@@ -27,7 +27,7 @@ def _number(value, unit, name, low=None, above=None):
     """value as a float in this unit. Plain numbers are in it already."""
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         value = float(value)
-        if value != value or abs(value) == math.inf:
+        if value != value or abs(value) == floats.inf:
             raise ValueError(f"{name} must be a finite number")
         if low is not None and value < low:
             raise ValueError(f"{name} must be {low} or more")
@@ -276,7 +276,7 @@ class Simulation:
             This one.
         """
         duration = _number(duration, "s", "the duration", low=0)
-        pieces = max(1, math.ceil(duration * _FRAMES / self._pace - 1e-9))
+        pieces = max(1, floats.ceil(duration * _FRAMES / self._pace - 1e-9))
         kept = max(1, pieces // 6000)         # the rest is forgotten anyway
         pieces = max(1, pieces // kept)
         start = self.time
@@ -664,7 +664,7 @@ def _window(rows, columns):
     """The view of a chart, which follows the time."""
     if len(rows) < 2:
         return None
-    return [_wide([rows[0][0], rows[-1][0]]), _wide([row[k] for row in rows for k in columns if math.isfinite(row[k])] or [0.0])]
+    return [_wide([rows[0][0], rows[-1][0]]), _wide([row[k] for row in rows for k in columns if floats.isfinite(row[k])] or [0.0])]
 
 
 class _Chart:

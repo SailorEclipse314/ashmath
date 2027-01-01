@@ -1,12 +1,11 @@
 """Tensor trains: tables with very many indices."""
 
-from random import Random
-
 from ..calculus.quadrature import gauss_rule
 from ..calculus.series import _Infinity
 from ..core.matrix import _to_float
 from ..core.num import Num
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from .low_rank import _crossed
 from .plain_lists import _digits, _enough, _length, _numbers, _orthogonal, _out, _root, _singular, _tolerance
 

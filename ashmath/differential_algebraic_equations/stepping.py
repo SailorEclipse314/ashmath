@@ -110,7 +110,7 @@ class _Table:
                 a, b, da, db = b, ((2 * k + 1) * x * b - k * a) / (k + 1), db, ((2 * k + 1) * (b + x * db) - k * da) / (k + 1)
             return db - da
         out, pieces = [], 40 * s * s
-        from math import cos, pi
+        from ..core.float_functions import cos, pi
         before = -1.0
         for k in range(1, pieces):
             x = -cos(pi * k / pieces)

@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -44,7 +45,7 @@ struct Difference {
     Difference(std::size_t places, double step, std::size_t k, bool around) {
         std::size_t width = k + 1 + k % 2, half = width / 2;      // second order in the middle
         if (places < width + 2) throw std::invalid_argument("the grid is too small");
-        double size = std::pow(step, -(double)k);
+        double size = flt::pow(step, -(double)k);
         Values middle = weights((double)half, width, k);
         for (std::size_t i = 0; i < places; i++) {
             rows.emplace_back();
@@ -407,7 +408,7 @@ Frames move(const Grid& grid, const std::vector<double>& times, double accuracy,
             bool fine = spreads ? chebyshev_step(m, t, step, stiff, y, f0, next, off)
                                 : wave_step(m, t, step, y, f0, next, off);
             double error = fine ? error_of(off, next, accuracy, grid.count, most) : 1e9;
-            double factor = std::max(0.1, std::min(5.0, 0.8 * std::pow(std::max(error, 1e-10), -1.0 / 3)));
+            double factor = std::max(0.1, std::min(5.0, 0.8 * flt::pow(std::max(error, 1e-10), -1.0 / 3)));
             if (error <= 1) {
                 t = last ? times[frame] : t + step;
                 y = next;

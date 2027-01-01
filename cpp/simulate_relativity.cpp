@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -61,7 +62,7 @@ double step(const Hole& h, const double* s, double k[STAGES][NUMBERS], double ma
     return std::max(wrong[0] / std::sqrt(size[0]), wrong[1] / std::sqrt(size[1])) / accuracy;
 }
 
-double longer(double wrong) { return std::isfinite(wrong) ? std::min(5.0, std::max(0.1, 0.9 * std::pow(std::max(wrong, 1e-10), -0.2))) : 0.1; }
+double longer(double wrong) { return std::isfinite(wrong) ? std::min(5.0, std::max(0.1, 0.9 * flt::pow(std::max(wrong, 1e-10), -0.2))) : 0.1; }
 
 double horizon(const Hole& h) {
     return h.mass + std::sqrt(std::max(0.0, h.mass * h.mass - h.spin * h.spin - h.charge * h.charge));
@@ -71,7 +72,7 @@ double horizon(const Hole& h) {
 
 // The momentum x, y, z and the energy of something with this velocity, as one sees it who hovers there without angular momentum.
 void hole_momentum(const Hole& h, const double* x, const double* v, double mass, double* out) {
-    const double a = h.spin, r = radius(h, x), across = std::max(std::hypot(x[0], x[1]), 1e-9 * r);
+    const double a = h.spin, r = radius(h, x), across = std::max(flt::hypot(x[0], x[1]), 1e-9 * r);
     const double cosine = x[2] / r, sine2 = std::max(1 - cosine * cosine, 1e-18), sine = std::sqrt(sine2);
     const double sigma = r * r + a * a * cosine * cosine, extra = 2 * h.mass * r - h.charge * h.charge;
     const double delta = r * r + a * a - extra, d = r * r + a * a;
@@ -126,7 +127,7 @@ std::vector<double> see_disk(const DiskView& view, std::size_t first, std::size_
     // Light goes the same way back if the hole spins the other way.
     Hole h;
     h.mass = 1, h.spin = -view.spin;
-    const double edge = 1.001 * horizon(h), sine = std::sin(view.inclination), cosine = std::cos(view.inclination);
+    const double edge = 1.001 * horizon(h), sine = flt::sin(view.inclination), cosine = flt::cos(view.inclination);
     const double at[3] = {view.distance * sine, 0, view.distance * cosine};
     std::vector<double> out(4 * (last - first) * view.columns);
     in_parallel(last - first, 5e4 * (double)((last - first) * view.columns), [&](std::size_t row) {
@@ -161,7 +162,7 @@ std::vector<double> see_disk(const DiskView& view, std::size_t first, std::size_
                     if (r >= view.inner && r <= view.outer) {
                         const double omega = 1 / (r * std::sqrt(r) + a);
                         const double rate = 1 / std::sqrt(1 - 2 / r + 4 * a / r * omega - (r * r + a * a + 2 * a * a / r) * omega * omega);
-                        found[0] = r, found[1] = std::atan2(hit[1], hit[0]);
+                        found[0] = r, found[1] = flt::atan2(hit[1], hit[0]);
                         found[2] = 1 / (rate * (energy - omega * turning)), found[3] = passed + part;
                         break;
                     }
@@ -171,7 +172,7 @@ std::vector<double> see_disk(const DiskView& view, std::size_t first, std::size_
                 if (r < edge) break;                    // 0: from the hole comes nothing
                 if (r > 1.2 * view.distance) {
                     const double size = std::sqrt(k[STAGES - 1][0] * k[STAGES - 1][0] + k[STAGES - 1][1] * k[STAGES - 1][1] + k[STAGES - 1][2] * k[STAGES - 1][2]);
-                    found[0] = -1, found[1] = std::atan2(k[STAGES - 1][1], k[STAGES - 1][0]), found[2] = std::acos(k[STAGES - 1][2] / size);
+                    found[0] = -1, found[1] = flt::atan2(k[STAGES - 1][1], k[STAGES - 1][0]), found[2] = flt::acos(k[STAGES - 1][2] / size);
                     break;
                 }
                 std::copy(next, next + NUMBERS, s), std::copy(k[STAGES - 1], k[STAGES - 1] + NUMBERS, k[0]);
@@ -191,7 +192,7 @@ std::vector<double> disk_light(const std::vector<double>& seen, double spin, dou
             const double r = seen[4 * k], phi = seen[4 * k + 1], shift = seen[4 * k + 2];
             if (r < 0 && sky > 0) {                         // lines every 15 degrees
                 const double u = phi * 12 / PI, w = shift * 12 / PI;
-                out[k] = std::fabs(u - std::round(u)) * std::sin(shift) < 0.04 || std::fabs(w - std::round(w)) < 0.04 ? sky : 0;
+                out[k] = std::fabs(u - std::round(u)) * flt::sin(shift) < 0.04 || std::fabs(w - std::round(w)) < 0.04 ? sky : 0;
             }
             if (r <= 0) continue;
             const double turned = phi - (time - seen[4 * k + 3]) / (r * std::sqrt(r) + spin);
@@ -202,7 +203,7 @@ std::vector<double> disk_light(const std::vector<double>& seen, double spin, dou
                 const double far = (r - spots[s]) / spots[s + 2];
                 if (std::fabs(far) > 3) continue;
                 const double around = std::remainder(turned - spots[s + 1], 2 * PI) * r / spots[s + 2] / 3;
-                if (std::fabs(around) < 3) more += spots[s + 3] * std::exp(-far * far - around * around);
+                if (std::fabs(around) < 3) more += spots[s + 3] * flt::exp(-far * far - around * around);
             }
             out[k] = light * more * shift * shift * shift * shift;
         }

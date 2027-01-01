@@ -2,9 +2,9 @@
 
 from collections import namedtuple
 from itertools import combinations
-from math import cos, pi, sin
-from random import Random
 
+from ..core.float_functions import cos, pi, sin
+from ..core.randomness import Random
 from ..logic.relations import _bits
 from ..logic.sets import _whole
 from .colorings import _best_colors, _chromatic, _cliques, _edge_colors, _largest_clique, _with_colors

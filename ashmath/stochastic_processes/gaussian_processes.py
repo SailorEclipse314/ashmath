@@ -1,7 +1,6 @@
 """Brownian motion, and other random curves whose values are normal."""
 
-from math import sqrt as _root
-
+from ..core.float_functions import sqrt as _root
 from ..core.functions import acos, exp, pi, sqrt
 from ..core.matrix import Matrix
 from ..core.num import Num

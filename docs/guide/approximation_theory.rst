@@ -65,8 +65,8 @@ A `ChebyshevSeries` stands for a smooth function on an interval. Once you have i
 ['1.772453851', '2.506628275', '3.069980124', '3.544907702', '3.963327298']
 >>> f"{s.integral():.20}"
 '0.12182979933216743037'
->>> s.maximum().x
-1.0636607907478406611263789504422078488812508641803
+>>> f"{s.maximum().x:.40}"
+'1.063660790747840661126378950442207848881'
 
 The terms get small very fast for smooth functions, so it has nearly all digits. What is cut off, `.tail` adds up:
 

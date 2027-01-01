@@ -1,8 +1,7 @@
 """Numbers that satisfy conditions such as "x + 2*y < 5 and (x > y or f(x) = 3)", or the certainty that there are none."""
 
-from fractions import Fraction
-from math import ceil, floor, gcd, lcm
-
+from ..core.float_functions import ceil, floor, gcd, lcm
+from ..core.fraction import Fraction
 from .first_order import _all_names, _write, _write_term, FirstOrderFormula
 from .solver import _Solver
 
@@ -114,11 +113,11 @@ class _Bounds:
 
     def solve_near_or_far(self, tries):
         """The same with whole numbers. If that seems to go on forever, look only for numbers close to 0."""
-        low, high = dict(self.low), dict(self.high)
+        low, high, rows, value = dict(self.low), dict(self.high), {x: dict(row) for x, row in self.rows.items()}, list(self.value)
         try:
             return self.solve_whole([tries])
-        except (ArithmeticError, RecursionError):
-            self.low, self.high = low, high
+        except (ArithmeticError, RecursionError):     # which can stop it halfway through a step
+            self.low, self.high, self.rows, self.value = low, high, rows, value
         only_near = frozenset(["near"])
         for x in self.whole:
             for above, bound in ((True, 60), (False, -60)):

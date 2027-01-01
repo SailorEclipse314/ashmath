@@ -1,9 +1,10 @@
 """Num: an arbitrary-precision number, real or complex. I is the imaginary unit."""
 
 from inspect import signature
+from numbers import Rational
 
 from .number import Number
-from .arithmetic import ZERO, _norm, _round, _to_int
+from .arithmetic import ZERO, _div, _norm, _round, _to_int
 from .state import _Live, _NeedsUnits, _WithUnits
 from .text import _join, _parse, _show, _show_digits, _show_places, _to_places
 
@@ -17,7 +18,7 @@ class Num(Number):
 
     Parameters
     ----------
-    value : int, float, complex, str or Num, optional
+    value : int, float, complex, str, Fraction or Num, optional
         The number. Put decimals in quotes, like ``Num("0.1")``, to keep all their digits. Text can
         be complex too, like ``Num("3+4i")``.
     imag : int, float, str or Num, optional
@@ -116,6 +117,8 @@ class Num(Number):
             return _parse(value)
         if isinstance(value, _WithUnits):
             raise _NeedsUnits(f"this needs a plain number, not {value}")
+        if isinstance(value, Rational):       # Fraction(1, 3)
+            return _div(_norm(int(value.numerator), 0), _norm(int(value.denominator), 0), Num._p()), ZERO
         raise TypeError(f"can't make a Num from {type(value).__name__}")
 
     @staticmethod
@@ -123,7 +126,7 @@ class Num(Number):
         """Turn the other side of an operator into a Num, or None if it can't."""
         if isinstance(value, Num):
             return value
-        if isinstance(value, (int, float, complex)):
+        if isinstance(value, (int, float, complex, Rational)):
             try:
                 return Num(value)
             except ValueError:      # inf or nan

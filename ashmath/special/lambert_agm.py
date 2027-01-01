@@ -4,6 +4,12 @@ from ..core.num import I, Num
 from ..core.functions import exp, ln, sqrt
 from ..core.precision import _special_guard, _whole_number
 
+try:
+    from .. import _native
+    _native.polygamma
+except (ImportError, AttributeError):    # not built, or built from older code
+    _native = None
+
 __all__ = ["lambertw", "agm"]
 
 
@@ -139,6 +145,8 @@ def agm(a, b=1):
         return Num(0)
     if a == -b:
         return Num(0)
+    if _native and a.is_real() and b.is_real() and a > 0 and b > 0:
+        return _native.agm(a, b)
     tiny = Num(10) ** -(Num.precision - 2)
     for _ in range(500):
         if abs(a - b) <= tiny * abs(a):

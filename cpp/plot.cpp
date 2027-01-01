@@ -10,6 +10,7 @@
 
 #include "float_special.hpp"
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -36,13 +37,13 @@ bool is_finite(C z) { return std::isfinite(z.real()) && std::isfinite(z.imag());
 
 C complex_power(C a, C b) {
     if (a == 0.0) return b.real() > 0 ? C(0) : b == 0.0 ? C(1) : C(NONE, NONE);
-    return std::exp(b * std::log(a));
+    return flt::exp(b * flt::log(a));
 }
 
 // The functions with a cut along the real axis, with the values ashmath has on it.
-C complex_asin(C z) { return z.imag() == 0 && z.real() > 1 ? -std::asin(-z) : std::asin(z); }
+C complex_asin(C z) { return z.imag() == 0 && z.real() > 1 ? -flt::asin(-z) : flt::asin(z); }
 C complex_atanh(C z) {
-    return z.imag() == 0 && z.real() > 1 ? -std::atanh(-z) : std::atanh(z);
+    return z.imag() == 0 && z.real() > 1 ? -flt::atanh(-z) : flt::atanh(z);
 }
 
 
@@ -152,7 +153,7 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
                 case FloatStep::divide: both([](double x, double y) { return x / y; }); break;
                 case FloatStep::power:
                     both([](double x, double y) {
-                        return std::isnan(x) || std::isnan(y) ? NONE : std::pow(x, y);
+                        return std::isnan(x) || std::isnan(y) ? NONE : flt::pow(x, y);
                     });
                     break;
                 case FloatStep::whole_power:
@@ -160,27 +161,27 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
                     else each([&](double x) { return x == x ? whole_power(x, s.n) : NONE; });
                     break;
                 case FloatStep::root:
-                    each([&](double x) { return x < 0 ? NONE : std::pow(x, 1 / (double)s.n); });
+                    each([&](double x) { return x < 0 ? NONE : flt::pow(x, 1 / (double)s.n); });
                     break;
                 case FloatStep::real:
                 case FloatStep::conjugate: each([](double x) { return x; }); break;
                 case FloatStep::imaginary: each([](double x) { return x == x ? 0 : NONE; }); break;
                 case FloatStep::absolute: each([](double x) { return std::fabs(x); }); break;
                 case FloatStep::argument:
-                    each([](double x) { return x != x ? NONE : x < 0 ? std::acos(-1.0) : 0; });
+                    each([](double x) { return x != x ? NONE : x < 0 ? flt::acos(-1.0) : 0; });
                     break;
                 case FloatStep::atan2:             // +0 because -0 has another angle
-                    both([](double y, double x) { return std::atan2(y + 0.0, x + 0.0); });
+                    both([](double y, double x) { return flt::atan2(y + 0.0, x + 0.0); });
                     break;
                 case FloatStep::gamma: each([](double x) { return real_gamma(x); }); break;
                 case FloatStep::zeta:
                     each([](double x) { return x == x ? complex_zeta(x).real() : NONE; });
                     break;
                 case FloatStep::log_gamma:
-                    each([](double x) { return x > 0 ? std::lgamma(x) : NONE; });
+                    each([](double x) { return x > 0 ? flt::lgamma(x) : NONE; });
                     break;
-                case FloatStep::erf: each([](double x) { return std::erf(x); }); break;
-                case FloatStep::erfc: each([](double x) { return std::erfc(x); }); break;
+                case FloatStep::erf: each([](double x) { return flt::erf(x); }); break;
+                case FloatStep::erfc: each([](double x) { return flt::erfc(x); }); break;
                 case FloatStep::gamma_part: both(gamma_part); break;
                 case FloatStep::beta_part:
                     for (std::size_t k = 0; k < count; k++)
@@ -191,24 +192,24 @@ void FloatFormula::some(std::size_t count, const double* in, const std::vector<d
                 case FloatStep::sign:
                     each([](double x) { return x != x ? NONE : (double)((x > 0) - (x < 0)); });
                     break;
-                case FloatStep::sqrt: each([](double x) { return std::sqrt(x); }); break;
-                case FloatStep::exp: each([](double x) { return std::exp(x); }); break;
-                case FloatStep::ln: each([](double x) { return std::log(x); }); break;
-                case FloatStep::sin: each([](double x) { return std::sin(x); }); break;
-                case FloatStep::cos: each([](double x) { return std::cos(x); }); break;
-                case FloatStep::tan: each([](double x) { return std::tan(x); }); break;
-                case FloatStep::sec: each([](double x) { return 1 / std::cos(x); }); break;
-                case FloatStep::csc: each([](double x) { return 1 / std::sin(x); }); break;
-                case FloatStep::cot: each([](double x) { return 1 / std::tan(x); }); break;
-                case FloatStep::asin: each([](double x) { return std::asin(x); }); break;
-                case FloatStep::acos: each([](double x) { return std::acos(x); }); break;
-                case FloatStep::atan: each([](double x) { return std::atan(x); }); break;
-                case FloatStep::sinh: each([](double x) { return std::sinh(x); }); break;
-                case FloatStep::cosh: each([](double x) { return std::cosh(x); }); break;
-                case FloatStep::tanh: each([](double x) { return std::tanh(x); }); break;
-                case FloatStep::asinh: each([](double x) { return std::asinh(x); }); break;
-                case FloatStep::acosh: each([](double x) { return std::acosh(x); }); break;
-                case FloatStep::atanh: each([](double x) { return std::atanh(x); }); break;
+                case FloatStep::sqrt: each([](double x) { return flt::sqrt(x); }); break;
+                case FloatStep::exp: each([](double x) { return flt::exp(x); }); break;
+                case FloatStep::ln: each([](double x) { return flt::log(x); }); break;
+                case FloatStep::sin: each([](double x) { return flt::sin(x); }); break;
+                case FloatStep::cos: each([](double x) { return flt::cos(x); }); break;
+                case FloatStep::tan: each([](double x) { return flt::tan(x); }); break;
+                case FloatStep::sec: each([](double x) { return 1 / flt::cos(x); }); break;
+                case FloatStep::csc: each([](double x) { return 1 / flt::sin(x); }); break;
+                case FloatStep::cot: each([](double x) { return 1 / flt::tan(x); }); break;
+                case FloatStep::asin: each([](double x) { return flt::asin(x); }); break;
+                case FloatStep::acos: each([](double x) { return flt::acos(x); }); break;
+                case FloatStep::atan: each([](double x) { return flt::atan(x); }); break;
+                case FloatStep::sinh: each([](double x) { return flt::sinh(x); }); break;
+                case FloatStep::cosh: each([](double x) { return flt::cosh(x); }); break;
+                case FloatStep::tanh: each([](double x) { return flt::tanh(x); }); break;
+                case FloatStep::asinh: each([](double x) { return flt::asinh(x); }); break;
+                case FloatStep::acosh: each([](double x) { return flt::acosh(x); }); break;
+                case FloatStep::atanh: each([](double x) { return flt::atanh(x); }); break;
             }
         }
         for (std::size_t j = 0; j < width; j++)
@@ -247,13 +248,13 @@ C complex_result(const FloatStep& s, C a, C b, C c) {
         case FloatStep::whole_power:
             r = a == 0.0 && s.n < 0 ? C(NONE, NONE) : whole_power(a, s.n);
             break;
-        case FloatStep::root: r = a == 0.0 ? C(0) : std::pow(a, 1 / (double)s.n); break;
+        case FloatStep::root: r = a == 0.0 ? C(0) : flt::pow(a, 1 / (double)s.n); break;
         case FloatStep::real: r = a.real(); break;
         case FloatStep::imaginary: r = a.imag(); break;
         case FloatStep::conjugate: r = std::conj(a); break;
-        case FloatStep::absolute: r = std::abs(a); break;
-        case FloatStep::argument: r = std::arg(a); break;
-        case FloatStep::atan2: r = std::arg(tidy(b + C(0, 1) * a)); break;
+        case FloatStep::absolute: r = flt::abs(a); break;
+        case FloatStep::argument: r = flt::arg(a); break;
+        case FloatStep::atan2: r = flt::arg(tidy(b + C(0, 1) * a)); break;
         case FloatStep::gamma: r = complex_gamma(a); break;
         case FloatStep::zeta: r = complex_zeta(a); break;
         case FloatStep::log_gamma: r = complex_log_gamma(a); break;
@@ -269,24 +270,24 @@ C complex_result(const FloatStep& s, C a, C b, C c) {
         }
         case FloatStep::floor: r = a.imag() == 0 ? std::floor(a.real()) : NONE; break;
         case FloatStep::ceil: r = a.imag() == 0 ? std::ceil(a.real()) : NONE; break;
-        case FloatStep::sign: r = a == 0.0 ? C(0) : a / std::abs(a); break;
-        case FloatStep::sqrt: r = std::sqrt(a); break;
-        case FloatStep::exp: r = std::exp(a); break;
-        case FloatStep::ln: r = a == 0.0 ? C(NONE, NONE) : std::log(a); break;
-        case FloatStep::sin: r = std::sin(a); break;
-        case FloatStep::cos: r = std::cos(a); break;
-        case FloatStep::tan: r = std::tan(a); break;
-        case FloatStep::sec: r = 1.0 / std::cos(a); break;
-        case FloatStep::csc: r = 1.0 / std::sin(a); break;
-        case FloatStep::cot: r = 1.0 / std::tan(a); break;
+        case FloatStep::sign: r = a == 0.0 ? C(0) : a / flt::abs(a); break;
+        case FloatStep::sqrt: r = flt::sqrt(a); break;
+        case FloatStep::exp: r = flt::exp(a); break;
+        case FloatStep::ln: r = a == 0.0 ? C(NONE, NONE) : flt::log(a); break;
+        case FloatStep::sin: r = flt::sin(a); break;
+        case FloatStep::cos: r = flt::cos(a); break;
+        case FloatStep::tan: r = flt::tan(a); break;
+        case FloatStep::sec: r = 1.0 / flt::cos(a); break;
+        case FloatStep::csc: r = 1.0 / flt::sin(a); break;
+        case FloatStep::cot: r = 1.0 / flt::tan(a); break;
         case FloatStep::asin: r = complex_asin(a); break;
-        case FloatStep::acos: r = std::acos(-1.0) / 2 - complex_asin(a); break;
-        case FloatStep::atan: r = std::atan(a); break;
-        case FloatStep::sinh: r = std::sinh(a); break;
-        case FloatStep::cosh: r = std::cosh(a); break;
-        case FloatStep::tanh: r = std::tanh(a); break;
-        case FloatStep::asinh: r = std::asinh(a); break;
-        case FloatStep::acosh: r = std::acosh(a); break;
+        case FloatStep::acos: r = flt::acos(-1.0) / 2 - complex_asin(a); break;
+        case FloatStep::atan: r = flt::atan(a); break;
+        case FloatStep::sinh: r = flt::sinh(a); break;
+        case FloatStep::cosh: r = flt::cosh(a); break;
+        case FloatStep::tanh: r = flt::tanh(a); break;
+        case FloatStep::asinh: r = flt::asinh(a); break;
+        case FloatStep::acosh: r = flt::acosh(a); break;
         case FloatStep::atanh: r = complex_atanh(a); break;
     }
     return r;
@@ -516,7 +517,7 @@ double distance(const Sample& p, const Sample& q, std::size_t dimensions) {
         double gap = p.at[d] - q.at[d];
         total += gap * gap;
     }
-    return std::sqrt(total);
+    return flt::sqrt(total);
 }
 
 }  // namespace
@@ -823,7 +824,7 @@ Triangles surface_triangles(const Points& f, const std::array<double, 4>& range,
     r.vertices.reserve(6 * count);
     for (std::size_t k = 0; k < count; k++) {
         const Place& n = normals[k];
-        double size = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        double size = flt::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
         for (std::size_t d = 0; d < 3; d++) r.vertices.push_back(exists[k] ? (float)at[k][d] : 0);
         for (std::size_t d = 0; d < 3; d++)
             r.vertices.push_back(size > 0 ? (float)(n[d] / size) : d == 2 ? 1.0f : 0.0f);
@@ -1144,7 +1145,7 @@ Triangles level_surfaces(const Points& f, const std::array<double, 6>& range, st
             Spot n{};
             for (std::size_t d = 0; d < 3; d++)
                 n[d] = (change[6 * e + 2 * d + 1] - change[6 * e + 2 * d]) / (small[d] * view.scale[d]);
-            double size = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+            double size = flt::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
             for (std::size_t d = 0; d < 3; d++)
                 r.vertices.push_back((float)((edges[e].found[d] - view.center[d]) * view.scale[d]));
             for (std::size_t d = 0; d < 3; d++)
@@ -1278,7 +1279,7 @@ Solution solve(const Points& f, bool timed, std::size_t unknowns, const std::vec
                 if (last || scale > 1e100) break;
             }
             // After a step that didn't work the next one mustn't be longer.
-            double factor = !exists ? 0.25 : std::min(failed ? 1.0 : 5.0, std::max(0.2, 0.9 * std::pow(std::max(error, 1e-10), -0.2)));
+            double factor = !exists ? 0.25 : std::min(failed ? 1.0 : 5.0, std::max(0.2, 0.9 * flt::pow(std::max(error, 1e-10), -0.2)));
             failed = !exists || error > 1;
             h *= factor;
             if (h < 1e-14 * std::max(std::fabs(t), 1e-300) || t + way * h == t) break;

@@ -25,9 +25,10 @@ from . import floats
 from .vector import cross, dot, Vector, VectorFunction
 from .matrix import det, inverse, Matrix, solve
 from .polynomial import Polynomial
+from .fraction import Fraction
 
 __all__ = ["Num", "I", "Interval", "ComplexInterval", "sqrt", "root", "exp", "ln", "log", "sin", "cos", "tan", "sec", "csc",
            "cot", "asin", "acos", "atan", "asec", "acsc", "acot", "atan2", "sinh", "cosh", "tanh",
            "sech", "csch", "coth", "asinh", "acosh", "atanh", "floor", "ceil", "sign",
            "arg", "conjugate", "real", "imag", "is_real", "is_integer", "pi", "e", "Vector",
-           "VectorFunction", "dot", "cross", "Matrix", "det", "solve", "inverse", "Polynomial"]
+           "VectorFunction", "dot", "cross", "Matrix", "det", "solve", "inverse", "Polynomial", "Fraction"]

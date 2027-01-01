@@ -3,6 +3,7 @@
 // ask for more digits than they need, as the Python versions of these do.
 #pragma once
 
+#include <utility>
 #include <vector>
 
 #include "functions.hpp"
@@ -15,6 +16,38 @@ using List = std::vector<Complex>;
 std::vector<BigInt> tangent_numbers(std::size_t n);
 
 Real bernoulli(std::size_t k, long long p);      // B_2k, for k >= 1
+
+double rough_double(const Real& x);                 // at most about 1e300
+
+// Faster ones for real numbers (fast_real.cpp). The first two need fits_fast_gamma(z).
+bool fits_fast_gamma(const Real& z);
+Real fast_gamma(const Real& z, long long p);
+Real fast_log_gamma(const Real& z, long long p);
+Real polygamma(int m, const Real& z, long long p);                            // z > 0
+Real fast_agm(const Real& a, const Real& b, long long p);                     // both above 0
+std::pair<Real, Real> elliptic_K_and_E(const Real& m, long long p);           // m < 1
+Real bessel_second(long long order, const Real& z, bool modified, long long p);   // Y or K, for z > 0
+Real fast_polylog(const Real& z, int s, long long p);   // the sum of z**(k - 1) / k**s, 1 <= s
+
+std::vector<Real> chebyshev_sums(const std::vector<Real>& c, const std::vector<Real>& at, long long p);
+
+// What the equation for early exercise needs (early_exercise.cpp): for each time the two integrals
+// over the rule (y, weights, ln(1 - y**2), sqrt(1 - y**2)).
+struct ExerciseSums {
+    std::vector<std::vector<Real>> pieces;
+    std::vector<Real> ends, y, weights, logs, roots, log_times, root_times, a;
+    Real volatility, drift, dividend, fixed, above;   // drift is mu/volatility
+};
+std::vector<std::pair<Real, Real>> exercise_sums(const ExerciseSums& s, long long p);
+
+// The same with floats: for each place a row with the slopes of ln(left/right) by the factors of the
+// first piece, and that number itself.
+struct ExerciseSlopes {
+    std::vector<std::vector<double>> pieces;
+    std::vector<double> ends, y, weights, logs, roots, places;
+    double volatility, drift, dividend, fixed, above, gap, log_time;
+};
+std::vector<double> exercise_slopes(const ExerciseSlopes& e);
 
 // For Re z > 0. The logarithm is the branch without jumps.
 Complex gamma(const Complex& z, long long p);

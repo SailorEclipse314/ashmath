@@ -1,8 +1,7 @@
 """The method of steps: the first pieces of a solution as formulas."""
 
-from fractions import Fraction
-
 from ..core.expressions import _arity, _call, _evaluate, _Formula, _K, _put, _simplify, Expr
+from ..core.fraction import Fraction
 from ..core.num import Num
 from ..core.vector import _is_function
 from ..probability_theory.formulas import _ids

@@ -4,12 +4,12 @@ An equation is a tree of tuples as in physics/formulas.py, which also knows ("do
 ("list", a, b) for a vector, ("part", a, k) for one of its parts, and ("less", a, b)."""
 
 import ast
-import math
 import re
 from array import array
-from fractions import Fraction
 
+from ..core import float_functions as floats
 from ..core.expressions import Expr, _as_expr
+from ..core.fraction import Fraction
 from ..core.num import Num
 from ..core.state import LIBRARY, _drawing, _naming, _tracing
 from ..core.vector import Vector
@@ -208,9 +208,9 @@ names = formulas.names
 # What the equations are worked out with: small steps, or only units
 # ---------------------------------------------------------------------------
 
-_LIKE_THIS = dict({name: getattr(math, name) for name in _ONE if hasattr(math, name)}, ln=math.log, log=math.log10, abs=abs, neg=lambda a: -a,
+_LIKE_THIS = dict({name: getattr(floats, name) for name in _ONE if hasattr(floats, name)}, ln=floats.log, log=floats.log10, abs=abs, neg=lambda a: -a,
                   sign=lambda a: (a > 0) - (a < 0))
-_LIKE_THIS.update({"+": lambda a, b: a + b, "-": lambda a, b: a - b, "*": lambda a, b: a * b, "/": lambda a, b: a / b, "**": math.pow})
+_LIKE_THIS.update({"+": lambda a, b: a + b, "-": lambda a, b: a - b, "*": lambda a, b: a * b, "/": lambda a, b: a / b, "**": floats.pow})
 _ORDER = {name: k for k, name in enumerate(kernels.RULE_STEPS)}
 
 
@@ -244,7 +244,7 @@ class Steps:
             try:
                 return self.number(_LIKE_THIS[op](*[nodes[a][1] for a in of]))
             except (ArithmeticError, ValueError):
-                return self.number(math.nan)
+                return self.number(floats.nan)
         a, b = (*of, None)[:2]
         if op == "**" and self._fixed(b):
             power = nodes[b][1]
@@ -415,7 +415,7 @@ class World:
         self.coordinates = coordinates                        # name: (from, step, how many, dim)
         self.count, self.edges, self.functions = count, edges, functions
         self.rules, self.together = {}, {}                    # name: tree, and name: (unknowns, equations) for several at once
-        self.cells = math.prod(c[2] for c in coordinates.values()) if coordinates else 1
+        self.cells = floats.prod(c[2] for c in coordinates.values()) if coordinates else 1
         self.size = 0
         for v in variables:
             self._layout(v)
@@ -595,7 +595,7 @@ class Work:
         if name == "i" and world.count:
             return self._number(i + 1)
         if name == "pi":
-            return self._number(math.pi)
+            return self._number(floats.pi)
         other = world.other(name)
         if other is not None and world.is_known(other):
             if j is None:

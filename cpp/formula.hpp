@@ -42,18 +42,26 @@ public:
     // The value of the first output.
     const Complex& operator()(const std::vector<Complex>& x, long long p);
 
+    // The same with one variable after the other: start works out what needs none of them, fix(k) what
+    // needs variable k and maybe earlier ones, and result is the value after the last one.
+    void start(long long p);
+    void fix(std::size_t variable, const std::vector<Complex>& x, long long p);
+    const Complex& result() const { return results_[outputs_[0]]; }
+
     // For an ODE: outputs are the highest derivatives of m unknowns, and the
     // variables are t and the state y. Returns the Taylor series of each y.
     std::vector<Series> taylor(const Complex& t, const std::vector<Complex>& y, std::size_t order,
                                long long p);
 
 private:
+    void work_out(std::size_t i, const std::vector<Complex>& x, long long p);
     void next_coefficient(std::size_t i, std::size_t k, long long p);
 
     std::vector<Step> steps_;
     std::vector<std::size_t> outputs_;
     std::size_t variables_;
     std::vector<Complex> results_;
+    std::vector<std::vector<std::size_t>> stages_;   // the steps for each variable, for fix
     long long ready_for_ = 0;      // the precision pi and e are worked out for
 
     struct Work {                  // for Taylor series

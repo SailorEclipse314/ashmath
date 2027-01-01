@@ -1,8 +1,7 @@
 """The functions that you give, as fast functions of floats, and small helpers for the other files here."""
 
-import math
-
 from ..calculus.float_code import _float_function, _NoCode, _outputs, _slopes_of
+from ..core import float_functions as floats
 from ..core.expressions import _arity
 from ..core.num import Num
 from ..core.precision import _whole_number
@@ -17,7 +16,7 @@ def _real(x, what):
     if not x.is_real():
         raise ValueError(f"{what} must be real")
     out = float(x)
-    if not math.isfinite(out):
+    if not floats.isfinite(out):
         raise ValueError(f"{what} must be finite")
     return out
 

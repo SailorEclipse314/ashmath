@@ -2,13 +2,13 @@
 
 import re
 from contextlib import contextmanager
-from fractions import Fraction
 
 from ..calculus.to_infinity import _as_infinity
 from ..constants.physical import PhysicalConstant
 from ..core import state
 from ..core.dual import _Dual
 from ..core.expressions import Expr
+from ..core.fraction import Fraction
 from ..core.interval import Interval
 from ..core.num import Num
 from ..core.vector import Vector

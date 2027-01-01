@@ -1,6 +1,6 @@
 // The Python type Formula: a function that runs entirely in C++.
 
-#include "formula.hpp"
+#include "nested.hpp"
 #include "python.hpp"
 
 namespace ash {
@@ -195,6 +195,62 @@ PyObject* make_nodes(PyObject*, PyObject* args) {   // m, digits
     });
 }
 
+Formula formula_from(PyObject* o) {
+    if (Py_TYPE(o) != formula_type) wrong_type("needs a Formula");
+    return formula_of(o);
+}
+
+std::vector<Formula> formulas(PyObject* list) {
+    Ref all(PySequence_Tuple(list));
+    std::vector<Formula> r;
+    for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) r.push_back(formula_from(PyTuple_GetItem(all.get(), i)));
+    return r;
+}
+
+std::optional<Real> end_from(PyObject* o) {
+    if (o == Py_None) return std::nullopt;
+    return number(o).re;
+}
+
+nested::Axis axis_from(PyObject* o) {   // (low, high, places, breaks, edges, above)
+    PyObject *low, *high, *places, *breaks, *edges, *above;
+    if (!PyTuple_Check(o)) wrong_type("needs a tuple");
+    if (!PyArg_ParseTuple(o, "OOOOOO", &low, &high, &places, &breaks, &edges, &above)) throw PythonError();
+    nested::Axis axis{end_from(low), end_from(high), {}, formulas(breaks), formulas(edges), formulas(above)};
+    for (Complex& v : numbers(places)) axis.places.push_back(std::move(v.re));
+    return axis;
+}
+
+PyObject* run_nested(PyObject*, PyObject* args) {   // the first axis, [(before, [(formula, axes), ...]), ...], digits, working precision
+    return guard([&]() -> PyObject* {
+        PyObject *first, *list;
+        long long digits, p;
+        if (!PyArg_ParseTuple(args, "OOLL", &first, &list, &digits, &p)) return nullptr;
+        Ref all(PySequence_Tuple(list));
+        std::vector<nested::Product> sum;
+        for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) {
+            PyObject *before, *inside;
+            if (!PyArg_ParseTuple(PyTuple_GetItem(all.get(), i), "OO", &before, &inside)) return nullptr;
+            nested::Product product;
+            if (before != Py_None) product.before = formula_from(before);
+            Ref parts(PySequence_Tuple(inside));
+            for (Py_ssize_t j = 0; j < PyTuple_Size(parts.get()); j++) {
+                PyObject *f, *axes;
+                if (!PyArg_ParseTuple(PyTuple_GetItem(parts.get(), j), "OO", &f, &axes)) return nullptr;
+                nested::Inside part{formula_from(f), {}};
+                Ref some(PySequence_Tuple(axes));
+                for (Py_ssize_t k = 0; k < PyTuple_Size(some.get()); k++) part.axes.push_back(axis_from(PyTuple_GetItem(some.get(), k)));
+                if (part.axes.empty() || part.f.variables() != part.axes.size() + 1) wrong_type("wrong number of variables");
+                product.parts.push_back(std::move(part));
+            }
+            sum.push_back(std::move(product));
+        }
+        nested::Nested r = nested::nested_integral(axis_from(first), sum, digits, p);
+        Ref value(wrap(std::move(r.value))), size(wrap(std::move(r.size)));
+        return check(Py_BuildValue("OOii", value.get(), size.get(), (int)r.cut, (int)r.sure));
+    });
+}
+
 PyMethodDef methods[] = {
     {"many", run_many, METH_O, "The values at many points, on all cores."},
     {"sum", run_sum, METH_VARARGS, "The sum over whole numbers in a row, on all cores."},
@@ -202,6 +258,7 @@ PyMethodDef methods[] = {
     {"tanh_sinh", run_tanh_sinh, METH_VARARGS, "Tanh-sinh quadrature over the last variable."},
     {"taylor", run_taylor, METH_VARARGS, "Taylor series of an ODE's solution."},
     {"gauss_nodes", make_nodes, METH_VARARGS | METH_STATIC, "Points and weights on -1..1."},
+    {"nested", run_nested, METH_VARARGS | METH_STATIC, "Integrals inside each other. See distribution_theory/nested.py."},
     {nullptr, nullptr, 0, nullptr},
 };
 

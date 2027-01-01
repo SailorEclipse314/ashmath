@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -32,8 +33,8 @@ Pair raised(Pair z, double power) {
     }
     double size = size2(z);
     if (size == 0) return {0, 0};
-    double r = std::pow(size, power / 2), angle = std::atan2(z.y, z.x) * power;
-    return {r * std::cos(angle), r * std::sin(angle)};
+    double r = flt::pow(size, power / 2), angle = flt::atan2(z.y, z.x) * power;
+    return {r * flt::cos(angle), r * flt::sin(angle)};
 }
 
 template <int WAY, bool FOLD>
@@ -41,7 +42,7 @@ class Runner {
 public:
     explicit Runner(const Fractal& f)
         : f_(f), side_(f.upright ? -1.0 : 1.0),
-          large_(std::max(2.0, std::pow(2.0, 1 / (f.power - 1)))) {}
+          large_(std::max(2.0, flt::pow(2.0, 1 / (f.power - 1)))) {}
 
     void operator()(double x, double y, float* out) const {
         if (!(std::isfinite(x) && std::isfinite(y))) {
@@ -89,11 +90,11 @@ public:
             if (slopes) change(z, along, up);
             z = next, size = bigger, count++;
         }
-        double logarithm = std::log(size) / 2;
-        out[1] = (float)((double)count - std::log(logarithm / std::log(2.0)) / std::log(f_.power));
+        double logarithm = flt::log(size) / 2;
+        out[1] = (float)((double)count - flt::log(logarithm / flt::log(2.0)) / flt::log(f_.power));
         if (traps) out[2] = (float)nearest;
         if (slopes) {
-            double steep = std::hypot(z.x * along.x + z.y * along.y, z.x * up.x + z.y * up.y);
+            double steep = flt::hypot(z.x * along.x + z.y * along.y, z.x * up.x + z.y * up.y);
             double d = size * logarithm / steep;
             out[2] = d >= 0 ? (float)d : 0.0f;
         }
@@ -125,7 +126,7 @@ private:
 
     double trap(Pair z) const {
         if (f_.gives == Fractal::cross) return std::min(std::fabs(z.x), std::fabs(z.y));
-        double size = std::sqrt(size2(z));
+        double size = flt::sqrt(size2(z));
         return f_.gives == Fractal::circle ? std::fabs(size - 1) : size;
     }
 
@@ -179,7 +180,7 @@ bool is_finite(C z) { return std::isfinite(z.real()) && std::isfinite(z.imag());
 // How far z has got, on a scale where it goes up by about as much at each step. Any scale without
 // jumps gives smooth steps: where one place takes a step more than its neighbour, the first is just
 // below the limit and the other just above.
-double height(C z) { return std::log1p(std::log1p(std::abs(z))); }
+double height(C z) { return flt::log1p(flt::log1p(flt::abs(z))); }
 
 class Repeater {
 public:
@@ -228,8 +229,8 @@ public:
             if (f_.settles) {
                 now.resize(n);
                 for (std::size_t i = 0; i < n; i++) {
-                    double moved = std::abs(next[i] - z[i]) / std::max(1.0, std::abs(next[i]));
-                    now[i] = moved == 0 ? 700 : std::log(f_.tolerance / moved);
+                    double moved = flt::abs(next[i] - z[i]) / std::max(1.0, flt::abs(next[i]));
+                    now[i] = moved == 0 ? 700 : flt::log(f_.tolerance / moved);
                 }
             } else {
                 measure(next, c, n, now);
@@ -264,7 +265,7 @@ private:
 
     double trap(C z) const {
         if (f_.gives == Fractal::cross) return std::min(std::fabs(z.real()), std::fabs(z.imag()));
-        return f_.gives == Fractal::circle ? std::fabs(std::abs(z) - 1) : std::abs(z);
+        return f_.gives == Fractal::circle ? std::fabs(flt::abs(z) - 1) : flt::abs(z);
     }
 
     void run(const Complexes& g, const std::vector<C>& z, const std::vector<C>& c, std::size_t n,
@@ -291,7 +292,7 @@ private:
         }
     }
 
-    double scaled(double v) const { return f_.settles || f_.stop ? std::asinh(v) : v; }
+    double scaled(double v) const { return f_.settles || f_.stop ? flt::asinh(v) : v; }
 
     void put(std::size_t p, double steps, double smooth, C z, double nearest) const {
         float* out = out_ + p * f_.width();
@@ -325,8 +326,8 @@ void add_distances(std::vector<float>& out, const std::vector<double>& xs, const
                 if (!(a[0] >= 0) || !(b[0] >= 0)) return std::numeric_limits<double>::infinity();
                 return ((double)b[1] - (double)a[1]) / (along[at + on] - along[at - back]);
             };
-            double steep = std::hypot(slope(i, columns, 1, xs), slope(j, rows, columns, ys));
-            here[2] = (float)std::min(1e30, 1 / (steep * std::log(2.0)));
+            double steep = flt::hypot(slope(i, columns, 1, xs), slope(j, rows, columns, ys));
+            here[2] = (float)std::min(1e30, 1 / (steep * flt::log(2.0)));
         }
     });
 }
@@ -353,8 +354,8 @@ std::vector<float> repeat(const Repeated& f, const std::vector<double>& xs, cons
     for (std::size_t p = 0; p < count; p++) {
         if (!(out[3 * p] >= 0)) continue;
         C z = rest[p];
-        double room = 1e3 * f.tolerance * std::max(1.0, std::abs(z));
-        auto near = [&](std::size_t k) { return k < ends.size() && std::abs(ends[k] - z) <= room; };
+        double room = 1e3 * f.tolerance * std::max(1.0, flt::abs(z));
+        auto near = [&](std::size_t k) { return k < ends.size() && flt::abs(ends[k] - z) <= room; };
         if (!near(before)) {
             for (before = 0; before < ends.size() && !near(before); before++) {}
             if (before == ends.size() && ends.size() < MOST_ENDS) ends.push_back(z);

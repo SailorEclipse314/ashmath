@@ -1,9 +1,8 @@
 """Single steps for stochastic differential equations: Milstein's method for any noise, and methods for stiff and for wild equations."""
 
-from math import isfinite
-
 from ..calculus.float_code import _float_function, _NoCode, _slopes_of, _solved, _TROUBLE
 from ..core.expressions import _simplify
+from ..core.float_functions import isfinite
 from ..stochastic_calculus.ito_formulas import _add_up, _is_zero, _slope
 
 __all__ = []

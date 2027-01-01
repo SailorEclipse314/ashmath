@@ -1,8 +1,8 @@
 """Finite difference schemes: are they stable, and which equation do they really solve?"""
 
 from collections import namedtuple
-from math import pi as PI
 
+from ..core.float_functions import pi as PI
 from ..core.functions import exp, ln
 from ..core.num import I, Num
 from ..core.vector import Vector
@@ -132,7 +132,7 @@ class DifferenceScheme:
         >>> round(g, 6), round(angle/pi(), 4)              # sqrt(1 + 0.5**2)
         (1.118034, 0.5)
         """
-        from cmath import exp as turn
+        from ..core.float_functions import complex_exp as turn
         old, new = [[(k, complex(v)) for k, v in f.items()] for f in (self.old, self.new)]
 
         def size(a):

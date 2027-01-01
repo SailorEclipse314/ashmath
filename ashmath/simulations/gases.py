@@ -1,10 +1,10 @@
 """Gases: many small balls that bounce, and what comes out of that: pressure, temperature and entropy."""
 
-import math
-import random
 from array import array
 from collections import deque
 
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from .collisions import CollisionSimulation
 from .engine import _each, _number
 from .showing import _LinesLayer
@@ -92,7 +92,7 @@ class GasSimulation(CollisionSimulation):
             [tuple(_number(v, "", "a side of within") for v in side) for side in part] for part in within]
         if len(homes) != kinds or any(len(h) != d for h in homes):
             raise ValueError(f"within needs a box with {d} sides for each of the {kinds} kinds")
-        rng = random.Random(seed)
+        rng = Random(seed)
         self._kinds = [k for k, count in enumerate(counts) for _ in range(count)]
         # With gravity there are fewer further up from the start.
         g = _number(gravity, "", "gravity")
@@ -115,8 +115,8 @@ class GasSimulation(CollisionSimulation):
         object.__setattr__(self, "bounce", 1.0)
         start, width = self._box[0], self._box[1] - self._box[0]
         # Not so narrow that they don't fit.
-        room = sum((math.pi if d == 2 else 4 * math.pi / 3) * r ** d for r in self._radii)
-        least = max(room / 0.6 / math.prod(b - a for a, b in sides[1:]), 4 * max(wide), width / 5)
+        room = sum((floats.pi if d == 2 else 4 * floats.pi / 3) * r ** d for r in self._radii)
+        least = max(room / 0.6 / floats.prod(b - a for a, b in sides[1:]), 4 * max(wide), width / 5)
         self._slider("width", width, min(least, width), 2 * width)
         self._slider("heating", 0, -1, 1)
         self._slider("gravity", g, min(0, 2 * g), max(1, 2 * g))
@@ -129,14 +129,14 @@ class GasSimulation(CollisionSimulation):
     def _moving(self, duration):
         speeds = array("d", [0.0]) * len(self._box)
         if "width" in self._sliders:
-            most = self._piston * math.sqrt(max(self.temperature(), 1e-9) / min(self._masses))
+            most = self._piston * floats.sqrt(max(self.temperature(), 1e-9) / min(self._masses))
             goal = self._start + self.width
             speeds[1] = max(-most, min(most, (goal - self._box[1]) / duration))
         return speeds
 
     def _advance(self, duration, budget=0):
         if self.heating:
-            n, f = len(self._masses) * self._dimensions, math.exp(self.heating * duration / 2)
+            n, f = len(self._masses) * self._dimensions, floats.exp(self.heating * duration / 2)
             self._state[n:] = array("d", [v * f for v in self._state[n:]])
         done = super()._advance(duration, budget)
         self._pushes.append((self.time + done, self._push, self._area()))
@@ -161,11 +161,11 @@ class GasSimulation(CollisionSimulation):
     def _area(self):
         """Of all walls together."""
         sides = [b - a for a, b in zip(self._box[::2], self._box[1::2])]
-        return 2 * sum(math.prod(sides[:k] + sides[k + 1:]) for k in range(len(sides)))
+        return 2 * sum(floats.prod(sides[:k] + sides[k + 1:]) for k in range(len(sides)))
 
     def volume(self):
         """The volume of the box now, or its area in a plane."""
-        return math.prod(b - a for a, b in zip(self._box[::2], self._box[1::2]))
+        return floats.prod(b - a for a, b in zip(self._box[::2], self._box[1::2]))
 
     def pressure(self):
         """The force on each unit of the walls, averaged over the last while."""
@@ -187,9 +187,9 @@ class GasSimulation(CollisionSimulation):
         for kind in self._kinds:
             counts[kind] += 1
         for (kind, _), many in found.items():
-            total -= many * math.log(many / counts[kind])
+            total -= many * floats.log(many / counts[kind])
         T = self.temperature()
-        return total / len(self._kinds) + math.log(self.volume() / math.prod(cells)) + (d / 2 * math.log(T) if T > 0 else -math.inf)
+        return total / len(self._kinds) + floats.log(self.volume() / floats.prod(cells)) + (d / 2 * floats.log(T) if T > 0 else -floats.inf)
 
     # ---- showing ----
 
@@ -292,16 +292,16 @@ class _Speeds:
     def __init__(self, gas, bins):
         self.gas, self.bins, self.numbers = gas, bins, deque(maxlen=60)
         d = gas._dimensions
-        self.most = 1.1 * max(math.hypot(*v) for v in gas.velocities) or 1.0
-        self.most = max(self.most, 4 * math.sqrt(gas.temperature() / min(gas._masses)))
-        self.shape = (lambda v, a: a * v * math.exp(-a * v * v / 2)) if d == 2 else \
-            (lambda v, a: math.sqrt(2 / math.pi) * a ** 1.5 * v * v * math.exp(-a * v * v / 2))
+        self.most = 1.1 * max(floats.hypot(*v) for v in gas.velocities) or 1.0
+        self.most = max(self.most, 4 * floats.sqrt(gas.temperature() / min(gas._masses)))
+        self.shape = (lambda v, a: a * v * floats.exp(-a * v * v / 2)) if d == 2 else \
+            (lambda v, a: floats.sqrt(2 / floats.pi) * a ** 1.5 * v * v * floats.exp(-a * v * v / 2))
         self.write_down()
 
     def write_down(self):
         found, step = [0] * self.bins, self.most / self.bins
         for v in self.gas.velocities:
-            k = int(math.hypot(*v) / step)
+            k = int(floats.hypot(*v) / step)
             if k < self.bins:
                 found[k] += 1
         self.numbers.append(found)
@@ -352,9 +352,9 @@ def _scattered(rng, kinds, radii, homes, thinner):
             p = [rng.uniform(a + r, b - r) for a, b in home]
             rate, (a, b) = thinner[kinds[k]], home[-1]
             if rate:                             # the density goes down like exp(-rate*height)
-                p[-1] = a + r - math.log(1 - rng.random() * (1 - math.exp(-rate * (b - a - 2 * r)))) / rate
+                p[-1] = a + r - floats.log(1 - rng.random() * (1 - floats.exp(-rate * (b - a - 2 * r)))) / rate
             at = tuple(int(v // cell) for v in p)
-            if all(math.dist(p, q) >= (r + s) * (1 + 1e-9) for step in around
+            if all(floats.dist(p, q) >= (r + s) * (1 + 1e-9) for step in around
                    for q, s in cells.get(tuple(a + b for a, b in zip(at, step)), ())):
                 places[k] = p
                 cells.setdefault(at, []).append((p, r))
@@ -368,7 +368,7 @@ def _thermal(rng, n, d, temperature, mass):
         wind = [sum(v[i] for v in speeds) / n for i in range(d)]
         speeds = [[a - b for a, b in zip(v, wind)] for v in speeds]
     now = sum(a * a for v in speeds for a in v) / (d * n) or 1.0
-    f = math.sqrt(temperature / mass / now)
+    f = floats.sqrt(temperature / mass / now)
     return [[a * f for a in v] for v in speeds]
 
 

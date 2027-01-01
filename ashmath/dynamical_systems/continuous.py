@@ -1,13 +1,12 @@
 """Systems of differential equations in the long run."""
 
-import random
-from math import isfinite, log
-
 from ..calculus.float_code import _float_steps, _from_floats, _outputs, _TROUBLE
 from ..core.expressions import _arity, _as_expr, _diff, _evaluate, _Formula, _is_c, _K, _simplify, Expr
+from ..core.float_functions import isfinite, log
 from ..core.matrix import Matrix, solve
 from ..core.num import Num
 from ..core.precision import _round_to, _whole_number
+from ..core.randomness import Random
 from ..core.vector import Vector
 from ..linear_algebra.eigen import eigenvalues
 from .base import _float_place, _Rule
@@ -197,7 +196,7 @@ class DynamicalSystem(_Rule):
         rate = self.rate(g)
         if _is_c(rate.tree):
             return not rate.tree.args[0]
-        rng, tree, seen = random.Random(1), self._tree(g), 0
+        rng, tree, seen = Random(1), self._tree(g), 0
         slopes = [_diff(tree, {}, k) for k in range(self.n)]
         for _ in range(200):
             x = [Num(rng.randint(-3000, 3000) if seen % 2 else rng.randint(1, 3000)) / 1000 for _ in range(self.n)]

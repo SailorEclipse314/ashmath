@@ -2,8 +2,8 @@
 
 from array import array
 from itertools import product
-from math import pi as PI
 
+from ..core.float_functions import pi as PI
 from ..core.functions import cos, imag, ln, real, sin, tan
 from ..core.num import Num
 from ..core.state import LIBRARY

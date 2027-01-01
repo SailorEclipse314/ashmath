@@ -18,11 +18,11 @@ struct SinCos {
 };
 SinCos fixed_sin_cos(const BigInt& x, std::size_t n);   // 0 <= x < 1
 
-// The two ways to work out exp, sin and cos: a method for up to SMALL limbs that
-// uses tables (small.cpp), and one for any size.
-constexpr std::size_t SMALL = 5;
-BigInt small_exp(const BigInt& x, std::size_t n);
-SinCos small_sin_cos(const BigInt& x, std::size_t n);
+// The two ways to work out exp, sin and cos: a method for up to WITH_TABLES limbs that
+// uses tables (tables.cpp), and one for any size.
+constexpr std::size_t WITH_TABLES = 300;
+BigInt table_exp(const BigInt& x, std::size_t n);
+SinCos table_sin_cos(const BigInt& x, std::size_t n);
 BigInt series_exp(const BigInt& x, std::size_t n);
 SinCos series_sin_cos(const BigInt& x, std::size_t n);
 

@@ -101,7 +101,13 @@ A call lets you buy a stock later for a price that is fixed now. If the stock is
 >>> implied_volatility(12, 100, 100, 1, "0.05")          # what volatility gives the price 12?
 0.24111689368216441635262629818152099128804657374427
 
-`american_option` is for options that you can use at any time.
+`american_option` is for options that you can use at any time. It also has all ``Num.precision`` digits. For 50 that takes a few seconds, and minutes without the C++ core. Here
+are 10:
+
+>>> Num.precision = 10
+>>> american_option(100, 100, 1, "0.05", "0.2")
+6.090370591
+>>> Num.precision = 50
 
 Random paths
 ------------

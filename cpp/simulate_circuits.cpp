@@ -5,6 +5,7 @@
 
 #include "simulate.hpp"
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -20,7 +21,7 @@ using Numbers = std::vector<double>;
 double wave(Row p, double now, double middle) {
     const double low = p[4], size = p[5], frequency = p[6], phase = p[7];
     if (size == 0) return low;
-    if (p[8] == 0) return low + size * std::sin(2 * PI * (frequency * now + phase));
+    if (p[8] == 0) return low + size * flt::sin(2 * PI * (frequency * now + phase));
     double turn = frequency * (p[8] == 1 ? middle : now) + phase;
     turn -= std::floor(turn);
     if (p[8] == 1) return low + (turn < 0.5 ? size : -size);
@@ -29,13 +30,13 @@ double wave(Row p, double now, double middle) {
 
 // A step of the voltage at a junction that isn't too long, as in SPICE.
 double junction(double v, double before, double heat, double small) {
-    const double critical = heat * std::log(heat / (std::sqrt(2.0) * small));
+    const double critical = heat * flt::log(heat / (std::sqrt(2.0) * small));
     if (v > critical && std::fabs(v - before) > 2 * heat) {
         if (before > 0) {
             const double grown = 1 + (v - before) / heat;
-            return grown > 0 ? before + heat * std::log(grown) : critical;
+            return grown > 0 ? before + heat * flt::log(grown) : critical;
         }
-        return heat * std::log(std::max(v / heat, 1e-300));
+        return heat * flt::log(std::max(v / heat, 1e-300));
     }
     return v;
 }
@@ -47,10 +48,10 @@ struct Bent {
 
 Bent diode(Row p, double v) {
     const double small = p[4], heat = p[5], limit = p[6];
-    double e = small * std::exp(v / heat);
+    double e = small * flt::exp(v / heat);
     Bent out{e - small + 1e-9 * v, e / heat + 1e-9, 0};
     if (limit != 0) {
-        e = small * std::exp(-(v + limit) / heat);
+        e = small * flt::exp(-(v + limit) / heat);
         out.i -= e, out.g += e / heat;
     }
     return out;
@@ -129,7 +130,7 @@ public:
                 case DIODE: one = diode(p, v).i; break;
                 case TRANSISTOR: {
                     const double b = at(z, p[1]), c = at(z, p[2]), e = at(z, p[3]);
-                    const double f = p[5] * (std::exp(p[4] * (b - e) / HEAT) - 1), r = p[5] * (std::exp(p[4] * (b - c) / HEAT) - 1);
+                    const double f = p[5] * (flt::exp(p[4] * (b - e) / HEAT) - 1), r = p[5] * (flt::exp(p[4] * (b - c) / HEAT) - 1);
                     one = p[4] * (f / p[6] + r / p[7]), two = p[4] * (f - r * (1 + 1 / p[7]));
                     break;
                 }
@@ -210,7 +211,7 @@ private:
                 const double base = at(z, p[1]), want_be = sign * (base - at(z, p[3])), want_bc = sign * (base - at(z, p[2]));
                 const double be = junction(want_be, guess_[2 * k], HEAT, small), bc = junction(want_bc, guess_[2 * k + 1], HEAT, small);
                 guess_[2 * k] = be, guess_[2 * k + 1] = bc;
-                double f = small * std::exp(be / HEAT), r = small * std::exp(bc / HEAT);
+                double f = small * flt::exp(be / HEAT), r = small * flt::exp(bc / HEAT);
                 const double gf = f / HEAT + 1e-12, gr = r / HEAT + 1e-12;
                 f = f - small + 1e-12 * be, r = r - small + 1e-12 * bc;
                 // How both change with the voltages from base to emitter and from base to collector.
@@ -233,7 +234,7 @@ private:
             }
             case AMPLIFIER: {
                 const double quick = p[4], slew = p[5], limit = p[6];
-                double apart = at(z, p[1]) - at(z, p[2]), f = std::tanh(std::max(-20.0, std::min(20.0, quick * apart / slew)));
+                double apart = at(z, p[1]) - at(z, p[2]), f = flt::tanh(std::max(-20.0, std::min(20.0, quick * apart / slew)));
                 double there = old[k] + gh * slew * f;
                 int mode = there > limit ? 1 : there < -limit ? -1 : 0;
                 if (mode * modes[k] < 0) mode = 0, apart = 0, there = old[k], f = 0;      // not from one end to the other at once
@@ -315,7 +316,7 @@ double run_circuit(const Circuit& c, std::vector<double>& state, const Run& run)
     Clock clock(run);
     const double shortest = 1e-9 * c.longest, again = (1 - GAMMA) / GAMMA;
     int level = 0;
-    if (state.back() > 0) level = std::max(0, std::min(30, (int)std::nearbyint(std::log2(c.longest / state.back()))));
+    if (state.back() > 0) level = std::max(0, std::min(30, (int)std::nearbyint(flt::log2(c.longest / state.back()))));
     auto step_of = [&](int l) { return std::ldexp(c.longest, -l); };
     Numbers one, two, first, half = old, last;
     for (;;) {
@@ -355,7 +356,7 @@ double run_circuit(const Circuit& c, std::vector<double>& state, const Run& run)
         circuit.currents(&state[size + many], two, found ? half : old, GAMMA * h, now + h, now + h / 2);
         z = two, old = last;
         clock.took(h, h < whole);
-        if (halved) level = std::max(level, (int)std::ceil(std::log2(c.longest / h) - 1e-9));
+        if (halved) level = std::max(level, (int)std::ceil(flt::log2(c.longest / h) - 1e-9));
         else if (factor < 0.2 && level > 0) level--;
     }
     std::copy(z.begin(), z.end(), state.begin()), std::copy(old.begin(), old.end(), state.begin() + size);

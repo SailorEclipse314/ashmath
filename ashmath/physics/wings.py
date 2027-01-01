@@ -1,9 +1,8 @@
 """Wings that are slower than sound: thin airfoils, airfoils of any shape, and whole wings."""
 
-import math
-
 from ..calculus.derivatives import derivative
 from ..calculus.integrals import integral
+from ..core import float_functions as floats
 from ..core.functions import cos, pi, sin, sqrt
 from ..core.matrix import Matrix, solve
 from ..core.num import Num
@@ -289,20 +288,20 @@ class Airfoil:
         if len(places) < 10:
             raise ValueError("an airfoil needs at least 10 points")
         size = max(x for x, _ in places) - min(x for x, _ in places)
-        if math.dist(places[0], places[-1]) > size/100:
+        if floats.dist(places[0], places[-1]) > size/100:
             raise ValueError("the points must go once around, from the trailing edge back to it")
         places[-1] = places[0]
-        if any(math.dist(a, b) < size*1e-9 for a, b in zip(places, places[1:])):
+        if any(floats.dist(a, b) < size*1e-9 for a, b in zip(places, places[1:])):
             raise ValueError("two neighboring points are the same")
         turned = sum(a[0]*b[1] - b[0]*a[1] for a, b in zip(places, places[1:]))
         if turned > 0:
             places.reverse()                 # clockwise, so along the lower side first
-        up, down = (math.atan2(places[k][1] - places[0][1], places[0][0] - places[k][0]) for k in (-2, 1))
-        if abs(math.remainder(up - down, 2*math.pi)) > math.pi/2:
+        up, down = (floats.atan2(places[k][1] - places[0][1], places[0][0] - places[k][0]) for k in (-2, 1))
+        if abs(floats.remainder(up - down, 2*floats.pi)) > floats.pi/2:
             raise ValueError("the points must start at the trailing edge, where the two sides meet in a corner")
         self._places, self.name = places, name
         self._flows = None
-        self.chord = Num(repr(max(math.dist(p, places[0]) for p in places)))
+        self.chord = Num(repr(max(floats.dist(p, places[0]) for p in places)))
 
     @classmethod
     def naca(cls, digits, points=201):
@@ -338,12 +337,12 @@ class Airfoil:
         m, p, t = float(m), float(p), float(t)
         found, half = [], int(points)//2
         for k in range(-half, half + 1):
-            x = (1 + math.cos(math.pi*(1 - abs(k)/half)))/2
-            y = 5*t*(0.2969*math.sqrt(x) - 0.1260*x - 0.3516*x**2 + 0.2843*x**3 - 0.1036*x**4)
+            x = (1 + floats.cos(floats.pi*(1 - abs(k)/half)))/2
+            y = 5*t*(0.2969*floats.sqrt(x) - 0.1260*x - 0.3516*x**2 + 0.2843*x**3 - 0.1036*x**4)
             height, slope = _camber(m, p, x)
-            turn = math.atan(slope)
+            turn = floats.atan(slope)
             side = 1 if k > 0 else -1
-            found.append((x - side*y*math.sin(turn), height + side*y*math.cos(turn)))
+            found.append((x - side*y*floats.sin(turn), height + side*y*floats.cos(turn)))
         return cls(found, f"NACA {text}")
 
     def __repr__(self):
@@ -364,25 +363,25 @@ class Airfoil:
         ends = self._places
         n = len(ends) - 1
         middle = [((a[0] + b[0])/2, (a[1] + b[1])/2) for a, b in zip(ends, ends[1:])]
-        long = [math.dist(a, b) for a, b in zip(ends, ends[1:])]
-        way = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(ends, ends[1:])]
+        long = [floats.dist(a, b) for a, b in zip(ends, ends[1:])]
+        way = [floats.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(ends, ends[1:])]
         across = [[0.0]*(n + 1) for _ in range(n + 1)]        # what each vortex does, through and along
         along = [[0.0]*(n + 1) for _ in range(n)]
         for i in range(n):
             for j in range(n):
                 if i == j:
-                    n1, n2, t1, t2 = -1.0, 1.0, math.pi/2, math.pi/2
+                    n1, n2, t1, t2 = -1.0, 1.0, floats.pi/2, floats.pi/2
                 else:                                         # Kuethe and Chow
                     dx, dy, s = middle[i][0] - ends[j][0], middle[i][1] - ends[j][1], long[j]
-                    cj, sj = math.cos(way[j]), math.sin(way[j])
+                    cj, sj = floats.cos(way[j]), floats.sin(way[j])
                     A, B = -dx*cj - dy*sj, dx*dx + dy*dy
-                    C, D = math.sin(way[i] - way[j]), math.cos(way[i] - way[j])
+                    C, D = floats.sin(way[i] - way[j]), floats.cos(way[i] - way[j])
                     E = dx*sj - dy*cj
-                    F = math.log(1 + s*(s + 2*A)/B)
-                    G = math.atan2(E*s, B + A*s)
+                    F = floats.log(1 + s*(s + 2*A)/B)
+                    G = floats.atan2(E*s, B + A*s)
                     twice = way[i] - 2*way[j]
-                    P = dx*math.sin(twice) + dy*math.cos(twice)
-                    Q = dx*math.cos(twice) - dy*math.sin(twice)
+                    P = dx*floats.sin(twice) + dy*floats.cos(twice)
+                    Q = dx*floats.cos(twice) - dy*floats.sin(twice)
                     n2 = D + Q*F/(2*s) - (A*C + D*E)*G/s
                     n1 = D*F/2 + C*G - n2
                     t2 = C + P*F/(2*s) + (A*D - C*E)*G/s
@@ -392,9 +391,9 @@ class Airfoil:
                 along[i][j] += t1
                 along[i][j + 1] += t2
         across[n][0] = across[n][n] = 1.0                      # Kutta's condition
-        right = [[math.sin(w) for w in way] + [0.0], [-math.cos(w) for w in way] + [0.0]]
+        right = [[floats.sin(w) for w in way] + [0.0], [-floats.cos(w) for w in way] + [0.0]]
         strengths = _solve_floats(across, right)
-        self._flows = [[(math.cos(w) if k == 0 else math.sin(w))
+        self._flows = [[(floats.cos(w) if k == 0 else floats.sin(w))
                         + sum(a*g for a, g in zip(row, strengths[k])) for w, row in zip(way, along)]
                        for k in range(2)], middle, long, way
         return self._flows
@@ -402,7 +401,7 @@ class Airfoil:
     def _pressures(self, attack):
         turn = float(angle(attack))
         (first, second), *rest = self._solve()
-        c, s = math.cos(turn), math.sin(turn)
+        c, s = floats.cos(turn), floats.sin(turn)
         return [1 - (c*u + s*v)**2 for u, v in zip(first, second)], c, s, rest
 
     def pressures(self, attack=0):
@@ -432,12 +431,12 @@ class Airfoil:
         """The force along x and y, and the moment around the quarter chord, nose up."""
         found, c, s, (middle, long, way) = self._pressures(attack)
         size = float(self.chord)
-        front = max(self._places, key=lambda p: math.dist(p, self._places[0]))
+        front = max(self._places, key=lambda p: floats.dist(p, self._places[0]))
         back = self._places[0]
         quarter = [front[k] + (back[k] - front[k])/4 for k in range(2)]
         fx = fy = moment = 0.0
         for cp, (x, y), length, w in zip(found, middle, long, way):
-            px, py = cp*math.sin(w)*length, -cp*math.cos(w)*length        # inward, as they go clockwise
+            px, py = cp*floats.sin(w)*length, -cp*floats.cos(w)*length        # inward, as they go clockwise
             fx, fy = fx + px, fy + py
             moment += (y - quarter[1])*px - (x - quarter[0])*py
         return fx/size, fy/size, moment/size**2, c, s
@@ -461,7 +460,7 @@ class Airfoil:
         True
         """
         turn = float(angle(attack))
-        return _six(self._slopes()[0]*math.cos(turn) + self._slopes()[1]*math.sin(turn))
+        return _six(self._slopes()[0]*floats.cos(turn) + self._slopes()[1]*floats.sin(turn))
 
     def _slopes(self):
         """The lift coefficients for the two winds: twice the circulation divided by the chord."""
@@ -472,7 +471,7 @@ class Airfoil:
     def zero_lift_angle(self):
         """The angle of attack where there is no lift."""
         along, up = self._slopes()
-        return Quantity(_six(math.degrees(math.atan(-along/up))), "deg")
+        return Quantity(_six(floats.degrees(floats.atan(-along/up))), "deg")
 
     def moment_coefficient(self, attack=0):
         """The moment around the quarter chord, divided by rho*v**2/2, the area and the chord.
@@ -594,7 +593,7 @@ class Wing:
             self._twist = lambda y: turn*2*y/self._span
         slope, zero = 2*pi(), Num(0)
         if isinstance(airfoil, Airfoil):
-            zero, slope = angle(airfoil.zero_lift_angle), math.hypot(*airfoil._slopes())
+            zero, slope = angle(airfoil.zero_lift_angle), floats.hypot(*airfoil._slopes())
         elif isinstance(airfoil, ThinAirfoil):
             zero = angle(airfoil.zero_lift_angle)
         elif airfoil is not None:

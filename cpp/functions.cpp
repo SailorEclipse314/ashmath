@@ -3,11 +3,6 @@
 #include "fixed.hpp"
 
 namespace ash {
-namespace {
-
-// ---------------------------------------------------------------------------
-// Real functions
-// ---------------------------------------------------------------------------
 
 BigInt to_fixed(const Real& x, std::size_t n) {   // rounds towards zero
     long long shift = (x.k + (long long)n).clamp();
@@ -17,6 +12,12 @@ BigInt to_fixed(const Real& x, std::size_t n) {   // rounds towards zero
 Real from_fixed(BigInt v, std::size_t n, long long p) {
     return round(Real(std::move(v), -(long long)n), p);
 }
+
+namespace {
+
+// ---------------------------------------------------------------------------
+// Real functions
+// ---------------------------------------------------------------------------
 
 Real pi_with(long long digits) {   // correct to at least this many
     std::size_t n = limbs_for(digits) + 1;

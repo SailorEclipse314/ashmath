@@ -1,7 +1,6 @@
 """Small calculations with lists of floats or Nums, for the other files here."""
 
-from math import cos, pi, sin
-
+from ..core.float_functions import cos, pi, sin
 from ..core.functions import sqrt
 from ..core.matrix import _from_float, _to_float, Matrix
 from ..core.num import Num

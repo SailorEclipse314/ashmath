@@ -7,6 +7,7 @@
 #include "parallel.hpp"
 #include "prime.hpp"
 #include "primes.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -562,19 +563,19 @@ double log_size(const Complex& z) {              // log10 |z|
     auto one = [](const Real& x) {
         std::size_t n = x.m.size();
         double top = (double)x.m[n - 1] + (n > 1 ? (double)x.m[n - 2] / (double)BASE : 0);
-        return std::log10(top) + (double)(x.k.clamp() + (long long)n - 1) * LIMB_DIGITS;
+        return flt::log10(top) + (double)(x.k.clamp() + (long long)n - 1) * LIMB_DIGITS;
     };
     if (z.re.is_zero()) return one(z.im);
     if (z.im.is_zero()) return one(z.re);
     double a = one(z.re), b = one(z.im);
     if (a < b) std::swap(a, b);
-    return a + std::log10(1 + std::pow(10.0, 2 * (b - a))) / 2;
+    return a + flt::log10(1 + flt::pow(10.0, 2 * (b - a))) / 2;
 }
 
 Real real_of(double x) {                         // 15 digits of it
     if (x == 0) return Real();
-    int e = (int)std::floor(std::log10(std::fabs(x)));
-    return Real::from_decimal(BigInt(std::llround(x * std::pow(10.0, 15 - e))), BigInt(e - 15));
+    int e = (int)std::floor(flt::log10(std::fabs(x)));
+    return Real::from_decimal(BigInt(std::llround(x * flt::pow(10.0, 15 - e))), BigInt(e - 15));
 }
 
 // Places to start from, with sizes from the Newton polygon (D. Bini, 1996).
@@ -600,8 +601,8 @@ std::vector<Complex> first_places(const std::vector<Complex>& c) {
         Real unit = Real::from_decimal(1, BigInt((long long)whole));
         for (std::size_t j = 0; j < many; j++) {
             double angle = 6.283185307179586 * ((double)j / (double)many + (double)s / (double)n) + 0.7;
-            double r = std::pow(10.0, radius - whole);
-            z.push_back({multiply(real_of(r * std::cos(angle)), unit, EXACT), multiply(real_of(r * std::sin(angle)), unit, EXACT)});
+            double r = flt::pow(10.0, radius - whole);
+            z.push_back({multiply(real_of(r * flt::cos(angle)), unit, EXACT), multiply(real_of(r * flt::sin(angle)), unit, EXACT)});
         }
     }
     return z;
@@ -652,9 +653,9 @@ double distance(const std::vector<Complex>& c, const Complex& z, long long g) {
         if (!c[k].is_zero()) largest = std::max(largest, log_size(c[k]) + size * (double)(n - k));
     }
     if (slope.is_zero()) return HUGE_VAL;
-    double off = largest - (double)g + 1.5 + 2 * std::log10((double)n + 1);
+    double off = largest - (double)g + 1.5 + 2 * flt::log10((double)n + 1);
     if (!value.is_zero()) off = std::max(off, log_size(value));
-    return off + 0.31 - log_size(slope) + std::log10((double)n);
+    return off + 0.31 - log_size(slope) + flt::log10((double)n);
 }
 
 }  // namespace

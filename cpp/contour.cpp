@@ -12,6 +12,7 @@
 
 #include "analytic.hpp"
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -21,7 +22,7 @@ constexpr long long SMALLEST_PART = -13;   // as a power of ten, of the whole cu
 
 double to_double(const Real& x) {
     if (x.is_zero()) return 0;
-    double size = std::pow(10, log10_of(x.abs()));
+    double size = flt::pow(10, log10_of(x.abs()));
     return x.is_negative() ? -size : size;
 }
 

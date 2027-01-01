@@ -1,10 +1,10 @@
 """FloatArray: long lists of ordinary floats, on all cores of the processor or on a graphics card."""
 
-import math
 from array import array
 from ctypes import c_uint64
 from operator import index
 
+from ..core import float_functions as floats
 from ..core.expressions import Expr, _arity, _as_expr, _var_names
 from ..core.num import Num
 from ..core.state import _drawing, _naming, _tracing
@@ -87,7 +87,7 @@ class FloatArray:
             data = values._bytes()
         else:
             numbers = array("d", [v if type(v) is float else _to_float(v) for v in values])
-            if any(map(math.isinf, numbers)):
+            if any(map(floats.isinf, numbers)):
                 raise ValueError(_TOO_LARGE)
             data = numbers.tobytes()
         self._set(*_device(device, single), len(data) // 8, data)
@@ -200,7 +200,7 @@ class FloatArray:
 
     def _number(self, x):
         """A float as a Num, but NaN stays a float, because a Num is always a number."""
-        return Num(f"{x:.{self.digits}g}") if math.isfinite(x) else math.nan
+        return Num(f"{x:.{self.digits}g}") if floats.isfinite(x) else floats.nan
 
     def __len__(self):
         return self._count
@@ -340,7 +340,7 @@ class FloatArray:
         return self._like(out, 2 * parts).floats()
 
     def _answer(self, x):
-        if not math.isfinite(x):
+        if not floats.isfinite(x):
             raise ArithmeticError("a function had no real value somewhere in the array, or a number got too large")
         return self._number(x)
 
@@ -416,13 +416,13 @@ _SPREAD = [None, None, None, None, ("var", 0, None, None), ("div", 4, 0, None), 
 
 def _added(numbers):
     try:
-        return math.fsum(numbers)
+        return floats.fsum(numbers)
     except (OverflowError, ValueError):
-        return math.nan
+        return floats.nan
 
 
 def _ends_of(numbers):
-    return (math.nan, math.nan) if any(x != x for x in numbers) else (min(numbers), max(numbers))
+    return (floats.nan, floats.nan) if any(x != x for x in numbers) else (min(numbers), max(numbers))
 
 
 def _to_float(x):
@@ -434,7 +434,7 @@ def _to_float(x):
         x = float(x)
     except OverflowError:                    # an int
         raise ValueError(_TOO_LARGE) from None
-    if math.isinf(x):
+    if floats.isinf(x):
         raise ValueError(_TOO_LARGE)
     return x
 

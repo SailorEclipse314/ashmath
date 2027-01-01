@@ -2,8 +2,8 @@
 
 import struct
 from array import array
-from math import log10
 
+from ..core.float_functions import log10
 from ..core.num import Num
 from ..core.state import _Live, LIBRARY
 from .drawing import _Function

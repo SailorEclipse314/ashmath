@@ -1,11 +1,11 @@
 """The rank of a tensor, and tensors as sums of simple ones."""
 
 from itertools import combinations
-from random import Random
 
 from ..core.floats import Floats
 from ..core.num import Num
 from ..core.matrix import _from_float, _to_float, inverse, Matrix, solve
+from ..core.randomness import Random
 from ..core.vector import Vector
 from ..linear_algebra.eigen import eigenvalues, eigenvectors, is_diagonalizable
 from ..linear_algebra.orthogonality import gram_schmidt

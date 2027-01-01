@@ -1,8 +1,8 @@
 """Tests that work for data of any shape, most of them by looking only at the order of the numbers."""
 
 from itertools import combinations
-from math import comb
 
+from ..core.float_functions import comb
 from ..core.functions import exp, sqrt
 from ..core.num import Num
 from ..core.precision import _whole_number

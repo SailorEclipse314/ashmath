@@ -1,10 +1,10 @@
 """Bodies that attract each other: planets, stars and galaxies."""
 
-import math
-import random
 from array import array
 
 from ..constants.physical import gravitational_constant
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from ..physics.many_bodies import _has_unit
 from ..physics.solar_system import celestial_body
 from ..plotting.plot import Plot
@@ -128,10 +128,10 @@ class GravitySimulation(Simulation):
             times = [(sum((a - b) ** 2 for a, b in zip(x[i], x[j])) + self._softening ** 2) ** 1.5
                      / (self.G * (self._masses[i] + self._masses[j]))
                      for i in range(n) for j in range(i) if self._masses[i] + self._masses[j] > 0]
-            return 2 * math.pi * math.sqrt(min(times)) / 4 if times else 1.0
+            return 2 * floats.pi * floats.sqrt(min(times)) / 4 if times else 1.0
         middle = [sum(p[k] for p in x) / n for k in range(d)]
-        far = sorted(math.dist(p, middle) for p in x)[n // 2]
-        return math.sqrt(far ** 3 / (self.G * sum(self._masses))) if sum(self._masses) > 0 and far else 1.0
+        far = sorted(floats.dist(p, middle) for p in x)[n // 2]
+        return floats.sqrt(far ** 3 / (self.G * sum(self._masses))) if sum(self._masses) > 0 and far else 1.0
 
     def _unit(self):
         if not self._units:
@@ -223,7 +223,7 @@ class GravitySimulation(Simulation):
         d, places = self._dimensions, self._bodies()
         middle = [sum(m * v for m, v in zip(self._masses, places[k::d])) / (sum(self._masses) or 1) for k in range(d)]
         # Nearly all of them, but a few that are far away don't make the rest small.
-        far = sorted(math.dist(row, middle) for row in self._rows(places))
+        far = sorted(floats.dist(row, middle) for row in self._rows(places))
         far = far[-1 - len(far) // 50] * 1.2 or 1.0
         ranges = [((m - far) / size, (m + far) / size) for m in middle]
         labels = {f"{name}_label": f"{name} ({unit})" if unit else name for name in "xyz"[:d]}
@@ -308,7 +308,7 @@ class GravitySimulation(Simulation):
         seed : int, optional
             Another one gives other places.
         """
-        rng = random.Random(seed)
+        rng = Random(seed)
         places = []
         while len(places) < _whole(n):
             p = [rng.uniform(-1, 1) for _ in range(3)]
@@ -327,7 +327,7 @@ class GravitySimulation(Simulation):
         seed : int, optional
             Another one gives other places.
         """
-        places, speeds, masses = _disk(_whole(n), random.Random(seed))
+        places, speeds, masses = _disk(_whole(n), Random(seed))
         return cls(masses, places, speeds, softening=0.05, pace=1)
 
     @classmethod
@@ -341,11 +341,11 @@ class GravitySimulation(Simulation):
         seed : int, optional
             Another one gives other places.
         """
-        rng, all_ = random.Random(seed), ([], [], [])
+        rng, all_ = Random(seed), ([], [], [])
         half = _whole(n) // 2
         for place, speed, tilt in (((-3, -0.8, 0), (0.35, 0.12, 0), 0.3), ((3, 0.8, 0), (-0.35, -0.12, 0), -0.9)):
             places, speeds, masses = _disk(half, rng)
-            c, s = math.cos(tilt), math.sin(tilt)
+            c, s = floats.cos(tilt), floats.sin(tilt)
             for rows, out, move in ((places, all_[0], place), (speeds, all_[1], speed)):
                 out.extend([x + move[0], c * y - s * z + move[1], s * y + c * z + move[2]] for x, y, z in rows)
             all_[2].extend(masses)
@@ -365,10 +365,10 @@ def _disk(n, rng, center=0.5, disk=0.5, size=0.6):
         r = rng.gammavariate(2, size / 2)               # so that there are fewer further out
         if not 0.15 < r < 5 * size:
             continue
-        angle, x = rng.uniform(0, 2 * math.pi), 2 * r / size
-        inside = center * r ** 3 / (r * r + 0.0025) ** 1.5 + disk * (1 - (1 + x) * math.exp(-x))
-        v = math.sqrt(inside / r)
-        c, s = math.cos(angle), math.sin(angle)
+        angle, x = rng.uniform(0, 2 * floats.pi), 2 * r / size
+        inside = center * r ** 3 / (r * r + 0.0025) ** 1.5 + disk * (1 - (1 + x) * floats.exp(-x))
+        v = floats.sqrt(inside / r)
+        c, s = floats.cos(angle), floats.sin(angle)
         places.append([r * c, r * s, rng.gauss(0, 0.02)])
         speeds.append([-v * s + rng.gauss(0, 0.04 * v), v * c + rng.gauss(0, 0.04 * v), rng.gauss(0, 0.03 * v)])
     return places, speeds, [center] + [disk / (n - 1)] * (n - 1)

@@ -14,6 +14,7 @@
 #include <numeric>
 
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -25,7 +26,7 @@ constexpr std::size_t MOST_ROUGH = 500;     // those where f isn't analytic, as 
 
 Real from_log10(double x) {   // a bit more than 10**x
     double whole = std::floor(x);
-    return Real::from_decimal((long long)(std::pow(10, x - whole) * 1000) + 2,
+    return Real::from_decimal((long long)(flt::pow(10, x - whole) * 1000) + 2,
                               (long long)whole - 3);
 }
 
@@ -331,7 +332,7 @@ bool close_in(const Analytic& f, std::size_t root, Cluster& cluster, long long d
             a.resize(order + 1);
             // The radius where the term k must be the largest.
             Real least = multiply(goal(), Real::from_decimal(5, -1), SHORT), r = least;
-            double low = log10_of(smallest(a[k])), room = std::log10(2.0 * (double)k);
+            double low = log10_of(smallest(a[k])), room = flt::log10(2.0 * (double)k);
             for (std::size_t i = 0; i < k && !smallest(a[k]).is_zero(); i++) {
                 Real size = largest(a[i]);
                 if (size.is_zero()) continue;

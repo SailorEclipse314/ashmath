@@ -198,15 +198,15 @@ def _terms_wanted(terms):
     return terms
 
 
-def _written(v, digits):
-    """v as part of a formula: 2/3, pi/2 or -4/pi**2 if that's what it is."""
+def _written(v, digits, show=None):
+    """v as part of a formula: 2/3, pi/2 or -4/pi**2 if that's what it is to that many digits, and else the number with show digits."""
     if v.is_real():
         for power in (0, -1, 1, -2, 2):
             f = _fraction_near(v / Num.pi() ** power, digits + 3)
             # with more digits than this, it's likely to be a coincidence
             if f is not None and abs(f[0]) * f[1] < 10 ** (digits // 2):
                 return _s_mul(_s_div(_K(f[0]), _K(f[1])), _s_pow(Expr("pi"), _K(power)))
-    return _as_expr(_round_to(v, abs(v), digits))
+    return _as_expr(_round_to(v, abs(v), show or digits))
 
 
 def fourier_series(f, lower=None, upper=None, terms=10, breaks=(), precision=None):

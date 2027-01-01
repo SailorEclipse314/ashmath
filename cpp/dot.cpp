@@ -122,7 +122,7 @@ struct Pair {
 
 }  // namespace
 
-class Sum {
+class SumOfProducts {
 public:
     struct Part {
         const Strip *x, *y;
@@ -317,9 +317,9 @@ private:
 
 Complex dot(const Complex* first, const Strips& x, std::size_t xs, const Strips& y, std::size_t ys,
             std::size_t count, bool subtract, long long p) {
-    Sum::Part re[2] = {{&x.re, &y.re, xs, ys, false}, {&x.im, &y.im, xs, ys, true}};
-    Sum::Part im[2] = {{&x.re, &y.im, xs, ys, false}, {&x.im, &y.re, xs, ys, false}};
-    Sum real, imaginary;
+    SumOfProducts::Part re[2] = {{&x.re, &y.re, xs, ys, false}, {&x.im, &y.im, xs, ys, true}};
+    SumOfProducts::Part im[2] = {{&x.re, &y.im, xs, ys, false}, {&x.im, &y.re, xs, ys, false}};
+    SumOfProducts real, imaginary;
     bool good = real.look(first ? &first->re : nullptr, re, 2, count);
     good = imaginary.look(first ? &first->im : nullptr, im, 2, count) && good;
     if (!good) throw TooFar();

@@ -214,6 +214,9 @@ and so are the slow parts of abstract algebra: factoring polynomials modulo a pr
 Groebner bases, finding all subgroups, and groups given by relations.
 Everything else is Python code built on `Num`.
 
+Nothing in ashmath uses Python's `math`, `cmath`, `random` or `fractions`, or the functions of C's `<cmath>`. What works with ordinary
+floats, such as plots and simulations, has functions of its own for them (`cpp/float_math.hpp`, and `ashmath/core/float_functions.py` in Python).
+
 The proofs about complex functions are only in C++ and need the core:
 `proven_zeros`, `proven_poles`, `count_zeros`, `count_poles`, `proven_residue`,
 `proven_taylor`, `proven_laurent` and `proven_contour_integral`. So are special
@@ -251,6 +254,13 @@ Windows without `if __name__ == "__main__"`.
     parallel_map(f, range(10000))                # like map, but on all cores
     parallel_sum(lambda k: sin(k)/k, 1, 10**6)
     use_cores(2)                                 # leave the others for something else
+
+If 16 digits are enough, `use_floats()` makes the functions give ordinary floats, which is much faster: `sin` and `exp` about 40 times, `gamma` and `erf`
+more than 100 times, `find_root` about 90 times, and `integral` of smooth functions 10 to 30 times.
+
+    use_floats()                                 # from here on, or: with use_floats():
+    sin(2), integral(0, 1, lambda x: exp(-x*x))  # floats
+    use_floats(False)                            # Nums with all digits again
 
 With 15 digits, a graphics card can help. It is used through OpenCL, which comes with the usual drivers, so nothing
 has to be installed.
@@ -418,7 +428,7 @@ Other coordinates and complex functions work too:
 | `abstract_algebra` | groups, rings, fields, Galois groups, representations, Lie algebras, quaternions and octonions, split-complex, dual and other hypercomplex numbers, quaternion matrices, motions in space, number systems with your own rules |
 | `plotting` | plots in 2D and 3D: functions, curves, surfaces, equations, contours, heat maps, vector fields, solutions of differential equations, partial differential equations that move, histograms, distributions, fits, tangents, inequalities, dynamical systems, fractals, other coordinates, complex functions, the objects of geometry, graphs, points and sliders |
 | `simulations` | simulations that run in the browser, with sliders and things to drag: gravity from orbits to galaxies, pendulums, springs, collisions, spinning bodies, thrown things, heat in plates of any material, gases with pressure and entropy, random walks, wind tunnels with drag and lift, smoke, waves on water, splashing drops, light in lenses and slits, charges in fields, magnets, circuits with switches and transistors, solids that bend and crack, cloth in the wind, atoms that freeze and melt, black holes and what they look like, things near the speed of light, quantum waves, your own forces and rules, and your own equations as text, with units, sliders, and switches from one formula to another. Every number that a simulation was made with has a slider in the page (or `s.change(masses=3)`), and `s.settings(theme="dark")` changes how it looks |
-| `parallel_computing` | your own functions on all cores with all digits, sums, how many cores to use; long lists of floats and products of fast matrices on a graphics card, with the driver it already has |
+| `parallel_computing` | your own functions on all cores with all digits, sums, how many cores to use; a mode where functions give floats; long lists of floats and products of fast matrices on a graphics card, with the driver it already has |
 | `distributed_mathematics` | the mathematics of splitting up work: laws of speedup, tasks and plans, sums and random experiments on all cores, simulated clusters with messages, matrix products on them, equations split into parts, time split into parts, averages in networks |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
@@ -607,6 +617,8 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_scientists_toolbox.py # fits, designs, LaTeX
     python tests/test_units_in_calculus.py  # derivatives and integrals with units
     python tests/test_parallel_computing.py # other processes, arrays, and graphics cards if there is an OpenCL driver
+    python tests/test_float_mode.py         # use_floats
+    python tests/test_own_math.py           # functions of floats, fractions and random numbers, against Python's
     python tests/test_distributed_mathematics.py    # speedup laws, plans, simulated clusters, equations in parts
     python tests/test_constants.py
     python tests/test_docs.py               # the inputs and examples that help() shows

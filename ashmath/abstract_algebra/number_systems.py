@@ -2,10 +2,10 @@
 
 from inspect import signature
 from itertools import product
-from random import Random
 
 from ..core.num import Num
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from .rings import Ring, RingElement, ZZ
 
 __all__ = ["NumberSystem"]

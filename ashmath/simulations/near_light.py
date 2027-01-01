@@ -1,9 +1,9 @@
 """Things that move nearly as fast as light: clocks, rods and flashes, seen from any other thing that moves."""
 
-import math
 from array import array
 from bisect import bisect_right
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from .engine import _number, _place, Simulation
 from .inputs import remembered
@@ -25,12 +25,12 @@ class _Way:
         self.clocks = [clock]
         for a, b in zip(events, events[1:]):
             passed = (b[0] - a[0]) ** 2 - sum((q - p) ** 2 for p, q in zip(a[1:], b[1:]))
-            self.clocks.append(self.clocks[-1] + math.sqrt(max(0.0, passed)))
+            self.clocks.append(self.clocks[-1] + floats.sqrt(max(0.0, passed)))
         self.times = [e[0] for e in events]
 
     def moving(self, v):
         """The same for someone who moves along x with the speed v."""
-        g = 1 / math.sqrt(1 - v * v)
+        g = 1 / floats.sqrt(1 - v * v)
 
         def turned(u):
             part = 1 - u[0] * v
@@ -50,17 +50,17 @@ class _Way:
             return [p + part * (q - p) for p, q in zip(a[1:], b[1:])], self.clocks[k - 1] + part * (self.clocks[k] - self.clocks[k - 1])
         end, u = (-1, self.after) if k else (0, self.before)
         e, passed = self.events[end], t - self.times[end]
-        return [p + passed * w for p, w in zip(e[1:], u)], self.clocks[end] + passed * math.sqrt(max(0.0, 1 - sum(w * w for w in u)))
+        return [p + passed * w for p, w in zip(e[1:], u)], self.clocks[end] + passed * floats.sqrt(max(0.0, 1 - sum(w * w for w in u)))
 
     def seen(self, t, eye):
         """The time when the light started that gets to the eye at t."""
-        far = math.dist(self.at(t)[0], eye)
+        far = floats.dist(self.at(t)[0], eye)
         high, low = t, t - 2 * far - 1e-9
-        while t - low < math.dist(self.at(low)[0], eye):
+        while t - low < floats.dist(self.at(low)[0], eye):
             low = t - 2 * (t - low)
         for _ in range(60):
             middle = (low + high) / 2
-            if t - middle > math.dist(self.at(middle)[0], eye):
+            if t - middle > floats.dist(self.at(middle)[0], eye):
                 low = middle
             else:
                 high = middle
@@ -188,7 +188,7 @@ class RelativitySimulation(Simulation):
         else:
             events = [(_number(e[0], "", "a time"), *self._full(list(e[1:]), "a place")) for e in path]
             for a, b in zip(events, events[1:]):
-                if not b[0] - a[0] > math.dist(a[1:], b[1:]):
+                if not b[0] - a[0] > floats.dist(a[1:], b[1:]):
                     raise ValueError(f"from {a} to {b} it would be as fast as light")
             rest = [0.0] * self._dimensions
             way = _Way(events, rest, rest)
@@ -223,7 +223,7 @@ class RelativitySimulation(Simulation):
         path = corners + corners[:1] if closed and len(corners) > 2 else corners
         parts = max(1, 60 // len(path)) if self._dimensions > 1 else 1
         points = [[a + (b - a) * k / parts for a, b in zip(p, q)] for p, q in zip(path, path[1:]) for k in range(parts)] + [path[-1]]
-        g, fast = 1 / math.sqrt(1 - sum(w * w for w in v)), sum(w * w for w in v)
+        g, fast = 1 / floats.sqrt(1 - sum(w * w for w in v)), sum(w * w for w in v)
         ways = []
         for p in points:                                      # from its own rest, by a boost without a turn
             along = sum(a * w for a, w in zip(p, v))
@@ -292,7 +292,7 @@ class RelativitySimulation(Simulation):
             raise ValueError("light needs two places or more")
         events = [(0.0, *places[0])]
         for p in places[1:]:
-            events.append((events[-1][0] + math.dist(events[-1][1:], p), *p))
+            events.append((events[-1][0] + floats.dist(events[-1][1:], p), *p))
         rest = [0.0] * self._dimensions
         return self._add(kind="light", ways=[_Way(events, rest, rest)], name=name)
 
@@ -417,7 +417,7 @@ class RelativitySimulation(Simulation):
                 def light(thing=thing):
                     way = self._ways(thing)[0]
                     on = way.times[0] <= self._now <= way.times[-1]
-                    return {"places": array("d", way.at(self._now)[0] if on else [math.nan] * d)}
+                    return {"places": array("d", way.at(self._now)[0] if on else [floats.nan] * d)}
 
                 def path(thing=thing):
                     way = self._ways(thing)[0]
@@ -433,15 +433,15 @@ class RelativitySimulation(Simulation):
                 k += 1
         if self.view == "seen":
             plot._add(_BodiesLayer(lambda: {"places": array("d", self._eye)}, d, plot._changed, {"color": "black", "size": 10}, "eye"))
-        plot._add(_LinesLayer(lambda: {"places": array("d", [math.nan] * d)}, d, plot._changed, {"color": "gray"},
+        plot._add(_LinesLayer(lambda: {"places": array("d", [floats.nan] * d)}, d, plot._changed, {"color": "gray"},
                               lambda: f"{self._time_text()}, for a speed of {self.frame:.3g}"))
 
     def _circle(self, thing):
         d, e = self._dimensions, self._ways(thing)[0].events[0]
         r = self._now - e[0]
         if r <= 0:
-            return array("d", [math.nan] * d)
-        round_ = [(r * math.cos(k * math.pi / 60), r * math.sin(k * math.pi / 60)) for k in range(121)]
+            return array("d", [floats.nan] * d)
+        round_ = [(r * floats.cos(k * floats.pi / 60), r * floats.sin(k * floats.pi / 60)) for k in range(121)]
         if d == 2:
             return array("d", [v for a, b in round_ for v in (e[1] + a, e[2] + b)])
         return _joined([[(e[1] + a, e[2] + b, e[3]) for a, b in round_], [(e[1] + a, e[2], e[3] + b) for a, b in round_],
@@ -481,7 +481,7 @@ class RelativitySimulation(Simulation):
         """
         made = cls(size=12, pace=1)
         v = made._velocity(speed)[0]
-        g = 1 / math.sqrt(1 - v * v)
+        g = 1 / floats.sqrt(1 - v * v)
         for x, u, y, name in ((-3.0, 0.0, 0.4, "at rest"), (-5.0, v, -1.9, "moving")):
             for high, where in ((y, "lower"), (y + 1, "upper")):
                 made.add_shape([(-0.3, high), (0.3, high)], at=(x, 0), velocity=(u, 0), name=f"{where} mirror, {name}")
@@ -509,7 +509,7 @@ class RelativitySimulation(Simulation):
         """
         made = cls(begin=-2, size=12, diagram=True)
         v = made._velocity(speed)[0]
-        long = 4 / math.sqrt(1 - v * v)
+        long = 4 / floats.sqrt(1 - v * v)
         made.add_shape([(-long / 2, -0.25), (long / 2, -0.25), (long / 2, 0.25), (-long / 2, 0.25)], velocity=v, name="train")
         made.add_flash(0, 2, "front").add_flash(0, -2, "back")
         return made.add_clock((0, -0.8), name="beside the rails").add_clock(0, v, name="in the train")

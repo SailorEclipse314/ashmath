@@ -1,7 +1,6 @@
 """Formulas as fast Python code for ordinary floats, and all the places in a box where functions are 0."""
 
-import math
-
+from ..core import float_functions as floats
 from ..core.expressions import _as_expr, _diff, _simplify, Expr
 from ..core.num import Num
 from ..core.state import _tracing
@@ -34,7 +33,7 @@ _FUNCTIONS = {"Num": "{}", "sqrt": "sqrt({})", "exp": "exp({})", "ln": "log({})"
               "csc": "(1/sin({}))", "cot": "(1/tan({}))", "asin": "asin({})", "acos": "acos({})", "atan": "atan({})", "sinh": "sinh({})",
               "cosh": "cosh({})", "tanh": "tanh({})", "asinh": "asinh({})", "acosh": "acosh({})", "atanh": "atanh({})", "abs": "abs({})",
               "real": "{}", "conjugate": "{}", "imag": "(0.0*{})", "erf": "erf({})", "gamma": "gamma({})"}
-_NAMES = {name: getattr(math, name) for name in ("sqrt", "exp", "log", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh",
+_NAMES = {name: getattr(floats, name) for name in ("sqrt", "exp", "log", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh",
                                                  "asinh", "acosh", "atanh", "erf", "gamma", "isfinite")}
 _NAMES.update(_root=_root, _power=_power)
 _TROUBLE = (ArithmeticError, ValueError)
@@ -64,7 +63,7 @@ def _lines(trees, variables, prefix):
         if op == "c":
             return number(args[0])
         if op in ("pi", "e"):
-            return repr(getattr(math, op))
+            return repr(getattr(floats, op))
         if op == "neg":
             text = f"-{name(args[0])}"
         elif op == "f" and args[0] in _FUNCTIONS:
@@ -169,7 +168,7 @@ def _solved(A, b):
     x = [0.0] * n
     for k in range(n - 1, -1, -1):
         x[k] = (rows[k][n] - sum(rows[k][j] * x[j] for j in range(k + 1, n))) / rows[k][k]
-    return x if all(map(math.isfinite, x)) else None
+    return x if all(map(floats.isfinite, x)) else None
 
 
 def _spread(box, count):

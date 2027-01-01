@@ -1,9 +1,9 @@
 """Queues: how many wait, and how long."""
 
 import heapq
-from fractions import Fraction
 
 from ..calculus.series import _Infinity
+from ..core.fraction import Fraction
 from ..core.functions import exp
 from ..core.num import Num
 from ..probability_theory.random_variables import RandomVariable

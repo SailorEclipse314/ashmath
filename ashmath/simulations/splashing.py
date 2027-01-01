@@ -1,8 +1,8 @@
 """Water as many drops that splash."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from . import kernels
 from .collisions import _box_lines
@@ -85,14 +85,14 @@ class SplashSimulation(Simulation):
             if len(ends) != d or any(len(e) != 2 or not a - 1e-9 <= e[0] < e[1] <= b + 1e-9 for e, (a, b) in zip(ends, sides)):
                 raise ValueError(f"block {k + 1} must have {d} sides inside of the box")
             counts = [max(1, round((b - a) / r)) for a, b in ends]
-            if len(places) + math.prod(counts) > 200000:
+            if len(places) + floats.prod(counts) > 200000:
                 raise ValueError("there are too many drops. Take a larger spacing")
             speed = [0.0] * d if speeds is None else _place(speeds[k], "m/s", "the speed", d)
-            for n in range(math.prod(counts)):
+            for n in range(floats.prod(counts)):
                 place = []
                 for (a, _), many in zip(ends, counts):
                     # Not exactly in rows, so that they don't fall like a tower of coins.
-                    place.append(a + (n % many + 0.5 + 0.05 * math.sin(12.9898 * len(places) + 78.233 * len(place))) * r)
+                    place.append(a + (n % many + 0.5 + 0.05 * floats.sin(12.9898 * len(places) + 78.233 * len(place))) * r)
                     n //= many
                 places.append(place)
                 moves.append(speed)
@@ -110,8 +110,8 @@ class SplashSimulation(Simulation):
 
     def _down(self):
         """The acceleration by gravity, seen from the box."""
-        turn, down = math.radians(self.tilt), array("d", [0.0]) * self._dimensions
-        down[0], down[-1] = self.gravity * math.sin(turn), -self.gravity * math.cos(turn)
+        turn, down = floats.radians(self.tilt), array("d", [0.0]) * self._dimensions
+        down[0], down[-1] = self.gravity * floats.sin(turn), -self.gravity * floats.cos(turn)
         return down
 
     def _advance(self, duration, budget=0):
@@ -120,7 +120,7 @@ class SplashSimulation(Simulation):
         else:
             self._before = None
         # So that they fall a small part of their distance in a step.
-        longest = 0.1 * math.sqrt(self._spacing / max(self.gravity, 1))
+        longest = 0.1 * floats.sqrt(self._spacing / max(self.gravity, 1))
         done, state = kernels.run_splash(self._state.tobytes(), self._dimensions, self._spacing, self.stickiness, self._down().tobytes(),
                                          self._box.tobytes(), duration, longest, budget)
         self._state = kernels._numbers(state)
@@ -131,12 +131,12 @@ class SplashSimulation(Simulation):
         d, x, n = self._dimensions, self._state, len(self._state) // 2
         before, self._before = self._before or place, place
         speed = [(b - a) / duration for a, b in zip(before, place)]
-        size = math.hypot(*speed)
+        size = floats.hypot(*speed)
         most = 40 * self._spacing * 6         # not too fast
         speed = [v * min(1.0, most / size) if size else 0.0 for v in speed]
         far = max(2.5 * self._spacing, 0.05 * (self._box[1] - self._box[0]))
         for k in range(0, n, d):
-            if math.dist(x[k:k + d], place) < far:
+            if floats.dist(x[k:k + d], place) < far:
                 for i in range(d):
                     x[n + k + i] = speed[i]
 
@@ -194,12 +194,12 @@ class SplashSimulation(Simulation):
     def _layers(self, plot):
         d, n, walls = self._dimensions, len(self._state) // 2, _box_lines(self._box)
         plot._add(_LinesLayer(lambda: {"places": walls}, d, plot._changed, {"color": "gray", "width": 2}, "walls"))
-        fastest = math.sqrt(2 * max(self.gravity, 0.1) * (self._highest() - self._box[-2])) or 1
+        fastest = floats.sqrt(2 * max(self.gravity, 0.1) * (self._highest() - self._box[-2])) or 1
         radii = [self._spacing * 0.55] * (n // d)
 
         def now():
             v = self._state[n:]
-            return {"places": self._state[:n], "radii": radii, "values": [math.hypot(*v[k:k + d]) for k in range(0, n, d)]}
+            return {"places": self._state[:n], "radii": radii, "values": [floats.hypot(*v[k:k + d]) for k in range(0, n, d)]}
         plot._add(_BodiesLayer(now, d, plot._changed, {"size": 2, "colors": "water", "limits": (0, 0.8 * fastest)},
                                lambda: f"{self._text()}, speed in m/s at {self._time_text()}", self._hold,
                                brush=[list(p) for p in zip(self._box[::2], self._box[1::2])] if d == 2 else None))

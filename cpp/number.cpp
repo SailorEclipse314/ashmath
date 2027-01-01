@@ -114,9 +114,10 @@ Real sqrt(const Real& x, long long p, Round to) {
     if (x.is_zero()) return Real();
     std::size_t shift = limbs_for(2 * (p + 3) - (long long)x.m.digits());
     if ((x.k - (long long)shift).is_odd()) shift++;
-    BigInt m = x.m.raise_limbs(shift), r = m.isqrt();
-    bool more = BigInt::compare(r * r, m) != 0;
-    return rounded(std::move(r), (x.k - (long long)shift).half(), p, to, more);
+    BigInt m = x.m.raise_limbs(shift), r;
+    bool exact;
+    r = m.isqrt(&exact);
+    return rounded(std::move(r), (x.k - (long long)shift).half(), p, to, !exact);
 }
 
 int compare(const Real& x, const Real& y) {

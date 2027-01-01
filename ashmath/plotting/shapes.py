@@ -7,9 +7,9 @@ Each one is taken apart into lines, filled shapes, dots, words and faces, in ord
 
 from array import array
 from itertools import combinations
-from math import asinh, atan2, ceil, cos, cosh, hypot, isfinite, pi, sin, sinh, sqrt
 
 from ..automata_theory.words import _Machine
+from ..core.float_functions import asinh, atan2, ceil, cos, cosh, hypot, isfinite, pi, sin, sinh, sqrt
 from ..core.num import Num
 from ..core.vector import cross, Vector
 from ..geometry.affine import AffineMap, AffineSubspace

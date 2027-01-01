@@ -1,11 +1,10 @@
 """Numbers with an uncertainty that remember where it comes from."""
 
-from fractions import Fraction
-
 from ..calculus.series import inf
 from ..constants.physical import PhysicalConstant
 from ..core import state
 from ..core import functions as _functions
+from ..core.fraction import Fraction
 from ..core.functions import _SLOPES, sqrt
 from ..core.interval import Interval
 from ..core.num import Num

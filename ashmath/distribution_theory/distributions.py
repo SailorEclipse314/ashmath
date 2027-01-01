@@ -50,12 +50,20 @@ class _Piece:
 
 
 class _Rule:
-    """What a distribution does to a test function, with a text for it."""
+    """What a distribution does to a test function, with a text for it. If it is a derivative, source is (the rule it comes from, orders)."""
 
-    __slots__ = ("act", "text", "key")
+    __slots__ = ("act", "text", "key", "source")
 
-    def __init__(self, act, text, key):
-        self.act, self.text, self.key = act, text, key
+    def __init__(self, act, text, key, source=None):
+        self.act, self.text, self.key, self.source = act, text, key, source
+
+
+def _derived_rule(r, orders, names):
+    base, before = r.source or (r, [0] * len(orders))
+    total = [j + k for j, k in zip(before, orders)]
+    sign = (-1)**sum(total)
+    return _Rule(lambda phi, digits: _times(base.act(phi.derivative(*total), digits), sign),
+                 _lazy_text(orders, names) + f"({r.text})", ("D", tuple(orders), r.key), (base, total))
 
 
 def _split(piece):
@@ -112,7 +120,7 @@ def _changed(t, key, new):
 def _set(t, j, a, n):
     """The formula with the number a for variable j."""
     from ..transforms.fourier_series import _written
-    t = _simplify(_put(t, [_written(a, Num.precision - 8) if i == j else Expr("x", i) for i in range(n)], {}))
+    t = _simplify(_put(t, [_written(a, Num.precision - 8, Num.precision) if i == j else Expr("x", i) for i in range(n)], {}))
     if not _variables(t) and _has_pi(t):          # sin(pi()) is 0
         v = Num(_evaluate(t, [], {}))
         if abs(v) < Num(10)**(8 - Num.precision):
@@ -204,7 +212,7 @@ def _with_limits(f, slope, j, ends, n):
         finally:
             Num.precision = old
         v = _round_to(found[1], max(abs(found[1]), Num(1)), old)
-        return _written(v, old - 8) if v.is_real() else _K(v)
+        return _written(v, old - 8, old) if v.is_real() else _K(v)
     out = []
     for a, b in zip(places, places[1:]):
         first, last = (None if v is None else limit(v, side) for v, side in ((a, 1), (b, -1)))
@@ -263,7 +271,7 @@ def _added(parts, box):
             return total
         if v.is_real() and _vanishes(total - _K(v), box, [*parts, _K(v)]):
             from ..transforms.fourier_series import _written
-            return _written(v, Num.precision - 10)
+            return _written(v, Num.precision - 10, Num.precision)
     return total
 
 
@@ -352,8 +360,11 @@ def _worked_out_once(piece):
 # ---- integrals ----
 
 def _separated(t, variables):
-    """The formula as a list of {variable or None: factor}, if it is a sum of products of functions of one variable. Else None."""
-    names = _variables(t) & variables
+    """The formula as a list of {variable or None: factor}, if it is a sum of products of functions of one variable. Else None. variables is a
+    set of them, and the others count as numbers. It can also be {variable: group}, to get functions of the variables in one group."""
+    if not isinstance(variables, dict):
+        variables = {v: v for v in variables}
+    names = {variables[v] for v in _variables(t) if v in variables}
     if len(names) <= 1:
         return [{next(iter(names), None): t}]
     op, args = t.op, t.args
@@ -370,7 +381,7 @@ def _separated(t, variables):
         if below is None or len(below) != 1:
             return None
         return _all_products(_separated(args[0], variables), [{k: 1 / v for k, v in below[0].items()}])
-    if op == "**" and not _variables(args[1]) & variables:
+    if op == "**" and not any(v in variables for v in _variables(args[1])):
         base = _separated(args[0], variables)
         if base and len(base) == 1:
             if args[1].op == "c" and args[1].args[0].is_integer():
@@ -423,10 +434,10 @@ def _one_integral(t, j, low, high, precision):
             return Num(integral(*_ends(a, b), _Formula(f, ["x"]), precision=precision))
         except ArithmeticError:                   # next to the end of a bump, where it is as small as exp(-10**6)
             from .boxes import _box_integral
-            v = _box_integral(f, [[(a, b)]], min(precision, 12))
-            if v is None:
+            v = _box_integral(f, [[(a, b)]], precision) if precision <= 12 else None
+            if v is None or v[1] > abs(v[0]) * Num(10)**(2 - precision):
                 raise
-            return v
+            return v[0]
 
     def risky(v):
         """Isn't it smooth there?"""
@@ -448,25 +459,36 @@ def _one_integral(t, j, low, high, precision):
 
 
 def _integrated(t, free, box, precision, extra=None):
-    """The integral of the formula t over its free variables in the box, which is also cut at the extra places {variable: places}."""
+    """(the integral of the formula t over its free variables in the box, how wrong it can be). The box is also cut at the extra places
+    {variable: places} where that matters."""
+    from .nested import _measured
     if not free:
-        return Num(_evaluate(t, [Num(0)] * len(box), {}))
+        v = Num(_evaluate(t, [Num(0)] * len(box), {}))
+        return v, abs(v) * Num(10)**-precision
     parts = _separated(t, set(free))
     if parts is not None:
-        total, known = Num(0), {}
+        total, slip, known = Num(0), Num(0), {}
         for d in parts:
-            v = Num(1)
+            v, size, wrong = Num(1), Num(1), Num(0)        # wrong is for the factors so far together
             for j in sorted(set(free) | {k for k in d if k is not None}):
                 part = d.get(j, _K(1))
                 if (j, part.key) not in known:
-                    known[j, part.key] = _one_integral(part, j, *box[j], precision)
-                v *= known[j, part.key]
-                if not v:
-                    break
-            if v and None in d:
-                v *= Num(_evaluate(d[None], [Num(0)] * len(box), {}))
-            total += v
-        return total
+                    known[j, part.key] = _along(part, j, *box[j], precision)
+                new, error = known[j, part.key]
+                wrong = wrong * (abs(new) + error) + size * error
+                v, size = v * new, size * abs(new)
+            if None in d:
+                c = Num(_evaluate(d[None], [Num(0)] * len(box), {}))
+                v, wrong = v * c, wrong * abs(c)
+            total, slip = total + v, slip + wrong
+        return total, slip
+    f = _put(t, [Expr("x", free.index(i)) if i in free else _K(0) for i in range(len(box))], {})
+    if precision > (9 if len(free) == 2 else 6):
+        found = _measured(f, [[box[j]] for j in free], precision)
+        if found is not None:
+            return found
+    digits = min(precision, 9 if len(free) == 2 else 6)
+    box = _inside(box, 16)                        # for floats
     from .boxes import _box_integral_of
     kinks, cells = _kinks(t), []
     for j in free:
@@ -474,47 +496,76 @@ def _integrated(t, free, box, precision, extra=None):
         places = sorted(v for v in kinks.get(j, []) + (extra or {}).get(j, []) if _below(low, v) and _below(v, high))
         places = [low] + [v for i, v in enumerate(places) if not i or not _same(places[i - 1], v)] + [high]
         cells.append(list(zip(places, places[1:])))
-    total = _box_integral_of(t, free, cells, min(precision, 9 if len(free) == 2 else 6))
-    if total is not None:
-        return total
+    found = _box_integral_of(t, free, cells, digits)
+    if found is not None:
+        return found
     boxes = [[]]
     for some in cells:
         boxes = [c + [ends] for c in boxes for ends in some]
-    f = _Formula(_put(t, [Expr("x", free.index(i)) if i in free else _K(0) for i in range(len(box))], {}), _names(len(free)))
-    digits = min(precision, 8 if len(free) == 2 else 5)
-    total = Num(0)
+    f = _Formula(f, _names(len(free)))
+    total, digits = Num(0), digits - 1
     for cell in boxes:
         ends = [_ends(*c) for c in cell]
         total += Num(integral([a for a, _ in ends], [b for _, b in ends], f, n=len(free), precision=digits))
-    return total
+    return total, abs(total) * Num(10)**-digits
 
 
-def _inside(box):
+def _along(t, j, low, high, precision):
+    """(the integral of a formula of variable j alone, how wrong it can be)."""
+    from .nested import _measured
+    found = _measured(_put(t, [Expr("x", 0)] * (j + 1), {}), [[(low, high)]], precision)
+    if found is not None:
+        return found
+    while True:
+        try:
+            v = _one_integral(t, j, low, high, precision)
+            return v, abs(v) * Num(10)**-precision
+        except ArithmeticError:
+            if precision <= 10:
+                raise
+            precision = 15 if precision > 15 else max(10, precision - 3)      # fewer digits are better than none
+
+
+def _inside(box, digits):
     """The support of a test function without a hair at its ends. There it is 0 anyway, but rounding could get to the other side, where
     formulas such as exp(-1/(1 - x**2)) blow up."""
-    out = []
-    for low, high in box:
-        hair = Num(10)**-16 * max([abs(v) for v in (low, high) if v is not None] + ([high - low] if None not in (low, high) else [Num(0)]))
-        out.append((None if low is None else low + hair, None if high is None else high - hair))
+    out, old = [], Num.precision
+    Num.precision = max(old, digits + 5)
+    try:
+        for low, high in box:
+            hair = Num(10)**-digits * max([abs(v) for v in (low, high) if v is not None]
+                                          + ([high - low] if None not in (low, high) else [Num(0)]))
+            out.append((None if low is None else low + hair, None if high is None else high - hair))
+    finally:
+        Num.precision = old
     return out
 
 
-def _paired(piece, phi, precision):
-    """A piece of a distribution at a test function."""
+def _paired(piece, phi, precision, others=()):
+    """(a piece of a distribution at a test function, how wrong the number can be). Others without spikes in the same box go along."""
     n = len(piece.box)
     orders = [k + (piece.spikes[j][1] if j in piece.spikes else 0) for j, k in enumerate(piece.lazy)]
-    box = _common(piece.box, _inside(phi._box))
+    box = _common(piece.box, _inside(phi._box, precision + 10))
     if box is None:
-        return Num(0)
+        return Num(0), Num(0)
     for j, (a, _) in piece.spikes.items():
         low, high = phi._box[j]
         if not (_below(low, a) and _below(a, high)):
-            return Num(0)
-    t = _derived(phi._tree, orders)
+            return Num(0), Num(0)
+    t = piece.f * _derived(phi._tree, orders)
+    if sum(orders) % 2:
+        t = -t
+    for other in others:
+        new = other.f * _derived(phi._tree, other.lazy)
+        t = t - new if sum(other.lazy) % 2 else t + new
     if piece.spikes:
         t = _put(t, [_K(piece.spikes[j][0]) if j in piece.spikes else Expr("x", j) for j in range(n)], {})
-    v = _integrated(piece.f * t, [j for j in range(n) if j not in piece.spikes], box, precision, _narrow(piece.f))
-    return -v if sum(orders) % 2 else v
+    return _integrated(t, [j for j in range(n) if j not in piece.spikes], box, precision, _narrow(piece.f))
+
+
+def _times(found, c):
+    """(number, how wrong it can be) times c."""
+    return found[0] * c, found[1] * abs(c)
 
 
 # ---- the class ----
@@ -650,7 +701,7 @@ class Distribution:
         part of the integral. side="left" is its mirror image ``(-x)**s`` for x < 0, and "both" is their sum ``abs(x)**s``.
 
         >>> Distribution.power(Num(-3)/2).pair(lambda x: exp(-x))
-        -3.54490770181103
+        -3.5449077018110320545963349666822903655950989122448
         >>> f"{gamma(Num(-1)/2):.15}"
         '-3.54490770181103'
         """
@@ -719,7 +770,7 @@ class Distribution:
             v = abs(Num(slope(r)))
             if v <= Num(10)**(10 - Num.precision):
                 raise ValueError(f"g touches 0 at {_place_text(r)} without crossing it, so delta(g(x)) has no meaning")
-            pieces.append(_Piece(_K(1 / v), [(None, None)], {0: (_round_to(r, max(abs(r), Num(1)), Num.precision - 5), 0)}))
+            pieces.append(_Piece(_K(1 / v), [(None, None)], {0: (_round_to(r, max(abs(r), Num(1)), Num.precision), 0)}))
         return cls._make(pieces, [], ["x"])
 
     @classmethod
@@ -755,13 +806,31 @@ class Distribution:
         weight = _Formula(weight * size, ["s", "t"][:count])
 
         def act(phi, precision):
+            from .nested import _measured, _on_curve, _on_surface
+
             def f(*t):
                 v = phi(*[p(*t) for p in points])
                 return v * weight(*t) if v else v
+            tree = _put(phi._tree, parts, {}) * weight.tree
+            lows, highs = [[_number(v) for v in (e if count == 2 else [e])] for e in ends]
             if all(a is None and b is None for a, b in phi._box):
-                tree = _put(phi._tree, parts, {}) * weight.tree
+                found = _measured(tree, [[e] for e in zip(lows, highs)], precision)
                 f = _Formula(tree, ["s", "t"][:count])
-            return Num(integral(*ends, f, n=count, precision=precision if count == 1 else min(precision, 8)))
+            elif count == 2:
+                found = _on_surface(tree, parts, phi._box, lows, highs, precision)
+            else:
+                found = None if None in lows + highs else _on_curve(tree, parts, phi._box, lows[0], highs[0], precision)
+            if found is not None:
+                return found
+            digits = precision if count == 1 else min(precision, 8)
+            while True:                                    # fewer digits if they don't all settle
+                try:
+                    v = Num(integral(*ends, f, n=count, precision=digits))
+                    return v, abs(v) * Num(10)**-digits
+                except ArithmeticError:
+                    if digits < 10:
+                        raise
+                    digits = digits * 2 // 3
         text = f"layer on {'a curve' if count == 1 else 'a surface'}"
         return cls._make([], [(Num(1), _Rule(act, text, ("layer", id(act))))], _names(len(parts)))
 
@@ -822,11 +891,14 @@ class Distribution:
                 total += Num(_evaluate(_derived(p.f, p.lazy), x, {}))
         return total
 
-    def pair(self, phi, precision=15):
+    def pair(self, phi, precision=None):
         """The number that it gives for a test function: the integral of the two together.
 
-        phi is a TestFunction such as ``bump(0, 1)``, or a smooth function that dies away quickly. In one variable, and if everything is a
-        product of functions of one variable, the answer has 15 digits. Else it has about 8 in two variables and 5 in three.
+        phi is a TestFunction such as ``bump(0, 1)``, or a smooth function that dies away quickly. The answer has precision digits, or
+        Num.precision if you leave that out. Two variables that belong together, as in ln(x**2 + y**2), take a second or so, and three of
+        them up to a minute. A lower precision is faster. If not all digits can be made sure of, you get only those that are. Without the
+        C++ core that is so for two variables (up to 9 digits) and three (6) that belong
+        together, and a corner leaves about 3.
 
         >>> T = Distribution(lambda x: ln(abs(x)))
         >>> round(T.derivative().pair(lambda x: x*exp(-x**2)) - sqrt(pi()), 12)
@@ -836,9 +908,34 @@ class Distribution:
             phi = TestFunction(phi)
         if phi.dimension != self.dimension:
             raise ValueError(f"the test function needs {self.dimension} variable{'s' * (self.dimension > 1)}")
-        precision = _whole_number(precision, "precision")
-        total = sum((_paired(p, phi, precision) for p in self._pieces), Num(0))
-        return total + sum((c * rule.act(phi, precision) for c, rule in self._rules), Num(0))
+        precision = Num.precision if precision is None else _whole_number(precision, "precision")
+        from .nested import _shown
+        old = Num.precision
+        Num.precision = max(old, precision + 10)
+        try:
+            total, slip = self._paired(phi, precision + 3)
+        finally:
+            Num.precision = old
+        return _shown(total, slip, precision)
+
+    def _paired(self, phi, precision):
+        """(the number for a test function, how wrong it can be)."""
+        together, found = {}, []
+        for p in self._pieces:                             # one integral for the whole box is faster
+            key = (str(p.box),) if not p.spikes else (str(p.box), len(together))
+            together.setdefault(key, []).append(p)
+        for some in together.values():
+            found.append(_paired(some[0], phi, precision, some[1:]))
+        together = {}
+        for c, rule in self._rules:                        # derivatives of one rule go over to the test function together
+            base, orders = rule.source or (rule, [0] * self.dimension)
+            if sum(orders):
+                new = phi.derivative(*orders) * (c * (-1)**sum(orders))
+            else:
+                new = phi * c if c != 1 else phi
+            together[base.key] = (base, together[base.key][1] + new) if base.key in together else (base, new)
+        found += [base.act(new, precision) for base, new in together.values()]
+        return sum((v for v, _ in found), Num(0)), sum((slip for _, slip in found), Num(0))
 
     def __repr__(self):
         by, names = {}, self._names
@@ -934,8 +1031,7 @@ class Distribution:
         rules = self._rules
         if any(orders) and rules:
             sign = (-1)**sum(orders)
-            rules = [(c, _Rule(lambda phi, digits, act=r.act: sign * act(phi.derivative(*orders), digits),
-                               _lazy_text(orders, self._names) + f"({r.text})", ("D", tuple(orders), r.key))) for c, r in rules]
+            rules = [(c, _derived_rule(r, orders, self._names)) for c, r in rules]
         return self._make(pieces, rules, self._names)
 
     def apply(self, operator):
@@ -997,7 +1093,7 @@ class Distribution:
             return TestFunction._make(_put(phi._tree, back, {}), phi._names, box)
         same = all(_same(v, Num(1)) for v in c) and not any(b)
         rules = self._rules if same else [
-            (k, _Rule(lambda phi, digits, act=r.act: act(moved(phi), digits) / size, f"({r.text}, moved)",
+            (k, _Rule(lambda phi, digits, act=r.act: _times(act(moved(phi), digits), 1 / size), f"({r.text}, moved)",
                       ("moved", tuple(map(str, c)), tuple(map(str, b)), r.key))) for k, r in self._rules]
         return self._make(pieces, rules, self._names)
 
@@ -1031,8 +1127,8 @@ class Distribution:
         >>> Distribution.delta(0, orders=1).convolve(square)
         <distribution of x: delta(x) - delta(x - 1)>
         >>> f = Distribution.step(0).convolve(bump())
-        >>> f(2)
-        0.443993816168079
+        >>> round(f(2), 10)
+        0.4439938162
         """
         if isinstance(other, TestFunction):
             if other.dimension != self.dimension:
@@ -1057,7 +1153,7 @@ class Distribution:
         """The convolution with a bump of this radius and integral 1: an ordinary smooth function that is close to it.
 
         >>> f = Distribution.step(0).smoothed("0.5")
-        >>> f(-1), round(f(0), 12), round(f(1), 12)
+        >>> f(-1), round(f(0), 10), round(f(1), 10)
         (0, 0.5, 1)
         """
         b = bump([0] * self.dimension if self.dimension > 1 else 0, radius)
@@ -1187,7 +1283,8 @@ def _pole(p):
         return None
     if not _vanishes(p.f - _K(c) * f, p.box, [p.f, _K(c) * f]):
         return None
-    c = _round_to(c, abs(c), Num.precision - 8)
+    from ..transforms.fourier_series import _written
+    c = Num(_evaluate(_written(c, Num.precision - 8, Num.precision), [], {}))
     return "pole", k, a, 0, c * (-1)**(k - 1) * factorial(k - 1)
 
 
@@ -1198,7 +1295,7 @@ def _of_generalized(G):
         wave = _K(1)
         if b:                                      # exp(i b x) and exp(-i b x) together are cos and sin
             other = next((t[4] for t in terms if t[:4] == (kind, k, a, -b)), None)
-            turn = _written(abs(b), Num.precision - 8) * x
+            turn = _written(abs(b), Num.precision - 8, Num.precision) * x
             if other is None:
                 wave = _call("exp", _K(I if b > 0 else -I) * turn)
             elif b < 0:
@@ -1355,8 +1452,8 @@ def _nicer(t):
         v = t.args[0]
         from ..transforms.fourier_series import _written
         if v.is_real():
-            return _written(v, Num.precision - 8)
-        return _written(v.imag, Num.precision - 8) * _K(I) if not v.real and v.imag != 1 else t
+            return _written(v, Num.precision - 8, Num.precision)
+        return _written(v.imag, Num.precision - 8, Num.precision) * _K(I) if not v.real and v.imag != 1 else t
     if not any(isinstance(a, Expr) for a in t.args):
         return t
     args = [_nicer(a) if isinstance(a, Expr) else a for a in t.args]

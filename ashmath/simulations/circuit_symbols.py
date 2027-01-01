@@ -1,6 +1,6 @@
 """How the parts of a circuit are drawn, as lines."""
 
-import math
+from ..core import float_functions as floats
 
 __all__ = []
 
@@ -10,7 +10,7 @@ _HALF = {"resistor": 0.45, "lamp": 0.27, "capacitor": 0.08, "inductor": 0.48, "b
 
 
 def _circle(r, x=0.0, y=0.0, many=32):
-    return [(x + r * math.cos(2 * math.pi * k / many), y + r * math.sin(2 * math.pi * k / many)) for k in range(many + 1)]
+    return [(x + r * floats.cos(2 * floats.pi * k / many), y + r * floats.sin(2 * floats.pi * k / many)) for k in range(many + 1)]
 
 
 def _lines(kind):
@@ -19,19 +19,19 @@ def _lines(kind):
     if kind == "resistor":
         return [[(-h, 0)] + [(-h + (k + 0.5) * h / 4, 0.15 if k % 2 else -0.15) for k in range(8)] + [(h, 0)]]
     if kind == "lamp":
-        d = h * math.sqrt(0.5)
+        d = h * floats.sqrt(0.5)
         return [_circle(h), [(-d, -d), (d, d)], [(-d, d), (d, -d)]]
     if kind == "capacitor":
         return [[(-h, -0.25), (-h, 0.25)], [(h, -0.25), (h, 0.25)]]
     if kind == "inductor":
         r = h / 4
-        return [[(-h + r * (2 * k + 1 - math.cos(math.pi * j / 10)), r * 1.3 * math.sin(math.pi * j / 10)) for k in range(4) for j in range(11)]]
+        return [[(-h + r * (2 * k + 1 - floats.cos(floats.pi * j / 10)), r * 1.3 * floats.sin(floats.pi * j / 10)) for k in range(4) for j in range(11)]]
     if kind == "battery":
         return [[(-h, -0.14), (-h, 0.14)], [(h, -0.28), (h, 0.28)], [(h + 0.1, 0.2), (h + 0.22, 0.2)], [(h + 0.16, 0.14), (h + 0.16, 0.26)]]
     if kind == "current":
         return [_circle(h), [(-0.18, 0), (0.18, 0)], [(0.06, 0.1), (0.18, 0), (0.06, -0.1)]]
     if kind == "source":
-        return [_circle(h), [(0.18 * (k / 10 - 1), 0.12 * math.sin(math.pi * k / 10)) for k in range(21)]]
+        return [_circle(h), [(0.18 * (k / 10 - 1), 0.12 * floats.sin(floats.pi * k / 10)) for k in range(21)]]
     if kind == "square":
         return [_circle(h), [(-0.18, 0), (-0.18, 0.11), (0, 0.11), (0, -0.11), (0.18, -0.11), (0.18, 0)]]
     if kind == "triangle":
@@ -48,14 +48,14 @@ def _lines(kind):
 def _turned(points, a, b, size):
     """From along the x axis to the line from a to b."""
     x, y = b[0] - a[0], b[1] - a[1]
-    long = math.hypot(x, y)
+    long = floats.hypot(x, y)
     x, y = x / long * size, y / long * size
     return [((a[0] + b[0]) / 2 + p * x - q * y, (a[1] + b[1]) / 2 + p * y + q * x) for p, q in points]
 
 
 def symbol(kind, a, b):
     """(leads with the end that each has the voltage of, the lines, where its name goes). The lines of a switch are in a dict: closed or not."""
-    long, h = math.dist(a, b), _HALF[kind]
+    long, h = floats.dist(a, b), _HALF[kind]
     size = min(1.0, 0.8 * long)
     one, two = _turned([(-h, 0), (h, 0)], a, b, size)
     leads = [([a, one], a), ([two, b], b)]
@@ -82,7 +82,7 @@ def _inside(places):
     """(the middle of the other two, the direction to it from the first)"""
     middle = [(p + q) / 2 for p, q in zip(places[1], places[2])]
     x, y = middle[0] - places[0][0], middle[1] - places[0][1]
-    long = math.hypot(x, y) or 1.0
+    long = floats.hypot(x, y) or 1.0
     return middle, (x / long, y / long), long
 
 
@@ -106,7 +106,7 @@ def transistor(kind, places):
     # An arrow at the emitter, in the way of the current.
     a, b = (down, e) if kind in ("npn", "nmos") else (e, down)
     dx, dy = b[0] - a[0], b[1] - a[1]
-    long = math.hypot(dx, dy)
+    long = floats.hypot(dx, dy)
     dx, dy = dx / long, dy / long
     f = 0.35 if kind in ("npn", "nmos") else 0.75
     tip = (a[0] + dx * long * f, a[1] + dy * long * f)

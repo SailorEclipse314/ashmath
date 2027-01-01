@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -22,7 +23,7 @@ Pair operator+(Pair a, Pair b) { return {a.x + b.x, a.y + b.y}; }
 Pair operator*(Pair a, Pair b) { return {a.x * b.x - a.y * b.y, a.x * b.y + a.y * b.x}; }
 Pair operator*(double a, Pair b) { return {a * b.x, a * b.y}; }
 double size2(Pair z) { return z.x * z.x + z.y * z.y; }
-double size(Pair z) { return std::hypot(z.x, z.y); }          // these can be too small to be squared
+double size(Pair z) { return flt::hypot(z.x, z.y); }          // these can be too small to be squared
 
 Pair raised(Pair z, int power) {
     Pair r{1, 0};
@@ -99,7 +100,7 @@ class DeepRunner {
 public:
     DeepRunner(const Fractal& f, const Road& path, const Road& zero, Pair c, double pixel)
         : f_(f), path_(path), zero_(zero), c_(c), pixel_(pixel), power_((int)f.power),
-          large_(std::max(2.0, std::pow(2.0, 1 / (f.power - 1)))) {}
+          large_(std::max(2.0, flt::pow(2.0, 1 / (f.power - 1)))) {}
 
     void operator()(double x, double y, float* out) const {
         Pair at{x, y}, d = f_.fixed ? at : Pair{}, dc = f_.fixed ? Pair{} : at, c = c_ + dc;
@@ -148,8 +149,8 @@ public:
             if (slopes) slope = f_.power * raised(z, power_ - 1) * slope + more;
             z = next, now = bigger, count++;
         }
-        double logarithm = std::log(now) / 2;
-        out[1] = (float)((double)count - std::log(logarithm / std::log(2.0)) / std::log(f_.power));
+        double logarithm = flt::log(now) / 2;
+        out[1] = (float)((double)count - flt::log(logarithm / flt::log(2.0)) / flt::log(f_.power));
         if (traps) out[2] = (float)nearest;
         if (slopes) {
             double far_off = std::sqrt(now) * logarithm / size(slope);
@@ -196,7 +197,7 @@ std::vector<float> escape_deep(const Fractal& f, const DeepFractal& paths, const
         double x = 0, y = 0;
         for (double v : xs) x = std::max(x, std::fabs(v));
         for (double v : ys) y = std::max(y, std::fabs(v));
-        widest = std::hypot(x, y);
+        widest = flt::hypot(x, y);
     }
     Road path(paths.path, f, widest);
     std::vector<Road> other;

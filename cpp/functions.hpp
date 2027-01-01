@@ -10,6 +10,10 @@ namespace ash {
 
 Real pi(long long p);
 
+// x * BASE**n without what is behind the point, and v / BASE**n as a number with p digits.
+BigInt to_fixed(const Real& x, std::size_t n);
+Real from_fixed(BigInt v, std::size_t n, long long p);
+
 Complex exp(const Complex& z, long long p);
 Complex ln(const Complex& z, long long p);
 Complex log(const Complex& z, const Complex& base, long long p);

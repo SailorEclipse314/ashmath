@@ -7,6 +7,7 @@
 
 #include "simulate.hpp"
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -133,7 +134,7 @@ double run_flow(Flow& f, std::vector<double>& state, double steps, double budget
                     (tau + std::sqrt(tau * tau + eddies * std::sqrt(xx * xx + 2 * xy * xy + yy * yy) / density)) / 2;
                 const double keep = 1 - 1 / slow;
                 double fx = f.push_x, fy = f.push_y + f.lift * (smoke[i] - f.usual);
-                const double fast = std::hypot(a + fx, b + fy);
+                const double fast = flt::hypot(a + fx, b + fy);
                 if (fast > FASTEST) {                  // these cells can't show more
                     fx = (a + fx) * FASTEST / fast - a, fy = (b + fy) * FASTEST / fast - b;
                 }
@@ -311,7 +312,7 @@ double run_water(const Water& w, std::vector<double>& state, const Run& run) {
         for (std::ptrdiff_t i = 0; i < 3 * n; i++) state[i] += h * change[i];
         tidy(state);
         rates(state);
-        const double keep = std::exp(-w.friction * h);
+        const double keep = flt::exp(-w.friction * h);
         for (std::ptrdiff_t i = 0; i < 3 * n; i++) state[i] = ((first[i] + state[i] + h * change[i]) / 2) * (i < n ? 1 : keep);
         tidy(state);
         clock.took(h);
@@ -450,7 +451,7 @@ double run_splash(const Splash& s, std::vector<double>& state, const Run& run) {
         for (std::size_t i = 0; i < n * D; i++) v[i] = (x[i] - state[i]) / h, state[i] = x[i];
         if (s.stickiness > 0) {
             smooth.resize(n * D);
-            const double part = 1 - std::exp(-s.stickiness * h);
+            const double part = 1 - flt::exp(-s.stickiness * h);
             in_parallel(n, cost, [&](std::size_t i) {
                 double sum[3] = {0, 0, 0};
                 for (std::uint32_t j : all.near[i]) {

@@ -24,6 +24,9 @@ _proving_complex = [0]   # above 0 if that proof is about complex numbers
 
 _wanted = [None]     # digits that find_root, integral, ... need from what they call
 
+_floats = [0]        # 1 after use_floats(). Only the functions that the user calls look at it
+#                      (parallel_computing/float_mode.py), so it says nothing about the numbers inside
+
 LIBRARY = {}         # every name in the library, filled in by ashmath/__init__.py;
 #                      tells the formula printer which functions are ashmath's own
 

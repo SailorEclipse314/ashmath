@@ -2,8 +2,8 @@
 lines, slices through an attractor and bifurcation diagrams."""
 
 from array import array
-from math import floor, isfinite
 
+from ..core.float_functions import floor, isfinite
 from .axes import ORDINARY
 from .drawing import _Function, _parts
 from .flows import _ACCURACY, _names

@@ -1,7 +1,7 @@
 """Triangles from points and sides: Delaunay's triangulation, sides that must stay, and better triangles."""
 
-from fractions import Fraction
-from math import hypot, inf
+from ..core.float_functions import hypot, inf
+from ..core.fraction import Fraction
 
 __all__ = []
 

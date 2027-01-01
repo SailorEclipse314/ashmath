@@ -1,17 +1,18 @@
 ASHMATH - PROJECT SUMMARY
-As of December 31, 2026
+As of January 1, 2027
 
 
 1. WHAT IT IS
 =============
 
 ashmath is a math library with its own arbitrary-precision number class.
-It uses no outside packages, not even Python's own math module. The slowest
+It uses no outside packages, and not Python's own math, cmath, random or
+fractions either: every formula in it is its own, also for ordinary floats. The slowest
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1648 public names in about 251,000 lines of Python and 23,000 of C++.
-It began as one file, num.py, and is now a package of 660 Python files in
+It has 1650 public names in about 255,000 lines of Python and 27,000 of C++.
+It began as one file, num.py, and is now a package of 666 Python files in
 74 folders (section 23).
 
     from ashmath import *
@@ -31,6 +32,9 @@ I                    the imaginary unit
     Num("0.1") + Num("0.2")      exactly 0.3
     Num(3, 4)                    3 + 4i
     Num.precision = 100          work with 100 digits
+
+Fraction(p, q)       an exact fraction of whole numbers. Fraction("0.75")  .numerator  .denominator  .limit_denominator(n)
+                     It works with ints and Nums: Num(1)*Fraction(1, 3) has all digits.
 
 Use quotes for decimals: Num("0.1"), so no digits are lost.
 A Num prints as its digits, also in lists and formulas: polyroots([1, 0, -4]) shows [-2, 2].
@@ -2102,7 +2106,7 @@ ItoProcess(drift, diffusion)             dX = drift dt + diffusion dW, functions
 ito_integral(f)                          an ItoIntegral: .formula  .rest  .variance(time)  .along(path)
 iterated_ito_integral(n)  quadratic_variation(path)
 black_scholes(price, strike, time, rate, volatility, kind, dividend)      an OptionPrice: .value  .delta  .gamma  .vega  .theta  .rho
-implied_volatility(value, ...)  american_option(price, strike, time, rate, volatility, kind)
+implied_volatility(value, ...)  american_option(price, strike, time, rate, volatility, kind), with all Num.precision digits
 
     ItoProcess.geometric().ito(ln)                           <dY = (mu - sigma**2/2) dt + sigma dW>
     ito_integral(lambda W: W)                                <integral of W dW = (W**2 - t)/2>
@@ -3194,12 +3198,21 @@ FloatArray(values, device, single)       a long list of 15-digit floats that is 
 use_device(device, single)               "gpu", "cpu" or one from compute_devices(): where new arrays are, and where products
                                          of large matrices with fast=True are worked out. single=True has 7 digits
 compute_devices()                        a list of ComputeDevice: .name  .kind  .cores  .memory  .digits  .runs_with
+use_floats(on=True)                      a mode for speed: functions give 16-digit floats instead of Nums. Also: with use_floats():
+                                         sin, exp, gamma, erf, mean, integral, find_root and the like then work with floats only, and
+                                         are 10 to 200 times as fast. Others turn their answer into floats. New matrices
+                                         are fast ones. A Num that you give stays a Num, as do numbers that are too large for a float.
+                                         Num.precision is 17 meanwhile. use_floats(False) turns it off
 
     parallel_map(lambda n: factorint(2**n - 1), [29, 37, 41])
     FloatArray.spread(0, 1, 1000001).apply(lambda t: exp(-t*t)).sum()/1000000         0.746824816752086
 
 Graphics cards are used through OpenCL, which comes with their drivers. ashmath calls it with ctypes, so
 nothing has to be installed. More than 15 digits only work on the processor.
+
+What always uses floats, with or without that mode: simulations, plots, fast matrices, FloatArray, random samples of paths and
+processes, Monte Carlo methods, and the methods for differential equations on a grid. Their sin, exp and so on are ashmath's own
+too (cpp/float_math.hpp, core/float_functions.py), and right to the last digit or the one before it.
 
 Parallel and distributed mathematics (folder distributed_mathematics)
 
@@ -3390,7 +3403,8 @@ test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geomet
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
 and most also run without the C++ core. test_bigint, test_number, test_formula,
 test_matrix, test_primes, test_special and test_polynomials check the C++ core, mostly against
-the Python version. test_parallel_computing
+the Python version. test_own_math.py checks the functions for floats,
+fractions and random numbers against Python's, and test_float_mode.py checks use_floats. test_parallel_computing
 needs an OpenCL driver for its tests of graphics cards, and leaves them out without one. README.md lists the commands.
 
 GitHub runs all of them on Windows and Linux for every pull request and
@@ -3629,7 +3643,8 @@ separate scripts that are not part of the package.
 - An Orbit has one center, and no air or other bodies. The places of the planets are right to about
   0.02 degrees seen from the sun, or 0.2 for Jupiter and Saturn. Moons have no positions.
 - Distribution takes formulas. convolve needs powers, exp, sin and cos, and in several variables products of functions of one variable.
-  pair has 15 digits in one variable, about 9 in two and 6 in three. fundamental_solution knows only the operators in its help.
+  pair has all Num.precision digits. Three variables that belong together can take minutes for 50: pass
+  precision=10 there. Without the C++ core it has up to 9 digits for two of them and 6 for three, and about 3 if there is a corner. fundamental_solution knows only the operators in its help.
 - sparse_eigenvalues counts an eigenvalue that comes several times only once if the matrix isn't Hermitian.
 - solve_recurrence has formulas for linear rules with fixed numbers and for many rules that go back one step.
 - asymptotic_series needs a formula, and fails for functions like exp(sin(x)) that have no leading term.
@@ -3724,6 +3739,9 @@ ashmath_project/
         core/
             __init__.py
             integers.py         whole-number helpers (gcd, binomial, ...)
+            fraction.py         Fraction
+            float_functions.py  sqrt, exp, sin, gamma, ... of ordinary floats, in C++ or Python
+            randomness.py       random numbers, the same as Python's for the same seed
             state.py            switches shared by several files
             arithmetic.py       real and complex arithmetic
             constants.py        pi, e and the elementary function code
@@ -4179,6 +4197,7 @@ ashmath_project/
             __init__.py
             smoothness.py       TestFunction, bump, and where a formula is smooth
             distributions.py    Distribution
+            nested.py           integrals over several variables with all digits, for .pair
             convolutions.py     exact convolutions
             boxes.py            quick integrals in several dimensions
             fundamental.py      fundamental_solution
@@ -4325,6 +4344,7 @@ ashmath_project/
             ito_processes.py    ItoProcess, ItoDifferential
             ito_integrals.py    ito_integral, iterated_ito_integral, quadratic_variation
             option_prices.py    black_scholes, implied_volatility, american_option
+            early_exercise.py   the best moment to use an american option, with all digits
 
         monte_carlo/
             __init__.py
@@ -4517,6 +4537,7 @@ ashmath_project/
             workers.py          the other processes
             sending.py          sends functions to them, also a lambda
             devices.py          compute_devices, use_device, use_cores, matrices on a card
+            float_mode.py       use_floats
             arrays.py           FloatArray
             plain.py            what it does without the C++ core
             opencl.py           talks to the driver of a graphics card

@@ -6,6 +6,7 @@
 #include <thread>
 
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -392,7 +393,7 @@ word count_with(word n, Divide divide) {
     for (integer k = 1; k < size; k++) total -= large[(std::size_t)k];
     constexpr integer GROUP = 64;
     std::vector<integer> parts((std::size_t)(size / GROUP + 1));
-    in_parallel(parts.size(), 2.0 * std::pow((double)n, 2.0 / 3), [&](std::size_t part) {
+    in_parallel(parts.size(), 2.0 * flt::pow((double)n, 2.0 / 3), [&](std::size_t part) {
         integer first = std::max<integer>(1, (integer)part * GROUP), sum = 0;
         for (integer l = first; l < std::min(size, ((integer)part + 1) * GROUP); l++) {
             word q = (word)rough[(std::size_t)l], m = n / q;

@@ -1,8 +1,7 @@
 """Where to put the vertices of a graph in a picture, in ordinary floats."""
 
-from math import atan2, cos, hypot, pi, sin, sqrt
-from random import Random
-
+from ..core.float_functions import atan2, cos, hypot, pi, sin, sqrt
+from ..core.randomness import Random
 from ..logic.relations import _bits
 from .planarity import _block_faces, _in_one_block, _is_planar
 from .walks import _count, _pieces, _steps

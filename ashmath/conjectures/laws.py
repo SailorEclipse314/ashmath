@@ -1,10 +1,10 @@
 """Laws of a theory, such as inv(x*y) = inv(y)*inv(x), found by trying."""
 
 from itertools import permutations, product
-from math import isqrt
-from random import Random
 from time import monotonic
 
+from ..core.float_functions import isqrt
+from ..core.randomness import Random
 from ..logic.first_order import _free, _put, _QUANTIFIERS, _write, FirstOrderFormula
 from ..logic.models import all_models
 from ..logic.structures import Structure

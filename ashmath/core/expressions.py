@@ -1,5 +1,6 @@
 """Formulas: tracing a function, simplifying it and printing it."""
 
+from numbers import Rational
 from types import MethodType
 
 from .integers import _digits, _gcd, _int_to_str, _product
@@ -168,7 +169,7 @@ def _as_expr(v):
     if isinstance(v, _WithUnits) and not _units[0]:
         return v._as_letter()
     if not isinstance(v, Num):
-        return None
+        return Expr("c", Num(v.numerator)) / Expr("c", Num(v.denominator)) if isinstance(v, Rational) else None
     if v.is_real() and not v.is_integer():
         if v == Num.pi():
             return Expr("pi")

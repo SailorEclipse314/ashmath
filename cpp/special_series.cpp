@@ -12,6 +12,7 @@
 
 #include "analytic.hpp"
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -40,7 +41,7 @@ Real up_power_of_two(long long n) {   // exact where n is small
 }
 
 double about(const Real& x) {   // a double close to x, or 0 where that is too small
-    return x.is_zero() ? 0 : (x.is_negative() ? -1 : 1) * std::pow(10.0, log10_of(x.abs()));
+    return x.is_zero() ? 0 : (x.is_negative() ? -1 : 1) * flt::pow(10.0, log10_of(x.abs()));
 }
 
 void add_to(Box& total, const Box& z, long long p) { total = plus(total, z, p); }
@@ -353,7 +354,7 @@ BoxSeries zeta(const Box& s, const Box& a, std::size_t order, long long p, bool 
     const double goal = (double)p + (double)order / 3 + 2;
     const long long N = std::max(1ll, (long long)std::ceil((size + 2.4 * goal) / 2.8));
     const Box A = moved(a, N, p + 10);
-    p += 10 + (long long)std::ceil(std::max(0.0, -left) * log10_of(A.re.upper) + std::log10(size + 10));
+    p += 10 + (long long)std::ceil(std::max(0.0, -left) * log10_of(A.re.upper) + flt::log10(size + 10));
 
     BoxSeries sum(order + 1);
     for (long long n = 0; n < N; n++) {
@@ -498,7 +499,7 @@ BoxSeries from_center(const SpecialFunction& f, const Box& z, const Real& width,
 
     // Bounds on discs that are 2**4 or so times as large. Powers of 2 are used, as
     // then different boxes with the same center can share them.
-    const double least = std::ceil(log10_of(reach) / std::log10(2.0));
+    const double least = std::ceil(log10_of(reach) / flt::log10(2.0));
     const Real enough = multiply(half_width(result[order]), power_of_ten(-2), SHORT);
     Real best = -1, best_room, best_size;
     double too_far = 1e300;

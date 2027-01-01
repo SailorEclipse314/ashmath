@@ -148,6 +148,26 @@ def test_options():
     raises(ValueError, implied_volatility, 50, 100, 50, 1, "0.03")
 
 
+def test_early_use():
+    """american_option has all the digits it shows. Calls and puts go through different equations, and a call is a put with the price and the
+    strike, and the interest and the dividend, in each other's places."""
+    with_digits = lambda digits, *args: at_precision(digits, lambda: american_option(*args))
+    put = with_digits(20, 100, 100, 1, "0.05", "0.2", "put")
+    close(put, Num("6.090370590960070749030406509140208298553558962145"), 18)
+    for S, K, r, q in ((100, 110, "0.05", "0.02"), (90, 80, "0.02", "0.06")):
+        one, other = with_digits(14, S, K, 1, r, "0.3", "call", q), with_digits(18, K, S, 1, q, "0.3", "put", r)
+        close(one, other, 12)
+    close(american_option(100, 100, 1, "0.05", "0.2", "call"), black_scholes(100, 100, 1, "0.05", "0.2").value, 47)
+
+
+def at_precision(digits, f):
+    old, Num.precision = Num.precision, digits
+    try:
+        return f()
+    finally:
+        Num.precision = old
+
+
 def test_examples_of_methods():
     method_examples(ItoProcess, ItoIntegral, ItoDifferential, OptionPrice)
 

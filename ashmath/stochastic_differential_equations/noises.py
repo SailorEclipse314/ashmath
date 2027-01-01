@@ -1,8 +1,8 @@
 """Brownian motion that you can look at more and more closely, without changing what you saw before."""
 
 from bisect import bisect_left
-from math import sqrt as _root
 
+from ..core.float_functions import sqrt as _root
 from ..core.matrix import Matrix
 from ..core.num import Num
 from ..stochastic_processes.chances import _count_of, _positive_number, _randomness

@@ -1,9 +1,8 @@
 """Integrals and averages by random points, with error bars."""
 
-from math import fsum, isfinite, sqrt as _root, tan as _tan, pi as _pi
-
 from ..calculus.float_code import _float_function, _NoCode, _outputs, _TROUBLE
 from ..core.expressions import _arity
+from ..core.float_functions import fsum, isfinite, sqrt as _root, tan as _tan, pi as _pi
 from ..core.num import Num
 from ..core.vector import Vector
 from ..probability_theory.joint import JointDistribution
@@ -88,7 +87,7 @@ class MonteCarloEstimate:
         v, e = float(self.value), float(self.error)
         if not e or not isfinite(e):
             return f"<{v:.10g} from {self.count} points>"
-        from math import floor, log10
+        from ..core.float_functions import floor, log10
         digits = 1 - floor(log10(e))
         if 0 <= digits <= 14 and abs(v) < 1e9 and max(abs(v), e) >= 1e-4:
             shown = f"{v:.{digits}f} +- {e:.{digits}f}"

@@ -219,6 +219,28 @@ def test_tokamak_field_lines():
     assert abs(wide.beta/want - 1) < 0.02, wide.beta/want
 
 
+def test_tokamak_digits():
+    """All the digits of the integrals are right: they stay the same with many more of them."""
+    old = Num.precision
+    for args in ((SHAPES[0][0],), (dict(major_radius=1000, minor_radius=1, field=3, current="1 MA"),)):
+        found = []
+        try:
+            for Num.precision in (25, 40):
+                ring = TokamakEquilibrium(**args[0])
+                found.append([ring.volume.value, ring.beta, ring.safety_factor(0), ring.safety_factor("1e-6"), ring.safety_factor(1)])
+        finally:
+            Num.precision = old
+        for less, more in zip(*found):
+            assert abs(less/more - 1) < Num("5e-25"), (less, more)
+    # a ring that was made before the digits went up
+    ring = TokamakEquilibrium(3, 1, 3, 1e6)
+    try:
+        Num.precision = old + 10
+        assert ring.volume.value == TokamakEquilibrium(3, 1, 3, 1e6).volume.value
+    finally:
+        Num.precision = old
+
+
 def test_tokamak_errors():
     raises(ValueError, TokamakEquilibrium, 1, 2, 3, 1e6)
     raises(ValueError, TokamakEquilibrium, 3, 1, 3, 1e6, triangularity=1)

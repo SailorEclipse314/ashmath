@@ -1,9 +1,8 @@
 """What happens to fixed points when a number in the equations changes: bifurcations."""
 
-from cmath import sqrt as _croot
-
 from ..calculus.float_code import _all_digits, _float_function, _from_floats, _NoCode, _outputs, _solved, _TROUBLE, _Unsettled
 from ..core.expressions import _arity, _evaluate, _var_names
+from ..core.float_functions import complex_sqrt as _croot
 from ..core.functions import atan2, cos, sin
 from ..core.matrix import det, Matrix, solve
 from ..core.num import Num

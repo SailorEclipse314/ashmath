@@ -1,8 +1,11 @@
 """How many measurements an experiment needs."""
 
-from math import erfc, exp, lgamma, log, sqrt
-
+from ..core.float_functions import erfc, exp, lgamma, log, sqrt
+from ..core import functions
 from ..core.num import Num
+from ..core.precision import _log10_size
+from ..special.gamma_family import loggamma
+from ..special.error_functions import erfc as erfc_of
 from ..statistics.distributions import t_quantile
 
 __all__ = ["sample_size", "power_of_test"]
@@ -14,7 +17,7 @@ def _above(x):
 
 
 def _power(shift, df, level, sides):
-    """The chance that |T| is beyond its limit, where T = (Z + shift)/s and s**2 is chi-square/df."""
+    """The chance that |T| is beyond its limit, where T = (Z + shift)/s and s**2 is chi-square/df, as a float with about 8 digits."""
     limit = float(t_quantile(Num(1) - Num(level) / sides, df))
     # The density of s, on both sides of 1, where nearly everything is within 9 standard deviations.
     whole = log(2) + df / 2 * log(df / 2) - lgamma(df / 2)
@@ -28,12 +31,64 @@ def _power(shift, df, level, sides):
     return min(total * step / 3, 1.0)
 
 
+def _exact_power(shift, df, level, sides):
+    """The same with all digits of Num.precision."""
+    old = Num.precision
+    try:
+        Num.precision = old + 12 + max(_log10_size(df), 0)
+        ln, e, wide = functions.ln, functions.exp, functions.sqrt(Num(2))
+        limit = t_quantile(1 - level / sides, df)
+        half = Num(df) / 2
+        whole = ln(Num(2)) + half * ln(half) - loggamma(half)
+        smallest = ln(level) - (old + 8) * ln(Num(10))
+
+        def part(u):
+            """The density of u = ln(s) times the chance to be beyond, or None where the density is as good as 0."""
+            s = e(u)
+            density = whole + df * u - half * s * s
+            if density < smallest:
+                return None
+            beyond = erfc_of((limit * s - shift) / wide)
+            if sides == 2:
+                beyond += erfc_of((limit * s + shift) / wide)
+            return e(density) * beyond / 2
+
+        def beside(start, step):
+            """The sum over start, start + step, ..., until nothing comes any more."""
+            total, u = Num(0), start
+            while True:
+                v = part(u)
+                if v is None:
+                    return total
+                total, u = total + v, u + step
+
+        # a plain sum over evenly spaced u: half the step gives at least twice as many right digits
+        h = 1 / functions.sqrt(Num(df)) / 2
+        total = beside(Num(0), h) + beside(-h, -h)
+        found = total * h
+        for _ in range(20):
+            total += beside(h / 2, h) + beside(-h / 2, -h)
+            h /= 2
+            last, found = found, total * h
+            if abs(found - last) <= Num(10) ** -(old * 11 // 20 + 4) * found:
+                break
+        else:
+            raise ArithmeticError("the power can't be worked out for these numbers")
+    finally:
+        Num.precision = old
+    return min(found + 0, Num(1))
+
+
 def _given(difference, deviation, level, groups, sides):
     from ..physics.quantities import Quantity
-    ratio = Quantity(difference) / Quantity(deviation)
+    Num.precision += 15
+    try:
+        ratio = Quantity(difference) / Quantity(deviation)
+    finally:
+        Num.precision -= 15
     if isinstance(ratio, Quantity):
         raise ValueError("the difference and the deviation must have the same kind of unit")
-    size, level = abs(float(ratio)), float(level)
+    size, level = abs(Num(ratio)), Num(level)
     if not size:
         raise ValueError("no number of measurements shows a difference of 0")
     if not 0 < level < 1:
@@ -46,7 +101,16 @@ def _given(difference, deviation, level, groups, sides):
 
 
 def _chance(n, size, level, groups, sides):
-    return _power(size * sqrt(n / groups), groups * (n - 1), level, sides)
+    return _power(float(size) * sqrt(n / groups), groups * (n - 1), float(level), sides)
+
+
+def _exact_chance(n, size, level, groups, sides):
+    Num.precision += 15
+    try:
+        shift = size * functions.sqrt(Num(n) / groups)
+    finally:
+        Num.precision -= 15
+    return _exact_power(shift, groups * (n - 1), level, sides)
 
 
 def power_of_test(count, difference, deviation, level=0.05, groups=2, sides=2):
@@ -70,7 +134,7 @@ def power_of_test(count, difference, deviation, level=0.05, groups=2, sides=2):
     Returns
     -------
     Num
-        The chance that t_test gives a p-value below the level, to about 8 digits.
+        The chance that t_test gives a p-value below the level.
 
     Raises
     ------
@@ -90,7 +154,7 @@ def power_of_test(count, difference, deviation, level=0.05, groups=2, sides=2):
     size, level = _given(difference, deviation, level, groups, sides)
     if isinstance(count, bool) or not isinstance(count, int) or count < 2:
         raise ValueError("count must be a whole number, 2 or more")
-    return Num(f"{_chance(count, size, level, groups, sides):.8g}")
+    return _exact_chance(count, size, level, groups, sides)
 
 
 def sample_size(difference, deviation, power=0.8, level=0.05, groups=2, sides=2):
@@ -133,18 +197,25 @@ def sample_size(difference, deviation, power=0.8, level=0.05, groups=2, sides=2)
     26
     """
     size, level = _given(difference, deviation, level, groups, sides)
-    power = float(power)
+    power = Num(power)
     if not level < power < 1:
         raise ValueError("the power must be between the level and 1")
+
+    def enough(n):
+        """Is the power reached with n? Floats decide it, unless it is close."""
+        found = _chance(n, size, level, groups, sides)
+        if abs(found - float(power)) < 1e-6:
+            found = _exact_chance(n, size, level, groups, sides)
+        return found >= power
     high = 2
-    while _chance(high, size, level, groups, sides) < power:
+    while not enough(high):
         high *= 2
         if high > 10 ** 9:
             raise ValueError("this would need more than a billion measurements")
     low = high // 2
     while high - low > 1:
         middle = (low + high) // 2
-        if middle >= 2 and _chance(middle, size, level, groups, sides) >= power:
+        if middle >= 2 and enough(middle):
             high = middle
         else:
             low = middle

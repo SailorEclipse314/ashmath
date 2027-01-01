@@ -1,9 +1,9 @@
 """Magnets that pull, push and turn each other."""
 
-import math
-import random
 from array import array
 
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from ..plotting.plot import Plot
 from . import kernels
 from .collisions import _box_lines
@@ -93,14 +93,14 @@ class MagnetSimulation(Simulation):
         self._turning = array("d", [m * (2 * r) ** 2 / 12 for m, r in zip(self._masses, self._radii)])      # like a rod
         if len({tuple(places[2 * k:2 * k + 2]) for k in range(n)}) < n:
             raise ValueError("two magnets are at the same place")
-        self._state = array("d", [v for k in range(n) for v in (places[2 * k], places[2 * k + 1], math.radians(turned[k]))] + [0.0] * (3 * n))
+        self._state = array("d", [v for k in range(n) for v in (places[2 * k], places[2 * k + 1], floats.radians(turned[k]))] + [0.0] * (3 * n))
         self._fixed = array("d", [1.0 if fixed == "all" else 0.0]) * n
         for k in () if fixed == "all" else fixed:
             if not isinstance(k, int) or not 0 <= k < n:
                 raise ValueError(f"fixed must be \"all\" or numbers of magnets, from 0 to {n - 1}")
             self._fixed[k] = 1.0
         x, y = _place(field, "", "the field", 2)
-        size = math.hypot(x, y)
+        size = floats.hypot(x, y)
         self._field_way = (x / size, y / size) if size else (0.0, 1.0)
         self._box = array("d") if box is None else array("d", [v for side in box for v in _place(side, "", "a side of the box", 2)])
         if box is not None and (len(self._box) != 4 or not (self._box[0] < self._box[1] and self._box[2] < self._box[3])):
@@ -141,7 +141,7 @@ class MagnetSimulation(Simulation):
     def _throw(self, which, speed):
         n = len(self._moments)
         most = 20 * self._radii[which] / self._pace
-        size = math.hypot(*speed)
+        size = floats.hypot(*speed)
         f = 0.0 if self._fixed[which] else min(1.0, most / size) if size else 0.0
         for i in (0, 1):
             self._state[3 * (n + which) + i] = speed[i] * f
@@ -162,7 +162,7 @@ class MagnetSimulation(Simulation):
     @property
     def angles(self):
         """Where the north poles point now, in degrees from 0 to 360."""
-        return [math.degrees(self._state[3 * k + 2]) % 360 for k in range(len(self._moments))]
+        return [floats.degrees(self._state[3 * k + 2]) % 360 for k in range(len(self._moments))]
 
     def field(self, x, y):
         """Both parts of the magnetic field at a place now.
@@ -187,7 +187,7 @@ class MagnetSimulation(Simulation):
     def order(self):
         """How much they point the same way: 1 if all do, and about 0 if they point anywhere."""
         angles = self._state[2:3 * len(self._moments):3]
-        return math.hypot(sum(map(math.cos, angles)), sum(map(math.sin, angles))) / len(angles)
+        return floats.hypot(sum(map(floats.cos, angles)), sum(map(floats.sin, angles))) / len(angles)
 
     # ---- showing ----
 
@@ -211,7 +211,7 @@ class MagnetSimulation(Simulation):
         for k, r in enumerate(self._radii):
             x, y, angle = self._state[3 * k:3 * k + 3]
             sign_ = sign if self._moments[k] >= 0 else -sign
-            row.extend((x, y, x + sign_ * 0.8 * r * math.cos(angle), y + sign_ * 0.8 * r * math.sin(angle), _NAN, _NAN))
+            row.extend((x, y, x + sign_ * 0.8 * r * floats.cos(angle), y + sign_ * 0.8 * r * floats.sin(angle), _NAN, _NAN))
         return row
 
     def _layers(self, plot):
@@ -226,7 +226,7 @@ class MagnetSimulation(Simulation):
             def needles(low, high):
                 field, row = kernels._numbers(kernels.magnets_field(self._state.tobytes(), self._given(), sent)), array("d")
                 for k in range(0, len(points), 2):
-                    size = math.hypot(field[k], field[k + 1])
+                    size = floats.hypot(field[k], field[k + 1])
                     if size:
                         a, b = field[k] / size * step, field[k + 1] / size * step
                         row.extend((points[k] + low * a, points[k + 1] + low * b, points[k] + high * a, points[k + 1] + high * b, _NAN, _NAN))
@@ -258,7 +258,7 @@ class MagnetSimulation(Simulation):
         """
         if not isinstance(rows, int) or not 1 <= rows <= 30:
             raise ValueError("rows must be a whole number from 1 to 30")
-        rng, n = random.Random(seed), rows * rows
+        rng, n = Random(seed), rows * rows
         places = [(i, j) for j in range(rows) for i in range(rows)]
         made = cls(places + [(rows + 1.5, rows / 2)], [rng.uniform(0, 360) for _ in range(n)] + [180], [0.3] * n + [40], [0.42] * n + [0.8],
                    fixed="all", drag=1, needles=0)
@@ -279,10 +279,10 @@ class MagnetSimulation(Simulation):
         """
         if not isinstance(n, int) or not 1 <= n <= 300:
             raise ValueError("n must be a whole number from 1 to 300")
-        rng, places, side = random.Random(seed), [], 2.2 * math.sqrt(n) + 1
+        rng, places, side = Random(seed), [], 2.2 * floats.sqrt(n) + 1
         while len(places) < n:
             p = rng.uniform(0.6, side - 0.6), rng.uniform(0.6, side - 0.6)
-            if all(math.dist(p, q) > 1.15 for q in places):
+            if all(floats.dist(p, q) > 1.15 for q in places):
                 places.append(p)
         return cls(places, [rng.uniform(0, 360) for _ in range(n)], 1, 0.5, box=[(0, side), (0, side)], drag=0.6, pace=1.5)
 

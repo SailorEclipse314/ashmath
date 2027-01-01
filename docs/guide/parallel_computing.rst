@@ -3,10 +3,11 @@ Several cores and graphics cards
 
 .. currentmodule:: ashmath
 
-Most computers have several cores in their processor, and many have a graphics card, which does thousands of small things at once. This page is about using them. There are
-two ways, and which one is right depends on how many digits you need:
+Most computers have several cores in their processor, and many have a graphics card, which does thousands of small things at once. This page is about using them, and about
+calculating with fewer digits. Which way is right depends on how many you need:
 
 - **All digits**: `parallel_map` and `parallel_sum` run your own functions on every core of the processor.
+- **16 digits**: after `use_floats`, functions such as `sin` and `integral` give ordinary floats, and are much faster.
 - **15 digits**: a `FloatArray` holds millions of ordinary floats, on the processor or on a graphics card.
 
 Graphics cards can't calculate with more than 15 digits, so ``Num.precision`` has nothing to do with them.
@@ -74,6 +75,33 @@ Where a function has no real value, there is NaN in the array:
 
 >>> FloatArray([-1, 0, 1]).apply(sqrt)
 FloatArray([nan, 0, 1])
+
+Floats instead of Nums
+----------------------
+
+`use_floats` turns on a mode for speed. `sin`, `exp`, `gamma`, `mean`, `integral`, `find_root` and the other functions then give ordinary Python
+floats (or complexes) with 16 digits:
+
+>>> with use_floats():
+...     print(sin(3), sqrt(-4), find_root(lambda x: cos(x) - x, 1))
+0.1411200080598672 2j 0.7390851332151607
+
+Without ``with``, it stays on until ``use_floats(False)``. It is off at the start, so nothing loses digits unless you ask for it.
+
+How much you gain depends on the function. `sin` and `exp` are about 40 times as fast, `gamma`, `erf`, `normal_cdf` and `find_root` about 100 times, and `integral` 10 to 30 times if the function is smooth.
+Those have code of their own for floats. The others, such as `besselj`, `zeta` and `solve_ode`, still work with Nums inside, so they are only a little faster or not at all.
+
+- A `Num` that you give stays one: ``sin(Num(2))`` is a Num, now with 17 digits. So write ``2.5``, not ``Num("2.5")``.
+- A matrix that you make is a fast one, as with ``fast=True``.
+- A number that is too large for a float, such as ``exp(1000)``, is a Num.
+- Floats lose digits when nearly equal numbers are subtracted, and nobody tells you:
+
+>>> with use_floats():
+...     print((1 - cos(1e-6))/1e-12)
+0.5000444502911705
+>>> x = Num("1e-6")
+>>> (1 - cos(x))/x**2
+0.49999999999995833333333333472222222222
 
 On a graphics card
 ------------------

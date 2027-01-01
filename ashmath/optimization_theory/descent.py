@@ -1,13 +1,12 @@
 """Going downhill step by step, in several ways, so that one can watch and compare them."""
 
-import random
-
 from ..calculus.float_code import _outputs, _slopes_of
 from ..core.compiled import _compiled
 from ..core.expressions import _arity, _Formula
 from ..core.matrix import Matrix, solve
 from ..core.num import Num
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from ..core.vector import _is_function, Vector
 
 __all__ = ["descend", "DescentPath", "global_minimum"]
@@ -390,7 +389,7 @@ def global_minimum(f, *ranges, seed=None, precision=None):
             return v if v == v else float("inf")
         except (*_TROUBLE, TypeError):
             return float("inf")
-    rng = random.Random(seed)
+    rng = Random(seed)
     many = min(15 * n + 10, 200)
     crowd = [[a + (b - a) * rng.random() for a, b in box] for _ in range(many)]
     heights = [value(x) for x in crowd]

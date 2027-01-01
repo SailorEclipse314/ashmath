@@ -4,6 +4,7 @@
 #include <complex>
 
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -52,7 +53,7 @@ double run_quantum(const Quantum& q, std::vector<double>& state, const Run& run)
     for (std::size_t k = 0; k < n; k++) {
         wall[k] = std::isinf(q.potential[k]);
         psi[k] = wall[k] ? Wave(0) : Wave(state[k], state[n + k]);
-        half[k] = wall[k] ? Wave(0) : std::polar(std::exp(-q.loss[k] * q.step / 2), -q.potential[k] * q.step / 2);
+        half[k] = wall[k] ? Wave(0) : flt::polar(flt::exp(-q.loss[k] * q.step / 2), -q.potential[k] * q.step / 2);
     }
     const Line across(q.speed * q.step / 2, nx), up(q.speed * q.step / 2, ny);
     std::vector<Wave> kept(std::max(nx, ny));

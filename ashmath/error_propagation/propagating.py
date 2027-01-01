@@ -1,12 +1,11 @@
 """The uncertainty of the answer of any function: with derivatives, or with random numbers."""
 
-from math import floor, fsum, pi as _pi, sin as _sin, sqrt as _root
-from random import Random
-
 from ..core.compiled import _compiled
 from ..core.dual import _Dual
+from ..core.float_functions import floor, fsum, pi as _pi, sin as _sin, sqrt as _root
 from ..core.matrix import Matrix
 from ..core.num import Num
+from ..core.randomness import Random
 from ..core.state import _Uncertain, _WithUnits
 from ..core.vector import Vector
 from ..calculus.derivatives import _nudged, _slope_of

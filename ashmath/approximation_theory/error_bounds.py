@@ -1,11 +1,10 @@
 """How far away an approximation can be, and which places are good for a polynomial."""
 
-from math import comb, factorial
-
 from ..calculus.derivatives import derivative
 from ..calculus.proofs import _series, _Unknown, proven_maximum
 from ..calculus.taylor_series import _fraction
 from ..core.compiled import _compiled
+from ..core.float_functions import comb, factorial
 from ..core.functions import cos, sqrt
 from ..core.interval import Interval
 from ..core.num import Num

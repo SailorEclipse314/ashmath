@@ -1,8 +1,7 @@
 """Numbers for pairs and lists, so that a program can be a number too."""
 
-from math import isqrt
-
 from ..automata_theory.words import _count
+from ..core.float_functions import isqrt
 
 __all__ = ["cantor_pair", "cantor_unpair", "encode_list", "decode_list"]
 

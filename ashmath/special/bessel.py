@@ -5,7 +5,7 @@ from ..core.num import I, Num
 from ..core.functions import cos, exp, ln, sin, sqrt
 from ..core.precision import _is_pole, _limit_in_order, _special_guard, _with_digits
 from .gamma_family import _rgamma, _sinpi
-from .hypergeometric import _series_with_guard
+from .hypergeometric import _native, _series_with_guard
 
 __all__ = ["besselj", "bessely", "besseli", "besselk", "hankel1", "hankel2", "airyai",
            "airybi"]
@@ -14,6 +14,11 @@ __all__ = ["besselj", "bessely", "besseli", "besselk", "hankel1", "hankel2", "ai
 # ---- Bessel functions ----
 def _asymptotic_ok(z):
     return abs(z) > Num(Num.precision) * Num("1.2") + 10
+
+
+def _whole_above_0(nu, z):
+    """Does the series with a logarithm in C++ work here?"""
+    return _native and z.is_real() and 0 < z < 1000 and nu.is_real() and nu.is_integer() and abs(nu) <= 1000
 
 
 def _hankel_PQ(nu, z):
@@ -139,6 +144,11 @@ def bessely(nu, z):
         if jy is not None:
             return jy[1]
 
+    if _whole_above_0(nu, z):
+        order = _to_int(nu._re)
+        value = _native.bessel_second(abs(order), z, False)
+        return -value if order < 0 and order % 2 else value
+
     def formula(v):
         return (_besselj_series(v, z) * cos(Num.pi() * v) - _besselj_series(-v, z)) / _sinpi(v)
     return _limit_in_order(nu, formula)
@@ -238,6 +248,8 @@ def besselk(nu, z):
             smallest = abs(term) if smallest is None else min(smallest, abs(term))
         if ok:
             return sqrt(Num.pi() / (2 * z)) * exp(-z) * total
+    if _whole_above_0(nu, z):
+        return _native.bessel_second(abs(_to_int(nu._re)), z, True)
     # K = pi/2 (I_-nu - I_nu) / sin(nu pi): much cancellation for large z
     extra = _to_int((abs(z.real) * Num("0.87"))._re) + 5
     old = Num.precision

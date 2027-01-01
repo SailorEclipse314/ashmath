@@ -36,8 +36,11 @@ def _function(name, slope, doc):
     doc is its docstring.
     """
     _SLOPES[name] = slope
+    method = getattr(Num, name)
 
     def f(z):
+        if type(z) is Num and not _tracing[0] and not _proving[0] and not _proving_complex[0]:
+            return method(z)                # by far the most common
         if _keeps_units(z):
             return getattr(z, name)()
         if isinstance(z, Expr) or (_tracing[0] and not isinstance(z, _Dual)):

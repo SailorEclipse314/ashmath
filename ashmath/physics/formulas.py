@@ -5,9 +5,9 @@ A formula is a tree of tuples: ("number", Num), ("name", "v"), ("neg", a), ("cal
 """
 
 import ast
-from fractions import Fraction
 
 from ..core import functions
+from ..core.fraction import Fraction
 from ..core.num import Num
 
 __all__ = []

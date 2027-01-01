@@ -5,9 +5,9 @@ factors back: first with the terms of degree 1 in the other variables, then 2, a
 the product of some of the lifted ones.
 """
 
-import random
 from itertools import combinations
 
+from ..core.randomness import Random
 from .factoring import factor_polynomial
 from .polynomial_rings import _OneVariable
 
@@ -135,7 +135,7 @@ def _times(R, a, b):
 
 
 def _lift_and_join(P, a, used, degree):
-    R, U, chance = P.base, _OneVariable(P.base, "x"), random.Random(5)
+    R, U, chance = P.base, _OneVariable(P.base, "x"), Random(5)
     small = R.is_finite() and R.order() < 50
     values = [x.value for x in R.elements()] if small else None
 

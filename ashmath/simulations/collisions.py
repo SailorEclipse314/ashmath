@@ -1,9 +1,9 @@
 """Balls that bounce off each other and off walls."""
 
-import math
-import random
 from array import array
 
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _each, _number, _places, Simulation
@@ -76,7 +76,7 @@ class CollisionSimulation(Simulation):
         speeds, _ = _places(velocities, "m/s", "velocities", n, d)
         self._state, self._radii = places + speeds, _each(radii, n, "m", "radii", above=0)
         self._masses = array("d", [r ** d for r in self._radii]) if masses is None else _each(masses, n, "kg", "masses", above=0)
-        self._box = array("d", [-math.inf, math.inf] * d)
+        self._box = array("d", [-floats.inf, floats.inf] * d)
         if box is not None:
             sides = list(box)
             if len(sides) != d:
@@ -84,7 +84,7 @@ class CollisionSimulation(Simulation):
             for k, side in enumerate(sides):
                 if side is not None:
                     low, high = (end if v is None else _number(v, "m", "a side of the box")
-                                 for v, end in zip(side, (-math.inf, math.inf)))
+                                 for v, end in zip(side, (-floats.inf, floats.inf)))
                     self._box[2 * k], self._box[2 * k + 1] = low, high
         self._fixed = array("d", [0.0]) * n
         for k in fixed:
@@ -185,9 +185,9 @@ class CollisionSimulation(Simulation):
             low, high = self._box[2 * k], self._box[2 * k + 1]
             some = [p[k] + s * r for p, r in zip(places, self._radii) for s in (-1, 1)]
             reach = max(max(some) - min(some), 4 * max(self._radii))
-            low, high = min(some) - reach / 2 if low == -math.inf else low, max(some) + reach / 2 if high == math.inf else high
+            low, high = min(some) - reach / 2 if low == -floats.inf else low, max(some) + reach / 2 if high == floats.inf else high
             ends.append((low - (high - low) * 0.04, high + (high - low) * 0.04))
-        return Plot(d, *ends, equal=True, **({"grid": False} if d == 2 and all(abs(v) < math.inf for v in self._box) else {}))
+        return Plot(d, *ends, equal=True, **({"grid": False} if d == 2 and all(abs(v) < floats.inf for v in self._box) else {}))
 
     def _walls(self):
         """The edges of the box, where it has walls."""
@@ -199,14 +199,14 @@ class CollisionSimulation(Simulation):
             plot._add(_LinesLayer(lambda: {"places": self._walls()}, d, plot._changed, {"color": "gray", "width": 2}, "walls"))
 
         # The colors go up to about the fastest that there will be.
-        high = max((p[-1] - self._box[-2] for p in self.positions), default=0) if self._box[-2] > -math.inf else 1
-        fastest = max([math.hypot(*v) for v in self.velocities] + [math.sqrt(2 * abs(self.gravity) * max(0, high))])
+        high = max((p[-1] - self._box[-2] for p in self.positions), default=0) if self._box[-2] > -floats.inf else 1
+        fastest = max([floats.hypot(*v) for v in self.velocities] + [floats.sqrt(2 * abs(self.gravity) * max(0, high))])
 
         def now():
             found = {"places": self._state[:n * d], "radii": self._radii, "paints": self.colors}
             if self.colors is None:
                 v = self._state[n * d:]
-                found["values"] = [math.sqrt(sum(s * s for s in v[k:k + d])) for k in range(0, n * d, d)]
+                found["values"] = [floats.sqrt(sum(s * s for s in v[k:k + d])) for k in range(0, n * d, d)]
             return found
         plot._add(_BodiesLayer(now, d, plot._changed, {"size": 2} if self.colors else {"size": 2, "colors": "plasma", "limits": (0, fastest or 1)},
                                lambda: f"{self._text()} at {self._time_text()}", self._hold))
@@ -253,7 +253,7 @@ class CollisionSimulation(Simulation):
         """
         if not isinstance(n, int) or not 1 <= n <= 100000:
             raise ValueError("n must be a whole number from 1 to 100000")
-        rng, sides = random.Random(seed), [tuple(_number(v, "m", "a side of the box") for v in side) for side in box]
+        rng, sides = Random(seed), [tuple(_number(v, "m", "a side of the box") for v in side) for side in box]
         r, d = _number(radius, "m", "the radius", above=0), len(sides)
         speed = _number(speed, "m/s", "the speed", low=0)
         cell, cells, places, tries = 2 * r, {}, [], 0
@@ -267,14 +267,14 @@ class CollisionSimulation(Simulation):
             p = [rng.uniform(a + r, b - r) for a, b in sides]
             home = tuple(int(v // cell) for v in p)
             near = (q for step in around for q in cells.get(tuple(a + b for a, b in zip(home, step)), ()))
-            if any(math.dist(p, q) < 2 * r for q in near):
+            if any(floats.dist(p, q) < 2 * r for q in near):
                 continue
             places.append(p)
             cells.setdefault(home, []).append(p)
         speeds = []
         for _ in range(n):
             way = [rng.gauss(0, 1) for _ in range(d)]
-            size = math.hypot(*way) or 1
+            size = floats.hypot(*way) or 1
             speeds.append([speed * v / size for v in way])
         return cls(places, speeds, r, 1, sides, bounce, gravity)
 
@@ -291,7 +291,7 @@ class CollisionSimulation(Simulation):
         """
         if not isinstance(n, int) or not 1 <= n <= 20000:
             raise ValueError("n must be a whole number from 1 to 20000")
-        rng, wide = random.Random(seed), max(6, round(math.sqrt(n)))
+        rng, wide = Random(seed), max(6, round(floats.sqrt(n)))
         radii = [rng.uniform(0.2, 0.45) for _ in range(n)]
         places = [(k % wide + 0.5 + rng.uniform(-0.04, 0.04), k // wide + 0.5) for k in range(n)]
         return cls(places, [(rng.uniform(-1, 1), 0) for _ in range(n)], radii, box=[(0, wide), (0, None)], bounce=0.3,
