@@ -11,9 +11,9 @@ fractions either: every formula in it is its own, also for ordinary floats. The 
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1650 public names in about 255,000 lines of Python and 27,000 of C++.
-It began as one file, num.py, and is now a package of 666 Python files in
-74 folders (section 23).
+It has 1702 public names in about 272,000 lines of Python and 27,000 of C++.
+It began as one file, num.py, and is now a package of 707 Python files in
+79 folders (section 23).
 
     from ashmath import *
 
@@ -2378,6 +2378,47 @@ digits_lost(f, *inputs, precision)       how many digits rounding has spoiled
     integer_relation([pi()/4, atan(Num(1)/5), atan(Num(1)/239)])               [1, -4, 1]
     find_polynomial(sqrt(2) + sqrt(3))                       x**4 - 10*x**2 + 1
 
+Quantum mechanics (folder quantum_mechanics). hbar and the mass are 1 unless given
+
+QuantumState(amplitudes or density matrix, dims)
+                                         a state with finitely many levels. A * B puts two systems together, == ignores the phase
+    .vector  .density  .size  .dims      QuantumState.mixture([(probability, state), ...])
+    .measure(A)  .probabilities(A)  .sample(A, count)   .mean(A)  .variance(A)  .spread(A)  .uncertainty_bound(A, B)
+    .overlap(other)  .probability_of(other)  .apply(U)  .evolve(H, time)
+    .reduced(keep)  .schmidt(keep)  .entropy()  .entanglement_entropy(keep)  .purity()  .is_pure()  .bloch_vector()
+spin_state(j, m, axis)  coupled_state(j1, j2, j, m)  coherent_state(alpha, levels)
+evolution_operator(H, time)              exp(-i*H*time). H can also be a function of the time that gives a matrix
+spin_hamiltonian(field, j, gyromagnetic)  rabi_probability(time, rabi, detuning)
+WaveFunction(f, on, coordinates, breaks) a wave with any number of coordinates, normalized. A list of functions is their product.
+                                         coordinates: "cartesian", "polar" or "spherical"
+    WaveFunction.packet(at, width, momentum)
+    .density(x)  .probability(intervals)  .mean(g, axis)  .overlap(other, operator)  .sample(count)
+    .mean_position  .position_spread  .mean_momentum  .momentum_spread  .momentum_wave()
+    .kinetic_energy()  .energy(V)  .current(x)  .evolve(time, V)
+free_propagator(x, y, time)
+QuantumBox(*lengths)  QuantumOscillator(*frequencies)     .energy(n)  .levels(count)  .state(n). Oscillators also: .coherent_state  .propagator
+HydrogenAtom(charge, dimension, mass)    in hartrees and Bohr radii
+    .energy(n)  .energy_in(n, unit)  .wavelength(n1, n2)  .degeneracy(n)  .radial(n, l)  .state(n, l, m, real)
+    .mean_power(n, l, k)  .dipole(start, end)  .radial_dipole(start, end)  .decay_rate(start, end)
+RadialPotential(V, dimension, core)      .levels(l)  .radial(k, l)  .phase_shift(l, energy)  .scattering(energy)  .scattering_length()  .born_amplitude(energy, angle)
+    ScatteredWave                        .amplitude(angle)  .cross_section(angle)  .s_matrix(l)
+energy_levels(V, dimension, count)       the lowest levels in any smooth potential, in 1, 2, 3 or more dimensions
+PiecewisePotential(edges, heights, deltas)   walls, wells and thin spikes: .transmission(energy)  .reflection  .amplitudes  .wave  .bound_states()  .state(k)
+transmission(V, energy, between)         through a smooth wall
+matrix_elements(states, operator)  perturbed_levels(H, V)  variational_energy(trial, V, start)
+transition_amplitude(H, V, start, end, time)  golden_rule(element, density)
+symmetrized_state(states, kind)  many_particle_wave(orbitals, kind)      kind: "fermions" or "bosons"
+IdenticalParticles(energy, count, kind, interaction)      .basis  .energies()  .ground_state()  .occupations()  .hamiltonian()
+PauliHamiltonian(V, vector_potential)    H(up, down), .eigenvalue_of(up, down), .magnetic_field(x, y, z), PauliHamiltonian.uniform(field)
+landau_level(n, field, spin, momentum)
+berry_phase(H, path, level)  berry_curvature(H, place, level, plane)
+PathIntegral(V)                          .kernel(x, y, time)  .partition_function(beta)  .mean(f, beta)  .ground_energy()  .sample(beta, count)  .action(path, time)
+
+    HydrogenAtom().state(1).mean(lambda r: r, 0)             1.5
+    coupled_state("1/2", "1/2", 0, 0).entanglement_entropy() ln(2)
+    energy_levels(lambda x: x**4, count=3)                   [0.6679862592, 2.393644016, 4.696795387]
+    PiecewisePotential([], [0], deltas={0: -3}).bound_states()                 [-4.5]
+
 Physics (folder physics)
 
 Quantity("5 m/s"), Quantity(5, "m/s")
@@ -3486,6 +3527,9 @@ consensus(graph, values)  gossip(graph, values, seed)    a ConsensusRun: .values
   in .refractive_index is in Hz.
 - In mhd_residual and grad_shafranov_residual mu_0 is 1. Give vacuum_permeability.value for SI units.
 - For operators A*B is first B and then A, and .H is the adjoint. Integrals of measures have about 15 digits.
+- In quantum mechanics hbar and the mass are 1, and so are lengths in Bohr radii and energies in hartrees for hydrogen. spin_matrices have the values -j to j,
+  pauli_matrices -1 and 1. box states count from 1, oscillator states and k in RadialPotential.radial from 0.
+- PathIntegral.kernel takes imaginary time t, so it is the propagator at -i*t. The charge of an electron is -1, and a berry_phase is i times the integral of <u|du>.
 - shift_operator() takes e_n to e_(n+1). Its symbol is z, and its index is -1.
 - SchrodingerOperator is -kinetic*u'' + V*u with kinetic = 1, so the oscillator x**2 has the energies 1, 3, 5.
 - Spacetimes have the signs -, +, +, +, and G + Lambda*g = 8*pi*T. A FourVector that is slower than
@@ -3510,7 +3554,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_surreal_numbers.py (arithmetic, sign expansions both ways, birthdays), test_formal_verification.py (systems against trying all ways, programs against running them, also after changing them at random), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_numerical_pdes.py (against exact solutions, estimated errors against true ones, nothing gets lost), test_differential_algebraic_equations.py (against formulas, ordinary equations, and systems made from known ones), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_surreal_numbers.py (arithmetic, sign expansions both ways, birthdays), test_formal_verification.py (systems against trying all ways, programs against running them, also after changing them at random), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_numerical_pdes.py (against exact solutions, estimated errors against true ones, nothing gets lost), test_differential_algebraic_equations.py (against formulas, ordinary equations, and systems made from known ones), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_quantum_mechanics.py (levels, scattering, spins and paths against formulas and against each other), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -3810,6 +3854,10 @@ separate scripts that are not part of the package.
 - A CombinatorialClass counts sizes of up to a few hundred. count_avoiding makes all the permutations, except for one pattern of 3 numbers, and domino_tilings
   needs a floor that isn't much wider than 16 squares in one direction.
 - monomial_source and primitive_source need all subgroups. CliffordTheory only needs the character tables, and works over the complex numbers.
+- A WaveFunction whose coordinates don't separate can have at most 3, with 12 digits for 2 and 9 for 3. A product has any number, and 14 digits. WaveFunction.evolve
+  has about 10 digits, and takes a potential only with one coordinate. energy_levels finds at most 10 digits, and gets slow from 4 dimensions on.
+- RadialPotential.scattering needs a potential that falls faster than any power of 1/r, and three dimensions. PathIntegral has about 9 digits, for one particle on a line.
+- HydrogenAtom has no spin, and no relativity.
 - identify, integer_relation and find_polynomial guess from digits, so the numbers must be right to Num.precision digits. split_sum needs terms that get
   smaller at a steady pace.
 - eigenvalues of a fast matrix whose rows have very different sizes are worked out with more digits, in groups of up to 20 rows. In larger groups the smallest
@@ -4597,6 +4645,20 @@ ashmath_project/
             lattices.py         lattice_reduction
             sums.py             split_sum, bbp_digits
             sure_digits.py      proven_value, digits_lost
+
+        quantum_mechanics/
+            __init__.py
+            states.py           QuantumState, evolution_operator, spin_state, coupled_state, ...
+            waves.py            WaveFunction, free_propagator
+            grids.py            waves on a grid of floats, and how they move
+            systems.py          QuantumBox, QuantumOscillator, HydrogenAtom
+            potentials.py       RadialPotential, ScatteredWave, energy_levels
+            barriers.py         PiecewisePotential, transmission
+            perturbation.py     matrix_elements, perturbed_levels, variational_energy, transition_amplitude, golden_rule
+            identical.py        symmetrized_state, many_particle_wave, IdenticalParticles
+            pauli.py            PauliHamiltonian, landau_level
+            berry.py            berry_phase, berry_curvature
+            path_integrals.py   PathIntegral
 
         error_propagation/
             __init__.py

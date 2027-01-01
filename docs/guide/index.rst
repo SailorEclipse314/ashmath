@@ -89,6 +89,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    operator_algebras
    fourier_analysis
    distribution_theory
+   quantum_mechanics
    physics
    analytical_mechanics
    celestial_mechanics
