@@ -485,6 +485,8 @@ def _rest(x):
 
 
 def _sin_pi(x):
+    if x < 0:
+        return -_sin_pi(-x)                # 2 + x would round
     x %= 2.0
     return _sin(pi * x) if x <= 0.5 else _sin(pi * (1 - x)) if x <= 1.5 else _sin(pi * (x - 2))
 

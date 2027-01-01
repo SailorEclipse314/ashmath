@@ -122,6 +122,8 @@ def loggamma(z):
         raise ValueError(f"Gamma has a pole at {z}")
     if z.real <= 0:
         raise ValueError("loggamma here is for Re z > 0; use ln(gamma(z)) otherwise")
+    if z == 1 or z == 2:
+        return Num(0)
     Num.precision += _digits(_to_int(abs(z)._re) + 1)
     return _loggamma_right(z)
 

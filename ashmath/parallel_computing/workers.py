@@ -51,6 +51,7 @@ def serve():
     nothing = os.open(os.devnull, os.O_RDONLY)
     os.dup2(nothing, 0)
     from ..core.num import Num
+    from ..core.state import _floats
     from .devices import use_cores
     use_cores(1)
     work = problem = None
@@ -63,7 +64,7 @@ def serve():
             if what == "work":
                 work = problem = None
                 try:
-                    Num.precision, work = rest[0], pickle.loads(rest[1])
+                    (Num.precision, _floats[0]), work = rest[0], pickle.loads(rest[1])
                 except BaseException as e:             # it is the answer to the first piece
                     problem = e
                 continue
@@ -158,9 +159,9 @@ def _hired(count):
     return found
 
 
-def run(work, precision, pieces, count):
+def run(work, settings, pieces, count):
     """[work(piece) for piece in pieces], on this many processes. work and the pieces are packed already."""
-    start = packed(("work", precision, work))
+    start = packed(("work", settings, work))
     todo, done = queue.Queue(), queue.Queue()
     for k, piece in enumerate(pieces):
         todo.put((k, piece))

@@ -1,5 +1,7 @@
 """Automatic differentiation: numbers that carry their slope along."""
 
+from numbers import Rational
+
 from .num import Num
 from .functions import conjugate, imag, ln, real
 from . import functions as _functions
@@ -51,7 +53,7 @@ def _dual(tag, val, eps):
 def _lift(x):
     if isinstance(x, (_Dual, Num)):
         return x
-    if isinstance(x, (int, float, complex)):
+    if isinstance(x, (int, float, complex, Rational)):
         return Num(x)
     return None
 

@@ -71,6 +71,11 @@ def run_examples(text, name):
     assert not failed, f"the examples of {name} give something else"
 
 
+def test_first_examples():
+    """Those at the top of help(ashmath)."""
+    run_examples(ashmath.__doc__, "ashmath")
+
+
 def test_examples():
     for name, obj in my_part(functions_and_classes()):
         text = getdoc(obj) or ""

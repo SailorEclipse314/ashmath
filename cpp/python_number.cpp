@@ -123,7 +123,7 @@ public:
         } else if (PyLong_Check(o)) {
             own_.re = Real(from_int(o), 0);
             value_ = &own_;
-        } else if (PyFloat_Check(o) || PyComplex_Check(o)) {
+        } else if (PyFloat_Check(o) || PyComplex_Check(o) || PyObject_HasAttrString(o, "limit_denominator")) {   // or a Fraction
             Ref num(PyObject_CallMethod(num_class, "_other", "O", o));
             if (num.get() == Py_None) return;   // inf or nan
             own_ = number_value(num.get());

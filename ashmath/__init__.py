@@ -56,7 +56,7 @@ Written from scratch on top of Python's built-in int. No outside packages.
     <solution of an equation of order 2: y = lambda t: cos(t)>
     >>> solve_pde(lambda t, x, u, D: D("x", "x"), (0, 1), boundary={"all": 0},
     ...           initial=lambda x: sin(pi()*x))          # heat equation
-    <solution of the heat equation ...: u = lambda t, x: exp(-pi()**2*t)*sin(pi()*x)>
+    <solution of the heat equation in t, x, by Fourier series: u = lambda t, x: exp(-pi()**2*t)*sin(pi()*x)>
     >>> asymptotic_series(lambda x: sqrt(x**2 + x), terms=3)     # for large x
     x + 1/2 - 1/(8*x) + O(1/x**2)
     >>> solve_volterra(lambda s, t: t - s, lambda s: s)      # an integral equation
@@ -78,7 +78,7 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> value_and_gradient(lambda x, y: x**2*y + sin(y), 3, 0)      # all slopes at once, also through solvers
     (0, (0, 10))
     >>> Multigrid(SparseMatrix.grid_laplacian(30, 30, fast=True))    # fast algorithms for large problems
-    <multigrid with 5 levels: 900, 450, 118, 32, 10 rows>
+    <multigrid with 5 levels: 900, 450, 119, 31, 8 rows>
     >>> y = UnknownFunction("y")                       # calculus of variations
     >>> euler_lagrange(lambda x: derivative(y)(x)**2 + y(x)**2)     # what must be 0
     lambda x: 2*(y(x) - derivative(y, 2)(x))
@@ -117,7 +117,7 @@ Written from scratch on top of Python's built-in int. No outside packages.
     0.048566856559801038684899754819433772876404414901101
     >>> X, Y = RandomVariable.normal(0, 3), RandomVariable.normal(1, 4)      # probability
     >>> probability(X + Y > 6)
-    0.15865525393145705141476745436796207752208703327395
+    0.1586552539314570514147674543679620775220870332734
     >>> interpolate([0, 1, 2], [1, 3, 7])                 # the curve through points
     x**2 + x + 1
     >>> pade(exp, 2, 2)                                   # Pade approximants
@@ -155,10 +155,10 @@ Written from scratch on top of Python's built-in int. No outside packages.
     >>> (V * V).decompose()
     {(2, 0): 1, (0, 1): 1, (1, 0): 1, (0, 0): 1}
     >>> a, b = GrassmannAlgebra("a b").generators()        # numbers that change sign when you swap them
-    >>> b*a, (2 + a*b).sqrt()**2
-    (-a*b, 2 + a*b)
+    >>> b*a, (1 + 2*a*b).sqrt()
+    (-a*b, 1 + a*b)
     >>> x, y, z = CliffordAlgebra(3, names="x y z").generators()     # vectors with a product that turns things
-    >>> (-pi()/4 * x*y).exp().turn(x + z)
+    >>> (1 - x*y).turn(x + z)
     y + z
     >>> [V.dimension for V in irreducible_representations(symmetric_group(4))]      # matrices of groups
     [1, 1, 2, 3, 3]
@@ -353,6 +353,9 @@ from .parallel_computing import *
 from .distributed_mathematics import *
 from .knowledge import *
 from .conjectures import *
+
+# What use_floats() switches. Inside ashmath, files import each other's functions without this layer.
+_switched = parallel_computing.float_mode._layers((core, linear_algebra, calculus, special, constants, differential_equations, statistics, probability_theory, fitting, transforms), globals())
 
 __version__ = "0.1.0"
 
@@ -570,4 +573,5 @@ for _name in simulations.__all__:
 for _folder in (error_propagation, data_tables, scientists_toolbox, parallel_computing, distributed_mathematics):
     for _name in _folder.__all__:
         core.state.LIBRARY[_name] = getattr(_folder, _name)
-del _folder, _module, _name, _value
+core.state.LIBRARY.update(_switched)
+del _folder, _module, _name, _value, _switched

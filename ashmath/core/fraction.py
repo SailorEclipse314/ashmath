@@ -58,7 +58,7 @@ class Fraction(metaclass=_Kind):
     Fraction(9, 4)
     """
 
-    __slots__ = ("numerator", "denominator")
+    __slots__ = {"numerator": "The number above the line, an int.", "denominator": "The number below the line, an int above 0."}
 
     def __new__(cls, numerator=0, denominator=None):
         if denominator is None:
