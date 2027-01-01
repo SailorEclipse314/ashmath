@@ -19,7 +19,7 @@ public:
     bool only_zeros() const { return empty_; }
 
 private:
-    friend class Sum;
+    friend class SumOfProducts;
 
     struct Item {
         const limb* at = nullptr;

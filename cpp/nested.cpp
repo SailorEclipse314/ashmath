@@ -11,6 +11,7 @@
 #include <mutex>
 
 namespace ash {
+namespace nested {
 namespace {
 
 constexpr int MOST = 9;                 // the smallest step is 2**-MOST
@@ -585,4 +586,5 @@ Nested nested_integral(const Axis& first, const std::vector<Product>& sum, long 
     return out;
 }
 
+}  // namespace nested
 }  // namespace ash

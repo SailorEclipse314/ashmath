@@ -7,6 +7,7 @@
 #include "formula.hpp"
 
 namespace ash {
+namespace nested {       // plots have an Axis of their own
 
 // One variable. Its formulas know the variables before it.
 struct Axis {
@@ -39,4 +40,5 @@ struct Nested {
 // The integral over the first variable of the sum of these products.
 Nested nested_integral(const Axis& first, const std::vector<Product>& sum, long long digits, long long p);
 
+}  // namespace nested
 }  // namespace ash

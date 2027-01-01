@@ -212,11 +212,11 @@ std::optional<Real> end_from(PyObject* o) {
     return number(o).re;
 }
 
-Axis axis_from(PyObject* o) {   // (low, high, places, breaks, edges, above)
+nested::Axis axis_from(PyObject* o) {   // (low, high, places, breaks, edges, above)
     PyObject *low, *high, *places, *breaks, *edges, *above;
     if (!PyTuple_Check(o)) wrong_type("needs a tuple");
     if (!PyArg_ParseTuple(o, "OOOOOO", &low, &high, &places, &breaks, &edges, &above)) throw PythonError();
-    Axis axis{end_from(low), end_from(high), {}, formulas(breaks), formulas(edges), formulas(above)};
+    nested::Axis axis{end_from(low), end_from(high), {}, formulas(breaks), formulas(edges), formulas(above)};
     for (Complex& v : numbers(places)) axis.places.push_back(std::move(v.re));
     return axis;
 }
@@ -227,17 +227,17 @@ PyObject* run_nested(PyObject*, PyObject* args) {   // the first axis, [(before,
         long long digits, p;
         if (!PyArg_ParseTuple(args, "OOLL", &first, &list, &digits, &p)) return nullptr;
         Ref all(PySequence_Tuple(list));
-        std::vector<Product> sum;
+        std::vector<nested::Product> sum;
         for (Py_ssize_t i = 0; i < PyTuple_Size(all.get()); i++) {
             PyObject *before, *inside;
             if (!PyArg_ParseTuple(PyTuple_GetItem(all.get(), i), "OO", &before, &inside)) return nullptr;
-            Product product;
+            nested::Product product;
             if (before != Py_None) product.before = formula_from(before);
             Ref parts(PySequence_Tuple(inside));
             for (Py_ssize_t j = 0; j < PyTuple_Size(parts.get()); j++) {
                 PyObject *f, *axes;
                 if (!PyArg_ParseTuple(PyTuple_GetItem(parts.get(), j), "OO", &f, &axes)) return nullptr;
-                Inside part{formula_from(f), {}};
+                nested::Inside part{formula_from(f), {}};
                 Ref some(PySequence_Tuple(axes));
                 for (Py_ssize_t k = 0; k < PyTuple_Size(some.get()); k++) part.axes.push_back(axis_from(PyTuple_GetItem(some.get(), k)));
                 if (part.axes.empty() || part.f.variables() != part.axes.size() + 1) wrong_type("wrong number of variables");
@@ -245,7 +245,7 @@ PyObject* run_nested(PyObject*, PyObject* args) {   // the first axis, [(before,
             }
             sum.push_back(std::move(product));
         }
-        Nested r = nested_integral(axis_from(first), sum, digits, p);
+        nested::Nested r = nested::nested_integral(axis_from(first), sum, digits, p);
         Ref value(wrap(std::move(r.value))), size(wrap(std::move(r.size)));
         return check(Py_BuildValue("OOii", value.get(), size.get(), (int)r.cut, (int)r.sure));
     });
