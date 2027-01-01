@@ -1,9 +1,8 @@
 """Processes that also jump at random times."""
 
-from math import comb, isfinite
-
 from ..calculus.float_code import _float_function, _NoCode, _TROUBLE
 from ..core.expressions import _arity, _evaluate, _Formula, _K, _put, _simplify, Expr
+from ..core.float_functions import comb, isfinite
 from ..core.functions import exp
 from ..core.num import Num
 from ..core.vector import _is_function

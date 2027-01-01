@@ -1,8 +1,8 @@
 """LargeNumber: a number kept as its definition, with sure bounds for its size."""
 
-import math
 import re
 
+from ..core import float_functions as floats
 from ..core.arithmetic import MAX_EXACT
 from ..core.num import Num
 from . import growth, sizes
@@ -642,7 +642,7 @@ def _value(x):
     if kind == "graham":
         return 4
     if kind == "factorial":
-        return math.factorial(args[0].value)
+        return floats.factorial(args[0].value)
     if kind == "ackermann":
         m, n = args[0].value, args[1].value
         return [n + 1, n + 2, 2 * n + 3][m] if m < 3 else _exact_arrows(2, n + 3, m - 2) - 3

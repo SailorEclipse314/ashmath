@@ -5,6 +5,7 @@
 
 #include "simulate.hpp"
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 
@@ -26,7 +27,7 @@ double run_light(Light& l, std::vector<double>& state, double steps, double budg
         std::vector<double> b(many, 1.0);
         for (std::ptrdiff_t k = 0; k < many && open; k++) {
             const double from = std::min((double)k + shift, (double)(many - 1 - k) - shift), deep = 1 - from / Light::EDGE;
-            if (deep > 0) b[k] = std::exp(-3.2 * deep * deep * deep * l.step);
+            if (deep > 0) b[k] = flt::exp(-3.2 * deep * deep * deep * l.step);
         }
         return b;
     };
@@ -58,10 +59,10 @@ double run_light(Light& l, std::vector<double>& state, double steps, double budg
         });
         const double now = l.time + done * l.step, angle = l.phase + l.frequency * (done + 1) * l.step;
         const double way = (now - l.middle) / (l.width > 0 ? l.width : 1), begun = now * l.frequency / 12;
-        const double strong = l.width > 0 ? std::exp(-way * way) : begun < 1 ? begun * begun * (3 - 2 * begun) : 1;
+        const double strong = l.width > 0 ? flt::exp(-way * way) : begun < 1 ? begun * begun * (3 - 2 * begun) : 1;
         for (std::size_t k = 0; k < l.sources.size(); k++) {
             const std::ptrdiff_t i = (std::ptrdiff_t)l.sources[k];
-            e[i] += 2 * gain[i] * l.strengths[k] * strong * std::sin(angle - l.delays[k]);
+            e[i] += 2 * gain[i] * l.strengths[k] * strong * flt::sin(angle - l.delays[k]);
         }
         in_parallel(ny, 1.0 * (double)n, [&](std::size_t row) {
             for (std::size_t i = row * nx; i < (row + 1) * nx; i++) mean[i] = l.memory * mean[i] + (1 - l.memory) * e[i] * e[i];
@@ -158,7 +159,7 @@ double run_charges(const Charges& c, std::vector<double>& state, const Run& run)
                 if (c.fixed[i] != 0) continue;
                 const double *b = &c.magnetic[each_b ? 3 * i : 0], size = std::sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
                 if (size == 0) continue;
-                const double angle = -c.charges[i] / c.masses[i] * size * time, s = std::sin(angle), k = 1 - std::cos(angle);
+                const double angle = -c.charges[i] / c.masses[i] * size * time, s = flt::sin(angle), k = 1 - flt::cos(angle);
                 const double q[3] = {b[0] / size, b[1] / size, b[2] / size};
                 double w[3] = {v[i * D], v[i * D + 1], D == 3 ? v[i * D + 2] : 0};
                 const double along = q[0] * w[0] + q[1] * w[1] + q[2] * w[2];
@@ -170,7 +171,7 @@ double run_charges(const Charges& c, std::vector<double>& state, const Run& run)
             for (std::size_t i = 0; i < n * D; i++) if (c.fixed[i / D] == 0) v[i] += time * a[i];
         };
         push(h / 2), turn(h / 2);
-        const double kept = std::exp(-c.drag * h);
+        const double kept = flt::exp(-c.drag * h);
         for (std::size_t i = 0; i < n * D; i++) {
             if (c.fixed[i / D] == 0) v[i] *= kept;
             x[i] += h * v[i];
@@ -195,7 +196,7 @@ double run_charges(const Charges& c, std::vector<double>& state, const Run& run)
 std::vector<double> magnets_field(const Magnets& m, const std::vector<double>& state, const std::vector<double>& points) {
     const std::size_t n = m.moments.size(), many = points.size() / 2;
     std::vector<double> out(2 * many), px(n), py(n);
-    for (std::size_t i = 0; i < n; i++) px[i] = m.moments[i] * std::cos(state[3 * i + 2]), py[i] = m.moments[i] * std::sin(state[3 * i + 2]);
+    for (std::size_t i = 0; i < n; i++) px[i] = m.moments[i] * flt::cos(state[3 * i + 2]), py[i] = m.moments[i] * flt::sin(state[3 * i + 2]);
     in_parallel(many, 5.0 * (double)n * (double)many, [&](std::size_t p) {
         double bx = m.field_x, by = m.field_y;
         for (std::size_t i = 0; i < n; i++) {
@@ -221,10 +222,10 @@ inline double hardness(const Magnets& m, std::size_t i, std::size_t j, double r)
 double pull(const Magnets& m, const double* s, std::vector<double>& f) {
     const std::size_t n = m.moments.size();
     std::vector<double> quickest(n, 0.0), px(n), py(n);
-    for (std::size_t i = 0; i < n; i++) px[i] = m.moments[i] * std::cos(s[3 * i + 2]), py[i] = m.moments[i] * std::sin(s[3 * i + 2]);
+    for (std::size_t i = 0; i < n; i++) px[i] = m.moments[i] * flt::cos(s[3 * i + 2]), py[i] = m.moments[i] * flt::sin(s[3 * i + 2]);
     in_parallel(n, 12.0 * (double)n * (double)n, [&](std::size_t i) {
         double fx = 0, fy = 0, torque = px[i] * m.field_y - py[i] * m.field_x;
-        double most = std::abs(m.moments[i]) * std::hypot(m.field_x, m.field_y) / m.turning[i];
+        double most = std::abs(m.moments[i]) * flt::hypot(m.field_x, m.field_y) / m.turning[i];
         for (std::size_t j = 0; j < n; j++) {
             if (j == i) continue;
             const double dx = s[3 * i] - s[3 * j], dy = s[3 * i + 1] - s[3 * j + 1], r2 = dx * dx + dy * dy, r = std::sqrt(r2);
@@ -251,14 +252,14 @@ double magnets_energy(const Magnets& m, const std::vector<double>& s) {
     const std::size_t n = m.moments.size();
     double all = 0;
     for (std::size_t i = 0; i < n; i++) {
-        const double px = m.moments[i] * std::cos(s[3 * i + 2]), py = m.moments[i] * std::sin(s[3 * i + 2]);
+        const double px = m.moments[i] * flt::cos(s[3 * i + 2]), py = m.moments[i] * flt::sin(s[3 * i + 2]);
         all -= px * m.field_x + py * m.field_y;
         for (std::size_t j = 0; j < i; j++) {
-            const double qx = m.moments[j] * std::cos(s[3 * j + 2]), qy = m.moments[j] * std::sin(s[3 * j + 2]);
+            const double qx = m.moments[j] * flt::cos(s[3 * j + 2]), qy = m.moments[j] * flt::sin(s[3 * j + 2]);
             const double dx = s[3 * i] - s[3 * j], dy = s[3 * i + 1] - s[3 * j + 1], r2 = dx * dx + dy * dy, r = std::sqrt(r2);
             all += m.strength * (px * qx + py * qy - 3 * (px * dx + py * dy) * (qx * dx + qy * dy) / r2) / (r2 * r);
             const double wide = m.radii[i] + m.radii[j];
-            if (r < 2.5 * wide) all += hardness(m, i, j, wide) * std::pow(wide / r, 12);
+            if (r < 2.5 * wide) all += hardness(m, i, j, wide) * flt::pow(wide / r, 12);
         }
     }
     return all;
@@ -276,7 +277,7 @@ double run_magnets(const Magnets& m, std::vector<double>& state, const Run& run)
     Clock clock(run);
     while (double h = clock.step(run.accuracy * std::sqrt(slow))) {
         push(h / 2);
-        const double kept = std::exp(-m.drag * h);
+        const double kept = flt::exp(-m.drag * h);
         for (std::size_t k = 0; k < 3 * n; k++) {
             if (free(k)) v[k] *= kept;
             if (free(k) || k % 3 != 2) x[k] += h * v[k];

@@ -10,7 +10,7 @@ from .gamma_family import gamma, _rgamma
 
 try:
     from .. import _native
-    _native.hypergeometric
+    _native.polygamma
 except (ImportError, AttributeError):    # not built, or built from older code
     _native = None
 

@@ -2,9 +2,9 @@
 
 from bisect import bisect_right
 from itertools import accumulate
-from math import exp as _exp, fsum, log as _log, sqrt as _root
 
 from ..calculus.optimization import Extremum
+from ..core.float_functions import exp as _exp, fsum, log as _log, sqrt as _root
 from ..core.num import Num
 from ..stochastic_processes.chances import _count_of, _positive_number, _randomness
 

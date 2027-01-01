@@ -1,8 +1,8 @@
 """Layers that show where a function has which values: heat maps, equations and contours."""
 
 from array import array
-from math import floor, log10
 
+from ..core.float_functions import floor, log10
 from ..core.num import Num
 from ..core.state import _Live
 from .axes import ORDINARY

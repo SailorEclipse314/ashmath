@@ -1,10 +1,10 @@
 """CustomSimulation: your own equations with units, sliders, and switches from one formula to another."""
 
-import math
 import time
 from array import array
 
 from ..constants.physical import PhysicalConstant
+from ..core import float_functions as floats
 from ..core.num import Num
 from ..core.vector import Vector
 from ..physics.equations import physics_equation, PhysicsEquation
@@ -35,7 +35,7 @@ class _Given:
             self.units = value._units
             value = value._value
         self.shown = float(Num(value))
-        if not math.isfinite(self.shown):
+        if not floats.isfinite(self.shown):
             raise ValueError("a value must be a finite number")
         self._scale()
 
@@ -239,7 +239,7 @@ class CustomSimulation(Simulation):
                 raise ValueError("the number of places must be a whole number from 3 to 2000")
             self._with_units |= bool(high.units)
             self._space[name] = low, high, n
-        if math.prod(n for _, _, n in self._space.values()) > 40000:
+        if floats.prod(n for _, _, n in self._space.values()) > 40000:
             raise ValueError("there can be at most 40000 places in all")
         if self._space and "x" not in self._space:
             raise ValueError("a space with one direction needs to call it x")
@@ -714,7 +714,7 @@ class CustomSimulation(Simulation):
                 raise ValueError(f"the start of {r.nice(name)} must be {_kind(parts if parts > 1 else 0)}")
             found = kernels.rule_values(self._with_values(work.a.made(outputs, world.size, self._numbers)), 0.0, self._state.tobytes())
             self._state[start:start + len(outputs)] = kernels._numbers(found)
-        if not all(map(math.isfinite, self._state)):
+        if not all(map(floats.isfinite, self._state)):
             raise ValueError("something at the start isn't a finite number")
         self._made()
 
@@ -938,7 +938,7 @@ class CustomSimulation(Simulation):
         return made if needs & {"i", "cell"} else made[0]
 
     def _shown_number(self, value, unit):
-        if not math.isfinite(value):
+        if not floats.isfinite(value):
             raise ArithmeticError(f"this has no value at {self._time_text()}, or it's too large")
         value = Num(float(f"{value:.9g}"))
         if not unit.unit:
@@ -1023,7 +1023,7 @@ class CustomSimulation(Simulation):
         out = []
         for v in self._variables:
             if v.field:
-                out.append(f"{v.name} in {math.prod(n for _, _, n in self._space.values())} places")
+                out.append(f"{v.name} in {floats.prod(n for _, _, n in self._space.values())} places")
                 continue
             if v.bodies:
                 continue
@@ -1076,7 +1076,7 @@ class CustomSimulation(Simulation):
 
         def now():
             value = unit.to_shown(self._work_out([tree])[0])
-            return value if math.isfinite(value) else math.nan
+            return value if floats.isfinite(value) else floats.nan
         return f"{what} ({unit.unit})" if unit.unit else what, now
 
     def chart(self, *what):
@@ -1260,7 +1260,7 @@ class CustomSimulation(Simulation):
         self._numbers[:] = values
         out = []
         for d in range(dims):
-            found = sorted(v for row in rows for v in row[d::dims] if math.isfinite(v))
+            found = sorted(v for row in rows for v in row[d::dims] if floats.isfinite(v))
             start = [v for row in rows[:len(specs) * 2] for v in row[d::dims]]
             cut = len(found) // 50 if self._count > 5 else 0      # some may fly away
             out.append([min(start + found[cut:cut + 1]), max(start + found[len(found) - 1 - cut:len(found) - cut])])
@@ -1349,7 +1349,7 @@ class CustomSimulation(Simulation):
             if spec["scale"] is not None:
                 factor = self._work_out([spec["scale"]])[0] / self._long.factor
             else:                                             # the longest one is a fifth of the picture
-                largest[0] = max(largest[0], *[math.sqrt(sum(v * v for v in ways[k:k + dims])) for k in range(0, len(ways), dims)])
+                largest[0] = max(largest[0], *[floats.sqrt(sum(v * v for v in ways[k:k + dims])) for k in range(0, len(ways), dims)])
                 factor = 0.2 * max(q - p for p, q in (e or (0, 1) for e in plot._ranges)) / (largest[0] or 1.0)
             return {"places": _joined([path for k in range(many) for path in
                                        _arrow(starts[dims * k:dims * k + dims], [factor * v for v in ways[dims * k:dims * k + dims]])], dims)}
@@ -1579,9 +1579,9 @@ def _middle(world):
 def _coil(a, b, wide):
     """A zigzag from a to b."""
     way = [q - p for p, q in zip(a, b)]
-    long = math.sqrt(sum(v * v for v in way)) or 1.0
+    long = floats.sqrt(sum(v * v for v in way)) or 1.0
     side = [-way[1] / long, way[0] / long] + [0.0] * (len(way) - 2)
-    if math.hypot(*side[:2]) < 0.1:
+    if floats.hypot(*side[:2]) < 0.1:
         side = [1.0] + [0.0] * (len(way) - 1)
     turns = 16
     out = [list(a)]
@@ -1595,6 +1595,6 @@ def _arrow(start, way):
     """The paths of an arrow."""
     end = [p + v for p, v in zip(start, way)]
     side = [-way[1], way[0]] + [0.0] * (len(way) - 2)
-    if len(way) == 3 and math.hypot(*side[:2]) < 1e-9 * abs(way[2]):
+    if len(way) == 3 and floats.hypot(*side[:2]) < 1e-9 * abs(way[2]):
         side = [way[2], 0.0, 0.0]
     return [[list(start), end], *[[end, [p - 0.22 * v + sign * 0.1 * s for p, v, s in zip(end, way, side)]] for sign in (-1, 1)]]

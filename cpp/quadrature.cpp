@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "formula.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -48,7 +49,7 @@ Legendre legendre(const BigInt& x, long long m, std::size_t n, const BigInt& one
 }
 
 double rough_root(long long m, long long i) {   // the i-th root of P_m, as a float
-    double x = std::cos(3.14159265358979 * (4.0 * (double)i - 1) / (4.0 * (double)m + 2));
+    double x = flt::cos(3.14159265358979 * (4.0 * (double)i - 1) / (4.0 * (double)m + 2));
     for (int step = 0; step < 6; step++) {
         double before = 1, now = x;
         for (long long k = 1; k < m; k++) {

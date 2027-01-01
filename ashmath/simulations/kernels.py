@@ -5,9 +5,10 @@ other, and then all velocities. Each function goes on for `duration`, with steps
 `accuracy` of the fastest time in the system, but if budget > 0 it stops after that many seconds of
 work. It gives (how far it got, the new state)."""
 
-import math
 import time
 from array import array
+
+from ..core import float_functions as floats
 
 try:
     from .. import _native
@@ -62,7 +63,7 @@ def _attraction(x, dims, masses, G, soft):
             r = soft + sum(w * w for w in way)
             if not masses[i] + masses[j] > 0:
                 continue
-            f = G / (r * math.sqrt(r))
+            f = G / (r * floats.sqrt(r))
             slowest = max(slowest, f * (masses[i] + masses[j]))
             for d in range(dims):
                 a[i * dims + d] += masses[j] * f * way[d]
@@ -81,7 +82,7 @@ def _run_gravity(state, dims, masses, fixed, G, softening, opening, duration, ac
     clock = _Clock(duration, budget)
     a, fastest = _attraction(x, dims, masses, G, soft)
     while True:
-        h = clock.step(accuracy * math.sqrt(fastest))
+        h = clock.step(accuracy * floats.sqrt(fastest))
         if not h:
             break
         for w in leaps:
@@ -100,7 +101,7 @@ def _gravity_energy(state, dims, masses, G, softening, opening):
         for j in range(i):
             r = softening ** 2 + sum((x[j * dims + d] - x[i * dims + d]) ** 2 for d in range(dims))
             if masses[i] and masses[j]:
-                total -= G * masses[i] * masses[j] / math.sqrt(r)
+                total -= G * masses[i] * masses[j] / floats.sqrt(r)
     return total
 
 
@@ -121,13 +122,13 @@ def _run_springs(state, dims, masses, fixed, ends, lengths, stiffness, damping, 
         hard[i] += k
         hard[j] += k
     quick = max([1e-300] + [2 * k / m for k, m, f in zip(hard, masses, fixed) if f == 0])
-    slow = 1 / (math.sqrt(quick) + damping * quick)
+    slow = 1 / (floats.sqrt(quick) + damping * quick)
 
     def pull():
         force = list(gravity) * n
         for i, j, rest, k in springs:
             way = [x[j * dims + d] - x[i * dims + d] for d in axes]
-            far = math.sqrt(sum(w * w for w in way))
+            far = floats.sqrt(sum(w * w for w in way))
             if not far > 0:
                 continue
             way = [w / far for w in way]
@@ -139,7 +140,7 @@ def _run_springs(state, dims, masses, fixed, ends, lengths, stiffness, damping, 
         return force
 
     def kick(h):
-        keep = math.exp(-drag * h)
+        keep = floats.exp(-drag * h)
         for i in range(n * dims):
             if fixed[i // dims] == 0:
                 v[i] = v[i] * keep + h * force[i]
@@ -160,7 +161,7 @@ def _run_springs(state, dims, masses, fixed, ends, lengths, stiffness, damping, 
             if v[up] >= 0:
                 continue
             push, v[up] = -v[up] * (1 + bounce), -bounce * v[up]
-            across = math.sqrt(sum(v[i * dims + d] ** 2 for d in range(dims - 1)))
+            across = floats.sqrt(sum(v[i * dims + d] ** 2 for d in range(dims - 1)))
             keep = max(0.0, 1 - friction * push / across) if across > 0 else 0
             for d in range(dims - 1):
                 v[i * dims + d] *= keep
@@ -199,7 +200,7 @@ def _at_wall(x, v, wall, pull, bounce):
     if deep <= 0 or v <= 0:
         return x, v, 0
     # When it was there, and how fast it was then.
-    hit = math.sqrt(max(0.0, v * v - 2 * pull * deep))
+    hit = floats.sqrt(max(0.0, v * v - 2 * pull * deep))
     since, back = 2 * deep / (v + hit), bounce * hit
     x = wall - max(0.0, back * since - pull * since * since / 2)
     after = -back + pull * since
@@ -226,7 +227,7 @@ def _settle(x, v, dims, light, radii, down, box, near, pairs):
             for d, g in enumerate(down)))
     for _, i, j in sorted((height[i], i, j) for i, j in ((j, i) if height[j] < height[i] else (i, j) for i, j in pairs)):
         way = [x[j * dims + d] - x[i * dims + d] for d in axes]
-        far = math.sqrt(sum(w * w for w in way))
+        far = floats.sqrt(sum(w * w for w in way))
         if not held[i] or not 0 < far <= radii[i] + radii[j]:
             continue
         way = [w / far for w in way]
@@ -245,12 +246,12 @@ def _run_balls(state, dims, masses, radii, fixed, gravity, box, moving, bounce, 
     n, axes = len(masses), range(dims)
     x, v = list(state[:n * dims]), list(state[n * dims:])
     light = [0 if f else 1 / m for m, f in zip(masses, fixed)]      # 1/mass, 0 for what nothing can move
-    small, heavy = min(radii), math.sqrt(sum(g * g for g in gravity))
+    small, heavy = min(radii), floats.sqrt(sum(g * g for g in gravity))
     clock, hits, wall_push = _Clock(duration, budget), 0, 0.0
     piles = bounce < 1 and heavy > 0           # balls may lie on each other
     while True:
-        fast = math.sqrt(max(sum(v[i * dims + d] ** 2 for d in axes) for i in range(n)))
-        h = clock.step(accuracy * small / (fast + math.sqrt(heavy * small) + 1e-300))
+        fast = floats.sqrt(max(sum(v[i * dims + d] ** 2 for d in axes) for i in range(n)))
+        h = clock.step(accuracy * small / (fast + floats.sqrt(heavy * small) + 1e-300))
         if not h:
             break
         for i in range(n * dims):
@@ -286,10 +287,10 @@ def _run_balls(state, dims, masses, radii, fixed, gravity, box, moving, bounce, 
                 # They touched `since` ago, when |way - speed*since| = reach.
                 quick = sum(s * s for s in speed)
                 root = along * along - quick * (far - reach * reach)
-                since = (along + math.sqrt(root)) / quick if root > 0 else 0
+                since = (along + floats.sqrt(root)) / quick if root > 0 else 0
                 since = since if 0 < since <= 1.01 * h else 0
                 way = [w - s * since for w, s in zip(way, speed)]
-                size = math.sqrt(sum(w * w for w in way))
+                size = floats.sqrt(sum(w * w for w in way))
                 if not size > 0:
                     continue
                 way = [w / size for w in way]
@@ -315,7 +316,7 @@ def _run_balls(state, dims, masses, radii, fixed, gravity, box, moving, bounce, 
         if bounce < 1 or heavy > 0:            # balls that lie on each other may not sink in
             for i, j in pairs:
                 both = light[i] + light[j]
-                far = math.sqrt(sum((x[j * dims + d] - x[i * dims + d]) ** 2 for d in axes))
+                far = floats.sqrt(sum((x[j * dims + d] - x[i * dims + d]) ** 2 for d in axes))
                 deep = radii[i] + radii[j] - far
                 if not both or not deep > 1e-3 * small or not far > 0:
                     continue
@@ -342,11 +343,11 @@ def _swing(y, lengths, below, gravity, friction):
     angle, spin = y[:n], y[n:]
     rows = []
     for i in range(n):
-        row, right = [], -gravity * below[i] * math.sin(angle[i])
+        row, right = [], -gravity * below[i] * floats.sin(angle[i])
         for j in range(n):
             mass, between = below[max(i, j)] * lengths[j], angle[i] - angle[j]
-            row.append(mass * math.cos(between))
-            right -= mass * math.sin(between) * spin[j] ** 2
+            row.append(mass * floats.cos(between))
+            right -= mass * floats.sin(between) * spin[j] ** 2
         rows.append(row + [right])
     for k in range(n):                         # Gauss, with the largest number first
         best = max(range(k, n), key=lambda i: abs(rows[i][k]))
@@ -367,7 +368,7 @@ def _run_pendulums(state, lengths, masses, gravity, friction, duration, accuracy
     all_ = [list(state[k:k + 2 * n]) for k in range(0, len(state), 2 * n)]
     # A light link that holds heavy ones swings faster than on its own.
     heavy = max(b / m for b, m in zip(below, masses))
-    swings = math.sqrt(abs(gravity) * heavy / min(lengths))
+    swings = floats.sqrt(abs(gravity) * heavy / min(lengths))
     clock = _Clock(duration, budget)
     while True:
         fast = max(abs(s) for y in all_ for s in y[n:])
@@ -496,7 +497,7 @@ def _run_flow(state, columns, solid, keeps, across, up, numbers, steps, budget):
     nx, n = columns, len(solid)
     ny = n // nx
     f, smoke = [f[9 * i:9 * i + 9] for i in range(n)], f[9 * n:]
-    tau, eddies = 3 * viscosity + 0.5, 18 * math.sqrt(2) * turbulence ** 2
+    tau, eddies = 3 * viscosity + 0.5, 18 * floats.sqrt(2) * turbulence ** 2
     free = [i for i in range(n) if not solid[i]]
 
     def beside(i, c, j):
@@ -555,9 +556,9 @@ def _run_flow(state, columns, solid, keeps, across, up, numbers, steps, budget):
             xy = more[5] - more[6] + more[7] - more[8]
             slow = tau
             if eddies:
-                slow = (tau + math.sqrt(tau * tau + eddies * math.sqrt(xx * xx + 2 * xy * xy + yy * yy) / density)) / 2
+                slow = (tau + floats.sqrt(tau * tau + eddies * floats.sqrt(xx * xx + 2 * xy * xy + yy * yy) / density)) / 2
             keep, fx, fy = 1 - 1 / slow, push_x, push_y + lift * (smoke[i] - usual)
-            fast = math.hypot(a + fx, b + fy)
+            fast = floats.hypot(a + fx, b + fy)
             if fast > _FASTEST:                       # these cells can't show more
                 fx, fy = (a + fx) * _FASTEST / fast - a, (b + fy) * _FASTEST / fast - b
             # Only what is needed for the viscosity stays, with the parts of third and fourth order that belong to it
@@ -614,7 +615,7 @@ def _least(a, b):
 def _through(g, hl, ul, vl, hr, ur, vr):
     """What goes through a side between two states of depth, speed through it and speed along it, by Harten, Lax and van
     Leer."""
-    cl, cr = math.sqrt(g * hl), math.sqrt(g * hr)
+    cl, cr = floats.sqrt(g * hl), floats.sqrt(g * hr)
     slow, fast = min(ul - cl, ur - cr), max(ul + cl, ur + cr)
     if hl <= 0:                                  # the front runs over dry ground
         slow = ur - 2 * cr
@@ -690,13 +691,13 @@ def _run_water(state, columns, ground, dx, dy, gravity, friction, open_, duratio
         quick = 1e-300
         for i in range(n):
             if q[i] > dry:
-                c = math.sqrt(gravity * q[i])
+                c = floats.sqrt(gravity * q[i])
                 quick = max(quick, (abs(q[n + i] / q[i]) + c) / dx + ((abs(q[2 * n + i] / q[i]) + c) / dy if rows > 1 else 0))
         h = clock.step(accuracy / quick)
         if not h:
             break
         half = tidy([a + h * b for a, b in zip(q, rates(q))])
-        keep = [1.0] * n + [math.exp(-friction * h)] * (2 * n)
+        keep = [1.0] * n + [floats.exp(-friction * h)] * (2 * n)
         q = tidy([(a + b + h * c) / 2 * k for a, b, c, k in zip(q, half, rates(half), keep)])
         clock.took(h)
     return clock.done, array("d", q).tobytes()
@@ -727,10 +728,10 @@ def _run_splash(state, dims, spacing, stickiness, gravity, box, duration, accura
                 flat, r2 = b * b + c * c, (a * a + b * b + c * c) / far_ ** 2
                 if r2 < 1:
                     full += _crowd(r2)
-                    stiff += (1 - math.sqrt(r2)) ** 4 if r2 else 0
+                    stiff += (1 - floats.sqrt(r2)) ** 4 if r2 else 0
                 for k in range(parts + 1) if a >= 0 else ():
                     away = k / parts * far_ + a + 0.5
-                    far = math.sqrt(away * away + flat) / far_
+                    far = floats.sqrt(away * away + flat) / far_
                     if far < 1:
                         wall[k] += _crowd(far * far)
                         wall_push[k] += (1 - far) ** 2 * away / (far * far_)
@@ -742,7 +743,7 @@ def _run_splash(state, dims, spacing, stickiness, gravity, box, duration, accura
     def near(x):
         cells = {}
         for i in range(n):
-            cells.setdefault(tuple(math.floor(a / reach) for a in x[i * dims:i * dims + dims]), []).append(i)
+            cells.setdefault(tuple(floats.floor(a / reach) for a in x[i * dims:i * dims + dims]), []).append(i)
         around = [(a, b, c)[:dims] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in ((-1, 0, 1) if dims == 3 else (0,))]
         found = [None] * n
         for home, mine in cells.items():
@@ -758,7 +759,7 @@ def _run_splash(state, dims, spacing, stickiness, gravity, box, duration, accura
             way = [x[j * dims + d] - x[i * dims + d] for d in axes]
             far = sum(w * w for w in way)
             if 0 < far < reach * reach:
-                yield j, way, math.sqrt(far) / reach
+                yield j, way, floats.sqrt(far) / reach
     clock = _Clock(duration, budget)
     while True:
         h = clock.step(accuracy)
@@ -799,7 +800,7 @@ def _run_splash(state, dims, spacing, stickiness, gravity, box, duration, accura
             x = inside([a - b for a, b in zip(x, move)])
         v, x0 = [(a - b) / h for a, b in zip(x, x0)], x
         if stickiness > 0:
-            part, smooth = (1 - math.exp(-stickiness * h)) / full, list(v)
+            part, smooth = (1 - floats.exp(-stickiness * h)) / full, list(v)
             for i in range(n):
                 for j, _, r in ways(x, i, all_):
                     for d in axes:
@@ -835,7 +836,7 @@ def _run_light(state, columns, index, loss, sides, numbers, sources, strengths, 
         if not open_:
             return [1.0] * many
         deep = [max(0.0, 1 - min(k + shift, many - 1 - k - shift) / EDGE) for k in range(many)]
-        return [math.exp(-3.2 * v ** 3 * step) for v in deep]
+        return [floats.exp(-3.2 * v ** 3 * step) for v in deep]
     # At whole cells for the electric field, and half a cell further for the magnetic one.
     ax, bx = edges(nx, sides & 1, 0), edges(nx, sides & 1, 0.5)
     ay, by = edges(ny, sides & 2, 0), edges(ny, sides & 2, 0.5)
@@ -862,9 +863,9 @@ def _run_light(state, columns, index, loss, sides, numbers, sources, strengths, 
             e[i] = keep[i] * e[i] + gain[i] * (dx + ex_[i] - dy - ey_[i])
         now, angle = time_ + done * step, phase + frequency * (done + 1) * step
         begun = now * frequency / 12
-        strong = math.exp(-((now - middle) / width) ** 2) if width else begun * begun * (3 - 2 * begun) if begun < 1 else 1.0
+        strong = floats.exp(-((now - middle) / width) ** 2) if width else begun * begun * (3 - 2 * begun) if begun < 1 else 1.0
         for i, a, b in zip(map(int, sources), strengths, delays):
-            e[i] += 2 * gain[i] * a * strong * math.sin(angle - b)
+            e[i] += 2 * gain[i] * a * strong * floats.sin(angle - b)
         mean = [memory * a + (1 - memory) * b * b for a, b in zip(mean, e)]
         done += 1
         clock.took(1)
@@ -883,7 +884,7 @@ def _run_charges(state, dims, charges, masses, fixed, strength, softening, drag,
     x, v = [list(state[k * dims:k * dims + dims]) for k in range(n)], [list(state[k * dims:k * dims + dims]) for k in range(n, 2 * n)]
     electric = [list(electric[k * dims:k * dims + dims]) for k in range(n)] if len(electric) > dims else [list(electric)] * n
     magnetic = [list(magnetic[3 * k:3 * k + 3]) for k in range(n)] if len(magnetic) > 3 else [list(magnetic)] * n
-    sizes = [math.sqrt(sum(b * b for b in row)) for row in magnetic]
+    sizes = [floats.sqrt(sum(b * b for b in row)) for row in magnetic]
     turns = max((abs(q / m) * b for q, m, b, f in zip(charges, masses, sizes, fixed) if not f), default=0.0)
 
     def accelerate():
@@ -895,7 +896,7 @@ def _run_charges(state, dims, charges, masses, fixed, strength, softening, drag,
                 r2 = softening ** 2 + sum(w * w for w in way)
                 f = strength * charges[i] * charges[j]
                 if f:
-                    f /= r2 * math.sqrt(r2)
+                    f /= r2 * floats.sqrt(r2)
                     most = max(most, abs(f) * (1 / masses[i] + 1 / masses[j]))
                     for d in axes:
                         a[i][d] += f * way[d] / masses[i]
@@ -907,7 +908,7 @@ def _run_charges(state, dims, charges, masses, fixed, strength, softening, drag,
             if fixed[i] or not sizes[i]:
                 continue
             angle, q = -charges[i] / masses[i] * sizes[i] * time, [b / sizes[i] for b in magnetic[i]]
-            s, k, w = math.sin(angle), 1 - math.cos(angle), v[i] + [0.0] * (3 - dims)
+            s, k, w = floats.sin(angle), 1 - floats.cos(angle), v[i] + [0.0] * (3 - dims)
             along = sum(a * b for a, b in zip(q, w))
             cross = q[1] * w[2] - q[2] * w[1], q[2] * w[0] - q[0] * w[2], q[0] * w[1] - q[1] * w[0]
             v[i] = [w[d] + s * cross[d] + k * (along * q[d] - w[d]) for d in axes]
@@ -919,12 +920,12 @@ def _run_charges(state, dims, charges, masses, fixed, strength, softening, drag,
     a, slow = accelerate()
     clock = _Clock(duration, budget)
     while True:
-        h = clock.step(accuracy / math.sqrt(1 / slow + turns * turns + 1e-300))
+        h = clock.step(accuracy / floats.sqrt(1 / slow + turns * turns + 1e-300))
         if not h:
             break
         push(h / 2)
         turn(h / 2)
-        kept = math.exp(-drag * h)
+        kept = floats.exp(-drag * h)
         for i in range(n):
             for d in axes:
                 if not fixed[i]:
@@ -947,7 +948,7 @@ def _charges_energy(state, dims, charges, strength, softening):
     """The energy of the forces between charges."""
     x, charges = _numbers(state), _numbers(charges)
     rows = [x[k * dims:k * dims + dims] for k in range(len(charges))]
-    return sum(strength * charges[i] * charges[j] / math.sqrt(softening ** 2 + math.dist(rows[i], rows[j]) ** 2)
+    return sum(strength * charges[i] * charges[j] / floats.sqrt(softening ** 2 + floats.dist(rows[i], rows[j]) ** 2)
                for i in range(len(rows)) for j in range(i))
 
 
@@ -955,7 +956,7 @@ def _charges_potential(state, dims, charges, strength, softening, points):
     """The potential of the charges at each point."""
     x, charges, points = _numbers(state), _numbers(charges), _numbers(points)
     rows = [x[k * dims:k * dims + dims] for k in range(len(charges))]
-    return array("d", [strength * sum(q / math.sqrt(max(softening ** 2 + math.dist(row, points[k:k + dims]) ** 2, 1e-300))
+    return array("d", [strength * sum(q / floats.sqrt(max(softening ** 2 + floats.dist(row, points[k:k + dims]) ** 2, 1e-300))
                                       for q, row in zip(charges, rows)) for k in range(0, len(points), dims)]).tobytes()
 
 
@@ -968,7 +969,7 @@ def _magnets(state, given):
     s, numbers = _numbers(state), given[5]
     moments, masses, turning, radii, fixed = map(_numbers, given[:5])
     n = len(moments)
-    parts = [(m * math.cos(s[3 * k + 2]), m * math.sin(s[3 * k + 2])) for k, m in enumerate(moments)]
+    parts = [(m * floats.cos(s[3 * k + 2]), m * floats.sin(s[3 * k + 2])) for k, m in enumerate(moments)]
     return [(s[3 * k], s[3 * k + 1]) for k in range(n)], parts, moments, masses, turning, radii, fixed, numbers, _numbers(given[6])
 
 
@@ -1018,11 +1019,11 @@ def _run_magnets(state, given, duration, accuracy, budget):
 
     def pull():
         """(forces and torques, square of the shortest time in which much changes)."""
-        parts = [(m * math.cos(x[3 * k + 2]), m * math.sin(x[3 * k + 2])) for k, m in enumerate(moments)]
+        parts = [(m * floats.cos(x[3 * k + 2]), m * floats.sin(x[3 * k + 2])) for k, m in enumerate(moments)]
         f, quickest = [], 0.0
         for i, (px, py) in enumerate(parts):
             fx, fy, torque = 0.0, 0.0, px * field_y - py * field_x
-            most = abs(moments[i]) * math.hypot(field_x, field_y) / turning[i]
+            most = abs(moments[i]) * floats.hypot(field_x, field_y) / turning[i]
             for j, (qx, qy) in enumerate(parts):
                 if j == i:
                     continue
@@ -1046,10 +1047,10 @@ def _run_magnets(state, given, duration, accuracy, budget):
     f, slow = pull()
     clock = _Clock(duration, budget)
     while True:
-        h = clock.step(accuracy * math.sqrt(slow))
+        h = clock.step(accuracy * floats.sqrt(slow))
         if not h:
             break
-        kept = math.exp(-drag * h)
+        kept = floats.exp(-drag * h)
         for k in range(3 * n):
             if free[k]:
                 v[k] = (v[k] + h / 2 * f[k] / heavy[k]) * kept
@@ -1072,7 +1073,7 @@ def _run_magnets(state, given, duration, accuracy, budget):
 # ---------------------------------------------------------------------------
 
 _HEAT = 0.025852                   # the voltage k*T/e at 300 K
-_GAMMA = 1 - math.sqrt(0.5)        # of the method: Alexander 1977, two stages, and it damps what is too fast for the steps
+_GAMMA = 1 - floats.sqrt(0.5)        # of the method: Alexander 1977, two stages, and it damps what is too fast for the steps
 _PART = 11                         # numbers for each part: kind, three nodes, six values and its branch
 
 
@@ -1082,7 +1083,7 @@ def _wave(part, now, middle):
     if not size:
         return low
     if shape == 0:
-        return low + size * math.sin(2 * math.pi * (frequency * now + phase))
+        return low + size * floats.sin(2 * floats.pi * (frequency * now + phase))
     turn = (frequency * (middle if shape == 1 else now) + phase) % 1
     if shape == 1:
         return low + (size if turn < 0.5 else -size)
@@ -1095,19 +1096,19 @@ def _next_jump(parts, now):
     for part in parts:
         if part[0] in (3, 4) and part[5] and part[6] > 0 and part[8]:
             shift = 0.5 if part[8] == 2 else 0
-            count = math.floor(2 * (part[6] * now + part[7]) + shift + 1e-9) + 1
+            count = floats.floor(2 * (part[6] * now + part[7]) + shift + 1e-9) + 1
             soon = min(soon, ((count - shift) / 2 - part[7]) / part[6] - now)
     return soon
 
 
 def _junction(v, before, heat, small):
     """A step of the voltage at a junction that isn't too long, as in SPICE."""
-    critical = heat * math.log(heat / (math.sqrt(2) * small))
+    critical = heat * floats.log(heat / (floats.sqrt(2) * small))
     if v > critical and abs(v - before) > 2 * heat:
         if before > 0:
             grown = 1 + (v - before) / heat
-            return before + heat * math.log(grown) if grown > 0 else critical
-        return heat * math.log(max(v / heat, 1e-300))
+            return before + heat * floats.log(grown) if grown > 0 else critical
+        return heat * floats.log(max(v / heat, 1e-300))
     return v
 
 
@@ -1206,7 +1207,7 @@ class _Circuit:
                     be, bc = (_junction(w, g, _HEAT, small) for w, g in zip(want, guess[k]))
                     settled = settled and abs(be - want[0]) < 1e-6 and abs(bc - want[1]) < 1e-6
                     guess[k] = [be, bc]
-                    f, r = (small * math.exp(v / _HEAT) for v in (be, bc))
+                    f, r = (small * floats.exp(v / _HEAT) for v in (be, bc))
                     gf, gr = f / _HEAT + 1e-12, r / _HEAT + 1e-12
                     f, r = f - small + 1e-12 * be, r - small + 1e-12 * bc
                     ib, ic = f / forward + r / back, f - r * (1 + 1 / back)
@@ -1225,7 +1226,7 @@ class _Circuit:
                 elif kind == 8:
                     quick, slew, limit = p[4:7]
                     apart = self.at(z, i) - self.at(z, j)
-                    f = math.tanh(max(-20.0, min(20.0, quick * apart / slew)))
+                    f = floats.tanh(max(-20.0, min(20.0, quick * apart / slew)))
                     there = old[k] + gh * slew * f
                     mode = 1 if there > limit else -1 if there < -limit else 0
                     if mode * self.modes[k] < 0:           # not from one end to the other at once
@@ -1266,10 +1267,10 @@ class _Circuit:
     def diode(p, v):
         """The current through a diode, and how it changes with the voltage."""
         small, heat, limit = p[4:7]
-        e = small * math.exp(v / heat)
+        e = small * floats.exp(v / heat)
         i, g = e - small + 1e-9 * v, e / heat + 1e-9
         if limit:
-            e = small * math.exp(-(v + limit) / heat)
+            e = small * floats.exp(-(v + limit) / heat)
             i, g = i - e, g + e / heat
         return i, g
 
@@ -1306,7 +1307,7 @@ class _Circuit:
                 one = self.diode(p, v)[0]
             elif kind == 6:
                 b, c, e = (self.at(z, p[n]) for n in (1, 2, 3))
-                f, r = (p[5] * (math.exp(p[4] * x / _HEAT) - 1) for x in (b - e, b - c))
+                f, r = (p[5] * (floats.exp(p[4] * x / _HEAT) - 1) for x in (b - e, b - c))
                 one, two = p[4] * (f / p[6] + r / p[7]), p[4] * (f - r * (1 + 1 / p[7]))
             elif kind == 7:
                 g, d, s = (p[4] * self.at(z, p[n]) for n in (1, 2, 3))
@@ -1330,7 +1331,7 @@ def _run_circuit(state, parts, nodes, branches, start, duration, longest, accura
             circuit.modes[k] = 1 if old[k] >= p[6] else -1 if old[k] <= -p[6] else 0
     clock, shortest, level = _Clock(duration, budget), 1e-9 * longest, 0
     if numbers[-1] > 0:
-        level = max(0, min(30, round(math.log2(longest / numbers[-1]))))
+        level = max(0, min(30, round(floats.log2(longest / numbers[-1]))))
     again = (1 - _GAMMA) / _GAMMA
     while True:
         now = start + clock.done
@@ -1366,7 +1367,7 @@ def _run_circuit(state, parts, nodes, branches, start, duration, longest, accura
         z, old = two, last
         clock.took(h)
         if halved:
-            level = max(level, math.ceil(math.log2(longest / h) - 1e-9))
+            level = max(level, floats.ceil(floats.log2(longest / h) - 1e-9))
         elif factor < 0.2 and level > 0:
             level -= 1
     return clock.done, array("d", z + old + currents + [longest * 0.5 ** level]).tobytes()
@@ -1379,7 +1380,7 @@ def _close_pairs(x, dims, reach):
     """All pairs that are closer than reach, in order."""
     cells, found = {}, []
     for i in range(len(x) // dims):
-        cells.setdefault(tuple(math.floor(a / reach) for a in x[i * dims:i * dims + dims]), []).append(i)
+        cells.setdefault(tuple(floats.floor(a / reach) for a in x[i * dims:i * dims + dims]), []).append(i)
     around = [(a, b, c)[:dims] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in ((-1, 0, 1) if dims == 3 else (0,))]
     for home, mine in cells.items():
         others = [j for step in around for j in cells.get(tuple(a + b for a, b in zip(home, step)), ())]
@@ -1418,7 +1419,7 @@ def _run_solid(state, given, duration, accuracy, budget):
         stiffest = max(stiffest, k)
     loose = bool(loose) or any(not b[4] for b in bonds)       # can parts touch each other?
     quick = max((((hold[i] + (3 * stiffest if loose else 0)) / masses[i]) for i in range(n) if not fixed[i]), default=0)
-    most = accuracy / math.sqrt(quick) if quick else INFINITE
+    most = accuracy / floats.sqrt(quick) if quick else INFINITE
     if damping and quick:
         most = min(most, 0.4 / (damping * quick))
     touch = 0.9 * spacing
@@ -1438,7 +1439,7 @@ def _run_solid(state, given, duration, accuracy, budget):
                 continue
             i, j = 2 * int(b[0]), 2 * int(b[1])
             dx, dy = x[j] - x[i], x[j + 1] - x[i + 1]
-            r = math.sqrt(dx * dx + dy * dy)
+            r = floats.sqrt(dx * dx + dy * dy)
             if r > (1 + breaks) * b[3]:
                 b[4], loose = 0.0, True
                 continue
@@ -1453,9 +1454,9 @@ def _run_solid(state, given, duration, accuracy, budget):
             dx, dy = x[j] - x[i], x[j + 1] - x[i + 1]
             r2 = dx * dx + dy * dy
             if 0 < r2 < touch * touch:
-                r = math.sqrt(r2)
+                r = floats.sqrt(r2)
                 rate = (dx * (v[j] - v[i]) + dy * (v[j + 1] - v[i + 1])) / r
-                push(i, j, min(0.0, stiffest * (r - touch) + 0.3 * math.sqrt(stiffest * masses[i // 2]) * rate) / r, dx, dy)
+                push(i, j, min(0.0, stiffest * (r - touch) + 0.3 * floats.sqrt(stiffest * masses[i // 2]) * rate) / r, dx, dy)
         return f
 
     def kick(h):
@@ -1469,7 +1470,7 @@ def _run_solid(state, given, duration, accuracy, budget):
         if not h:
             break
         kick(h / 2)
-        kept = math.exp(-drag * h)
+        kept = floats.exp(-drag * h)
         for i in range(n):
             a, b = 2 * i, 2 * i + 1
             if not fixed[i]:
@@ -1497,14 +1498,14 @@ def _solid_stress(state, given, density):
     for i, j, rest, _, k in bonds:
         i, j = int(i), int(j)
         dx, dy = x[2 * j] - x[2 * i], x[2 * j + 1] - x[2 * i + 1]
-        r = math.sqrt(dx * dx + dy * dy)
+        r = floats.sqrt(dx * dx + dy * dy)
         a = k * (r - rest) / r / 2
         for e in (all_[i], all_[j]):
             e[0] += a * dx * dx
             e[1] += a * dx * dy
             e[2] += a * dy * dy
     for (xx, xy, yy), m in zip(all_, masses):
-        middle, half = (xx + yy) / 2, math.hypot((xx - yy) / 2, xy)
+        middle, half = (xx + yy) / 2, floats.hypot((xx - yy) / 2, xy)
         out.append((middle + half if middle >= 0 else middle - half) * density / m)
     return out.tobytes()
 
@@ -1531,14 +1532,14 @@ def _run_cloth(state, masses, fixed, links, faces, wind, numbers, balls, duratio
             a, b = ([x[p[k] + d] - x[p[0] + d] for d in range(3)] for k in (1, 2))
             rel = [wind[d] - (v[p[0] + d] + v[p[1] + d] + v[p[2] + d]) / 3 for d in range(3)]
             across = a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
-            twice = math.sqrt(sum(c * c for c in across))     # of the area
+            twice = floats.sqrt(sum(c * c for c in across))     # of the area
             if twice:
                 come = sum(r * c for r, c in zip(rel, across)) / twice
                 push = air / 2 * come * abs(come) / 2 / 3
                 for q in p:
                     for d in range(3):
                         f[q + d] += push * across[d]
-        kept = math.exp(-drag * h)
+        kept = floats.exp(-drag * h)
         for k in range(3 * n):
             if light[k // 3]:
                 v[k] = (v[k] + h * (f[k] * light[k // 3] - (gravity if k % 3 == 2 else 0))) * kept
@@ -1550,7 +1551,7 @@ def _run_cloth(state, masses, fixed, links, faces, wind, numbers, balls, duratio
             if rest <= 0 or not w:
                 continue
             way = [to[3 * j + d] - to[3 * i + d] for d in range(3)]
-            r = math.sqrt(sum(a * a for a in way))
+            r = floats.sqrt(sum(a * a for a in way))
             if not r:
                 continue
             if can and r > (1 + tears) * rest:
@@ -1573,12 +1574,12 @@ def _run_cloth(state, masses, fixed, links, faces, wind, numbers, balls, duratio
                 go = [a - b - h * c for a, b, c in zip(moved, start, speed)]
                 up = sum(a * b for a, b in zip(go, out))
                 go = [a - up * b for a, b in zip(go, out)]
-                along = math.sqrt(sum(a * a for a in go))
+                along = floats.sqrt(sum(a * a for a in go))
                 back = min(1.0, friction * deep / along) if along else 0
                 return [a - back * b for a, b in zip(moved, go)]
             for k in range(0, len(balls), 7):
                 way = [a - b for a, b in zip(p, balls[k:k + 3])]
-                r = math.sqrt(sum(a * a for a in way))
+                r = floats.sqrt(sum(a * a for a in way))
                 if 0 < r < balls[k + 3]:
                     p = stop([a / r for a in way], balls[k + 3] - r, balls[k + 4:k + 7])
             if p[2] < floor:
@@ -1602,7 +1603,7 @@ _LEAST = 4 * (_FAR ** -12 - _FAR ** -6)
 def _between(r2):
     """(the force for each unit of distance, the energy) of two atoms: Lennard-Jones, changed a little so that both go to 0 at _FAR."""
     near = max(r2, 0.5)
-    r, t = math.sqrt(near), 1 / near ** 3
+    r, t = floats.sqrt(near), 1 / near ** 3
     return (24 * (2 * t * t - t) / r - _END) / r, 4 * (t * t - t) - _LEAST + (r - _FAR) * _END
 
 
@@ -1642,7 +1643,7 @@ def _run_atoms(state, dims, box, gravity, temperature, bath, held, duration, acc
         v = [a + h / 2 * b if go else a for a, b, go in zip(v, f, free)]
         twice = sum(a * a for a in v)
         if bath > 0 and twice > 0:                # it gets closer to the temperature around it, as in Berendsen's method
-            by = math.sqrt(max(0.25, min(4.0, 1 + h * bath * (temperature / (twice / half) - 1))))
+            by = floats.sqrt(max(0.25, min(4.0, 1 + h * bath * (temperature / (twice / half) - 1))))
             v = [a * by if go else a for a, go in zip(v, free)]
         clock.took(h)
     return clock.done, array("d", x + v).tobytes()
@@ -1655,13 +1656,13 @@ def _atoms_around(state, dims):
     for i, j in _close_pairs(x[:len(x) // 2], dims, _FAR):
         way = [x[j * dims + d] - x[i * dims + d] for d in range(dims)]
         r2 = sum(a * a for a in way)
-        half, turn = _between(r2)[1] / 2, 6 * math.atan2(way[1], way[0])
+        half, turn = _between(r2)[1] / 2, 6 * floats.atan2(way[1], way[0])
         for k in (4 * i, 4 * j):
             out[k] += half
             if r2 < 1.5 ** 2:
                 out[k + 1] += 1
-                out[k + 2] += math.cos(turn)
-                out[k + 3] += math.sin(turn)
+                out[k + 2] += floats.cos(turn)
+                out[k + 3] += floats.sin(turn)
     return out.tobytes()
 
 
@@ -1674,18 +1675,18 @@ def _guarded(f):
     def safe(*x):
         try:
             y = f(*x)
-            return y if not isinstance(y, complex) else math.nan
+            return y if not isinstance(y, complex) else floats.nan
         except (ValueError, OverflowError, ZeroDivisionError):
-            return math.nan
+            return floats.nan
     return safe
 
 
 def _divided(a, b):
-    return a / b if b else math.nan if not a or a != a else math.copysign(math.inf, a) * math.copysign(1, b)
+    return a / b if b else floats.nan if not a or a != a else floats.copysign(floats.inf, a) * floats.copysign(1, b)
 
 
 def _exp(a):
-    return math.exp(a) if a < 709.7 else math.inf if a == a else a
+    return floats.exp(a) if a < 709.7 else floats.inf if a == a else a
 
 
 # What a step can do: the names in cpp/simulate_rules.cpp, in the same order, and how Python writes them.
@@ -1695,9 +1696,9 @@ RULE_STEPS = {
     "sinh": None, "cosh": None, "tanh": None, "asinh": None, "acosh": None, "atanh": None, "abs": "abs({a})",
     "sign": "(({a} > 0) - ({a} < 0))", "floor": None, "atan2": "atan2({a}, {b})", "min": "({b} if {b} < {a} else {a})",
     "max": "({b} if {b} > {a} else {a})", "<": "(1.0 if {a} < {b} else 0.0)", "choose": "({b} if {a} else {c})", "erf": None}
-_RULE_CALLS = dict({name: _guarded(getattr(math, {"ln": "log", "log": "log10"}.get(name, name))) for name in RULE_STEPS
-                    if name.isalpha() and hasattr(math, {"ln": "log"}.get(name, name))}, divided=_divided,
-                   power=_guarded(math.pow), exp=_exp, atan2=math.atan2)
+_RULE_CALLS = dict({name: _guarded(getattr(floats, {"ln": "log", "log": "log10"}.get(name, name))) for name in RULE_STEPS
+                    if name.isalpha() and hasattr(floats, {"ln": "log"}.get(name, name))}, divided=_divided,
+                   power=_guarded(floats.pow), exp=_exp, atan2=floats.atan2)
 _written_rules = {}
 
 
@@ -1756,8 +1757,8 @@ def _run_rules(made, time_, state, flags, duration, accuracy, first, budget):
         worst, start = 0.0, 0
         for end in groups:
             wrong = [sum([w * k[i] for w, k in zip(_RULE_WRONG, slopes)]) for i in range(start, end)]
-            if not all(map(math.isfinite, wrong + new[start:end])):
-                return math.inf, new, slope_, seen
+            if not all(map(floats.isfinite, wrong + new[start:end])):
+                return floats.inf, new, slope_, seen
             size, error = max(map(abs, y[start:end] + new[start:end])), h * max(map(abs, wrong))
             if error > 0:
                 worst = max(worst, error / (accuracy * size + 1e-300))
@@ -1773,7 +1774,7 @@ def _run_rules(made, time_, state, flags, duration, accuracy, first, budget):
         h = min(h, duration - done)
         wrong, new, slope_, seen = step(time_ + done, h)
         if not wrong <= 1:
-            h *= max(0.1, 0.9 * wrong ** -0.2) if math.isfinite(wrong) else 0.1
+            h *= max(0.1, 0.9 * wrong ** -0.2) if floats.isfinite(wrong) else 0.1
             if h < 1e-15 * max(duration, abs(time_ + done)):
                 return result(-1.0)
             continue
@@ -1812,11 +1813,11 @@ HOLE_NUMBERS = 10             # of each body: place, momentum, its clock, its ma
 
 def _hole_radius(a, x, y, z):
     b = x * x + y * y + z * z - a * a
-    return math.sqrt((b + math.sqrt(b * b + 4 * a * a * z * z)) / 2)
+    return floats.sqrt((b + floats.sqrt(b * b + 4 * a * a * z * z)) / 2)
 
 
 def _horizon(mass, a, q):
-    return mass + math.sqrt(max(0.0, mass * mass - a * a - q * q))
+    return mass + floats.sqrt(max(0.0, mass * mass - a * a - q * q))
 
 
 def _hole_slopes(hole, s, mass, energy):
@@ -1849,9 +1850,9 @@ def _hole_step(hole, s, slope, mass, energy, length, accuracy):
     except (ValueError, ZeroDivisionError, OverflowError):
         return INFINITE, s, slope
     wrong = [abs(length * sum([w * k[i] for w, k in zip(_RULE_WRONG, slopes)])) for i in range(6)]
-    if not all(map(math.isfinite, wrong + following)):
+    if not all(map(floats.isfinite, wrong + following)):
         return INFINITE, s, slope
-    size = [math.sqrt(sum([v * v for v in following[k:k + 3]])) for k in (0, 3)]
+    size = [floats.sqrt(sum([v * v for v in following[k:k + 3]])) for k in (0, 3)]
     return max(max(wrong[:3]) / size[0], max(wrong[3:]) / size[1]) / accuracy, following, slopes[-1]
 
 
@@ -1862,10 +1863,10 @@ def _longer(wrong):
 def _hole_momentum(hole, place, velocity, mass):
     x, v, (m, a, q) = _numbers(place), _numbers(velocity), hole
     r = _hole_radius(a, *x)
-    across = max(math.hypot(x[0], x[1]), 1e-9 * r)
+    across = max(floats.hypot(x[0], x[1]), 1e-9 * r)
     cosine = x[2] / r
     sine2 = max(1 - cosine * cosine, 1e-18)
-    sine, sigma, extra, d = math.sqrt(sine2), r * r + a * a * cosine * cosine, 2 * m * r - q * q, r * r + a * a
+    sine, sigma, extra, d = floats.sqrt(sine2), r * r + a * a * cosine * cosine, 2 * m * r - q * q, r * r + a * a
     delta = d - extra
     big = d * d - a * a * delta * sine2
     below = r ** 4 + a * a * x[2] * x[2]
@@ -1874,15 +1875,15 @@ def _hole_momentum(hole, place, velocity, mass):
     phi = [-x[1] * flat, x[0] * flat, 0]
     theta = [-((k == 2) - cosine * dr[k]) / (r * sine) for k in range(3)]
     vp = (v[1] * x[0] - v[0] * x[1]) / across
-    vr = sum(p * w for p, w in zip(v, dr)) / math.sqrt(sum(w * w for w in dr))
-    vt = sum(p * w for p, w in zip(v, theta)) / math.sqrt(sum(w * w for w in theta))
+    vr = sum(p * w for p, w in zip(v, dr)) / floats.sqrt(sum(w * w for w in dr))
+    vt = sum(p * w for p, w in zip(v, theta)) / floats.sqrt(sum(w * w for w in theta))
     if not flat:
         vt = vp = 0.0
-    gamma = mass / math.sqrt(1 - sum(w * w for w in v)) if mass > 0 else 1.0
-    turning = gamma * vp * math.sqrt(big / sigma) * sine
-    energy = gamma * math.sqrt(sigma * delta / big) + a * extra / big * turning
-    pr = gamma * vr * math.sqrt(sigma / delta) + energy * extra / delta - turning * a * (1 / delta - 1 / d)
-    pt = gamma * vt * math.sqrt(sigma)
+    gamma = mass / floats.sqrt(1 - sum(w * w for w in v)) if mass > 0 else 1.0
+    turning = gamma * vp * floats.sqrt(big / sigma) * sine
+    energy = gamma * floats.sqrt(sigma * delta / big) + a * extra / big * turning
+    pr = gamma * vr * floats.sqrt(sigma / delta) + energy * extra / delta - turning * a * (1 / delta - 1 / d)
+    pt = gamma * vt * floats.sqrt(sigma)
     out = [pr * dr[k] + pt * theta[k] + turning * phi[k] for k in range(3)]
     if not flat:
         out[:2] = gamma * v[0], gamma * v[1]
@@ -1914,12 +1915,12 @@ def _run_hole(hole, state, duration, accuracy):
 def _see_disk(view, first, last):
     spin, inclination, distance, pixel, columns, rows, inner, outer, accuracy = view
     hole = 1.0, -spin, 0.0                                    # light goes the same way back if the hole spins the other way
-    edge, sine, cosine = 1.001 * _horizon(*hole), math.sin(inclination), math.cos(inclination)
+    edge, sine, cosine = 1.001 * _horizon(*hole), floats.sin(inclination), floats.cos(inclination)
     at, out = array("d", [distance * sine, 0, distance * cosine]), array("d")
     for row in range(first, last):
         for column in range(columns):
             right, up = (column + 0.5 - columns / 2) * pixel / distance, (row + 0.5 - rows / 2) * pixel / distance
-            size = math.sqrt(1 + right * right + up * up)
+            size = floats.sqrt(1 + right * right + up * up)
             v = array("d", [(-sine - up * cosine) / size, right / size, (-cosine + up * sine) / size])
             *p, energy = _numbers(_hole_momentum(hole, at.tobytes(), v.tobytes(), 0.0))
             out.extend(_seen_there(hole, [*at, *p, 0.0], energy, distance, edge, inner, outer, accuracy))
@@ -1947,16 +1948,16 @@ def _seen_there(hole, s, energy, distance, edge, inner, outer, accuracy):
                     high, z_high = part, hit[2]
             r = _hole_radius(a, *hit[:3])
             if inner <= r <= outer:
-                omega = 1 / (r * math.sqrt(r) + a)
-                rate = 1 / math.sqrt(1 - 2 / r + 4 * a / r * omega - (r * r + a * a + 2 * a * a / r) * omega * omega)
-                return r, math.atan2(hit[1], hit[0]), 1 / (rate * (energy - omega * turning)), passed + part
+                omega = 1 / (r * floats.sqrt(r) + a)
+                rate = 1 / floats.sqrt(1 - 2 / r + 4 * a / r * omega - (r * r + a * a + 2 * a * a / r) * omega * omega)
+                return r, floats.atan2(hit[1], hit[0]), 1 / (rate * (energy - omega * turning)), passed + part
         r = _hole_radius(a, *following[:3])
         passed += length
         if r < edge:
             break
         if r > 1.2 * distance:
-            size = math.sqrt(sum([v * v for v in slope_[:3]]))
-            return -1.0, math.atan2(slope_[1], slope_[0]), math.acos(slope_[2] / size), 0.0
+            size = floats.sqrt(sum([v * v for v in slope_[:3]]))
+            return -1.0, floats.atan2(slope_[1], slope_[0]), floats.acos(slope_[2] / size), 0.0
         s, slope = following, slope_
         length = min(length * _longer(wrong), distance)
     return 0.0, 0.0, 0.0, 0.0
@@ -1967,19 +1968,19 @@ def _disk_light(seen, spin, inner, time_, spots, sky):
     for k in range(0, len(seen), 4):
         r, phi, shift, late = seen[k:k + 4]
         if r <= 0:
-            u, w = phi * 12 / math.pi, shift * 12 / math.pi
-            line = r < 0 and (abs(u - round(u)) * math.sin(shift) < 0.04 or abs(w - round(w)) < 0.04)
+            u, w = phi * 12 / floats.pi, shift * 12 / floats.pi
+            line = r < 0 and (abs(u - round(u)) * floats.sin(shift) < 0.04 or abs(w - round(w)) < 0.04)
             out.append(sky if line and sky > 0 else 0.0)
             continue
-        turned, part, more = phi - (time_ - late) / (r * math.sqrt(r) + spin), min(1.0, inner / r), 1.0
+        turned, part, more = phi - (time_ - late) / (r * floats.sqrt(r) + spin), min(1.0, inner / r), 1.0
         for i in range(0, len(spots), 4):
             r_, phi_, size, bright = spots[i:i + 4]
             far = (r - r_) / size
             if abs(far) <= 3:
-                around = math.remainder(turned - phi_, 2 * math.pi) * r / size / 3
+                around = floats.remainder(turned - phi_, 2 * floats.pi) * r / size / 3
                 if abs(around) < 3:
-                    more += bright * math.exp(-far * far - around * around)
-        out.append(part ** 3 * (1 - math.sqrt(part)) / 0.0567 * more * shift ** 4)
+                    more += bright * floats.exp(-far * far - around * around)
+        out.append(part ** 3 * (1 - floats.sqrt(part)) / 0.0567 * more * shift ** 4)
     return out.tobytes()
 
 
@@ -1991,9 +1992,9 @@ def _run_quantum(state, columns, potential, loss, speed, step, steps, budget):
     """Here the duration and the result are counted in steps."""
     state, potential, loss, start = _numbers(state), _numbers(potential), _numbers(loss), time.perf_counter()
     n, done, turn = len(potential), 0, speed * step / 2
-    rows, wall = n // columns, [math.isinf(v) for v in potential]
+    rows, wall = n // columns, [floats.isinf(v) for v in potential]
     psi = [0j if w else complex(state[k], state[n + k]) for k, w in enumerate(wall)]
-    half = [0j if w else math.exp(-s * step / 2) * complex(math.cos(v * step / 2), -math.sin(v * step / 2)) for v, s, w in zip(potential, loss, wall)]
+    half = [0j if w else floats.exp(-s * step / 2) * complex(floats.cos(v * step / 2), -floats.sin(v * step / 2)) for v, s, w in zip(potential, loss, wall)]
     side, middle = complex(1 / 12, -turn), complex(5 / 6, 2 * turn)
     over, up = [], []
     for k in range(max(columns, rows)):

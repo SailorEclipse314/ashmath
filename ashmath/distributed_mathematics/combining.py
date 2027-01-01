@@ -1,11 +1,11 @@
 """Putting many things together on all cores: totals, running totals and random averages."""
 
-import random
 import time
-from math import fsum, sqrt
 
+from ..core.float_functions import fsum, sqrt
 from ..core.num import Num
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from ..monte_carlo.averages import MonteCarloEstimate
 from ..parallel_computing.many_cores import _spread_out
 from ..stochastic_processes.chances import _randomness
@@ -167,7 +167,7 @@ class _RandomPiece:
 
     def __call__(self, piece):
         k, count = piece
-        rng = random.Random(f"{self.seed}/{k}")            # each piece has its own random numbers
+        rng = Random(f"{self.seed}/{k}")            # each piece has its own random numbers
         values = [float(self.f(rng)) for _ in range(count)]
         mean = fsum(values) / count
         return count, mean, fsum((v - mean) ** 2 for v in values)

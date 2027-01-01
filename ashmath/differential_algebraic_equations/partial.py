@@ -1,10 +1,10 @@
 """Partial differential-algebraic equations on a grid: some unknowns change in time, and others follow from them at each time."""
 
 from bisect import bisect_right
-from math import isfinite
 
 from ..calculus.float_code import _float_function, _NoCode
 from ..core.expressions import _arity, _as_expr, _diff, _K, _put, _simplify, _var_names, Expr
+from ..core.float_functions import isfinite
 from ..core.num import Num
 from ..core.vector import _is_function, Vector
 from ..differential_equations.pde import _Condition, dirichlet

@@ -1,9 +1,9 @@
 """Markov chains: what comes next depends only on where you are."""
 
 from collections import Counter
-from fractions import Fraction
-from math import gcd
 
+from ..core.float_functions import gcd
+from ..core.fraction import Fraction
 from ..core.functions import ln
 from ..core.matrix import Matrix
 from ..core.num import Num

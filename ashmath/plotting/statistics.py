@@ -1,8 +1,8 @@
 """Layers for statistics: distributions, areas, histograms, bars, box plots and fitted curves."""
 
 from array import array
-from math import ceil, floor, isfinite, log10
 
+from ..core.float_functions import ceil, floor, isfinite, log10
 from ..core.functions import sqrt
 from ..core.num import Num
 from ..core.state import _Live, LIBRARY

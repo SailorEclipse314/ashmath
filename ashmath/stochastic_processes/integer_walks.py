@@ -1,7 +1,6 @@
 """Random walks on the whole numbers and on grids."""
 
-from fractions import Fraction
-
+from ..core.fraction import Fraction
 from ..core.functions import pi, sqrt
 from ..core.num import Num
 from .chances import _as_number, _checked_chances, _count_of, _Digits, _done, _Picker, _randomness, _short, _solve, _to_num

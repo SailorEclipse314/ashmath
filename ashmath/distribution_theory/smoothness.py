@@ -1,9 +1,8 @@
 """Where a formula is smooth: bounds for its parts, places where it can have a corner or blow up, and test functions."""
 
-import math
-
 from ..calculus.roots import polyroots
 from ..calculus.fractions import _coefficients, _NoFormula
+from ..core import float_functions as floats
 from ..core.expressions import (
     _call, _CantWrite, _diff, _evaluate, _Formula, _is_c, _K, _put, _simplify, _trace, _unknown_names, Expr)
 from ..core.num import Num
@@ -20,7 +19,7 @@ class _Unsure(Exception):
     """No bound is known."""
 
 
-_INF = math.inf
+_INF = floats.inf
 
 
 def _number(v):
@@ -64,7 +63,7 @@ def _bounds(t, box):
         v = _float(args[0])
         return v, v
     if op in ("pi", "e"):
-        v = math.pi if op == "pi" else math.e
+        v = floats.pi if op == "pi" else floats.e
         return v, v
     if op == "neg":
         a, b = _bounds(args[0], box)
@@ -107,19 +106,19 @@ def _bounds(t, box):
         if name in ("sin", "cos", "erf", "tanh"):
             return -1, 1
         if name == "atan":
-            return math.atan(a), math.atan(b)
+            return floats.atan(a), floats.atan(b)
         if name == "exp":
-            return math.exp(a) if a < 700 else 1e300, math.exp(b) if b < 700 else _INF
+            return floats.exp(a) if a < 700 else 1e300, floats.exp(b) if b < 700 else _INF
         if name == "cosh":
             return 1, _INF
         if name == "abs":
             return (0 if a <= 0 <= b else min(abs(a), abs(b))), max(abs(a), abs(b))
         if name == "sqrt" and a >= 0:
-            return math.sqrt(a), math.sqrt(b)
+            return floats.sqrt(a), floats.sqrt(b)
         if name == "ln" and a > 0:
-            return math.log(a), math.log(b) if b < _INF else _INF
+            return floats.log(a), floats.log(b) if b < _INF else _INF
         if name in ("sinh", "asinh"):
-            f = getattr(math, name)
+            f = getattr(floats, name)
             return f(a) if abs(a) < 700 else a, f(b) if abs(b) < 700 else b
     raise _Unsure
 
@@ -449,10 +448,18 @@ class TestFunction:
         orders = _read_orders(orders, len(self._names))
         return self._make(_derived(self._tree, orders), self._names, self._box)
 
-    def integral(self):
-        """The integral over all places, to 15 digits."""
+    def integral(self, precision=None):
+        """The integral over all places, to precision digits, or Num.precision if you leave that out."""
         from .distributions import _inside, _integrated
-        return _integrated(self._tree, list(range(len(self._names))), _inside(self._box), 15)
+        from .nested import _shown
+        digits = Num.precision if precision is None else _whole_number(precision, "precision")
+        old = Num.precision
+        Num.precision = max(old, digits + 10)
+        try:
+            found = _integrated(self._tree, list(range(len(self._names))), _inside(self._box, digits + 13), digits + 3)
+        finally:
+            Num.precision = old
+        return _shown(*found, digits)
 
     def _with(self, other, how):
         if isinstance(other, TestFunction):

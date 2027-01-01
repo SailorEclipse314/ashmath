@@ -11,6 +11,7 @@
 #include <string>
 
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -30,7 +31,7 @@ double to_double(const Real& x) {
     if (top > 300) return x.is_negative() ? -1e300 : 1e300;
     double r = 0;
     for (std::size_t i = x.m.size(), used = 0; i-- && used < 2; used++)
-        r += (double)x.m[i] * std::pow(10.0, (double)(((long long)i + x.k.clamp()) * LIMB_DIGITS));
+        r += (double)x.m[i] * flt::pow(10.0, (double)(((long long)i + x.k.clamp()) * LIMB_DIGITS));
     return x.is_negative() ? -r : r;
 }
 
@@ -52,7 +53,7 @@ long long top_of(const Complex& z) { return std::max(top_of(z.re), top_of(z.im))
 
 long long digits_before_point(double x) {   // at least 1
     x = std::fabs(x);
-    return x < 10 ? 1 : (long long)std::floor(std::log10(x)) + 1;
+    return x < 10 ? 1 : (long long)std::floor(flt::log10(x)) + 1;
 }
 
 Real minus(const Real& x, const Real& y, long long p) { return add(x, -y, p); }
@@ -94,7 +95,7 @@ Complex digamma(const Complex& z, long long p) {
 
 Real siegel_theta(const Real& t, long long p) {
     double size = std::fabs(to_double(t));
-    long long g = p + 5 + digits_before_point(size * (std::log(size + 2) + 1));
+    long long g = p + 5 + digits_before_point(size * (flt::log(size + 2) + 1));
     if (size > (double)p + 20) {
         // Its asymptotic series, whose smallest term is near e**(-pi t):
         // t/2 log(t / 2 pi) - t/2 - pi/8 + sum (1 - 2**(1-2k)) |B_2k| / (4k (2k-1) t**(2k-1))
@@ -220,7 +221,7 @@ private:
     void make_c(std::size_t J) {   // makes sure there are at least J
         if (c_.size() >= J) return;
         J = std::max(J, c_.size() * 3 / 2);
-        double lost = 0.61 * (double)J + std::lgamma((double)J + 1) / std::log(10.0) -
+        double lost = 0.61 * (double)J + flt::lgamma((double)J + 1) / flt::log(10.0) -
                       0.196 * (double)J;
         long long P = p_ + 10 + (long long)lost;
         std::vector<BigInt> A = secant_numbers(J);
@@ -302,7 +303,7 @@ private:
             pi_power = multiply(pi_power, pi_, P);
         }
         std::vector<double> log_factorial(jmax + 1);   // log10 j!
-        for (std::size_t j = 0; j <= jmax; j++) log_factorial[j] = std::lgamma((double)j + 1) / std::log(10.0);
+        for (std::size_t j = 0; j <= jmax; j++) log_factorial[j] = flt::lgamma((double)j + 1) / flt::log(10.0);
         // The coefficient of p**j is sum_l r_l c[n] (2n)! / j! with n = (j + m) / 2.
         for (std::size_t l = 0; l <= 3 * k / 2; l++, two_power = multiply(two_power, 2, P)) {
             std::size_t m = 3 * k - 2 * l;
@@ -396,9 +397,9 @@ const Logs& logs_for(std::size_t N, long long P, long long q) {
 bool riemann_siegel(const Real& t, long long w, Real& out) {
     double td = to_double(t);
     // Each correction term is roughly a times smaller than the one before.
-    if (td < 30 || (double)(w + 3) > 0.95 * (double)MOST_TERMS * std::log10(std::sqrt(td / (2 * PI))))
+    if (td < 30 || (double)(w + 3) > 0.95 * (double)MOST_TERMS * flt::log10(std::sqrt(td / (2 * PI))))
         return false;
-    long long dt = digits_before_point(td * (std::log(td) + 1));
+    long long dt = digits_before_point(td * (flt::log(td) + 1));
     long long P = w + dt + 8, q = w + 6;
     Real a = sqrt(divide(t, multiply(pi(P), 2, P), P), P);
     long long N = (long long)std::floor(to_double(a));
@@ -418,7 +419,7 @@ bool riemann_siegel(const Real& t, long long w, Real& out) {
     Complex X;
     std::vector<long long> sizes;
     long long goal = -(w + 3);
-    double log_a = std::log10(to_double(a));
+    double log_a = flt::log10(to_double(a));
     auto accuracy = [&](std::size_t k) { return w + 5 - (long long)((double)k * log_a); };
     table->prepare((std::size_t)((double)(w + 3) / log_a) + 4, accuracy);
     bool done = false;
@@ -538,7 +539,7 @@ void prepare_fast(double T) {
         fast.log_n.resize(need);
         fast.root_n.resize(need);
         for (std::size_t n = std::max<std::size_t>(start, 1); n < need; n++) {
-            fast.log_n[n] = std::log((double)n);
+            fast.log_n[n] = flt::log((double)n);
             fast.root_n[n] = 1 / std::sqrt((double)n);
         }
     }
@@ -553,31 +554,31 @@ double theta_tail(double t) {
 
 double theta_fast(double t) {
     if (t < 0) return -theta_fast(-t);
-    if (t >= 30) return t / 2 * std::log(t / (2 * PI)) - t / 2 - PI / 8 + theta_tail(t);
+    if (t >= 30) return t / 2 * flt::log(t / (2 * PI)) - t / 2 - PI / 8 + theta_tail(t);
     // Im log Gamma(1/4 + i t/2) by Stirling's series after moving up by 20
     constexpr int UP = 20;
     double turned = 0;
-    for (int j = 0; j < UP; j++) turned += std::atan2(t / 2, 0.25 + j);
+    for (int j = 0; j < UP; j++) turned += flt::atan2(t / 2, 0.25 + j);
     cd w(0.25 + UP, t / 2), v = 1.0 / (w * w);
     cd series = (1.0 / w) * (1.0 / 12 + v * (-1.0 / 360 + v * (1.0 / 1260 + v * (-1.0 / 1680 +
                 v * (1.0 / 1188 + v * (-691.0 / 360360))))));
-    cd lg = (w - 0.5) * std::log(w) - w + series;
-    return lg.imag() - turned - t / 2 * std::log(PI);
+    cd lg = (w - 0.5) * flt::log(w) - w + series;
+    return lg.imag() - turned - t / 2 * flt::log(PI);
 }
 
 double theta_slope_fast(double t) {
     t = std::fabs(t);
     if (t >= 30) {
         double v = 1 / (t * t);
-        return 0.5 * std::log(t / (2 * PI)) -
+        return 0.5 * flt::log(t / (2 * PI)) -
                v * (1.0 / 48 + v * (7.0 / 1920 + v * (31.0 / 16128 + v * (127.0 / 61440))));
     }
     constexpr int UP = 20;
     cd z(0.25, t / 2), w = z + (double)UP, v = 1.0 / (w * w);
-    cd psi = std::log(w) - 0.5 / w - v * (1.0 / 12 + v * (-1.0 / 120 + v * (1.0 / 252 +
+    cd psi = flt::log(w) - 0.5 / w - v * (1.0 / 12 + v * (-1.0 / 120 + v * (1.0 / 252 +
              v * (-1.0 / 240 + v * (1.0 / 132 + v * (-691.0 / 32760))))));
     for (int j = 0; j < UP; j++) psi -= 1.0 / (z + (double)j);
-    return 0.5 * psi.real() - 0.5 * std::log(PI);
+    return 0.5 * psi.real() - 0.5 * flt::log(PI);
 }
 
 double z_euler_maclaurin(double t) {
@@ -585,10 +586,10 @@ double z_euler_maclaurin(double t) {
     cd s(0.5, t), sum = 0;
     for (std::size_t n = 1; n < N; n++) {
         double phase = t * fast.log_n[n];
-        sum += fast.root_n[n] * cd(std::cos(phase), -std::sin(phase));
+        sum += fast.root_n[n] * cd(flt::cos(phase), -flt::sin(phase));
     }
     double phase = t * fast.log_n[N];
-    cd last = fast.root_n[N] * cd(std::cos(phase), -std::sin(phase));
+    cd last = fast.root_n[N] * cd(flt::cos(phase), -flt::sin(phase));
     sum += (double)N * last / (s - 1.0) + 0.5 * last;
     cd part = s * last / (double)N;   // s (s+1) ... (s+2k-2) N**(-s-2k+1)
     for (int k = 1; k < (int)fast.bernoulli.size() - 1; k++) {
@@ -598,7 +599,7 @@ double z_euler_maclaurin(double t) {
         part *= (s + (2.0 * k - 1)) * (s + 2.0 * k) / ((double)N * (double)N);
     }
     double theta = theta_fast(t);
-    return std::cos(theta) * sum.real() - std::sin(theta) * sum.imag();
+    return flt::cos(theta) * sum.real() - flt::sin(theta) * sum.imag();
 }
 
 // sin x and cos x for many x at once, |x| < 10**15. The x are reduced by
@@ -635,7 +636,7 @@ double z_riemann_siegel(double t, double* slope = nullptr, double tiny = 1e-18) 
     std::size_t N = (std::size_t)a;
     double p = 1 - 2 * (a - (double)N);
     double tail = theta_tail(t);
-    double theta = t / 2 * std::log(t / (2 * PI)) - t / 2 - PI / 8 + tail;
+    double theta = t / 2 * flt::log(t / (2 * PI)) - t / 2 - PI / 8 + tail;
     thread_local std::vector<double> phases, sines, cosines;
     phases.resize(N + 1);
     sines.resize(N + 1);
@@ -669,12 +670,12 @@ double z_riemann_siegel(double t, double* slope = nullptr, double tiny = 1e-18) 
         previous = size;
         scale /= a;
     }
-    double c = std::cos(tail), s = std::sin(tail), root = 1 / std::sqrt(a);
+    double c = flt::cos(tail), s = flt::sin(tail), root = 1 / std::sqrt(a);
     double rotated = c * X.real() - s * X.imag();
     double correction = 2 * root * rotated;
     double sign = N % 2 ? 1 : -1;
     if (slope) {
-        double dtail = theta_slope_fast(t) - 0.5 * std::log(t / (2 * PI));
+        double dtail = theta_slope_fast(t) - 0.5 * flt::log(t / (2 * PI));
         // d/dt Re(e^(i tail) X) = Re(e^(i tail) (i tail' X + X'))
         cd inner = cd(0, dtail) * X + dX;
         double drotated = c * inner.real() - s * inner.imag();
@@ -694,11 +695,11 @@ double z_fast(double t) {   // after prepare_fast
 // ---------------------------------------------------------------------------
 
 double lambert_w(double x) {   // the principal branch, for x >= -1/e
-    double w = x < -0.25 ? -1 + std::sqrt(std::max(0.0, 2 * (1 + std::exp(1.0) * x)))
-             : x < 3     ? std::log1p(x)
-                         : std::log(x) - std::log(std::log(x));
+    double w = x < -0.25 ? -1 + std::sqrt(std::max(0.0, 2 * (1 + flt::exp(1.0) * x)))
+             : x < 3     ? flt::log1p(x)
+                         : flt::log(x) - flt::log(flt::log(x));
     for (int i = 0; i < 50; i++) {
-        double e = std::exp(w), f = w * e - x;
+        double e = flt::exp(w), f = w * e - x;
         double step = f / (e * (w + 1) - (w + 2) * f / (2 * w + 2));
         w -= step;
         if (std::fabs(step) <= 1e-16 * (1 + std::fabs(w))) break;
@@ -708,7 +709,7 @@ double lambert_w(double x) {   // the principal branch, for x >= -1/e
 
 double gram_fast(double n) {
     // theta(t) is about t/2 log(t / 2 pi e) - pi/8, which Lambert's W inverts.
-    double g = 2 * PI * std::exp(1 + lambert_w((8 * n + 1) / (8 * std::exp(1.0))));
+    double g = 2 * PI * flt::exp(1 + lambert_w((8 * n + 1) / (8 * flt::exp(1.0))));
     for (int i = 0; i < 60; i++) {
         double step = (theta_fast(g) - n * PI) / theta_slope_fast(g);
         g -= step;
@@ -1000,7 +1001,7 @@ void scan(double T, F take) {
     }
 }
 
-double absolute_error_fast(double t) { return 4e-16 * t * (1 + std::log(t)); }
+double absolute_error_fast(double t) { return 4e-16 * t * (1 + flt::log(t)); }
 
 Real polish(const Bracket& b, long long digits) {
     long long before = digits_before_point(b.high);
@@ -1012,7 +1013,7 @@ Real polish(const Bracket& b, long long digits) {
         double slope;
         z_riemann_siegel(x, &slope);
         double size = std::fabs(slope);
-        long long w = want + 3 + (size < 1 ? (long long)std::ceil(-std::log10(std::max(size, 1e-30))) : 0);
+        long long w = want + 3 + (size < 1 ? (long long)std::ceil(-flt::log10(std::max(size, 1e-30))) : 0);
         long long P = w + before + 5;
         Real X = real_of(x), S = real_of(slope);
         for (int i = 0; i < 100; i++) {
@@ -1026,7 +1027,7 @@ Real polish(const Bracket& b, long long digits) {
     }
     // the secant method, from just outside the floats' bracket
     double slope = b.high > b.low ? std::fabs((b.z_high - b.z_low) / (b.high - b.low)) : 1;
-    long long w = want + 3 + (slope < 1 ? (long long)std::ceil(-std::log10(std::max(slope, 1e-30))) : 0);
+    long long w = want + 3 + (slope < 1 ? (long long)std::ceil(-flt::log10(std::max(slope, 1e-30))) : 0);
     long long P = w + before + 5;
     double pad = 4 * absolute_error_fast(b.high);
     Real x0 = real_of(b.low - pad), x1 = real_of(b.high + pad);
@@ -1065,7 +1066,7 @@ std::vector<Real> zeta_zeros(double T, long long digits) {
     in_parallel(brackets.size(), each * (double)brackets.size(), [&](std::size_t i) {
         Bracket& b = brackets[i];
         long long before = digits_before_point(b.high);
-        double unit = std::pow(10.0, (double)(before - digits)), error = absolute_error_fast(b.high);
+        double unit = flt::pow(10.0, (double)(before - digits)), error = absolute_error_fast(b.high);
         bool floats = digits <= 15 && error * 1000 < unit;
         if (!floats) {
             brent(b, 0);
@@ -1124,7 +1125,7 @@ bool z_positive(double t) {
 // any height. Returns -1 if it can't settle the count.
 long long turing_count(double T) {
     prepare_fast(T + 1000);
-    double L = std::log(T + 1000);
+    double L = flt::log(T + 1000);
     std::size_t K = (std::size_t)std::ceil(0.0061 * L * L + 0.08 * L) + 1;
     long long middle = (long long)std::floor(theta_fast(T) / PI);
     for (long long width = 50 + 20 * (long long)K; width <= 20000; width *= 2) {

@@ -1,8 +1,8 @@
 """Pendulums that hang from each other."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..core.vector import Vector
 from ..plotting.plot import Plot
 from . import kernels
@@ -72,10 +72,10 @@ class PendulumSimulation(Simulation):
             raise ValueError("there must be 1 to 50 angles")
         if not isinstance(copies, int) or not 1 <= copies <= 5000:
             raise ValueError("copies must be a whole number from 1 to 5000")
-        angles = [math.radians(a) for a in _each(angles, n, "deg", "angles")]
-        spins = [math.radians(a) for a in _each(spins, n, "deg/s", "spins")]
+        angles = [floats.radians(a) for a in _each(angles, n, "deg", "angles")]
+        spins = [floats.radians(a) for a in _each(spins, n, "deg/s", "spins")]
         self._lengths, self._masses = _each(lengths, n, "m", "lengths", above=0), _each(masses, n, "kg", "masses", above=0)
-        apart = math.radians(_number(apart, "deg", "apart"))
+        apart = floats.radians(_number(apart, "deg", "apart"))
         self._state = array("d", [v for k in range(copies) for v in [angles[0] + k * apart] + angles[1:] + spins])
         self._copies = copies
         g = _number(gravity, "m/s^2", "gravity")
@@ -89,8 +89,8 @@ class PendulumSimulation(Simulation):
             copy_, link = divmod(k, self._links)
             start = copy_ * 2 * self._links
             x, y = self.positions_of(copy_)[link - 1] if link else (0.0, 0.0)
-            if math.hypot(place[0] - x, place[1] - y) > 1e-9:
-                self._state[start + link] = math.atan2(place[0] - x, y - place[1])
+            if floats.hypot(place[0] - x, place[1] - y) > 1e-9:
+                self._state[start + link] = floats.atan2(place[0] - x, y - place[1])
             for i in range(self._links):
                 self._state[start + self._links + i] = 0.0
             return duration
@@ -111,7 +111,7 @@ class PendulumSimulation(Simulation):
         """
         start, x, y, found = copy * 2 * self._links, 0.0, 0.0, []
         for a, size in zip(self._state[start:start + self._links], self._lengths):
-            x, y = x + size * math.sin(a), y - size * math.cos(a)
+            x, y = x + size * floats.sin(a), y - size * floats.cos(a)
             found.append((x, y))
         return found
 
@@ -123,7 +123,7 @@ class PendulumSimulation(Simulation):
     @property
     def angles(self):
         """The angles of the first pendulum now, in degrees. They can be more than 360."""
-        return [math.degrees(a) for a in self._state[:self._links]]
+        return [floats.degrees(a) for a in self._state[:self._links]]
 
     def _last(self):
         return self.angles[-1]
@@ -132,7 +132,7 @@ class PendulumSimulation(Simulation):
         """The energy of the motion of the first pendulum now, in J."""
         n, u, v, total = self._links, 0.0, 0.0, 0.0
         for a, w, size, m in zip(self._state[:n], self._state[n:2 * n], self._lengths, self._masses):
-            u, v = u + size * w * math.cos(a), v + size * w * math.sin(a)
+            u, v = u + size * w * floats.cos(a), v + size * w * floats.sin(a)
             total += m * (u * u + v * v) / 2
         return total
 

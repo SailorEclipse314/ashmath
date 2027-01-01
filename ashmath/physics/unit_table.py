@@ -1,8 +1,8 @@
 """The units that ashmath knows, and reading and writing them as text."""
 
 import re
-from fractions import Fraction
 
+from ..core.fraction import Fraction
 from ..core.functions import pi
 from ..core.num import Num
 from ..constants.physical import astronomical_unit, atomic_mass, parsec, solar_mass

@@ -330,7 +330,7 @@ class RotationAlgebra:
     """
 
     def __init__(self, theta):
-        from fractions import Fraction
+        from ..core.fraction import Fraction
         self._exact = None
         if isinstance(theta, (int, Fraction)) or isinstance(theta, str) and "." not in theta:
             self._exact = Fraction(theta)

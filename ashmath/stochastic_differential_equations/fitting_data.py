@@ -1,8 +1,7 @@
 """From data to an equation: the letters of a stochastic differential equation that make a path most likely."""
 
-from math import exp as _exp, expm1, isfinite, log as _log, pi as _pi, sqrt as _root
-
 from ..calculus.float_code import _float_function, _NoCode, _solved, _TROUBLE
+from ..core.float_functions import exp as _exp, expm1, isfinite, log as _log, pi as _pi, sqrt as _root
 from ..core.num import Num
 from ..core.expressions import _simplify
 from ..stochastic_calculus.ito_formulas import _slope

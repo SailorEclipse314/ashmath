@@ -1,8 +1,8 @@
 """Waves of light in a plane, with glass and mirrors."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, Simulation
@@ -115,7 +115,7 @@ class LightSimulation(Simulation):
         self.index = _index(index)
         waves = _number(wavelength, "um", "the wavelength", above=0)
         if waves < 6 * self._cell:
-            raise ValueError(f"the wavelength needs more cells, at least {math.ceil(12 * max(sides) / waves)} for this size")
+            raise ValueError(f"the wavelength needs more cells, at least {floats.ceil(12 * max(sides) / waves)} for this size")
         self._pulse = None if pulse is None else _number(pulse, "fs", "the pulse", above=0)
         self._phase, self._rest, self._lights, self._bright = 0.0, 0.0, [], 1.5
         self._slider("wavelength", waves, max(6 * self._cell, waves / 2), 2 * waves)
@@ -166,13 +166,13 @@ class LightSimulation(Simulation):
         place = [_number(v, "um", "the place") for v in at]
         if len(place) != 2 or any(not 0 <= v <= size for v, size in zip(place, self._size)):
             raise ValueError("the light must be at a place inside")
-        turn = math.radians(_number(angle, "deg", "the angle"))
-        if abs(turn) > math.radians(60) + 1e-9:
+        turn = floats.radians(_number(angle, "deg", "the angle"))
+        if abs(turn) > floats.radians(60) + 1e-9:
             raise ValueError("the angle must be from -60 to 60 degrees")
         if self.time > 0:
             self.start_again()
         self._lights = self._lights + [(kind, place, turn, _number(width, "um", "the width", above=0),
-                                        _number(strength, "", "the strength"), 2 * math.pi * _number(delay, "", "the delay"))]
+                                        _number(strength, "", "the strength"), 2 * floats.pi * _number(delay, "", "the delay"))]
         self._saved = self._copy()
         self._touched()
         return self
@@ -251,23 +251,23 @@ class LightSimulation(Simulation):
                 delays.append(late)
                 continue
             n = self._index[middle * nx + i] or 1.0
-            k = 2 * math.pi * n * a / self.wavelength
+            k = 2 * floats.pi * n * a / self.wavelength
             # Two lines about a quarter of a wave apart. To the left their waves cancel each other.
-            back = max(1, min(i, round(math.pi / 2 / k / math.cos(turn))))
-            half = k * back * math.cos(turn)
+            back = max(1, min(i, round(floats.pi / 2 / k / floats.cos(turn))))
+            half = k * back * floats.cos(turn)
             for j in range(ny):
                 if not self._index[j * nx + i] or i < back or not self._index[j * nx + i - back]:
                     continue
                 up = (j + 0.5) * a - y
-                part = strength * n * math.cos(turn) / (2 * math.sin(half))
+                part = strength * n * floats.cos(turn) / (2 * floats.sin(half))
                 if kind == "beam":
-                    part *= math.exp(-(up * math.cos(turn) / width) ** 2)
+                    part *= floats.exp(-(up * floats.cos(turn) / width) ** 2)
                     if abs(part) < 1e-5:
                         continue
                 cells.extend((j * nx + i, j * nx + i - back))
                 strengths.extend((part, part))
-                delay = late + k / a * up * math.sin(turn)
-                delays.extend((delay, delay + half - math.pi))
+                delay = late + k / a * up * floats.sin(turn)
+                delays.extend((delay, delay + half - floats.pi))
         return cells, strengths, delays
 
     def _advance(self, duration, budget=0):
@@ -276,18 +276,18 @@ class LightSimulation(Simulation):
         else:
             self._before = None
         length = _STEP * self._cell / _C * 1e-15          # of a step, in s
-        steps = math.floor((duration + self._rest) / length + 1e-6)
+        steps = floats.floor((duration + self._rest) / length + 1e-6)
         if not steps:
             self._rest += duration
             return duration
-        frequency = 2 * math.pi * self._cell / self.wavelength
+        frequency = 2 * floats.pi * self._cell / self.wavelength
         middle, width = (0.0, 0.0) if self._pulse is None else (2.5 * self._pulse * _C / self._cell, self._pulse * _C / self._cell)
         numbers = (_STEP, frequency, self._phase, (self.time - self._rest) / length * _STEP, middle, width,
-                   math.exp(-_STEP * frequency / (6 * math.pi)))
+                   floats.exp(-_STEP * frequency / (6 * floats.pi)))
         done, state = kernels.run_light(self._state.tobytes(), self._counts[0], self._index.tobytes(), self._loss.tobytes(), self._sides, numbers,
                                         *[v.tobytes() for v in self._sources()], steps, budget)
         self._state = kernels._numbers(state)
-        self._phase = (self._phase + done * _STEP * frequency) % (2 * math.pi)
+        self._phase = (self._phase + done * _STEP * frequency) % (2 * floats.pi)
         if done < steps:
             went, self._rest = max(0.0, done * length - self._rest), 0.0
             return went
@@ -420,8 +420,8 @@ class LightSimulation(Simulation):
             raise ValueError("the glass must have an index above 1")
         r = 2 * focus * (index - 1)           # the lensmaker's equation, for two equal sides
         high = min(3.2, 0.8 * r)
-        deep = math.sqrt(r * r - high * high)
-        made = cls(lambda x, y: index if max(math.hypot(x - 3.2 + deep, y - 4), math.hypot(x - 3.2 - deep, y - 4)) < r else 1,
+        deep = floats.sqrt(r * r - high * high)
+        made = cls(lambda x, y: index if max(floats.hypot(x - 3.2 + deep, y - 4), floats.hypot(x - 3.2 - deep, y - 4)) < r else 1,
                    wavelength=wavelength, light="beam", width=0.8 * high, show=show)
         made._bright = 2.0
         return made
@@ -468,9 +468,9 @@ class LightSimulation(Simulation):
             As for LightSimulation.
         """
         before, after = _index(before), _index(after)
-        turn = math.radians(_number(angle, "deg", "the angle"))
-        y = max(0.5, min(7.5, 4 - 5 * math.tan(turn)))
-        x = min(6 - (4 - y) / math.tan(turn), 5.0) if turn else 1.0
+        turn = floats.radians(_number(angle, "deg", "the angle"))
+        y = max(0.5, min(7.5, 4 - 5 * floats.tan(turn)))
+        x = min(6 - (4 - y) / floats.tan(turn), 5.0) if turn else 1.0
         return cls(lambda x, y: before if x < 6 else after, light="beam", at=(max(1.0, x), y), angle=angle, width=1.1, show=show)
 
     @classmethod
@@ -487,9 +487,9 @@ class LightSimulation(Simulation):
         index = _index(index)
 
         def glass(x, y):
-            middle = 2.5 + 3 / (1 + math.exp(-1.1 * (x - 6)))
-            slope = 3.3 * math.exp(-1.1 * (x - 6)) / (1 + math.exp(-1.1 * (x - 6))) ** 2
-            return index if abs(y - middle) < 0.3 * math.hypot(1, slope) else 1
+            middle = 2.5 + 3 / (1 + floats.exp(-1.1 * (x - 6)))
+            slope = 3.3 * floats.exp(-1.1 * (x - 6)) / (1 + floats.exp(-1.1 * (x - 6))) ** 2
+            return index if abs(y - middle) < 0.3 * floats.hypot(1, slope) else 1
         return cls(glass, light="beam", at=(1, 2.5), width=0.3, show=show)
 
 

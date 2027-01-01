@@ -1,8 +1,8 @@
 """Finite automata: machines that read a word letter by letter, and only remember which state they are in."""
 
-from fractions import Fraction
 from itertools import islice
 
+from ..core.fraction import Fraction
 from ..logic.relations import _bits
 from .words import _count, _in_order, _letters, _Machine, _states, _word
 

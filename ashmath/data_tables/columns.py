@@ -1,8 +1,7 @@
 """One column of a table: values of one kind, with one unit."""
 
-from fractions import Fraction
-
 from ..constants.physical import PhysicalConstant
+from ..core.fraction import Fraction
 from ..core.functions import sqrt
 from ..core.num import Num
 from ..core.vector import Vector

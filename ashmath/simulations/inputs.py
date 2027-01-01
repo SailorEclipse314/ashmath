@@ -2,14 +2,14 @@
 
 import copy
 import inspect
-import math
 import re
 import threading
 from array import array
 from functools import wraps
-from random import Random
 
+from ..core import float_functions as floats
 from ..core.num import Num
+from ..core.randomness import Random
 from ..core.state import _Live
 from ..core.vector import Vector
 from ..plotting.sliders import Slider
@@ -305,7 +305,7 @@ def find_inputs(simulation):
         for start, value in _given_numbers(given):
             if value is None and call is None:                 # the simulation chose it
                 usual = simulation.__dict__.get(start[-1], simulation.__dict__.get("_" + start[-1]))
-                value = usual if type(usual) is float and usual and math.isfinite(usual) else None
+                value = usual if type(usual) is float and usual and floats.isfinite(usual) else None
             for path, number, unit in _numbers_in(value, start, 500 if start == ("parts",) else _LONGEST) or ():
                 keys = path[len(start) - 1:]                   # without "values"
                 word = simulation._input_name(call, keys, {**given, keys[0]: value})

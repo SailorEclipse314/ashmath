@@ -1,7 +1,6 @@
 """Grids of triangles that fill any shape in the plane."""
 
-from math import atan2, ceil, cos, degrees, hypot, pi, sin
-
+from ..core.float_functions import atan2, ceil, cos, degrees, hypot, pi, sin
 from ..core.vector import _is_function, Vector
 from ..geometry.conics import Conic
 from ..geometry.euclidean import Circle, Polygon

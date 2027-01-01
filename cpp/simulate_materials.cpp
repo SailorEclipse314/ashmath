@@ -6,6 +6,7 @@
 
 #include "simulate.hpp"
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -135,7 +136,7 @@ double run_solid(Solid& s, std::vector<double>& state, const Run& run) {
     Clock clock(run);
     while (double h = clock.step(most)) {
         kick(h / 2);
-        const double kept = std::exp(-s.drag * h);
+        const double kept = flt::exp(-s.drag * h);
         for (std::size_t i = 0; i < n; i++) {
             if (!s.fixed[i]) v[2 * i] *= kept, v[2 * i + 1] *= kept;
             x[2 * i] += h * v[2 * i], x[2 * i + 1] += h * v[2 * i + 1];
@@ -163,7 +164,7 @@ std::vector<double> solid_stress(const Solid& s, const std::vector<double>& stat
         for (std::size_t e : {i, j}) all[3 * e] += a * dx * dx, all[3 * e + 1] += a * dx * dy, all[3 * e + 2] += a * dy * dy;
     }
     for (std::size_t i = 0; i < n; i++) {
-        const double middle = (all[3 * i] + all[3 * i + 2]) / 2, half = std::hypot((all[3 * i] - all[3 * i + 2]) / 2, all[3 * i + 1]);
+        const double middle = (all[3 * i] + all[3 * i + 2]) / 2, half = flt::hypot((all[3 * i] - all[3 * i + 2]) / 2, all[3 * i + 1]);
         out[i] = (middle >= 0 ? middle + half : middle - half) * density / s.masses[i];
     }
     return out;
@@ -195,7 +196,7 @@ double run_cloth(Cloth& c, std::vector<double>& state, const Run& run) {
             const double in = (rel[0] * nx + rel[1] * ny + rel[2] * nz) / twice, push = c.air / 2 * in * std::fabs(in) / 2 / 3;
             for (std::size_t q : p) f[q] += push * nx, f[q + 1] += push * ny, f[q + 2] += push * nz;
         }
-        const double kept = std::exp(-c.drag * h);
+        const double kept = flt::exp(-c.drag * h);
         for (std::size_t i = 0; i < n; i++)
             for (std::size_t d = 0; d < 3; d++) {
                 double& speed = v[3 * i + d];
@@ -259,7 +260,7 @@ struct Force {
 
 // Lennard-Jones, changed a little so that the force and the energy go to 0 at FAR.
 Force between(double r2) {
-    static const double s = std::pow(FAR, -6), end = 24 * (2 * s * s - s) / FAR, least = 4 * (s * s - s);
+    static const double s = flt::pow(FAR, -6), end = 24 * (2 * s * s - s) / FAR, least = 4 * (s * s - s);
     const double near = std::max(r2, 0.5), r = std::sqrt(near), t = 1 / (near * near * near);
     return {(24 * (2 * t * t - t) / r - end) / r, 4 * (t * t - t) - least + (r - FAR) * end};
 }
@@ -324,7 +325,7 @@ std::vector<double> atoms_around(const std::vector<double>& state, std::size_t D
         const double half = between(r2).energy / 2;
         out[4 * pair.first] += half, out[4 * pair.second] += half;
         if (r2 >= 1.5 * 1.5) continue;
-        const double turn = 6 * std::atan2(q[1] - p[1], q[0] - p[0]), re = std::cos(turn), im = std::sin(turn);
+        const double turn = 6 * flt::atan2(q[1] - p[1], q[0] - p[0]), re = flt::cos(turn), im = flt::sin(turn);
         for (std::size_t i : {(std::size_t)pair.first, (std::size_t)pair.second}) out[4 * i + 1] += 1, out[4 * i + 2] += re, out[4 * i + 3] += im;
     }
     return out;

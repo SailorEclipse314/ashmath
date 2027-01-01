@@ -4,10 +4,10 @@ import json
 import runpy
 import sys
 import threading
-from math import floor, log10
 
 from ..calculus.contours import Path
 from ..core import functions
+from ..core.float_functions import floor, log10
 from ..core.num import Num
 from ..core.vector import Vector
 from .axes import _Axes, _Axis

@@ -1,8 +1,8 @@
 """Air that flows around things, and smoke in it."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, _place, Simulation
@@ -156,12 +156,12 @@ class FlowSimulation(Simulation):
 
     def _expected(self, wind, viscosity, buoyancy, smoke, speeds):
         """About how fast it will be."""
-        height, push = self._size[1], math.hypot(*self.push)
-        found = [wind, max(math.hypot(*v) for v in speeds)]
+        height, push = self._size[1], floats.hypot(*self.push)
+        found = [wind, max(floats.hypot(*v) for v in speeds)]
         if buoyancy:
-            found.append(math.sqrt(abs(buoyancy) * max(1.0, *map(abs, smoke)) * height) * 0.7)
+            found.append(floats.sqrt(abs(buoyancy) * max(1.0, *map(abs, smoke)) * height) * 0.7)
         if push:
-            found.append(min(push * height ** 2 / 8 / viscosity, math.sqrt(push * max(self._size))))
+            found.append(min(push * height ** 2 / 8 / viscosity, floats.sqrt(push * max(self._size))))
         return max(found) or max(self._size) / 10
 
     def _middles(self):
@@ -229,7 +229,7 @@ class FlowSimulation(Simulation):
 
     def _advance(self, duration, budget=0):
         h, a = self._step, self._cell
-        steps = math.floor((duration + self._rest) / h + 1e-6)
+        steps = floats.floor((duration + self._rest) / h + 1e-6)
         if self._held is not None:
             self._touch(self._held[1], duration)
         else:
@@ -242,7 +242,7 @@ class FlowSimulation(Simulation):
         numbers = (viscosity, 0.0 if viscosity > 0.01 else 0.1, self.wind * h / a if self._edges == "tunnel" else 0.0,
                    self.push[0] * h * h / a, self.push[1] * h * h / a,
                    self.buoyancy * h * h / a if "buoyancy" in self._sliders else 0.0, self._usual_smoke, self.spread * h / a ** 2,
-                   1 - math.exp(-self.fade * h))
+                   1 - floats.exp(-self.fade * h))
         done, state, x, y = kernels.run_flow(self._state.tobytes(), self._counts[0], self._solid.tobytes(), self._keeps.tobytes(),
                                              *self._across, numbers, steps, budget)
         self._state, self._force = kernels._numbers(state), (x, y)
@@ -269,7 +269,7 @@ class FlowSimulation(Simulation):
             self._fill(near, self.mouse == "wall")
             return
         u, v = ((q - p) / duration * self._step / a for p, q in zip(before, (x, y)))
-        size = math.hypot(u, v)
+        size = floats.hypot(u, v)
         f = min(1.0, 0.15 / size) if size else 0.0
         for k in near:
             if self._solid[k]:
@@ -312,7 +312,7 @@ class FlowSimulation(Simulation):
             raise ValueError(f"there is no {what!r}, only x, y, speed, curl, pressure and smoke")
         u, v = (kernels._numbers(kernels.flow_field(*given, k)) if what != "xy"[2 - k] else None for k in (1, 2))
         if what == "speed":
-            return array("d", [math.hypot(a, b) * speed for a, b in zip(u, v)])
+            return array("d", [floats.hypot(a, b) * speed for a, b in zip(u, v)])
         return array("d", [a * speed for a in (u if what == "x" else v)])
 
     def at(self, x, y):
@@ -371,7 +371,7 @@ class FlowSimulation(Simulation):
         """The Reynolds number: the fastest expected speed or the wind, times how high the solid things are, or the whole
         picture without any, divided by the viscosity."""
         speed = self.wind if self._edges == "tunnel" else self.fastest
-        return speed * (self._height() or self._size[1]) / self.viscosity if self.viscosity else math.inf
+        return speed * (self._height() or self._size[1]) / self.viscosity if self.viscosity else floats.inf
 
     def _fastest_now(self):
         return max((v for v in self._field("speed") if v == v), default=0.0)
@@ -428,8 +428,8 @@ class FlowSimulation(Simulation):
         cells : int, optional
             How many cells it is long.
         """
-        turn = math.radians(_number(angle, "deg", "the angle"))
-        c, s = math.cos(turn), math.sin(turn)
+        turn = floats.radians(_number(angle, "deg", "the angle"))
+        c, s = floats.cos(turn), floats.sin(turn)
 
         def turned(x, y):                     # from the front end of a wing
             x, y = x - 0.7, y - 0.55
@@ -439,7 +439,7 @@ class FlowSimulation(Simulation):
             x, y = (v / 0.6 for v in turned(x, y))
             if not 0 <= x <= 1:
                 return False
-            return abs(y) <= 0.75 * (0.2969 * math.sqrt(x) + x * (-0.126 + x * (-0.3516 + x * (0.2843 - x * 0.1036)))) + 0.006
+            return abs(y) <= 0.75 * (0.2969 * floats.sqrt(x) + x * (-0.126 + x * (-0.3516 + x * (0.2843 - x * 0.1036)))) + 0.006
 
         def plate(x, y):
             x, y = turned(x, y)
@@ -486,8 +486,8 @@ class FlowSimulation(Simulation):
             How many cells it is wide.
         """
         made = cls(size=(3, 1), cells=cells, edges="pipe", viscosity=viscosity, buoyancy=buoyancy,
-                   fastest=0.6 * math.sqrt(abs(buoyancy) or 1),
-                   smoke=lambda x, y: 1 - y + 0.02 * math.sin(7 * x + 1) * math.sin(3 * y) * math.cos(17 * x), pace=1)
+                   fastest=0.6 * floats.sqrt(abs(buoyancy) or 1),
+                   smoke=lambda x, y: 1 - y + 0.02 * floats.sin(7 * x + 1) * floats.sin(3 * y) * floats.cos(17 * x), pace=1)
         made._usual_smoke, made._named, edge = 0.5, "temperature", made._cell
         made.put(lambda x, y: y < edge, smoke=1, keep=True)
         return made.put(lambda x, y: y > made._size[1] - edge, smoke=0, keep=True)
@@ -504,7 +504,7 @@ class FlowSimulation(Simulation):
             How many cells it is wide.
         """
         def speed(x, y):
-            return math.tanh((0.25 - abs(y - 0.5)) / 0.02), 0.04 * math.sin(4 * math.pi * x)
+            return floats.tanh((0.25 - abs(y - 0.5)) / 0.02), 0.04 * floats.sin(4 * floats.pi * x)
         return cls(size=(1, 1), cells=cells, edges="around", viscosity=viscosity, start=speed, spread=2e-5,
                    smoke=lambda x, y: 1 if abs(y - 0.5) < 0.25 else 0, pace=0.25)
 
@@ -514,4 +514,4 @@ def _apart(p, a, b):
     way = [b[0] - a[0], b[1] - a[1]]
     long = way[0] ** 2 + way[1] ** 2
     t = max(0.0, min(1.0, ((p[0] - a[0]) * way[0] + (p[1] - a[1]) * way[1]) / long)) if long else 0.0
-    return math.hypot(a[0] + t * way[0] - p[0], a[1] + t * way[1] - p[1])
+    return floats.hypot(a[0] + t * way[0] - p[0], a[1] + t * way[1] - p[1])

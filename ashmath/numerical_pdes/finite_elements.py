@@ -1,8 +1,7 @@
 """Finite elements: partial differential equations on any shape in the plane."""
 
-from math import hypot
-
 from ..core.expressions import _arity
+from ..core.float_functions import hypot
 from ..core.vector import _is_function, Vector
 from ..differential_equations.pde import _Condition
 from ..fast_algorithms.multigrid import Multigrid

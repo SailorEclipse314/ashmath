@@ -12,8 +12,8 @@ import time
 import traceback
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from math import log10
 
+from ..core.float_functions import log10
 from ..core.num import Num
 from ..core.state import LIBRARY
 from .axes import _DeepAxes, AXIS_FUNCTIONS

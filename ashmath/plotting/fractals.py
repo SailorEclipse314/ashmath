@@ -6,11 +6,11 @@ formula z may also settle somewhere, and then the color says where.
 """
 
 from array import array
-from cmath import exp as cexp, phase
-from math import isfinite, log2
 
 from ..calculus.derivatives import derivative
 from ..core.expressions import _Condition
+from ..core.float_functions import isfinite, log2
+from ..core.float_functions import complex_exp as cexp, phase
 from ..core.functions import imag, real
 from ..core.num import Num
 from ..core.state import _comparing, _Live

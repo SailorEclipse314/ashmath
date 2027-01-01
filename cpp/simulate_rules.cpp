@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "simulate_clock.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -24,33 +25,33 @@ void work_out(const Rules& r, std::size_t inputs, std::size_t from, std::size_t 
             case SUB: out = a - b; break;
             case MUL: out = a * b; break;
             case DIV: out = a / b; break;
-            case POW: out = std::pow(a, b); break;
+            case POW: out = flt::pow(a, b); break;
             case NEG: out = -a; break;
             case SQRT: out = std::sqrt(a); break;
-            case EXP: out = std::exp(a); break;
-            case LN: out = std::log(a); break;
-            case LOG: out = std::log10(a); break;
-            case SIN: out = std::sin(a); break;
-            case COS: out = std::cos(a); break;
-            case TAN: out = std::tan(a); break;
-            case ASIN: out = std::asin(a); break;
-            case ACOS: out = std::acos(a); break;
-            case ATAN: out = std::atan(a); break;
-            case SINH: out = std::sinh(a); break;
-            case COSH: out = std::cosh(a); break;
-            case TANH: out = std::tanh(a); break;
-            case ASINH: out = std::asinh(a); break;
-            case ACOSH: out = std::acosh(a); break;
-            case ATANH: out = std::atanh(a); break;
+            case EXP: out = flt::exp(a); break;
+            case LN: out = flt::log(a); break;
+            case LOG: out = flt::log10(a); break;
+            case SIN: out = flt::sin(a); break;
+            case COS: out = flt::cos(a); break;
+            case TAN: out = flt::tan(a); break;
+            case ASIN: out = flt::asin(a); break;
+            case ACOS: out = flt::acos(a); break;
+            case ATAN: out = flt::atan(a); break;
+            case SINH: out = flt::sinh(a); break;
+            case COSH: out = flt::cosh(a); break;
+            case TANH: out = flt::tanh(a); break;
+            case ASINH: out = flt::asinh(a); break;
+            case ACOSH: out = flt::acosh(a); break;
+            case ATANH: out = flt::atanh(a); break;
             case ABS: out = std::fabs(a); break;
             case SIGN: out = (a > 0) - (a < 0); break;
             case FLOOR: out = std::floor(a); break;
-            case ATAN2: out = std::atan2(a, b); break;
+            case ATAN2: out = flt::atan2(a, b); break;
             case MIN: out = b < a ? b : a; break;
             case MAX: out = b > a ? b : a; break;
             case LESS: out = a < b ? 1 : 0; break;
             case CHOOSE: out = a != 0 ? b : v[s.c]; break;
-            case ERF: out = std::erf(a); break;
+            case ERF: out = flt::erf(a); break;
             default: break;
         }
     }
@@ -138,7 +139,7 @@ double run_rules(const Rules& r, double time, std::vector<double>& y, std::vecto
         h = std::min(h, run.duration - done);
         const double wrong = step(time + done, h);
         if (!(wrong <= 1)) {
-            h *= std::isfinite(wrong) ? std::max(0.1, 0.9 * std::pow(wrong, -0.2)) : 0.1;
+            h *= std::isfinite(wrong) ? std::max(0.1, 0.9 * flt::pow(wrong, -0.2)) : 0.1;
             if (h < 1e-15 * std::max(run.duration, std::fabs(time + done))) throw std::domain_error("stuck");
             continue;
         }
@@ -175,7 +176,7 @@ double run_rules(const Rules& r, double time, std::vector<double>& y, std::vecto
             if (!(is[k] < 0)) flags[k] = 0;
         done = h >= run.duration - done ? run.duration : done + h;
         std::swap(y, next), std::swap(slopes[0], slopes[STAGES - 1]), std::swap(was, is);
-        h *= std::min(5.0, 0.9 * std::pow(std::max(wrong, 1e-10), -0.2));
+        h *= std::min(5.0, 0.9 * flt::pow(std::max(wrong, 1e-10), -0.2));
     }
     return done;
 }

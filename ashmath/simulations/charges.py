@@ -1,12 +1,12 @@
 """Charges in electric and magnetic fields."""
 
-import math
-import random
 import time
 from array import array
 
+from ..core import float_functions as floats
 from ..core.functions import cos, sqrt
 from ..core.num import Num
+from ..core.randomness import Random
 from ..plotting.drawing import _Function, Drawer
 from ..plotting.plot import Plot
 from . import kernels
@@ -193,9 +193,9 @@ class ChargeSimulation(Simulation):
 
     def _longest(self, electric, magnetic):
         """How long the fields can count as the same: a small part of a circle, and of the pace."""
-        most = max((math.sqrt(sum(b * b for b in magnetic[3 * k:3 * k + 3])) for k in range(len(magnetic) // 3)), default=0)
+        most = max((floats.sqrt(sum(b * b for b in magnetic[3 * k:3 * k + 3])) for k in range(len(magnetic) // 3)), default=0)
         turns = most * max(abs(q / m) for q, m in zip(self._charges, self._masses))
-        return min(self._pace / 250, 0.1 / turns if turns else math.inf)
+        return min(self._pace / 250, 0.1 / turns if turns else floats.inf)
 
     def _bodies(self):
         return self._state[:len(self._state) // 2]
@@ -234,10 +234,10 @@ class ChargeSimulation(Simulation):
         return total
 
     def _fastest(self):
-        return max(math.hypot(*v) for v in self.velocities)
+        return max(floats.hypot(*v) for v in self.velocities)
 
     def _distance(self):
-        return max(math.hypot(*x) for x in self.positions)
+        return max(floats.hypot(*x) for x in self.positions)
 
     # ---- showing ----
 
@@ -253,9 +253,9 @@ class ChargeSimulation(Simulation):
         if ranges is None:
             middle = [(min(p[k] for p in places) + max(p[k] for p in places)) / 2 for k in range(d)]
             _, magnetic = self._fields(0.0)
-            size = max(math.sqrt(sum(b * b for b in magnetic[3 * k:3 * k + 3])) for k in range(len(magnetic) // 3))
+            size = max(floats.sqrt(sum(b * b for b in magnetic[3 * k:3 * k + 3])) for k in range(len(magnetic) // 3))
             turns = size * min((abs(q / m) for q, m in zip(self._charges, self._masses) if q), default=0)
-            far = max(1.4 * max(math.dist(p, middle) for p in places), 2.5 * self._fastest() / turns if turns else 0) or 2.0
+            far = max(1.4 * max(floats.dist(p, middle) for p in places), 2.5 * self._fastest() / turns if turns else 0) or 2.0
             ranges = [(m - far, m + far) for m in middle]
         return Plot(d, *ranges, equal=True)
 
@@ -340,7 +340,7 @@ class ChargeSimulation(Simulation):
         seed : int, optional
             Another one gives other places.
         """
-        rng = random.Random(seed)
+        rng = Random(seed)
         places = [(rng.uniform(-0.8, 0.8), rng.uniform(-0.8, 0.8)) for _ in range(_whole(n))]
         made = cls(1, places, [(0, 0)] * n, electric=lambda t, x, y: (-30 * cos(20 * t) * x, 30 * cos(20 * t) * y), strength=0.05, drag=0.3,
                    softening=0.02)
@@ -358,7 +358,7 @@ class ChargeSimulation(Simulation):
         seed : int, optional
             Another one gives other places.
         """
-        rng = random.Random(seed)
+        rng = Random(seed)
         places = [(rng.uniform(-3, 3), rng.uniform(-3, 3)) for _ in range(_whole(n))]
         far = 1.6 * n ** (1 / 3)
         made = cls(1, places, [(0, 0)] * n, electric=lambda t, x, y: (-x, -y), drag=0.6, softening=0.02, trail=False, pace=1.5)
@@ -376,12 +376,12 @@ class ChargeSimulation(Simulation):
         seed : int, optional
             Another one gives other velocities.
         """
-        rng, speeds = random.Random(seed), []
+        rng, speeds = Random(seed), []
         for _ in range(_whole(n)):
-            turn, along = rng.uniform(0, 2 * math.pi), rng.uniform(-0.6, 0.6)
-            across = math.sqrt(1 - along ** 2)
-            speeds.append((across * math.cos(turn), across * math.sin(turn), along))
-        places = [(0.5 * math.cos(k), 0.5 * math.sin(k), 0.0) for k in range(n)]
+            turn, along = rng.uniform(0, 2 * floats.pi), rng.uniform(-0.6, 0.6)
+            across = floats.sqrt(1 - along ** 2)
+            speeds.append((across * floats.cos(turn), across * floats.sin(turn), along))
+        places = [(0.5 * floats.cos(k), 0.5 * floats.sin(k), 0.0) for k in range(n)]
         # Without sources: what comes in from the sides makes it stronger along z.
         made = cls(1, places, speeds, magnetic=lambda t, x, y, z: (-x * z / 2, -y * z / 2, 4 + z ** 2 / 2), strength=0, pace=2,
                    colors=[("#d55e00", "#0072b2", "#009e73", "#cc79a7", "#e0b000", "#56b4e9")[k % 6] for k in range(n)])
@@ -404,9 +404,9 @@ class ChargeSimulation(Simulation):
             return 3 * z * x * f, 3 * z * y * f, (3 * z * z - r2) * f
         places, speeds = [], []
         for k in range(_whole(n)):
-            turn = 2 * math.pi * k / n
-            places.append((3 * math.cos(turn), 3 * math.sin(turn), 0.0))
-            speeds.append((-0.5 * math.sin(turn), 0.5 * math.cos(turn), 0.8))
+            turn = 2 * floats.pi * k / n
+            places.append((3 * floats.cos(turn), 3 * floats.sin(turn), 0.0))
+            speeds.append((-0.5 * floats.sin(turn), 0.5 * floats.cos(turn), 0.8))
         made = cls([1] * n + [0], places + [(0, 0, 0)], speeds + [(0, 0, 0)], magnetic=field, strength=0, fixed=[n], pace=4,
                    colors=[("#d55e00", "#009e73", "#cc79a7", "#e0b000", "#56b4e9")[k % 5] for k in range(n)] + ["#2f6fc4"])
         made._view, made._sizes = [(-4, 4), (-4, 4), (-4, 4)], [1] * n + [4]

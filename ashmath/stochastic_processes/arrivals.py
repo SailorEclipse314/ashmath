@@ -1,9 +1,9 @@
 """Things that happen at random times: Poisson processes, and processes that begin anew each time."""
 
 import heapq
-from math import isfinite
 
 from ..core.expressions import _trace
+from ..core.float_functions import isfinite
 from ..core.functions import exp
 from ..core.num import Num
 from ..probability_theory.random_variables import RandomVariable

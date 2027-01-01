@@ -1,8 +1,7 @@
 """Rules that are repeated: x becomes f(x) again and again."""
 
-from math import exp, isfinite, log
-
 from ..calculus.float_code import _all_digits, _from_floats, _TROUBLE, _Unsettled, _zeros_in_box
+from ..core.float_functions import exp, isfinite, log
 from ..core.functions import pi, sin
 from ..core.matrix import Matrix
 from ..core.num import Num

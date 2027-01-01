@@ -1,7 +1,6 @@
 """What a guess is."""
 
-from fractions import Fraction
-
+from ..core.fraction import Fraction
 from ..core.num import Num
 
 __all__ = ["Conjecture"]

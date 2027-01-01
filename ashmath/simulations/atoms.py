@@ -1,9 +1,9 @@
 """Atoms that attract each other: crystals, liquids and gases, and how one becomes the other."""
 
-import math
-import random
 from array import array
 
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from ..plotting.plot import Plot
 from . import kernels
 from .collisions import _box_lines
@@ -105,12 +105,12 @@ class AtomSimulation(Simulation):
             raise ValueError(f'start must be "crystal" or "scattered", not {start!r}')
         if show not in _SHOWN or dimensions not in _SHOWN[show][2]:
             raise ValueError(f"show must be one of {', '.join(k for k in _SHOWN if dimensions in _SHOWN[k][2])}, not {show!r}")
-        self._dimensions, self._what, rng = dimensions, show, random.Random(seed)
+        self._dimensions, self._what, rng = dimensions, show, Random(seed)
         warm, g = _number(temperature, "", "the temperature", low=0), _number(gravity, "", "gravity")
         if box is None:
-            side = max(8, math.ceil(1.6 * (1.1 * n) ** (1 / dimensions)))
-            low = 0 if given is None else math.floor(min(given)) - 2
-            box = [(low, max([low + side] + [math.ceil(v) + 2 for v in given or ()]))] * dimensions
+            side = max(8, floats.ceil(1.6 * (1.1 * n) ** (1 / dimensions)))
+            low = 0 if given is None else floats.floor(min(given)) - 2
+            box = [(low, max([low + side] + [floats.ceil(v) + 2 for v in given or ()]))] * dimensions
         sides = [tuple(_number(v, "", "a side of the box") for v in side) for side in box]
         if len(sides) != dimensions or any(len(s) != 2 or not s[1] - s[0] > 1 for s in sides):
             raise ValueError(f"the box needs {dimensions} sides, each from a lower to a higher number and longer than 1")
@@ -143,7 +143,7 @@ class AtomSimulation(Simulation):
             held, place = self._held
             way = [min(max(v, a + 0.5), b - 0.5) - x for v, x, a, b in
                    zip(place, self._state[held * d:held * d + d], self._box[::2], self._box[1::2])]
-            f = min(1 / duration, 6 / (math.hypot(*way) or 1e-9))         # not so fast that it breaks into another atom
+            f = min(1 / duration, 6 / (floats.hypot(*way) or 1e-9))         # not so fast that it breaks into another atom
             self._state[half + held * d:half + held * d + d] = array("d", [f * v for v in way])
         done, state = kernels.run_atoms(self._state.tobytes(), d, self._box.tobytes(), float(self.gravity),
                                         float(self.temperature) if self._bath else 0.0,
@@ -152,7 +152,7 @@ class AtomSimulation(Simulation):
         return done
 
     def _throw(self, which, speed):
-        d, slower = self._dimensions, min(1.0, 6 / (math.hypot(*speed) or 1.0))
+        d, slower = self._dimensions, min(1.0, 6 / (floats.hypot(*speed) or 1.0))
         start = len(self._state) // 2 + which * d
         self._state[start:start + d] = array("d", [slower * v for v in speed])
 
@@ -201,7 +201,7 @@ class AtomSimulation(Simulation):
         around = self._around()
         if self._dimensions == 3:
             return [min(1.0, v / 12) for v in around[1::4]]
-        return [math.hypot(a, b) / max(6.0, count) for count, a, b in zip(around[1::4], around[2::4], around[3::4])]
+        return [floats.hypot(a, b) / max(6.0, count) for count, a, b in zip(around[1::4], around[2::4], around[3::4])]
 
     def order(self):
         """How much it is like a crystal now, from 0 to 1, as the average of all atoms.
@@ -221,13 +221,13 @@ class AtomSimulation(Simulation):
     def _values(self):
         d = self._dimensions
         if self._what == "speed":
-            return [math.hypot(*v) for v in self.velocities]
+            return [floats.hypot(*v) for v in self.velocities]
         if self._what == "order":
             return self._orders()
         around = self._around()
         if self._what == "energy":
             return [2 * v for v in around[::4]]         # each pair counts for both
-        return [math.degrees(math.atan2(b, a)) / 6 for a, b in zip(around[2::4], around[3::4])]
+        return [floats.degrees(floats.atan2(b, a)) / 6 for a, b in zip(around[2::4], around[3::4])]
 
     def _new_plot(self):
         ends = [tuple(self._box[2 * k:2 * k + 2]) for k in range(self._dimensions)]
@@ -269,7 +269,7 @@ class AtomSimulation(Simulation):
         seed : int, optional
             Another one gives other places and speeds.
         """
-        side = math.ceil(1.13 * math.sqrt(n))
+        side = floats.ceil(1.13 * floats.sqrt(n))
         return cls(n, 0.8, around=0.1, bath=0.1, start="scattered", box=[(0, side), (0, side)], show="direction", seed=seed, pace=6)
 
     @classmethod
@@ -285,7 +285,7 @@ class AtomSimulation(Simulation):
         seed : int, optional
             Another one gives other places and speeds.
         """
-        side = math.ceil((5 * n) ** (1 / dimensions)) if dimensions in (2, 3) else 1
+        side = floats.ceil((5 * n) ** (1 / dimensions)) if dimensions in (2, 3) else 1
         return cls(n, 0.4, start="scattered", dimensions=dimensions, box=[(0, side)] * dimensions, seed=seed, pace=8)
 
     @classmethod
@@ -301,7 +301,7 @@ class AtomSimulation(Simulation):
         flat = _crystal(169, [(-12, 12), (-12, 12)], False)
         places, speeds = [], []
         for x0, turn, way in ((12, 0.0, 1), (32, 0.45, -1)):
-            c, s = math.cos(turn), math.sin(turn)
+            c, s = floats.cos(turn), floats.sin(turn)
             places += [(x0 + c * x - s * y, 16 + 2 * way + s * x + c * y) for x, y in flat]
             speeds += [(way * speed, 0)] * len(flat)
         return cls(places, velocities=speeds, bath=0, box=[(0, 44), (0, 32)], show="direction", pace=3)
@@ -311,8 +311,8 @@ def _crystal(n, sides, below):
     """Places for n atoms in a cold crystal in the middle of a box, or at its bottom: triangles in a plane, and layers of them in space."""
     d = len(sides)
     a = _NEAR[d]
-    up = a * math.sqrt(0.75)
-    most, found = math.ceil(1.2 * n ** (1 / d)) + 2, []
+    up = a * floats.sqrt(0.75)
+    most, found = floats.ceil(1.2 * n ** (1 / d)) + 2, []
     middle = [(p + q) / 2 for p, q in sides]
     for j in range(-most, most + 1):
         for i in range(-most, most + 1):
@@ -320,7 +320,7 @@ def _crystal(n, sides, below):
             if d == 2:
                 found.append((x, y))
             else:                             # each layer lies in the gaps of the one before
-                found += [(x + a / 2 * (k % 3), y + up / 3 * (k % 3), k * a * math.sqrt(2 / 3)) for k in range(-most, most + 1)]
+                found += [(x + a / 2 * (k % 3), y + up / 3 * (k % 3), k * a * floats.sqrt(2 / 3)) for k in range(-most, most + 1)]
     if below:                                 # a heap: the lowest ones first
         floor = sides[-1][0] + 0.55
         lowest = min(p[-1] for p in found)

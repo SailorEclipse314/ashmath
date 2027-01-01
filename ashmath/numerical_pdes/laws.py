@@ -1,8 +1,7 @@
 """Conservation laws: what flows out of one place flows into the next one. Traffic, shallow water, gases, and your own."""
 
-from math import sqrt
-
 from ..core.expressions import _arity
+from ..core.float_functions import sqrt
 from ..core.vector import _is_function
 from .numbers import _count, _flat, _Given, _out, _positive, _real
 from .riemann import _gas_riemann, _scalar_riemann, _water_riemann

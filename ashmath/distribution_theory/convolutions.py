@@ -129,7 +129,8 @@ def _written_back(some, digits):
     tiny = size * Num(10)**(12 - Num.precision)
 
     def number(v):
-        return _written(v, digits) if v.is_real() else _written(v.real, digits) + _written(v.imag, digits) * _K(I)
+        show = digits + 8
+        return _written(v, digits, show) if v.is_real() else _written(v.real, digits, show) + _written(v.imag, digits, show) * _K(I)
 
     def add(c, k, wave):
         if abs(c.imag) <= tiny:

@@ -1,12 +1,12 @@
 """Combinatorial classes: say how things are built from smaller ones, and count, list or draw them."""
 
-import random
 from inspect import signature
 from itertools import combinations, combinations_with_replacement, product
 
 from ..calculus.power_series import PowerSeries
 from ..core.integers import _binomial
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from ..number_theory.arithmetic_functions import divisors, totient
 from ..number_theory.combinatorics import factorial
 
@@ -259,7 +259,7 @@ class CombinatorialClass:
         n = _whole_number(n, "the size")
         if not self.count(n):
             raise ValueError(f"there is nothing of size {n} in this class")
-        return self._draw(n, tuple(range(1, n + 1)) if self.labelled else None, random.Random(seed))
+        return self._draw(n, tuple(range(1, n + 1)) if self.labelled else None, Random(seed))
 
     def __repr__(self):
         return f"<class {self._text}{' with labels' if self.labelled else ''}>"

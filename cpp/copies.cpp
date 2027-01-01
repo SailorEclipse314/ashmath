@@ -8,6 +8,7 @@
 #include <stdexcept>
 
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -119,7 +120,7 @@ std::vector<double> even(const Copies& c, const std::vector<Dot>& dots) {
             if (!good(d)) continue;
             xx += (d.x - x) * (d.x - x), xy += (d.x - x) * (d.y - y), yy += (d.y - y) * (d.y - y);
         }
-        return flat ? std::sqrt((xx + yy) / n) : std::pow(std::max(0.0, xx * yy - xy * xy) / (n * n), 0.25);
+        return flat ? std::sqrt((xx + yy) / n) : flt::pow(std::max(0.0, xx * yy - xy * xy) / (n * n), 0.25);
     };
     std::size_t n = c.functions.size();
     double lengths = spread(dots, true), whole = spread(dots, false);
@@ -134,11 +135,11 @@ std::vector<double> even(const Copies& c, const std::vector<Dot>& dots) {
     double low = 0, high = 100;
     for (int k = 0; k < 60; k++) {
         double middle = (low + high) / 2, sum = 0;
-        for (double s : sizes) sum += std::pow(s, middle);
+        for (double s : sizes) sum += flt::pow(s, middle);
         (sum > 1 ? low : high) = middle;
     }
     double sum = 0;
-    for (std::size_t i = 0; i < n; i++) sum += chances[i] = std::max(0.01, std::pow(sizes[i], low));
+    for (std::size_t i = 0; i < n; i++) sum += chances[i] = std::max(0.01, flt::pow(sizes[i], low));
     for (double& p : chances) p /= sum;
     return chances;
 }

@@ -3,7 +3,6 @@
 The matrices are exact: their entries are fractions, sums of roots of unity, or elements of a finite field.
 """
 
-import random
 from itertools import combinations, combinations_with_replacement
 
 from ..abstract_algebra.characters import Character, _roots_of
@@ -16,6 +15,7 @@ from ..core.integers import _gcd
 from ..core.matrix import inverse, Matrix
 from ..core.num import I, Num
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from ..linear_algebra.decompositions import cholesky
 from ..linear_algebra.row_reduction import _guarded
 from .exact_matrices import (
@@ -506,7 +506,7 @@ class GroupRepresentation:
         maps = V.homomorphisms(W)
         if not maps or len(maps) != len(V.homomorphisms(V)):
             return False
-        chance = random.Random(1)
+        chance = Random(1)
         for _ in range(50):
             total = [[K._zero] * V.dimension for _ in range(V.dimension)]
             for T in maps:
@@ -689,7 +689,7 @@ def _smaller_space(K, matrices, n):
         return None
     if not matrices:
         return [_identity(K, n)[0]]
-    chance = random.Random(n)
+    chance = Random(n)
     if isinstance(K, IntegersMod):
         def number():
             return chance.randrange(K.n)

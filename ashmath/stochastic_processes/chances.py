@@ -1,12 +1,12 @@
 """What random processes share: chances that stay exact fractions, equations for them, and random floats."""
 
-import random
 from bisect import bisect_right
-from fractions import Fraction
 from itertools import accumulate
 
+from ..core.fraction import Fraction
 from ..core.num import Num
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from ..statistics import samples
 
 __all__ = []
@@ -182,9 +182,9 @@ def _reached_from(starts, follow):
 def _randomness(seed):
     """Python's random floats from this seed, or from where set_seed is now."""
     if seed is None:
-        return random.Random(samples._generator[0].bits())
+        return Random(samples._generator[0].bits())
     seed = _whole_number(seed, "seed")
-    return random.Random(seed)
+    return Random(seed)
 
 
 class _Picker:

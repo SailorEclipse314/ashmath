@@ -1,8 +1,7 @@
-"""Integrals over boxes in several dimensions, quickly and to about 10 digits, for formulas that may blow up at corners and edges."""
+"""Integrals over boxes in several dimensions, quickly and to about 10 digits, for formulas that may blow up at corners and edges. nested.py
+gets any number of digits."""
 
-import cmath
-import math
-
+from ..core import float_functions as floats
 from ..core.expressions import _is_c, _K, _put, Expr
 from ..core.num import Num
 from .smoothness import _variables
@@ -15,7 +14,7 @@ _REAL = {**_PLAIN, "erf": "erf", "erfc": "erfc"}
 
 
 class _NotFast(Exception):
-    """The formula has something in it that isn't in the math module, or no real value."""
+    """The formula has something in it that floats do not have, or no real value."""
 
 
 def _program(tree, n, conditions, complex_ones):
@@ -37,7 +36,7 @@ def _program(tree, n, conditions, complex_ones):
                 raise _NotFast
             return f"({float(v)!r})" if v.is_real() else f"({complex(v)!r})", frozenset()
         if op in ("pi", "e"):
-            return f"({math.pi if op == 'pi' else math.e!r})", frozenset()
+            return f"({floats.pi if op == 'pi' else floats.e!r})", frozenset()
         if op == "neg":
             a, where = value(args[0])
             text = f"-{a}"
@@ -109,16 +108,16 @@ def _grid(low, high, h, odd, limits):
         if odd and i % 2 == 0:
             continue
         t = i * h
-        s = math.pi / 2 * math.sinh(t)
-        slope = math.pi / 2 * math.cosh(t) * h
+        s = floats.pi / 2 * floats.sinh(t)
+        slope = floats.pi / 2 * floats.cosh(t) * h
         if abs(s) > 300:
             continue
         if low is not None and high is not None:
-            q = 1 / (1 + math.exp(2 * abs(s)))     # the share of the way from the near end
+            q = 1 / (1 + floats.exp(2 * abs(s)))     # the share of the way from the near end
             x = low + (high - low) * q if s < 0 else high - (high - low) * q
             w = (high - low) * 2 * q * (1 - q) * slope
         else:
-            u = math.exp(s)
+            u = floats.exp(s)
             x, w = (low + u if low is not None else high - u), u * slope
         if x != low and x != high:
             out.append((i, x, w))
@@ -136,7 +135,7 @@ def _box_integral(tree, cells, digits, conditions=()):
     for complex_ones in (False, True):
         try:
             space = {"abs": abs}
-            space.update({v: getattr(cmath if complex_ones else math, v) for v in (_PLAIN if complex_ones else _REAL).values()})
+            space.update({v: getattr(floats, "complex_" * complex_ones + v) for v in (_PLAIN if complex_ones else _REAL).values()})
             exec(_program(tree, n, conditions, complex_ones), space)
             return _refined(space["add_up"], cells, digits, most)
         except _NotFast:
@@ -144,6 +143,11 @@ def _box_integral(tree, cells, digits, conditions=()):
         except (ValueError, TypeError):           # a root of a negative number, for example
             continue
     return None
+
+
+def _as_shown(total, size, digits):
+    from ..core.precision import _round_to
+    return _round_to(Num(total), Num(size), digits)
 
 
 def _refined(add_up, cells, digits, most):
@@ -167,7 +171,7 @@ def _refined(add_up, cells, digits, most):
         if last is not None:
             change = abs(total - last)
             if change <= 10.0**-digits * size * (0.1 if worst is None else 1) or not size:
-                return Num(total)
+                return _as_shown(total, size, digits)
             worst = change
         last, before = total, limits
         limits = []
@@ -185,7 +189,7 @@ def _refined(add_up, cells, digits, most):
         if count > most:
             # each step has about twice as many correct digits as the one before, so the last one is far better than its change
             if worst is not None and worst <= (1e-3 if n < 4 else 2e-2) * size:
-                return Num(total)
+                return _as_shown(total, size, digits)
             raise ArithmeticError("couldn't get this integral. The test function may be too steep or too narrow, or the integral infinite")
 
 

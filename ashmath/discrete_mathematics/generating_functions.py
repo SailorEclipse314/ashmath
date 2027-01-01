@@ -1,11 +1,10 @@
 """Generating functions: a whole sequence as one function, whose power series has the numbers of the sequence."""
 
-from fractions import Fraction
-
 from ..calculus.antiderivatives import _recognized
 from ..calculus.exact_sums import _parts, _PROBLEMS
 from ..calculus.fractions import _as_ratio, _NoFormula
 from ..core.expressions import _build_sum, _call, _Formula, _is_c, _K, _simplify, _trace, Expr
+from ..core.fraction import Fraction
 from ..core.functions import _SLOPES
 from ..core.num import Num
 from ..core.polynomial import _Q

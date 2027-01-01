@@ -1,4 +1,5 @@
 #include "box.hpp"
+#include "float_math.hpp"
 
 #include <cmath>
 
@@ -187,8 +188,8 @@ double log10_of(const Real& x) {
     const BigInt& m = x.m;
     double value = 0;
     for (std::size_t i = m.size(), n = 0; i-- > 0 && n < 3; n++)
-        value += (double)m[i] * std::pow(1e19, -(double)n);
-    return std::log10(value) + 19.0 * (double)(m.size() - 1) + 19.0 * (double)x.k.clamp();
+        value += (double)m[i] * flt::pow(1e19, -(double)n);
+    return flt::log10(value) + 19.0 * (double)(m.size() - 1) + 19.0 * (double)x.k.clamp();
 }
 
 }  // namespace ash

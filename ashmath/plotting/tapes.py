@@ -2,10 +2,10 @@
 
 import time
 from array import array
-from math import floor, log2
 
 from ..automata_theory.words import _count
 from ..computability_theory.turing import TuringMachine
+from ..core.float_functions import floor, log2
 from ..core.state import _Live
 from .axes import ORDINARY
 from .layers import Layer

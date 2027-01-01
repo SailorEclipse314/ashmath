@@ -1,9 +1,9 @@
 """Linear and whole-number programs, solved exactly with the simplex method."""
 
 import heapq
-from fractions import Fraction
-from math import ceil, floor, gcd, lcm
 
+from ..core.float_functions import ceil, floor, gcd, lcm
+from ..core.fraction import Fraction
 from ..core.precision import _whole_number
 from .reading import _exact, _Reader, _shown, _written
 

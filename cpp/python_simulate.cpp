@@ -5,6 +5,7 @@
 
 #include "python.hpp"
 #include "simulate.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -645,7 +646,7 @@ PyObject* shown_mesh(PyObject*, PyObject* args) {
         }
         std::vector<float> out(2 * x.size());
         for (std::size_t i = 0; i < x.size(); i += 3) {
-            const double size = std::max(1e-300, std::hypot(std::hypot(normals[i], normals[i + 1]), normals[i + 2]));
+            const double size = std::max(1e-300, flt::hypot(flt::hypot(normals[i], normals[i + 1]), normals[i + 2]));
             for (int d = 0; d < 3; d++) {
                 out[2 * i + d] = (float)((x[i + d] - center[d]) * scale[d]);
                 out[2 * i + 3 + d] = (float)(normals[i + d] / size * scale[2] / scale[d]);

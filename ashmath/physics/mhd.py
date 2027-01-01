@@ -1,12 +1,12 @@
 """Magnetohydrodynamics: waves, flows of liquid metal, plasmas held by magnetic fields, and stellar winds."""
 
-import math
-
+from ..core import float_functions as floats
 from ..constants.physical import (
     boltzmann_constant, gravitational_constant, proton_mass, vacuum_permeability)
 from ..core.functions import atan, cos, cosh, exp, ln, pi, sin, sinh, sqrt
 from ..core.matrix import solve
 from ..core.num import Num
+from ..core.precision import _log10_size
 from ..core.vector import Vector
 from ..special.lambert_agm import lambertw
 from ..calculus.derivatives import partial
@@ -682,8 +682,8 @@ class TokamakEquilibrium:
     -----
     This is the solution of Cerfon and Freidberg, "One size fits all" analytic solutions to the
     Grad-Shafranov equation, Physics of Plasmas 17, 032502 (2010). The pressure and F**2 fall evenly with
-    the flux, so the current has a jump at the edge. The flux is exact. The current, .volume, .beta and
-    .safety_factor are worked out with ordinary floats, to about 10 digits.
+    the flux, so the current has a jump at the edge. All answers have Num.precision digits: the integrals
+    around the plasma use more and more places until nothing changes any more.
 
     The magnetic field is that of a current which flows in the same direction as the field around the axis.
 
@@ -712,17 +712,30 @@ class TokamakEquilibrium:
             raise ValueError("the elongation must be above 0, and the triangularity between -1 and 1")
         if self.A > 1:
             raise ValueError("A can't be above 1, because the pressure would be below 0")
-        self._terms = self._solve()
-        self._slopes = _by_x(self._terms), _by_y(self._terms)
-        self._rough = [{key: float(c) for key, c in t.items()}
-                       for t in (self._terms, *self._slopes, _by_x(self._slopes[0]), _by_y(self._slopes[1]))]
-        self._middle = self._find_axis()
-        self._edge = [self._ray(k*2*math.pi/256, 1) for k in range(256)]
-        spread = self._around(lambda x, y: (1 - float(self.A))*x*x/2 + float(self.A)*math.log(x), 1)
-        self._size = -vacuum_permeability.value*self._I*self._R/Num(repr(spread))
-        lowest = _at(self._terms, *self._middle)
-        if self._F2(lowest) <= 0:
+        self._digits = 0
+        self._ready()
+        if self._F2(_at(self._terms, *self._middle)) <= 0:
             raise ValueError("the field is too weak for this much current")
+
+    def _ready(self):
+        """Work out the flux, again if more digits are wanted than last time."""
+        if Num.precision <= self._digits:
+            return
+        self._digits, self._found, old = Num.precision, {}, Num.precision
+        try:
+            Num.precision += self._lost()
+            self._terms = self._solve()
+            self._slopes = _by_x(self._terms), _by_y(self._terms)
+            self._rough = [{key: float(c) for key, c in t.items()} for t in (self._terms, *self._slopes)]
+            self._middle = self._find_axis()
+            spread, _, _ = self._edge_integrals()
+            self._size = -vacuum_permeability.value*self._I*self._R/spread
+        finally:
+            Num.precision = old
+
+    def _lost(self):
+        """How many digits a thin ring loses, because its terms cancel."""
+        return 4*max(_log10_size(self._R/self._a), 0)
 
     def _solve(self):
         """The flux in units of _size, 0 at the edge and below 0 inside, with lengths in major radii."""
@@ -767,12 +780,12 @@ class TokamakEquilibrium:
         """The place at this angle from the axis where the flux has risen by this part, as floats."""
         t, tx, ty = self._rough[:3]
         x0 = float(self._middle[0])
-        c, s = math.cos(turn), math.sin(turn)
-        aim = _at(t, x0, 0.0, math.log)*(1 - part)
+        c, s = floats.cos(turn), floats.sin(turn)
+        aim = _at(t, x0, 0.0, floats.log)*(1 - part)
         low, high = 0.0, float(self._a/self._R)/8
 
         def rise(r):
-            return _at(t, x0 + r*c, r*s, math.log) - aim
+            return _at(t, x0 + r*c, r*s, floats.log) - aim
         while rise(high) < 0:                               # go outward to the first place that is over it
             low, high = high, high + float(self._a/self._R)/8
             if high > 20 or x0 + high*c <= 0:
@@ -781,7 +794,7 @@ class TokamakEquilibrium:
         for _ in range(100):
             here = rise(r)
             low, high = (r, high) if here < 0 else (low, r)
-            slope = c*_at(tx, x0 + r*c, r*s, math.log) + s*_at(ty, x0 + r*c, r*s, math.log)
+            slope = c*_at(tx, x0 + r*c, r*s, floats.log) + s*_at(ty, x0 + r*c, r*s, floats.log)
             new = r - here/slope if slope > 0 else low
             if not low < new < high:
                 new = (low + high)/2
@@ -790,21 +803,77 @@ class TokamakEquilibrium:
             r = new
         return r
 
-    def _around(self, f, part):
-        """The integral of f(x, y) dy once around the surface."""
-        return self._loop(lambda x, y, r, turn, grown: f(x, y)*(grown*math.sin(turn) + r*math.cos(turn)), part)
-
-    def _loop(self, f, part):
-        t, tx, ty = self._rough[:3]
-        x0, total, n = float(self._middle[0]), 0.0, 256
-        for k in range(n):
-            turn = k*2*math.pi/n
-            r = self._edge[k] if part == 1 else self._ray(turn, part)
-            c, s = math.cos(turn), math.sin(turn)
+    def _places(self, part, n, old):
+        """n places around the surface from the axis, as (x, y, slopes of the flux by x and y, cos and sin of the angle, distance).
+        old are those of n/2 places."""
+        x0, out = self._middle[0], []
+        aim = _at(self._terms, x0, Num(0))*(1 - part)
+        turns = [2*Num.pi()*k/n for k in range(1 if old else 0, n, 2 if old else 1)]
+        near = Num(10)**(-(Num.precision//2) - 2)
+        for turn in turns:
+            c, s = cos(turn), sin(turn)
+            r = Num(repr(self._ray(float(turn), float(part))))
+            for _ in range(60):
+                flux, a, b = self._flux_and_slopes(x0 + r*c, r*s)
+                step = (flux - aim)/(a*c + b*s)
+                r -= step
+                if abs(step) <= near*r:               # the next step would be the square of this one
+                    break
             x, y = x0 + r*c, r*s
-            a, b = _at(tx, x, y, math.log), _at(ty, x, y, math.log)
-            total += f(x, y, r, turn, -r*(b*c - a*s)/(a*c + b*s))
-        return total*2*math.pi/n
+            _, a, b = self._flux_and_slopes(x, y)
+            out.append((x, y, a, b, c, s, r))
+        return [v for pair in zip(old, out) for v in pair] if old else out
+
+    def _flux_and_slopes(self, x, y):
+        """The flux and its slopes by x and y, all at once."""
+        logarithm, square, low = ln(x), y*y, 1/x
+        powers = {0: Num(1), 1: x, -1: low}
+        for m in range(2, 7):
+            powers[m] = powers[m - 1]*x
+        heights = {0: Num(1), 1: y}
+        for n in range(2, 7):
+            heights[n] = heights[n - 2]*square
+        out = []
+        for terms in (self._terms, *self._slopes):
+            plain = curved = Num(0)
+            for (m, n, k), c in terms.items():
+                v = c*powers[m]*heights[n]
+                if k:
+                    curved += v
+                else:
+                    plain += v
+            out.append(plain + curved*logarithm)
+        return out
+
+    def _loops(self, part, *functions):
+        """The integrals of these functions of a place over the angle, all the way around. The rule is a plain sum, which gets twice
+        as many right digits from twice as many places."""
+        places, last, n = [], None, 64
+        while True:
+            places = self._places(part, n, places)
+            found = [sum(f(*place) for place in places)*2*Num.pi()/n for f in functions]
+            if last is not None and all(abs(v - w) <= Num(10)**(-(Num.precision*11//20) - 3)*abs(v) for v, w in zip(found, last)):
+                return found
+            if n >= 1 << 15:
+                raise ArithmeticError("this surface is too sharp for so many digits")
+            last, n = found, 2*n
+
+    def _edge_integrals(self):
+        """The integrals over the cross-section of the current, of x and of x*flux, as integrals around the edge."""
+        if "edge" not in self._found:
+            A, inside = self.A, {}
+            for (m, n, k), c in self._terms.items():   # x*flux, integrated over x
+                m += 2
+                inside[m, n, k] = inside.get((m, n, k), 0) + c/m
+                if k:
+                    inside[m, n, 0] = inside.get((m, n, 0), 0) - c/m**2
+
+            def along(f):
+                # dy for each part of the angle
+                return lambda x, y, a, b, c, s, r: f(x, y)*(r*c - r*s*(b*c - a*s)/(a*c + b*s))
+            self._found["edge"] = self._loops(Num(1), along(lambda x, y: (1 - A)*x*x/2 + A*ln(x)), along(lambda x, y: x*x/2),
+                                              along(lambda x, y: _at(inside, x, y)))
+        return self._found["edge"]
 
     def __repr__(self):
         return (f"<TokamakEquilibrium: R = {self._R:.4} m, a = {self._a:.4} m, B = {self._B:.4} T, "
@@ -817,6 +886,7 @@ class TokamakEquilibrium:
         R, z = in_unit(R, "m", "R"), in_unit(z, "m", "z")
         if not R > 0:
             raise ValueError("R must be above 0")
+        self._ready()
         return R/self._R, z/self._R
 
     def _inside(self, x, y):
@@ -829,6 +899,7 @@ class TokamakEquilibrium:
     @exact
     def axis(self):
         """R and z of the middle of the surfaces, which the pressure pushes outward."""
+        self._ready()
         return Quantity(self._middle[0]*self._R, "m"), Quantity(0, "m")
 
     @exact
@@ -941,9 +1012,9 @@ class TokamakEquilibrium:
             raise ValueError("the axis is a single point: .axis")
         size, x0, found = float(self._R), float(self._middle[0]), []
         for k in range(points):
-            turn = 2*math.pi*k/points
+            turn = 2*floats.pi*k/points
             r = self._ray(turn, part)
-            found.append((round((x0 + r*math.cos(turn))*size, 12), round(r*math.sin(turn)*size, 12) + 0.0))
+            found.append((round((x0 + r*floats.cos(turn))*size, 12), round(r*floats.sin(turn)*size, 12) + 0.0))
         return found + found[:1]
 
     @staticmethod
@@ -953,6 +1024,7 @@ class TokamakEquilibrium:
             raise ValueError("the part of the flux must be from 0 to 1")
         return part
 
+    @exact
     def safety_factor(self, part):
         """How often a field line goes around the axis of the ring for one turn the short way.
 
@@ -964,7 +1036,7 @@ class TokamakEquilibrium:
         Returns
         -------
         Num
-            The safety factor q, to 10 digits.
+            The safety factor q.
 
         Raises
         ------
@@ -976,66 +1048,38 @@ class TokamakEquilibrium:
         >>> f"{TokamakEquilibrium(3, 1, 3, 1e6).safety_factor(1):.4}"
         '6.149'
         """
-        part = self._part(part)
-        x0 = float(self._middle[0])
-        psi = _at(self._rough[0], x0, 0.0, math.log)*(1 - part)
-        F = float(sqrt(self._F2(Num(repr(psi)))))
-        if part < 1e-7:
-            bends = [_at(t, x0, 0.0, math.log) for t in self._rough[3:]]
-            loop = 2*math.pi/(x0*math.sqrt(bends[0]*bends[1]))
-        else:
-            t, tx, ty = self._rough[:3]
-
-            def step(x, y, r, turn, grown):
-                return r/(x*(math.cos(turn)*_at(tx, x, y, math.log) + math.sin(turn)*_at(ty, x, y, math.log)))
-            loop = self._loop(step, part)
-        return _ten(F*loop*float(self._R)/(2*math.pi*abs(float(self._size))))
+        part = Num(part)
+        if not 0 <= part <= 1:
+            raise ValueError("the part of the flux must be from 0 to 1")
+        self._ready()
+        old = Num.precision
+        try:                                               # close to the axis the slopes are small, and lose digits
+            Num.precision += self._lost() + (max(-_log10_size(part), 0) if part else 0)
+            self._ready()
+            x0 = self._middle[0]
+            F = sqrt(self._F2(_at(self._terms, x0, Num(0))*(1 - part)))
+            if part:
+                loop, = self._loops(part, lambda x, y, a, b, c, s, r: r/(x*(c*a + s*b)))
+            else:
+                loop = 2*Num.pi()/(x0*sqrt(_at(_by_x(self._slopes[0]), x0, Num(0))*_at(_by_y(self._slopes[1]), x0, Num(0))))
+            return F*loop*self._R/(2*Num.pi()*abs(self._size))
+        finally:
+            Num.precision = old
 
     @property
+    @exact
     def volume(self):
-        """The volume of the plasma, to 10 digits."""
-        return Quantity(_ten(self._volume()), "m^3")
-
-    def _volume(self):
-        return 2*math.pi*float(self._R)**3*self._around(lambda x, y: x*x/2, 1)
+        """The volume of the plasma."""
+        self._ready()
+        return Quantity(2*Num.pi()*self._R**3*self._edge_integrals()[1], "m^3")
 
     @property
+    @exact
     def beta(self):
-        """The average pressure divided by that of the field at the major radius, to 10 digits."""
-        # div(grad(psi)/x**2) = (1 - A) + A/x**2, so the average of psi needs the inside too
-        rays, total = 256, 0.0
-        x0 = float(self._middle[0])
-        for k in range(rays):
-            turn = 2*math.pi*k/rays
-            c, s, r = math.cos(turn), math.sin(turn), self._edge[k]
-            total += sum(w*r*r*u*(x0 + r*u*c)*_at(self._rough[0], x0 + r*u*c, r*u*s, math.log)
-                         for u, w in _gauss())
-        mean = total*2*math.pi/rays*2*math.pi*float(self._R)**3/self._volume()
-        push = -float(self._size)**2*(1 - float(self.A))*mean/float(self._R)**4
-        return _ten(2*push/float(self._B)**2)
-
-
-_NODES = []
-
-
-def _gauss():
-    """Places and weights of Gauss's rule with 16 points from 0 to 1, as floats."""
-    if not _NODES:
-        for k in range(16):
-            x = math.cos(math.pi*(k + 0.75)/16.5)
-            for _ in range(20):
-                p, q = 1.0, x
-                for n in range(2, 17):
-                    p, q = q, ((2*n - 1)*x*q - (n - 1)*p)/n
-                slope = 16*(x*q - p)/(x*x - 1)
-                x -= q/slope
-            _NODES.append(((1 - x)/2, 1/((1 - x*x)*slope*slope)))
-    return _NODES
-
-
-def _ten(x):
-    """A float as a Num with 10 digits."""
-    return Num(f"{x:.9e}")
+        """The average pressure divided by that of the field at the major radius."""
+        self._ready()
+        _, volume, flux = self._edge_integrals()
+        return -2*self._size**2*(1 - self.A)*flux/(volume*self._R**4*self._B**2)
 
 
 # ---------------------------------------------------------------------------

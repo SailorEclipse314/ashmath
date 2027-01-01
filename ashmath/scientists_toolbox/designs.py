@@ -2,10 +2,10 @@
 
 from collections.abc import Mapping
 from itertools import combinations, product
-from random import Random
 
 from ..core.num import Num
 from ..core.precision import _whole_number
+from ..core.randomness import Random
 from ..data_tables.columns import Column
 from ..data_tables.tables import Table, _by_row, split_heading
 from ..monte_carlo.even_points import latin_hypercube

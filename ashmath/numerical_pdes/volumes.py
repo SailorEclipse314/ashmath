@@ -1,8 +1,8 @@
 """Finite volumes: how much is in each cell, and what flows between them."""
 
 from bisect import bisect_right
-from math import hypot, inf
 
+from ..core.float_functions import hypot, inf
 from ..core.vector import Vector
 from .numbers import _flat, _Given, _out, _pair, _real
 from .triangles import TriangleMesh

@@ -1,7 +1,6 @@
 """Sums to very many digits, and digits far behind the point without those before."""
 
-from math import log2
-
+from ..core.float_functions import log2
 from ..core.num import Num
 from ..core.precision import _whole_number
 from ..special.splitting import _fraction, _split

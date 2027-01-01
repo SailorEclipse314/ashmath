@@ -1,11 +1,10 @@
 """Recurrences: rules that give each number of a sequence from the ones before, and formulas for them."""
 
-from fractions import Fraction
-from math import gcd, isqrt
-
 from ..calculus.exact_sums import _formula_of, _parts, _PROBLEMS, exact_sum
 from ..calculus.antiderivatives import _recognized
 from ..calculus.fractions import _is_free
+from ..core.float_functions import gcd, isqrt
+from ..core.fraction import Fraction
 from ..core.expressions import (
     _as_expr, _build_sum, _call, _CantWrite, _diff, _evaluate, _Formula, _is_c, _K, _put, _simplify, _trace, _unknown_names, Expr)
 from ..core.functions import arg, log

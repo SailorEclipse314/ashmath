@@ -1,8 +1,8 @@
 """Electric circuits made of parts: batteries, resistors, capacitors, coils, transistors and more."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..plotting.plot import Plot
 from . import kernels
 from .circuit_symbols import amplifier, ground, leads_of, symbol, transistor
@@ -51,7 +51,7 @@ def _written(value, unit):
     """Something like 4.7 kohm."""
     if unit == "" or not value:
         return f"{value:.4g}{unit and ' ' + unit}"
-    power = max(-5, min(3, math.floor(math.log10(abs(value)) / 3 + 1e-9)))
+    power = max(-5, min(3, floats.floor(floats.log10(abs(value)) / 3 + 1e-9)))
     return f"{value / 1000.0 ** power:.4g} {['f', 'p', 'n', 'u', 'm', '', 'k', 'M', 'G'][power + 5]}{unit}"
 
 
@@ -248,7 +248,7 @@ class CircuitSimulation(Simulation):
                 grounds.append((part.places[0], _GROUND))
             if part.kind == "wire":
                 (ax, ay), (bx, by) = part.places
-                long = math.hypot(bx - ax, by - ay)
+                long = floats.hypot(bx - ax, by - ay)
                 on = []
                 for p in places:
                     along = ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / long
@@ -315,11 +315,11 @@ class CircuitSimulation(Simulation):
         if waves:
             slow = [0.5 / min(waves)]
         else:
-            r = [math.log(self._value(p, 0)) for p in own if p.kind in ("resistor", "lamp")]
-            r = math.exp(sum(r) / len(r)) if r else 0
+            r = [floats.log(self._value(p, 0)) for p in own if p.kind in ("resistor", "lamp")]
+            r = floats.exp(sum(r) / len(r)) if r else 0
             c = [self._value(p, 0) for p in own if p.kind == "capacitor"]
             l = [self._value(p, 0) for p in own if p.kind == "inductor"]
-            slow = [r * v / 2 for v in c] + [v / r / 2 for v in l if r] + [3 * math.sqrt(a * b) for a in c for b in l]
+            slow = [r * v / 2 for v in c] + [v / r / 2 for v in l if r] + [3 * floats.sqrt(a * b) for a in c for b in l]
         self._found_pace = float(f"{max(slow):.1g}") if slow and max(slow) > 0 else 1.0
 
     def _rows(self):
@@ -352,7 +352,7 @@ class CircuitSimulation(Simulation):
             elif kind in ("diode", "led", "zener"):
                 heat = _VOLTS * (2 if kind == "led" else 1)
                 at = 0.7 if kind == "zener" else v[0]
-                row(part, 5, ends, [0.01 / math.expm1(at / heat), heat, max(v[0] - 0.7, 0.01) if kind == "zener" else 0])
+                row(part, 5, ends, [0.01 / floats.expm1(at / heat), heat, max(v[0] - 0.7, 0.01) if kind == "zener" else 0])
             elif kind in ("npn", "pnp"):
                 row(part, 6, ends, [1 if kind == "npn" else -1, 1e-14, v[0], 1])
                 row(None, 1, [ends[0], ends[2]], [1e-10]), row(None, 1, [ends[0], ends[1]], [1e-11])
@@ -361,9 +361,9 @@ class CircuitSimulation(Simulation):
                 row(part, 7, ends, [sign, 0.05, v[0]])
                 row(None, 1, [ends[0], ends[2]], [1e-10])
             elif kind == "amplifier":
-                row(part, 8, ends, [2 * math.pi * 1e6, 1e7, v[0]], True)
+                row(part, 8, ends, [2 * floats.pi * 1e6, 1e7, v[0]], True)
             elif kind == "transformer":
-                shared = 0.999 * math.sqrt(v[0] * v[1])
+                shared = 0.999 * floats.sqrt(v[0] * v[1])
                 row(part, 2, [ends[0], ends[1], start + 1], [v[0], shared], True)
                 row(None, 2, [ends[2], ends[3], start], [v[1], shared], True)
             where.append(range(start, len(rows)))
@@ -531,7 +531,7 @@ class CircuitSimulation(Simulation):
             elif part.kind == "transformer":
                 (a, _), (b, _) = (self._two(row) for row in self._where[k])
                 first, second = self._value(part, 0), self._value(part, 1)
-                total += first * a * a / 2 + second * b * b / 2 + 0.999 * math.sqrt(first * second) * a * b
+                total += first * a * a / 2 + second * b * b / 2 + 0.999 * floats.sqrt(first * second) * a * b
         return total
 
     def _measure(self, what):
@@ -634,7 +634,7 @@ class CircuitSimulation(Simulation):
             words.append((at, self._caption(part)))
         for level in range(_LEVELS, -_LEVELS - 1, -1):
             def wires(level=level):
-                return {"places": _joined(self._colored()[level], 2) or array("d", [math.nan] * 2)}
+                return {"places": _joined(self._colored()[level], 2) or array("d", [floats.nan] * 2)}
             plot._add(_LinesLayer(wires, 2, plot._changed, {"color": _COLORS[level], "width": 3},
                                   lambda level=level: _written(self._limit * level / _LEVELS, "V")))
         if still:
@@ -646,7 +646,7 @@ class CircuitSimulation(Simulation):
             plot._add(_LinesLayer(lambda: {"places": levers()}, 2, plot._changed, {"color": "#7b8794", "width": 4}, "switches"))
         if lamps:
             where = array("d", [v for _, p in lamps for v in p])
-            radii = [min(1.0, 0.8 * math.dist(*p.places)) * (0.27 if p.kind == "lamp" else 0.24) for p, _ in lamps]
+            radii = [min(1.0, 0.8 * floats.dist(*p.places)) * (0.27 if p.kind == "lamp" else 0.24) for p, _ in lamps]
             plot._add(_BodiesLayer(lambda: {"places": where, "values": [self._bright(p) for p, _ in lamps], "radii": radii, "bar": False}, 2,
                                    plot._changed,
                                    {"size": 4, "opacity": 0.75, "colors": "glow", "limits": (0, 1)}, "light"))
@@ -680,7 +680,7 @@ class CircuitSimulation(Simulation):
         row = array("d")
         for (a, b), start in zip(self._paths, self._moved):
             x, y = b[0] - a[0], b[1] - a[1]
-            long = math.hypot(x, y)
+            long = floats.hypot(x, y)
             many = int((long - start) / _APART + 1 - 1e-9)
             for k in range(many):
                 f = (start + k * _APART) / long

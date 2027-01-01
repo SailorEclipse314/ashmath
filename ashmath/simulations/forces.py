@@ -1,8 +1,8 @@
 """Rates and forces that you choose: how numbers change with them, and bodies under any force."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..core.num import Num
 from ..core.vector import Vector
 from ..plotting.drawing import _Function, _names_of, _parts, Drawer
@@ -81,7 +81,7 @@ class _Rates:
             wrong = max(abs(a - b) / (_ACCURACY * max(1e-3, abs(a), abs(c))) for a, b, c in zip(whole, halves, y)) / 15
             if wrong <= 1:
                 t, y = t + h, [b + (b - a) / 15 for a, b in zip(whole, halves)]
-            if not wrong < math.inf or h < 1e-12 * duration:
+            if not wrong < floats.inf or h < 1e-12 * duration:
                 raise ArithmeticError(f"the simulation can't go on after t = {t:.6g}")
             h *= min(4, max(0.1, 0.9 * (wrong + 1e-12) ** -0.2))
         return y
@@ -236,7 +236,7 @@ class ForceSimulation(Simulation):
         return f"{n} bod{'y' if n == 1 else 'ies'}"
 
     def _speed_now(self):
-        return math.hypot(*self.velocities[0])
+        return floats.hypot(*self.velocities[0])
 
     def _height(self):
         return self.positions[0][-1]
@@ -310,7 +310,7 @@ class ForceSimulation(Simulation):
         [28.2843, 8.2843]
         """
         angles = list(angle) if isinstance(angle, (list, tuple, Vector)) else [angle]
-        turns = [math.radians(_number(a, "deg", "the angle")) for a in angles]
+        turns = [floats.radians(_number(a, "deg", "the angle")) for a in angles]
         speed, m = _number(speed, "m/s", "the speed", low=0), _number(mass, "kg", "the mass", above=0)
         up = _number(height, "m", "the height")
         b, g = _number(drag, "kg/m", "drag", low=0), _number(gravity, "m/s^2", "gravity")
@@ -320,6 +320,6 @@ class ForceSimulation(Simulation):
             size = drag * ((vx - wind)**2 + vy**2 + Num("1e-30"))**Num("0.5")
             return [-size * (vx - wind), -m * gravity - size * vy]
         n = len(turns)
-        return cls(force, [(0, up)] * n, [(speed * math.cos(a), speed * math.sin(a)) for a in turns], m, floor=min(up, 0),
+        return cls(force, [(0, up)] * n, [(speed * floats.cos(a), speed * floats.sin(a)) for a in turns], m, floor=min(up, 0),
                    bounce=bounce, pace=max(0.2, speed / max(abs(g), 1e-9) / 3) if g and speed else 1,
                    drag=(b, 0, max(4 * b, 0.02 * m)), wind=(w, min(-20, 2 * w), max(20, 2 * w)), gravity=(g, min(0, 2 * g), max(20, 2 * g)))

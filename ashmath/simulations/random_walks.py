@@ -1,9 +1,9 @@
 """Random walks, and how they spread out."""
 
-import math
-import random
 from array import array
 
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from ..plotting.plot import Plot
 from .engine import _number, _place, Simulation
 from .showing import _BodiesLayer, _joined, _LinesLayer, _trails
@@ -71,7 +71,7 @@ class RandomWalkSimulation(Simulation):
         if dimensions not in (2, 3):
             raise ValueError("dimensions must be 2 or 3")
         d = self._dimensions = dimensions
-        self._count, self._random = n, random.Random(seed)
+        self._count, self._random = n, Random(seed)
         self._drift = [0.0] * d if drift is None else _place(drift, "", "the drift", d)
         if callable(start):
             places = [_place(start(k), "", "a start", d) for k in range(n)]
@@ -95,7 +95,7 @@ class RandomWalkSimulation(Simulation):
     def _advance(self, duration, budget=0):
         d, gauss = self._dimensions, self._random.gauss
         self._should += 2 * d * self.diffusion * duration
-        size = math.sqrt(2 * self.diffusion * duration)
+        size = floats.sqrt(2 * self.diffusion * duration)
         if self._step is None:
             moves = [gauss(0, size) for _ in self._state] if size else [0.0] * len(self._state)
             self._state = array("d", [v + m for v, m in zip(self._state, moves)])
@@ -138,7 +138,7 @@ class RandomWalkSimulation(Simulation):
     def distance(self):
         """The average distance from the start."""
         d = self._dimensions
-        return sum(math.dist(self._state[k:k + d], self._home[k:k + d]) for k in range(0, len(self._state), d)) / self._count
+        return sum(floats.dist(self._state[k:k + d], self._home[k:k + d]) for k in range(0, len(self._state), d)) / self._count
 
     def expected(self):
         """What the average of the square of the distance should be now, if there were no walls."""
@@ -156,7 +156,7 @@ class RandomWalkSimulation(Simulation):
         d = self._dimensions
         if self._box:
             return Plot(d, *[(a - (b - a) * 0.04, b + (b - a) * 0.04) for a, b in self._box], equal=True)
-        far = 3 * math.sqrt(2 * self.diffusion * 10 * self._pace) or 1.0      # room for about 10 seconds
+        far = 3 * floats.sqrt(2 * self.diffusion * 10 * self._pace) or 1.0      # room for about 10 seconds
         return Plot(d, *[(min(self._home[k::d]) - far, max(self._home[k::d]) + far) for k in range(d)], equal=True)
 
     def _layers(self, plot):

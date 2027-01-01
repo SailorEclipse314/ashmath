@@ -1,8 +1,7 @@
 """Formulas for sequences of numbers."""
 
-from fractions import Fraction
-from math import gcd
-
+from ..core.float_functions import gcd
+from ..core.fraction import Fraction
 from .conjecture import Conjecture, exact
 
 __all__ = ["conjecture_formula"]

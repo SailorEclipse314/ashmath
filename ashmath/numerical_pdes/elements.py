@@ -1,8 +1,7 @@
 """What finite elements need in each triangle: places, slopes, matrices, and how wrong a solution is there."""
 
-from math import hypot
-
 from ..calculus.float_code import _solved
+from ..core.float_functions import hypot
 from .numbers import _flat, _Given, _real
 
 __all__ = []

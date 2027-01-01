@@ -1,9 +1,8 @@
 """Results as LaTeX, for papers."""
 
-from fractions import Fraction
-
 from ..constants.physical import PhysicalConstant
 from ..core.expressions import Expr, _Formula, _cv, _trace, _var_names
+from ..core.fraction import Fraction
 from ..core.interval import Interval
 from ..core.matrix import Matrix
 from ..core.num import Num

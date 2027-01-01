@@ -135,7 +135,7 @@ public:
     static int compare(const BigInt& a, const BigInt& b);
 
     BigInt power(unsigned long long n) const;
-    BigInt isqrt() const;                        // floor of the square root
+    BigInt isqrt(bool* exact = nullptr) const;   // floor of the square root
 
     // floor(|x| / BASE**n) and |x| mod BASE**n, with the sign of x kept.
     BigInt drop_limbs(std::size_t n) const { return slice(n, size()); }

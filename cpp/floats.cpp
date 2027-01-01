@@ -5,6 +5,7 @@
 
 #include "bigint.hpp"
 #include "parallel.hpp"
+#include "float_math.hpp"
 
 namespace ash {
 namespace {
@@ -61,7 +62,7 @@ bool eliminate(std::vector<T>& a, std::size_t n, std::vector<T>& b, std::size_t 
     long exponent = 0;
     for (std::size_t i = 0; i < n; i++) {
         double size = 0;
-        for (std::size_t j = 0; j < n; j++) size = std::max(size, std::abs(a[i * n + j]));
+        for (std::size_t j = 0; j < n; j++) size = std::max(size, flt::abs(a[i * n + j]));
         int e = 0;
         std::frexp(size, &e);
         for (std::size_t j = 0; j < n; j++) a[i * n + j] *= std::ldexp(1.0, -e / 2);
@@ -73,12 +74,12 @@ bool eliminate(std::vector<T>& a, std::size_t n, std::vector<T>& b, std::size_t 
         exponent += e;
     }
     std::vector<double> sizes(n);
-    for (std::size_t i = 0; i < n * n; i++) sizes[i % n] = std::max(sizes[i % n], std::abs(a[i]));
+    for (std::size_t i = 0; i < n * n; i++) sizes[i % n] = std::max(sizes[i % n], flt::abs(a[i]));
 
     for (std::size_t k = 0; k < n; k++) {
         std::size_t best = k;
         for (std::size_t i = k + 1; i < n; i++)
-            if (std::abs(a[i * n + k]) > std::abs(a[best * n + k])) best = i;
+            if (flt::abs(a[i * n + k]) > flt::abs(a[best * n + k])) best = i;
         T* top = &a[k * n];
         if (best != k) {
             std::swap_ranges(top, top + n, &a[best * n]);
@@ -87,10 +88,10 @@ bool eliminate(std::vector<T>& a, std::size_t n, std::vector<T>& b, std::size_t 
                              b.begin() + (std::ptrdiff_t)(best * columns));
             fraction = -fraction;
         }
-        if (!(std::abs(top[k]) > EPSILON * (double)n * sizes[k])) return false;
+        if (!(flt::abs(top[k]) > EPSILON * (double)n * sizes[k])) return false;
         fraction = times(fraction, Pair(top[k]));
         int e = 0;
-        std::frexp(std::abs(fraction), &e);
+        std::frexp(flt::abs(fraction), &e);
         fraction *= std::ldexp(1.0, -e);
         exponent += e;
         std::size_t left = n - k - 1;
@@ -150,9 +151,9 @@ void make_hessenberg(std::vector<Pair>& a, std::size_t n) {
         check_interrupt();
         double size = 0;
         for (std::size_t i = k + 1; i < n; i++) size += std::norm(v[i] = a[i * n + k]);
-        size = std::sqrt(size);
+        size = flt::sqrt(size);
         if (size == 0) continue;
-        double first = std::abs(v[k + 1]);
+        double first = flt::abs(v[k + 1]);
         v[k + 1] += first > 0 ? v[k + 1] / first * size : Pair(size);
         double scale = 2 / (2 * size * (size + first));
         std::fill(sums.begin(), sums.end(), Pair(0));
@@ -227,8 +228,8 @@ void balance(std::vector<Pair>& a, std::size_t n) {
             double row = 0, column = 0;
             for (std::size_t j = 0; j < n; j++) {
                 if (j == i) continue;
-                row = std::max(row, std::abs(a[i * n + j]));
-                column = std::max(column, std::abs(a[j * n + i]));
+                row = std::max(row, flt::abs(a[i * n + j]));
+                column = std::max(column, flt::abs(a[j * n + i]));
             }
             if (row == 0 || column == 0) continue;
             int up = 0, down = 0;
@@ -259,7 +260,7 @@ bool eigenvalues_of_group(std::vector<Pair> a, std::size_t n, bool real, bool he
     std::vector<double> sizes(n);         // of each row and its column
     for (std::size_t i = 0; i < n; i++)
         for (std::size_t j = 0; j < n; j++)
-            sizes[i] = std::max({sizes[i], std::abs(a[i * n + j]), std::abs(a[j * n + i])});
+            sizes[i] = std::max({sizes[i], flt::abs(a[i * n + j]), flt::abs(a[j * n + i])});
     double size = *std::max_element(sizes.begin(), sizes.end());
     double least = *std::min_element(sizes.begin(), sizes.end()) / size;
     bool uneven = least < 1e-2;
@@ -287,14 +288,14 @@ bool eigenvalues_of_group(std::vector<Pair> a, std::size_t n, bool real, bool he
         check_interrupt();
         std::size_t last = end - 1, start = last;
         for (; start; start--) {      // the block to work on starts after a 0
-            double near = std::abs(a[start * n + start]) + std::abs(a[(start - 1) * n + start - 1]);
-            double below = std::abs(a[start * n + start - 1]);
+            double near = flt::abs(a[start * n + start]) + flt::abs(a[(start - 1) * n + start - 1]);
+            double below = flt::abs(a[start * n + start - 1]);
             if (below > EPSILON * (near > 0 ? near : 1)) continue;
             if (!uneven || tries > 100) break;
             // Next to a much larger number that isn't enough: it must not change the smaller one either.
             const Pair &p = a[(start - 1) * n + start - 1], &s = a[start * n + start];
-            double small = std::min(std::abs(p), std::abs(s));
-            if (below * std::abs(a[(start - 1) * n + start]) <= EPSILON * small * std::abs(p - s)) break;
+            double small = std::min(flt::abs(p), flt::abs(s));
+            if (below * flt::abs(a[(start - 1) * n + start]) <= EPSILON * small * flt::abs(p - s)) break;
         }
         if (start == last) {
             values[last] = a[last * n + last];
@@ -305,15 +306,15 @@ bool eigenvalues_of_group(std::vector<Pair> a, std::size_t n, bool real, bool he
         if (++tries > 300) throw std::invalid_argument("the eigenvalues didn't settle");
         Pair p = a[(last - 1) * n + last - 1], q = a[(last - 1) * n + last];
         Pair r = a[last * n + last - 1], s = a[last * n + last];
-        Pair half = (p - s) / 2.0, root = std::sqrt(half * half + q * r);
+        Pair half = (p - s) / 2.0, root = flt::sqrt(half * half + q * r);
         if (std::real(std::conj(half) * root) < 0) root = -root;
         Pair shift = half + root == Pair(0) ? s : s - q * r / (half + root);
-        if (tries % 10 == 0) shift = s + std::abs(r);   // break out of a cycle
+        if (tries % 10 == 0) shift = s + flt::abs(r);   // break out of a cycle
 
         for (std::size_t i = start; i < end; i++) a[i * n + i] -= shift;
         for (std::size_t k = start; k < last; k++) {
             Pair *top = &a[k * n], *low = top + n, x = top[k], y = low[k];
-            double length = std::sqrt(std::norm(x) + std::norm(y)), size_x = std::abs(x);
+            double length = flt::sqrt(std::norm(x) + std::norm(y)), size_x = flt::abs(x);
             double c = length > 0 ? size_x / length : 1;
             Pair w = length > 0 ? (size_x > 0 ? x / size_x : Pair(1)) * std::conj(y) / length : 0;
             cosines[k] = c;
@@ -338,7 +339,7 @@ bool eigenvalues_of_group(std::vector<Pair> a, std::size_t n, bool real, bool he
         for (Pair& z : values) {
             if (z.imag() <= 0) continue;
             auto gap = [&](const Pair& w) {
-                return w.imag() < 0 ? std::abs(std::conj(w) - z) : INFINITY;
+                return w.imag() < 0 ? flt::abs(std::conj(w) - z) : INFINITY;
             };
             Pair& w = *std::min_element(values.begin(), values.end(),
                 [&](const Pair& u, const Pair& v) { return gap(u) < gap(v); });
@@ -350,7 +351,7 @@ bool eigenvalues_of_group(std::vector<Pair> a, std::size_t n, bool real, bool he
     // What is only rounding becomes 0. It is as large as the last digits of the matrix, whose size is
     // about 1 here, or of the eigenvalue itself if the rows have very different sizes.
     for (Pair& z : values) {
-        double noise = 1e-15 * (double)n * (uneven ? std::max(least * least, std::abs(z)) : 1);
+        double noise = 1e-15 * (double)n * (uneven ? std::max(least * least, flt::abs(z)) : 1);
         if (hermitian || std::fabs(z.imag()) <= noise) z.imag(0);
         if (std::fabs(z.real()) <= noise) z.real(0);
         z = {std::ldexp(z.real(), e), std::ldexp(z.imag(), e)};
@@ -423,7 +424,7 @@ Eigenvalues eigenvalues(const Floats& matrix) {
     bool hermitian = true;
     for (std::size_t i = 0; i < n; i++)
         for (std::size_t j = 0; j < n; j++) {
-            double size = std::abs(a[i * n + j]);
+            double size = flt::abs(a[i * n + j]);
             if (!(size - size == 0)) throw std::invalid_argument("the matrix has infinite numbers in it");
             hermitian = hermitian && a[i * n + j] == std::conj(a[j * n + i]);
         }

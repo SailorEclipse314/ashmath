@@ -1,7 +1,8 @@
 """What cpp/python_arrays.cpp does, in Python, for when the C++ core isn't built."""
 
-import math
 from array import array
+
+from ..core import float_functions as floats
 
 __all__ = []
 
@@ -9,7 +10,7 @@ __all__ = []
 def _divide(x, y):
     if y:
         return x / y
-    return math.nan if x == 0 or x != x else math.copysign(math.inf, x) * math.copysign(1.0, y)
+    return floats.nan if x == 0 or x != x else floats.copysign(floats.inf, x) * floats.copysign(1.0, y)
 
 
 def _whole_power(x, n):
@@ -18,7 +19,7 @@ def _whole_power(x, n):
 
 def _power(x, y):
     out = x ** y
-    return out if isinstance(out, float) else math.nan
+    return out if isinstance(out, float) else floats.nan
 
 
 def _sign(x):
@@ -27,14 +28,14 @@ def _sign(x):
 
 # The same as FloatFormula::some in cpp/plot.cpp. An error means that there is no value.
 _ONE = {"neg": lambda x: -x, "real": lambda x: x, "conjugate": lambda x: x, "imag": lambda x: 0.0 * x, "abs": abs,
-        "arg": lambda x: math.pi if x < 0 else 0.0 * abs(x), "gamma": math.gamma, "loggamma": lambda x: math.lgamma(x) if x > 0 else math.nan,
-        "erf": math.erf, "erfc": math.erfc, "floor": lambda x: float(math.floor(x)) if math.isfinite(x) else x,
-        "ceil": lambda x: float(math.ceil(x)) if math.isfinite(x) else x, "sign": _sign,
-        "sqrt": math.sqrt, "ln": lambda x: math.log(x) if x else -math.inf,
-        "sec": lambda x: 1 / math.cos(x), "csc": lambda x: _divide(1.0, math.sin(x)), "cot": lambda x: _divide(1.0, math.tan(x)),
-        **{name: getattr(math, name) for name in ("exp", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh")}}
+        "arg": lambda x: floats.pi if x < 0 else 0.0 * abs(x), "gamma": floats.gamma, "loggamma": lambda x: floats.lgamma(x) if x > 0 else floats.nan,
+        "erf": floats.erf, "erfc": floats.erfc, "floor": lambda x: float(floats.floor(x)) if floats.isfinite(x) else x,
+        "ceil": lambda x: float(floats.ceil(x)) if floats.isfinite(x) else x, "sign": _sign,
+        "sqrt": floats.sqrt, "ln": lambda x: floats.log(x) if x else -floats.inf,
+        "sec": lambda x: 1 / floats.cos(x), "csc": lambda x: _divide(1.0, floats.sin(x)), "cot": lambda x: _divide(1.0, floats.tan(x)),
+        **{name: getattr(floats, name) for name in ("exp", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh")}}
 _TWO = {"add": lambda x, y: x + y, "sub": lambda x, y: x - y, "mul": lambda x, y: x * y, "div": _divide, "power": _power,
-        "atan2": lambda y, x: math.atan2(y + 0.0, x + 0.0)}
+        "atan2": lambda y, x: floats.atan2(y + 0.0, x + 0.0)}
 
 
 def apply_steps(steps, end, inputs):
@@ -55,7 +56,7 @@ def apply_steps(steps, end, inputs):
             n = int(steps[b][3].real)
             work, inputs = (lambda x: _whole_power(x, n)), [done[a]]
         elif kind == "root":
-            work, inputs = (lambda x: x ** (1 / extra) if x >= 0 else math.nan), [done[a]]
+            work, inputs = (lambda x: x ** (1 / extra) if x >= 0 else floats.nan), [done[a]]
         elif kind in _ONE:
             work, inputs = _ONE[kind], [done[a]]
         elif kind in _TWO:
@@ -63,16 +64,16 @@ def apply_steps(steps, end, inputs):
         else:
             raise ValueError(f"{kind.split('_')[0]}(x) needs ashmath's C++ core for an array")
         done.append([_value(work, x) for x in zip(*inputs)])
-    return array("d", [x if math.isfinite(x) else math.nan for x in done[end]]).tobytes()
+    return array("d", [x if floats.isfinite(x) else floats.nan for x in done[end]]).tobytes()
 
 
 def _value(work, x):
     try:
-        return math.nan if any(v != v for v in x) else work(*x)
+        return floats.nan if any(v != v for v in x) else work(*x)
     except OverflowError:                    # too large, as for exp(1000), is infinite until the end, as in C++
-        return math.copysign(math.inf, x[0]) if work is math.sinh else math.inf
+        return floats.copysign(floats.inf, x[0]) if work is floats.sinh else floats.inf
     except (ArithmeticError, ValueError):
-        return math.nan
+        return floats.nan
 
 
 _ALL = (1 << 64) - 1

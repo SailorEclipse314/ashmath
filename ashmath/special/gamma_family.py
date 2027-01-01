@@ -6,13 +6,13 @@ from ..core.state import _naming, _proving, _tracing
 from ..core.num import Num
 from ..core.functions import cos, exp, ln, sin
 from ..core.expressions import Expr, _as_expr, _call
-from ..core.precision import _is_pole, _special, _whole_number
+from ..core.precision import _is_pole, _log10_size, _special, _whole_number
 from ..number_theory.sequences import _bernoulli_fraction
 from .splitting import _euler
 
 try:
     from .. import _native
-    _native.hypergeometric
+    _native.polygamma
 except (ImportError, AttributeError):    # not built, or built from older code
     _native = None
 
@@ -263,6 +263,8 @@ def polygamma(m, z):
         raise ValueError(f"polygamma has a pole at {z}")
     if m == 0 and z.real < Num("0.5"):         # reflection for digamma
         return polygamma(0, 1 - z) - Num.pi() * _cotpi(z)
+    if _native and z.is_real() and z > 0 and m <= 20:
+        return _native.polygamma(m, z)
     N = _shift_for(z, m)
     w = z + N
     fact = [1]
@@ -372,8 +374,30 @@ def _lower_series(s, x):
     return exp(s * ln(x) - x) * total
 
 
+def _above_small(s, x):
+    """Can the series below x give what is above it, with a few more digits? For real numbers that is faster than the fraction."""
+    return _native and s.is_real() and x.is_real() and s > Num("0.01") and 0 < x < 2 * Num.precision and x < 50 * s + 200
+
+
+def _above_by_series(s, x):
+    """Gamma(s, x) for positive numbers, as Gamma(s) minus the series."""
+    old = Num.precision
+    try:
+        Num.precision += _to_int((x * Num("0.45") + 10)._re)
+        while True:
+            whole = gamma(s)
+            rest = whole - _lower_series(s, x)
+            if rest > 0 and _log10_size(whole) - _log10_size(rest) + 3 <= Num.precision - old:
+                return rest
+            Num.precision += old + 20
+    finally:
+        Num.precision = old
+
+
 def _upper_fraction(s, x):
     """Gamma(s, x) by its continued fraction (modified Lentz)."""
+    if _above_small(s, x):
+        return _above_by_series(s, x)
     if _native:
         return exp(s * ln(x) - x) / _native.gamma_fraction(s, x)
     tiny = Num(10) ** -(2 * Num.precision)
@@ -528,6 +552,8 @@ def _beta_fraction(a, b, x):
             k += 1
         return total
     if _native:
+        if a > 0 and b > 0 and x < Num("0.7"):      # 2F1(a + b, 1; a + 1; x), where nothing cancels
+            return _native.hypergeometric([a + b, Num(1)], [a + 1], x, 10**6)[0]
         return _native.beta_fraction(a, b, x)
     tiny = Num(10) ** -(2 * Num.precision)
     eps = Num(10) ** -(Num.precision + 2)

@@ -12,7 +12,7 @@ __all__ = ["fundamental_solution"]
 
 
 def _written(v):
-    return _nice(v, Num.precision - 8)
+    return _nice(v, Num.precision - 8, Num.precision)
 
 
 def _ordinary(c):
@@ -119,9 +119,34 @@ def _wave(n, a, c):
         low, high = phi._box[0]
         low = Num(0) if low is None else max(low, Num(0))
         if high is not None and high <= low:
-            return Num(0)
-        limits = [(p, a, b) for p, (a, b) in zip(place[1:], _inside(phi._box)[1:])]
-        return _box_integral(_put(phi._tree, place, {}) * size, [[(low, high)]] + others, min(precision, 9 if space == 1 else 6), limits)
+            return Num(0), Num(0)
+        if precision > (9 if space == 1 else 6):
+            found = _all_digits(phi, precision)
+            if found is not None:
+                return found
+        digits = min(precision, 9 if space == 1 else 6)
+        limits = [(p, a, b) for p, (a, b) in zip(place[1:], _inside(phi._box, 16)[1:])]
+        value = _box_integral(_put(phi._tree, place, {}) * size, [[(low, high)]] + others, digits, limits)
+        return value, abs(value) * Num(10)**-digits
+
+    def _all_digits(phi, precision):
+        """With space alone: the wave is at the distance r at the time r/v. Two dimensions are three in which nothing depends on the third."""
+        from .nested import _measured
+        box = _inside(phi._box, precision + 10)
+        low, high = box[0]
+        if space == 1:
+            box[0] = (Num(0) if low is None else max(low, Num(0)), high)
+            return _measured(phi._tree / (2 * _written(v)), [[ends] for ends in box], precision, [_written(v) * t - u, _written(v) * t + u])
+        square = _squares(range(3))
+        r, speed = _call("sqrt", square), _written(v)
+        where = [_simplify(r / speed)] + [Expr("x", j) for j in range(space)]
+        f = _simplify(_put(phi._tree, where, {}) / (4 * Expr("pi") * _simplify(speed**2) * r))
+        above = [] if high is None else [_simplify((speed * _K(high))**2 - square)]
+        if low is not None and low > 0:
+            above.append(_simplify(square - (speed * _K(low))**2))
+        half = space == 2
+        found = _measured(f * 2 if half else f, [[ends] for ends in box[1:]] + [[(Num(0), None)]] * half, precision, above)
+        return found
     speed = _Formula(_written(v), []).text
     ahead = "t" if speed == "1" else f"{speed}*t"
     text = [f"[abs(x) < {ahead}]/{_plain(_factor_text(_simplify(2 * _written(v)), []))}",

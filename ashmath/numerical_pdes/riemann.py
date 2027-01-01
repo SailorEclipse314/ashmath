@@ -1,7 +1,6 @@
 """Exact solutions where two states meet."""
 
-from math import sqrt
-
+from ..core.float_functions import sqrt
 from ..core.vector import Vector
 from .numbers import _out, _real
 

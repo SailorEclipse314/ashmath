@@ -1,8 +1,7 @@
 """The dimension of attractors, from their points or from Lyapunov exponents."""
 
-from math import floor, log
-
 from ..calculus.float_code import _from_floats
+from ..core.float_functions import floor, log
 from ..core.num import Num
 from ..core.vector import Vector
 

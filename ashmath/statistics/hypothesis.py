@@ -2,8 +2,8 @@
 
 from collections import namedtuple
 from functools import wraps
-from math import comb
 
+from ..core.float_functions import comb
 from ..core.num import Num
 from ..core.functions import sqrt
 from ..core.matrix import Matrix

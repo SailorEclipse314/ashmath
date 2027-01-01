@@ -1,8 +1,8 @@
 """A pulse of light that runs into glass, water or metal, step by step."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..core.num import Num
 from .electromagnetism import Medium
 from .given import to_si, whole
@@ -127,7 +127,7 @@ def simulate_light(pulse, length, time, epsilon_r=1, conductivity=0, points=1000
     empty = Medium()
     dx = float(length) / n
     dt = dx / float(empty.speed)
-    steps = max(2, math.ceil(float(time) / dt))
+    steps = max(2, floats.ceil(float(time) / dt))
 
     def at(f, x):
         return float(Num(f(Num(x)) if callable(f) else f))

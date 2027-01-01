@@ -1,10 +1,10 @@
 """Black holes that spin: orbits, light and clocks around them, and what one with a glowing disk looks like."""
 
-import math
-import random
 import time
 from array import array
 
+from ..core import float_functions as floats
+from ..core.randomness import Random
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, _places, Simulation
@@ -36,8 +36,8 @@ def _isco(a):
     """The innermost stable orbit of a hole with this spin, in GM/c^2."""
     way, a = (1 if a >= 0 else -1), abs(a)
     p = 1 + (1 - a * a) ** (1 / 3) * ((1 + a) ** (1 / 3) + (1 - a) ** (1 / 3))
-    q = math.sqrt(3 * a * a + p * p)
-    return 3 + q - way * math.sqrt((3 - p) * (3 + p + 2 * q))
+    q = floats.sqrt(3 * a * a + p * p)
+    return 3 + q - way * floats.sqrt((3 - p) * (3 + p + 2 * q))
 
 
 class BlackHoleSimulation(_Hole):
@@ -145,7 +145,7 @@ class BlackHoleSimulation(_Hole):
         return kernels._hole_radius(self.spin, *place)
 
     def _body(self, place, velocity, light, clock):
-        speed = math.sqrt(sum(v * v for v in velocity))
+        speed = floats.sqrt(sum(v * v for v in velocity))
         if light:
             if not speed:
                 raise ValueError("light needs a direction")
@@ -161,18 +161,18 @@ class BlackHoleSimulation(_Hole):
         if self._light[k]:
             raise ValueError("light needs velocities, which say where it goes")
         a, q, r = self.spin, self._charge, self._radius(place)
-        across = math.hypot(place[0], place[1])
+        across = floats.hypot(place[0], place[1])
         if abs(place[2]) > 1e-9 * r and a:
             raise ValueError("circles around a hole that spins must be in the plane of z = 0. Give velocities")
         pull = r - q * q                                     # by which the orbit is one around the mass 1 - q^2/r
         if pull <= 0:
             raise ValueError("there is no circle so close to the hole")
-        omega = math.sqrt(pull) / (r * r + a * math.sqrt(pull))
+        omega = floats.sqrt(pull) / (r * r + a * floats.sqrt(pull))
         extra, d = 2 * r - q * q, r * r + a * a
         delta, big = d - extra, d * d - a * a * (d - extra)
         if delta <= 0:
             raise ValueError("the body starts inside the hole")
-        speed = big / (r * r * math.sqrt(delta)) * (omega - a * extra / big)
+        speed = big / (r * r * floats.sqrt(delta)) * (omega - a * extra / big)
         if not abs(speed) < 1:
             raise ValueError(f"there is no circle at the distance {r:.4g}. Even light would be too slow")
         if not across:
@@ -207,7 +207,7 @@ class BlackHoleSimulation(_Hole):
         d = r * r + a * a
         f = (2 * r - self._charge ** 2) * r * r / (r ** 4 + a * a * z * z)
         b = ((r * x + a * y) * p[0] + (r * y - a * x) * p[1]) / d + z * p[2] / r
-        return (math.sqrt(max(0.0, (f * b) ** 2 + (1 + f) * (sum(v * v for v in p) + m * m - f * b * b))) - f * b) / (1 + f)
+        return (floats.sqrt(max(0.0, (f * b) ** 2 + (1 + f) * (sum(v * v for v in p) + m * m - f * b * b))) - f * b) / (1 + f)
 
     def _set(self, which, place, velocity):
         light = self._light[which]
@@ -217,7 +217,7 @@ class BlackHoleSimulation(_Hole):
 
     def _throw(self, which, speed):
         velocity = [v * self._once for v in speed] + [0.0] * (3 - self._dimensions)
-        size = math.sqrt(sum(v * v for v in velocity))
+        size = floats.sqrt(sum(v * v for v in velocity))
         if size > 0.95:
             velocity = [0.95 * v / size for v in velocity]
         self._set(which, self._state[10 * which:10 * which + 3], velocity)
@@ -269,25 +269,25 @@ class BlackHoleSimulation(_Hole):
         if not self._trail:
             return None
         d = self._dimensions
-        return [math.nan if self._state[10 * k + 9] else v for k in range(self.count) for v in self._state[10 * k:10 * k + d]]
+        return [floats.nan if self._state[10 * k + 9] else v for k in range(self.count) for v in self._state[10 * k:10 * k + d]]
 
     def _new_plot(self):
         d, first = self._dimensions, self._saved["_state"]
-        far = max(8.0, 1.15 * max(math.sqrt(sum(v * v for v in first[10 * k:10 * k + d])) for k in range(self.count)))
+        far = max(8.0, 1.15 * max(floats.sqrt(sum(v * v for v in first[10 * k:10 * k + d])) for k in range(self.count)))
         unit = "GM/c^2"
         return Plot(self._dimensions, *[(-far, far)] * self._dimensions, equal=True, **{f"{a}_label": f"{a} ({unit})" for a in "xyz"[:self._dimensions]})
 
     def _ring(self, r):
-        r = math.sqrt(r * r + self.spin ** 2)
+        r = floats.sqrt(r * r + self.spin ** 2)
         more = [0.0] * (self._dimensions - 2)
-        return array("d", [v for k in range(181) for v in (r * math.cos(k * math.pi / 90), r * math.sin(k * math.pi / 90), *more)])
+        return array("d", [v for k in range(181) for v in (r * floats.cos(k * floats.pi / 90), r * floats.sin(k * floats.pi / 90), *more)])
 
     def _layers(self, plot):
         d, count = self._dimensions, self.count
         if not self._charge:
             plot._add(_LinesLayer(lambda: {"places": self._ring(_isco(self.spin))}, d, plot._changed, {"color": "#009e73", "width": 1, "opacity": 0.6},
                                   "innermost stable orbit"))
-            plot._add(_LinesLayer(lambda: {"places": self._ring(2 * (1 + math.cos(2 / 3 * math.acos(-self.spin))))}, d, plot._changed,
+            plot._add(_LinesLayer(lambda: {"places": self._ring(2 * (1 + floats.cos(2 / 3 * floats.acos(-self.spin))))}, d, plot._changed,
                                   {"color": _LIGHT, "width": 1, "opacity": 0.7}, "where light goes in a circle"))
         for light, color, words in ((False, "gray", "trail"), (True, _LIGHT, "light")):
             some = [k for k in range(count) if self._light[k] == light]
@@ -309,7 +309,7 @@ class BlackHoleSimulation(_Hole):
             plot._add(_BodiesLayer(now, d, plot._changed, {"size": 5, "color": _LIGHT} if light else {"size": 12},
                                    "flashes" if light else lambda: f"clocks at {self._time_text()}",
                                    lambda which, place, some=some: self._hold(some[which], place)))
-        plot._add(_BodiesLayer(lambda: {"places": array("d", [0.0] * d), "radii": [math.sqrt(self.horizon ** 2 + self.spin ** 2)]}, d, plot._changed,
+        plot._add(_BodiesLayer(lambda: {"places": array("d", [0.0] * d), "radii": [floats.sqrt(self.horizon ** 2 + self.spin ** 2)]}, d, plot._changed,
                                {"color": "black"}, "black hole"))
 
     def _some_trails(self, some):
@@ -356,7 +356,7 @@ class BlackHoleSimulation(_Hole):
         spin : number, optional
             Of the hole.
         """
-        return cls([(math.sqrt(r * r + spin * spin), 0) for r in distances], spin=spin, trail=False, pace=30)
+        return cls([(floats.sqrt(r * r + spin * spin), 0) for r in distances], spin=spin, trail=False, pace=30)
 
     @classmethod
     def dragging(cls, spin=0.95):
@@ -367,8 +367,8 @@ class BlackHoleSimulation(_Hole):
         spin : number, optional
             Of the hole.
         """
-        turns = [k * math.pi / 4 for k in range(8)]
-        return cls([(8 * math.cos(w), 8 * math.sin(w)) for w in turns], [(0, 0)] * 8, spin=spin, pace=6)
+        turns = [k * floats.pi / 4 for k in range(8)]
+        return cls([(8 * floats.cos(w), 8 * floats.sin(w)) for w in turns], [(0, 0)] * 8, spin=spin, pace=6)
 
     @classmethod
     def photon_ring(cls):
@@ -447,9 +447,9 @@ class AccretionDiskSimulation(_Hole):
             raise ValueError("the spin must be from -0.998 to 0.998, and the inclination from 0 to 90 degrees")
         self.outer, self._wide = _number(outer, "", "the outer edge", above=9), _number(size, "", "the size", above=0)
         self.show_what, self._sky, self._cells = show, bool(sky), cells
-        rng = random.Random(4)
+        rng = Random(4)
         self._spots = array("d", [v for _ in range(spots) for v in (
-            1 + (self.outer - 1) * math.sqrt(rng.random()), rng.uniform(-math.pi, math.pi), rng.uniform(0.3, 1.2), rng.uniform(0.5, 1.5))])
+            1 + (self.outer - 1) * floats.sqrt(rng.random()), rng.uniform(-floats.pi, floats.pi), rng.uniform(0.3, 1.2), rng.uniform(0.5, 1.5))])
         self._seen_for, self._seen_now = None, None
         self._begin(self._read_mass(mass, pace))
 
@@ -462,7 +462,7 @@ class AccretionDiskSimulation(_Hole):
         if self._seen_for != (want, True) and not (quick and self._seen_for == (want, False)):
             cells = max(20, self._cells // 4) if quick else self._cells
             rows = max(2, round(cells * 0.62))
-            view = (self.spin, math.radians(min(89.9, max(0.1, self.inclination))), 200.0, self._wide / cells, cells, rows, self._inner(), self.outer, 1e-6)
+            view = (self.spin, floats.radians(min(89.9, max(0.1, self.inclination))), 200.0, self._wide / cells, cells, rows, self._inner(), self.outer, 1e-6)
             self._seen_now, self._seen_for = (kernels.see_disk(view, 0, rows), (cells, rows)), (want, not quick)
         return self._seen_now
 
@@ -473,9 +473,9 @@ class AccretionDiskSimulation(_Hole):
         seen, counts = self._rays(quick)
         if self.show_what == "shift":
             seen = kernels._numbers(seen)
-            return array("d", [1 / shift if r > 0 else math.nan for r, shift in zip(seen[::4], seen[2::4])]), counts
+            return array("d", [1 / shift if r > 0 else floats.nan for r, shift in zip(seen[::4], seen[2::4])]), counts
         light = kernels.disk_light(seen, self.spin, self._inner(), self.time / self._once, self._spots.tobytes(), 0.04 if self._sky else 0.0)
-        return array("d", map(math.sqrt, kernels._numbers(light))), counts
+        return array("d", map(floats.sqrt, kernels._numbers(light))), counts
 
     def frequencies(self):
         """How many times higher the frequency of the light is when you see it than when it was sent.

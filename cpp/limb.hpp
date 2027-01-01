@@ -43,6 +43,9 @@ inline Wide add_wide(Wide a, limb b) {
 }
 
 inline int leading_zeros(limb x) {   // x must not be 0
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_clzll(x);
+#else
     int n = 0;
     for (int step = 32; step; step /= 2)
         if (!(x >> (64 - step))) {
@@ -50,6 +53,7 @@ inline int leading_zeros(limb x) {   // x must not be 0
             x <<= step;
         }
     return n;
+#endif
 }
 
 // Divide u by d using a precomputed inverse (Moller and Granlund, 2011).

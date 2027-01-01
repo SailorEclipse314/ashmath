@@ -1,11 +1,10 @@
 """Quantum waves on a line and in a plane, by the Schrödinger equation."""
 
-import cmath
-import math
-import random
 from array import array
 
+from ..core import float_functions as floats
 from ..core.num import Num
+from ..core.randomness import Random
 from ..plotting.plot import Plot
 from . import kernels
 from .engine import _number, Simulation
@@ -87,7 +86,7 @@ class QuantumSimulation(Simulation):
     [0.376, 1.5041, 3.3843]
     """
 
-    _deepest = math.inf                       # eV, how deep the potential is where the wave is
+    _deepest = floats.inf                       # eV, how deep the potential is where the wave is
     _measures = {"energy": "energy", "x": "mean", "spread": "spread", "probability": "probability"}
     _kept = ("_state",)
 
@@ -114,25 +113,25 @@ class QuantumSimulation(Simulation):
         self._turn = _KINETIC / self.mass                     # hbar**2/(2*m)
         given = potential if callable(potential) else lambda *place: potential
         self._potential = array("d", [_energy(given(*p)) for p in self.places])
-        if all(map(math.isinf, self._potential)):
+        if all(map(floats.isinf, self._potential)):
             raise ValueError("there are walls everywhere")
         self._slider("strength", 1.0, 0.0, 2.0)
         self._made = None                                     # what the kernel gets, for the slider as it is
         self._width, self._energy = _number(width, "nm", "the width", above=0), _number(energy, "eV", "the energy", low=0)
-        self._angle, self._fast = math.radians(_number(angle, "deg", "the angle")), self._energy
+        self._angle, self._fast = floats.radians(_number(angle, "deg", "the angle")), self._energy
         at = [0.0] * self._dims if at is None else [_number(v, "nm", "the place") for v in (at if isinstance(at, (list, tuple)) else [at])]
         if len(at) != self._dims or any(abs(v) > size / 2 for v, size in zip(at, self._size)):
             raise ValueError("the particle must start at a place inside")
-        k = math.sqrt(self._energy / self._turn)
+        k = floats.sqrt(self._energy / self._turn)
         if k * self._cell > 0.9:
-            raise ValueError(f"the wave needs more cells, at least {math.ceil(k * max(sides) / 0.8)} for this energy")
+            raise ValueError(f"the wave needs more cells, at least {floats.ceil(k * max(sides) / 0.8)} for this energy")
         if level is not None:
             self._state = self._level(level)
         elif start is not None:
             waves = [_complex(start(*p)) for p in self.places]
             self._state = self._normal(waves)
         else:
-            self._state = self._packet(at, [k * math.cos(self._angle), k * math.sin(self._angle)][:self._dims])
+            self._state = self._packet(at, [k * floats.cos(self._angle), k * floats.sin(self._angle)][:self._dims])
         self._begin(_number(pace, "fs", "the pace", above=0) * 1e-15)
         self._high = 1.2 * max(self._densities())
 
@@ -147,24 +146,24 @@ class QuantumSimulation(Simulation):
     # ---- waves ----
 
     def _normal(self, waves):
-        waves = [0j if math.isinf(v) else w for v, w in zip(self._potential, waves)]
-        size = math.sqrt(sum(abs(w) ** 2 for w in waves) * self._cell ** self._dims)
+        waves = [0j if floats.isinf(v) else w for v, w in zip(self._potential, waves)]
+        size = floats.sqrt(sum(abs(w) ** 2 for w in waves) * self._cell ** self._dims)
         if not size > 0:
             raise ValueError("this wave is 0 everywhere")
         return array("d", [w.real / size for w in waves] + [w.imag / size for w in waves])
 
     def _packet(self, at, k, width=None):
         width = width or self._width
-        return self._normal([cmath.exp(-sum((x - a) ** 2 for x, a in zip(place, at)) / (4 * width ** 2) + 1j * sum(x * w for x, w in zip(place, k)))
+        return self._normal([floats.complex_exp(-sum((x - a) ** 2 for x, a in zip(place, at)) / (4 * width ** 2) + 1j * sum(x * w for x, w in zip(place, k)))
                              for place in self.places])
 
     def _ratios(self, energy, backwards=False):
         """How each number is to the one before it, for Numerov's method, and what each cell is multiplied with."""
-        part, strength, last, out, weights = self._cell ** 2 / self._turn / 12, self.strength, math.inf, [], []
+        part, strength, last, out, weights = self._cell ** 2 / self._turn / 12, self.strength, floats.inf, [], []
         for v in reversed(self._potential) if backwards else self._potential:
-            if math.isinf(v):
-                last = math.inf
-                out.append(math.inf)
+            if floats.isinf(v):
+                last = floats.inf
+                out.append(floats.inf)
                 weights.append(1.0)
                 continue
             w = max(0.02, 1 - part * (v * strength - energy))
@@ -195,10 +194,10 @@ class QuantumSimulation(Simulation):
             raise ValueError("levels are only for a line")
         if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= self._counts[0] // 8:
             raise ValueError(f"count must be a whole number from 1 to {self._counts[0] // 8}, or there must be more cells")
-        some = [v * self.strength for v in self._potential if not math.isinf(v)]
+        some = [v * self.strength for v in self._potential if not floats.isinf(v)]
         found, floor = [], min(some)
         for n in range(1, count + 1):
-            low, high = floor, max(floor, 0.0) + self._turn * (n * math.pi / self._size[0]) ** 2 + 1e-6
+            low, high = floor, max(floor, 0.0) + self._turn * (n * floats.pi / self._size[0]) ** 2 + 1e-6
 
             def below(energy):
                 return sum(ratio < 0 for ratio in self._ratios(energy)[0])
@@ -217,14 +216,14 @@ class QuantumSimulation(Simulation):
         back = self._ratios(energy, True)[0][::-1]
         size = len(ahead)
         # It's put together from both sides where they fit best.
-        fits = [math.inf if math.isinf(a) else abs(a - (1 / back[k + 1] if k + 1 < size else 0)) for k, a in enumerate(ahead)]
+        fits = [floats.inf if floats.isinf(a) else abs(a - (1 / back[k + 1] if k + 1 < size else 0)) for k, a in enumerate(ahead)]
         middle = fits.index(min(fits))
         wave = [0.0] * size
         wave[middle] = 1.0
         for k in range(middle - 1, -1, -1):
-            wave[k] = 0.0 if math.isinf(ahead[k]) else wave[k + 1] / ahead[k]
+            wave[k] = 0.0 if floats.isinf(ahead[k]) else wave[k + 1] / ahead[k]
         for k in range(middle + 1, size):
-            wave[k] = 0.0 if math.isinf(back[k]) else wave[k - 1] / back[k]
+            wave[k] = 0.0 if floats.isinf(back[k]) else wave[k - 1] / back[k]
         return self._normal([complex(v / w) for v, w in zip(wave, weights)])
 
     # ---- the motion ----
@@ -253,7 +252,7 @@ class QuantumSimulation(Simulation):
 
     def _longest(self):
         """The longest step, in fs."""
-        some = [max(v * self.strength, -self._deepest) for v in self._potential if not math.isinf(v)]
+        some = [max(v * self.strength, -self._deepest) for v in self._potential if not floats.isinf(v)]
         moving = max(self._fast, self._turn / (4 * self._width ** 2)) + max(0.0, -min(some))
         return 0.12 * _HBAR / max(moving, min(max(map(abs, some)), 20 * moving) / 4, 1e-9)
 
@@ -265,10 +264,10 @@ class QuantumSimulation(Simulation):
         want = self.strength, self._fast
         if self._made is None or self._made[0] != want:
             loss = self._loss() if self._open else array("d", [0.0]) * len(self._potential)
-            turns = array("d", [v if math.isinf(v) else v * self.strength / _HBAR for v in self._potential])
+            turns = array("d", [v if floats.isinf(v) else v * self.strength / _HBAR for v in self._potential])
             self._made = want, turns.tobytes(), loss.tobytes(), self._longest()
         _, turns, loss, longest = self._made
-        steps = max(1, math.ceil(time_ / longest))
+        steps = max(1, floats.ceil(time_ / longest))
         done, state = kernels.run_quantum(self._state.tobytes(), self._counts[0], turns, loss,
                                           self._turn / _HBAR / self._cell ** 2, time_ / steps, float(steps), budget)
         self._state = kernels._numbers(state)
@@ -276,7 +275,7 @@ class QuantumSimulation(Simulation):
 
     def _loss(self):
         """Near open edges the wave fades out, so slowly that it doesn't come back."""
-        out, fast = array("d"), 2 * math.sqrt(self._turn * max(self._fast, self._turn / self._width ** 2)) / _HBAR
+        out, fast = array("d"), 2 * floats.sqrt(self._turn * max(self._fast, self._turn / self._width ** 2)) / _HBAR
         for place in self.places:
             most = 0.0
             for v, size in zip(place, self._size):
@@ -295,7 +294,7 @@ class QuantumSimulation(Simulation):
 
     def _throw(self, which, speed):
         k = [v * 1e-15 * _HBAR / (2 * self._turn) for v in speed[:self._dims]]
-        size = math.sqrt(sum(v * v for v in k))
+        size = floats.sqrt(sum(v * v for v in k))
         most = 0.6 / self._cell
         if size > most:
             k = [v * most / size for v in k]
@@ -318,8 +317,8 @@ class QuantumSimulation(Simulation):
         width = max(self._size) / 40 if width is None else _number(width, "nm", "the width", above=0)
         if width < self._cell:
             raise ValueError(f"the width must be at least one cell, {self._cell:.3g} nm")
-        place = random.choices(self.places, self._densities())[0]
-        n, near = len(self._potential), [math.exp(-sum((a - b) ** 2 for a, b in zip(p, place)) / (4 * width ** 2)) for p in self.places]
+        place = Random().choices(self.places, self._densities())[0]
+        n, near = len(self._potential), [floats.exp(-sum((a - b) ** 2 for a, b in zip(p, place)) / (4 * width ** 2)) for p in self.places]
         self._state = self._normal([complex(self._state[k], self._state[n + k]) * v for k, v in enumerate(near)])
         self._fast = max(self._fast, self._turn / (4 * width ** 2))
         self._touched()
@@ -377,7 +376,7 @@ class QuantumSimulation(Simulation):
             0 for x, 1 for y.
         """
         middle = self.mean(axis)
-        return math.sqrt(max(0.0, self._average(lambda place: (place[axis] - middle) ** 2)))
+        return floats.sqrt(max(0.0, self._average(lambda place: (place[axis] - middle) ** 2)))
 
     def energy(self):
         """Its average energy now, in eV. It stays the same, unless you change something."""
@@ -413,7 +412,7 @@ class QuantumSimulation(Simulation):
         return Plot(2, ends[0], (-0.75 * self._high if self.show_what == "wave" else -0.1 * self._high, 1.1 * self._high), x_label="x (nm)", y_label="1/nm")
 
     def _layers(self, plot):
-        some = [abs(v) for v in self._potential if not math.isinf(v)]
+        some = [abs(v) for v in self._potential if not floats.isinf(v)]
         most = max(some)
         if self._dims == 1:
             xs, wide = [p[0] for p in self.places], self._size[0] / 2
@@ -421,12 +420,12 @@ class QuantumSimulation(Simulation):
 
             def line(values):
                 return {"places": array("d", [v for pair in zip(xs, values) for v in pair])}
-            if most or any(map(math.isinf, self._potential)):
-                plot._add(_LinesLayer(lambda: line([10 * self._high if math.isinf(v) else v * high * self.strength for v in self._potential]), 2,
+            if most or any(map(floats.isinf, self._potential)):
+                plot._add(_LinesLayer(lambda: line([10 * self._high if floats.isinf(v) else v * high * self.strength for v in self._potential]), 2,
                                       plot._changed, {"color": "gray", "width": 1.5}, lambda: f"potential, up to {most * self.strength:.3g} eV"))
             n = len(xs)
             if self.show_what == "wave":
-                size = 0.7 * math.sqrt(self._high)
+                size = 0.7 * floats.sqrt(self._high)
                 plot._add(_LinesLayer(lambda: line([size * v for v in self._state[:n]]), 2, plot._changed, {"color": "#0072b2", "width": 1.2},
                                       "real part of the wave"))
             plot._add(_TouchedLine(lambda: line(self._densities()), 2, plot._changed, {"color": "#d55e00", "width": 2.5},
@@ -434,14 +433,14 @@ class QuantumSimulation(Simulation):
             return
         box, n = [(-size / 2, size / 2) for size in self._size], len(self._potential)
         if self.show_what == "wave":
-            top = 0.8 * math.sqrt(self._high)
+            top = 0.8 * floats.sqrt(self._high)
             values, style = (lambda: self._state[:n]), {"colors": "coolwarm", "limits": (-top, top)}
         else:
-            values, style = (lambda: array("d", map(math.sqrt, self._densities()))), {"colors": "plasma", "limits": (0, 0.8 * math.sqrt(self._high))}
+            values, style = (lambda: array("d", map(floats.sqrt, self._densities()))), {"colors": "plasma", "limits": (0, 0.8 * floats.sqrt(self._high))}
         plot._add(_ColorsLayer(lambda: {"values": values(), "counts": self._counts, "box": box}, 2, plot._changed, style,
                                lambda: f"{self.show_what} at {self._time_text()}", self._hold, bar=False))
-        for name, shades in (("potential", [math.nan if math.isinf(v) or abs(v) < 0.1 * most or not most else 1.5 + 1.5 * v / most for v in self._potential]),
-                             ("walls", [2.0 if math.isinf(v) else math.nan for v in self._potential])):
+        for name, shades in (("potential", [floats.nan if floats.isinf(v) or abs(v) < 0.1 * most or not most else 1.5 + 1.5 * v / most for v in self._potential]),
+                             ("walls", [2.0 if floats.isinf(v) else floats.nan for v in self._potential])):
             if any(v == v for v in shades):
                 plot._add(_ColorsLayer(lambda shades=array("d", shades): {"values": shades, "counts": self._counts, "box": box}, 2, plot._changed,
                                        {"colors": "gray", "limits": (0, 3), "smooth": False, "opacity": 1 if name == "walls" else 0.3}, name, bar=False))
@@ -494,9 +493,9 @@ class QuantumSimulation(Simulation):
         period : number, optional
             How long it takes to come back, in fs.
         """
-        w = 2 * math.pi / _number(period, "fs", "the period", above=0)
+        w = 2 * floats.pi / _number(period, "fs", "the period", above=0)
         stiff = (_HBAR * w) ** 2 / (4 * _KINETIC)              # m*w**2/2
-        width = math.sqrt(_KINETIC / (_HBAR * w))
+        width = floats.sqrt(_KINETIC / (_HBAR * w))
         return cls(lambda x: stiff * x * x, size=20 * width, at=-4 * width, width=width, show="wave", pace=1)
 
     @classmethod
@@ -513,7 +512,7 @@ class QuantumSimulation(Simulation):
             "probability" or "wave".
         """
         distance, width = _number(distance, "nm", "the distance", above=0), _number(width, "nm", "the width", above=0)
-        made = cls(lambda x, y: math.inf if abs(x + 3) < 0.1 and abs(abs(y) - distance / 2) > width / 2 else 0, size=(18, 12), cells=240,
+        made = cls(lambda x, y: floats.inf if abs(x + 3) < 0.1 and abs(abs(y) - distance / 2) > width / 2 else 0, size=(18, 12), cells=240,
                    at=(-6, 0), width=0.9, energy=energy, edges="open", show=show, pace=2)
         made._high *= 0.3                                     # to see the weak wave behind the slits
         return made
@@ -532,7 +531,7 @@ class QuantumSimulation(Simulation):
             "probability" or "wave".
         """
         height, radius = _number(height, "eV", "the height"), _number(radius, "nm", "the radius", above=0)
-        return cls(lambda x, y: height if math.hypot(x, y) < radius else 0, size=(16, 12), cells=220, at=(-4.5, 0), width=1, energy=energy,
+        return cls(lambda x, y: height if floats.hypot(x, y) < radius else 0, size=(16, 12), cells=220, at=(-4.5, 0), width=1, energy=energy,
                    edges="open", show=show, pace=2)
 
     @classmethod
@@ -562,13 +561,13 @@ class QuantumSimulation(Simulation):
         near = 0.0529177210544                                # nm, the Bohr radius
 
         def start(x, y):
-            r, around, wave = math.hypot(x, y), math.atan2(y, x), 0
+            r, around, wave = floats.hypot(x, y), floats.atan2(y, x), 0
             for n in levels:
                 m, b = n - 1, (n - 0.5) * near
-                wave += (r / b) ** m * math.exp(-r / b) / (b * math.sqrt(math.factorial(2 * m + 1))) * 2 ** m * cmath.exp(1j * m * around)
+                wave += (r / b) ** m * floats.exp(-r / b) / (b * floats.sqrt(floats.factorial(2 * m + 1))) * 2 ** m * floats.complex_exp(1j * m * around)
             return wave
         wide = (4 * max(levels) + 7) * (max(levels) - 0.5) * near     # there almost nothing of the wave is left
-        made = cls(lambda x, y: -_COULOMB / math.hypot(x, y, near / 20), size=(wide, wide), cells=200, start=start, pace=0.3)
+        made = cls(lambda x, y: -_COULOMB / floats.hypot(x, y, near / 20), size=(wide, wide), cells=200, start=start, pace=0.3)
         made._deepest = 2 * _COULOMB / (min(levels) * near)
         return made
 
@@ -586,8 +585,8 @@ def _electrons(value):
 
 
 def _energy(value):
-    if isinstance(value, (int, float)) and value == math.inf:
-        return math.inf
+    if isinstance(value, (int, float)) and value == floats.inf:
+        return floats.inf
     return _number(value, "eV", "the potential")
 
 

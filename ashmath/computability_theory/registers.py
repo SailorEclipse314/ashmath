@@ -1,9 +1,9 @@
 """Register machines, which only count up and down, and Conway's language of fractions."""
 
 import re
-from fractions import Fraction
 
 from ..automata_theory.words import _count
+from ..core.fraction import Fraction
 from .numbering import cantor_pair, cantor_unpair, decode_list, encode_list
 
 __all__ = ["RegisterMachine", "fractran"]

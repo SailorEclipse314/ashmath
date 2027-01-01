@@ -1,4 +1,5 @@
 #include "fixed.hpp"
+#include "float_math.hpp"
 
 #include <cmath>
 #include <vector>
@@ -21,7 +22,7 @@ BigInt quotient(const BigInt& a, const BigInt& b, std::size_t n) {   // a / b
 double to_double(const BigInt& x, std::size_t n) {
     double r = 0;
     for (std::size_t i = x.size(), used = 0; i-- && used < 3; used++)
-        r += (double)x[i] * std::pow(1e19, (double)i - (double)n);
+        r += (double)x[i] * flt::pow(1e19, (double)i - (double)n);
     return r;
 }
 
@@ -46,7 +47,7 @@ struct Plan {
         halvings = (int)(effort * std::sqrt(bits)) + 2;
         double terms = 2;       // until 2**-halvings*terms / terms! is below 2**-bits
         for (int i = 0; i < 6; i++)
-            terms = bits / (halvings + std::log2(std::max(terms, 3.0) / 2.72)) + 1;
+            terms = bits / (halvings + flt::log2(std::max(terms, 3.0) / 2.72)) + 1;
         group = 2 * std::max<std::size_t>(1, (std::size_t)(std::sqrt(terms) / 2 + 0.5));
         extra = 1 + (std::size_t)halvings / 25;
     }
@@ -79,11 +80,11 @@ BigInt power_of(const BigInt& x, std::size_t k, std::size_t n) {
 }  // namespace
 
 BigInt fixed_exp(const BigInt& x, std::size_t n) {
-    return n <= SMALL ? small_exp(x, n) : series_exp(x, n);
+    return n <= WITH_TABLES ? table_exp(x, n) : series_exp(x, n);
 }
 
 SinCos fixed_sin_cos(const BigInt& x, std::size_t n) {
-    return n <= SMALL ? small_sin_cos(x, n) : series_sin_cos(x, n);
+    return n <= WITH_TABLES ? table_sin_cos(x, n) : series_sin_cos(x, n);
 }
 
 BigInt series_exp(const BigInt& x, std::size_t n) {
@@ -140,7 +141,7 @@ BigInt fixed_ln(const BigInt& x, std::size_t n) {
     if (n < 2) return fixed_ln(x.raise_limbs(2 - n), 2).drop_limbs(2 - n);
     BigInt y;
     if (n <= 5) {
-        y = from_double(std::log(to_double(x, n)), n);
+        y = from_double(flt::log(to_double(x, n)), n);
     } else {
         std::size_t low = n - (n / 5 + 1);
         y = fixed_ln(x.drop_limbs(low), n - low).raise_limbs(low);
@@ -159,7 +160,7 @@ BigInt fixed_atan(const BigInt& x, std::size_t n) {
     if (n < 2) return fixed_atan(x.raise_limbs(2 - n), 2).drop_limbs(2 - n);
     BigInt y;
     if (n <= 5) {
-        y = from_double(std::atan(to_double(x, n)), n);
+        y = from_double(flt::atan(to_double(x, n)), n);
     } else {
         std::size_t low = n - (n / 5 + 1);
         y = fixed_atan(x.drop_limbs(low), n - low).raise_limbs(low);
@@ -208,7 +209,7 @@ Split arc_series(limb k, long long a, long long b) {
 }
 
 BigInt atanh_inverse(limb k, std::size_t n) {   // atanh(1/k)
-    long long terms = (long long)(LIMB_BITS * (double)n / (2 * std::log2((double)k))) + 2;
+    long long terms = (long long)(LIMB_BITS * (double)n / (2 * flt::log2((double)k))) + 2;
     Split s = arc_series(k, 0, terms);
     return quotient(s.t, s.p * s.q * BigInt::from_limb(k), n);
 }

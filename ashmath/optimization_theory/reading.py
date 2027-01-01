@@ -2,8 +2,8 @@
 
 import ast
 import re
-from fractions import Fraction
 
+from ..core.fraction import Fraction
 from ..core.num import Num
 
 __all__ = []

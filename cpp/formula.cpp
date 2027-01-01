@@ -96,39 +96,66 @@ Formula::Formula(std::vector<Step> steps, std::vector<std::size_t> outputs,
     }
 }
 
-const Complex& Formula::operator()(const std::vector<Complex>& x, long long p) {
-    bool ready = ready_for_ == p;
-    ready_for_ = 0;                // until this has worked, in case of an error
-    for (std::size_t i = 0; i < steps_.size(); i++) {
-        const Step& s = steps_[i];
-        const Complex &a = results_[s.a], &b = results_[s.b];
-        Complex& r = results_[i];
-        switch (s.kind) {
-            case Step::variable: r = x[s.a]; break;
-            case Step::constant: break;
-            case Step::pi:
-                if (!ready) r = {pi(p), Real()};
-                break;
-            case Step::e:
-                if (!ready) r = exp(ONE, p);
-                break;
-            case Step::negate: r = negative(a); break;
-            case Step::add: r = plus(a, b, p); break;
-            case Step::subtract: r = minus(a, b, p); break;
-            case Step::multiply: r = times(a, b, p); break;
-            case Step::divide: r = divide(a, b, p); break;
-            case Step::power: r = power(a, b, p); break;
-            case Step::root: r = root(a, s.n, p); break;
-            case Step::call: r = s.function(a, p); break;
-            case Step::real: r = {a.re, Real()}; break;
-            case Step::imaginary: r = {a.im, Real()}; break;
-            case Step::conjugate: r = {a.re, -a.im}; break;
-            case Step::absolute: r = size_of(a, p); break;
-            default: throw std::invalid_argument("this formula is only for Taylor series");
-        }
+void Formula::work_out(std::size_t i, const std::vector<Complex>& x, long long p) {
+    const Step& s = steps_[i];
+    const Complex &a = results_[s.a], &b = results_[s.b];
+    Complex& r = results_[i];
+    switch (s.kind) {
+        case Step::variable: r = x[s.a]; break;
+        case Step::constant: break;
+        case Step::pi:
+            if (ready_for_ != p) r = {pi(p), Real()};
+            break;
+        case Step::e:
+            if (ready_for_ != p) r = exp(ONE, p);
+            break;
+        case Step::negate: r = negative(a); break;
+        case Step::add: r = plus(a, b, p); break;
+        case Step::subtract: r = minus(a, b, p); break;
+        case Step::multiply: r = times(a, b, p); break;
+        case Step::divide: r = divide(a, b, p); break;
+        case Step::power: r = power(a, b, p); break;
+        case Step::root: r = root(a, s.n, p); break;
+        case Step::call: r = s.function(a, p); break;
+        case Step::real: r = {a.re, Real()}; break;
+        case Step::imaginary: r = {a.im, Real()}; break;
+        case Step::conjugate: r = {a.re, -a.im}; break;
+        case Step::absolute: r = size_of(a, p); break;
+        default: throw std::invalid_argument("this formula is only for Taylor series");
     }
+}
+
+const Complex& Formula::operator()(const std::vector<Complex>& x, long long p) {
+    for (std::size_t i = 0; i < steps_.size(); i++) work_out(i, x, p);
     ready_for_ = p;
     return results_[outputs_[0]];
+}
+
+void Formula::start(long long p) {
+    std::vector<std::size_t> needs(steps_.size());           // 1 + the last variable that a step needs
+    stages_.assign(variables_, {});
+    for (std::size_t i = 0; i < steps_.size(); i++) {
+        const Step& s = steps_[i];
+        switch (s.kind) {
+            case Step::variable: needs[i] = s.a + 1; break;
+            case Step::constant:
+            case Step::pi:
+            case Step::e: break;
+            case Step::add:
+            case Step::subtract:
+            case Step::multiply:
+            case Step::divide:
+            case Step::power: needs[i] = std::max(needs[s.a], needs[s.b]); break;
+            default: needs[i] = needs[s.a];
+        }
+        if (needs[i]) stages_[needs[i] - 1].push_back(i);
+        else work_out(i, {}, p);
+    }
+    ready_for_ = p;
+}
+
+void Formula::fix(std::size_t variable, const std::vector<Complex>& x, long long p) {
+    for (std::size_t i : stages_[variable]) work_out(i, x, p);
 }
 
 // ---------------------------------------------------------------------------

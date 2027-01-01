@@ -1,10 +1,8 @@
 """Light that is bright enough to change what it goes through: new colors, and solitons."""
 
-import cmath
-import math
-
 from ..calculus.roots import find_root
 from ..constants.physical import speed_of_light
+from ..core import float_functions as floats
 from ..core.functions import atan, cos, exp, pi, sin, sqrt, tan
 from ..core.num import I, Num
 from ..core.vector import Vector
@@ -273,7 +271,7 @@ _TURNS = {}
 def _turns(size, back):
     if (size, back) not in _TURNS:
         sign = 1 if back else -1
-        _TURNS[size, back] = [cmath.exp(sign * 2j * math.pi * k / size) for k in range(size // 2)]
+        _TURNS[size, back] = [floats.complex_exp(sign * 2j * floats.pi * k / size) for k in range(size // 2)]
     return _TURNS[size, back]
 
 
@@ -400,12 +398,12 @@ def fiber_pulse(pulse, length, width="1 ps", spreading="-21.7 ps^2/km", gamma="1
     values = [complex(Num(pulse(Num(t)))) for t in times]
     places = [k if k < points // 2 else k - points for k in range(points)]
     h = 1 / steps
-    half = [cmath.exp((0.5j * b * (2 * math.pi * k / window) ** 2 - a / 2) * h / 2) for k in places]
+    half = [floats.complex_exp((0.5j * b * (2 * floats.pi * k / window) ** 2 - a / 2) * h / 2) for k in places]
     full = [v * v for v in half]
     if l:
         colors = [c * v for c, v in zip(_fft(values), half)]
         for step in range(steps):
-            values = [v * cmath.exp(1j * g * h * (v.real ** 2 + v.imag ** 2)) for v in _fft(colors, True)]
+            values = [v * floats.complex_exp(1j * g * h * (v.real ** 2 + v.imag ** 2)) for v in _fft(colors, True)]
             colors = [c * v for c, v in zip(_fft(values), full if step < steps - 1 else half)]
         values = _fft(colors, True)
     bright = [abs(c) ** 2 for c in _fft(values)]

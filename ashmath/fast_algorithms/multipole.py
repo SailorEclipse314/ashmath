@@ -1,8 +1,8 @@
 """The fast multipole method in the plane."""
 
-from cmath import log as _float_log
 from operator import mul
 
+from ..core.float_functions import complex_log as _float_log
 from ..core.functions import ln
 from ..core.matrix import _to_float
 from ..core.num import Num

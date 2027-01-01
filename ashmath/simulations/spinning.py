@@ -1,8 +1,8 @@
 """Solid bodies that spin: a racket that flips over, or a top."""
 
-import math
 from array import array
 
+from ..core import float_functions as floats
 from ..physics.rigid_body import RigidBody
 from ..plotting.plot import Plot
 from .engine import _number, _place, Simulation
@@ -82,13 +82,13 @@ class SpinSimulation(Simulation):
         given = _place(spin, "rad/s", "spin", 3)
         self._spin = [_dot(axis, given) for axis in frame]
         # The turn from the principal axes to space, as a quaternion: first the frame, then the tilt around y.
-        lean = math.radians(_number(tilt, "deg", "the tilt"))
-        s, k = math.sin(lean), math.cos(lean)
+        lean = floats.radians(_number(tilt, "deg", "the tilt"))
+        s, k = floats.sin(lean), floats.cos(lean)
         self._turn = _quaternion([[_dot(row, axis) for axis in frame] for row in ((k, 0, s), (0, 1, 0), (-s, 0, k))])
         g = _number(gravity, "m/s^2", "gravity")
         if self.support is not None:
             self._slider("gravity", g, min(0, 2 * g), max(20, 2 * g))
-        self._sides = [math.sqrt(max(1e-9, 6 * (sum(self._moments) - 2 * v) / m)) for v in self._moments]
+        self._sides = [floats.sqrt(max(1e-9, 6 * (sum(self._moments) - 2 * v) / m)) for v in self._moments]
         self._begin(pace)
 
     # ---- the motion ----
@@ -108,17 +108,17 @@ class SpinSimulation(Simulation):
             (-b * x - c * y_ - d * z) / 2, (a * x + c * z - d * y_) / 2, (a * y_ - b * z + d * x) / 2, (a * z + b * y_ - c * x) / 2]
 
     def _advance(self, duration, budget=0):
-        fall = math.sqrt(self._mass * abs(self.gravity) * math.sqrt(_dot(self._center, self._center)) / min(self._moments)) \
+        fall = floats.sqrt(self._mass * abs(self.gravity) * floats.sqrt(_dot(self._center, self._center)) / min(self._moments)) \
             if self.support is not None else 0
         y, left = list(self._spin) + list(self._turn), duration
         while left > 1e-12 * duration:
-            h = min(left, 0.02 / (math.sqrt(_dot(y[:3], y[:3])) + fall + 1e-300))
+            h = min(left, 0.02 / (floats.sqrt(_dot(y[:3], y[:3])) + fall + 1e-300))
             k1 = self._slopes(y)
             k2 = self._slopes([a + h / 2 * b for a, b in zip(y, k1)])
             k3 = self._slopes([a + h / 2 * b for a, b in zip(y, k2)])
             k4 = self._slopes([a + h * b for a, b in zip(y, k3)])
             y = [a + h / 6 * (p + 2 * (q + r) + s) for a, p, q, r, s in zip(y, k1, k2, k3, k4)]
-            size = math.sqrt(sum(v * v for v in y[3:]))
+            size = floats.sqrt(sum(v * v for v in y[3:]))
             y[3:] = [v / size for v in y[3:]]
             left -= h
         self._spin, self._turn = y[:3], y[3:]
@@ -148,7 +148,7 @@ class SpinSimulation(Simulation):
 
     def tilt(self):
         """How far the z axis of the body leans from straight up now, in degrees."""
-        return math.degrees(math.acos(max(-1.0, min(1.0, self.rotation[2][2]))))
+        return floats.degrees(floats.acos(max(-1.0, min(1.0, self.rotation[2][2]))))
 
     def angular_momentum(self):
         """The angular momentum around the support or the center, in the axes of space. For a body that floats it stays the
@@ -195,7 +195,7 @@ class SpinSimulation(Simulation):
         return faces
 
     def _new_plot(self):
-        far = 1.1 * (math.sqrt(_dot(self._center, self._center)) + max(self._sides) * 0.8)
+        far = 1.1 * (floats.sqrt(_dot(self._center, self._center)) + max(self._sides) * 0.8)
         return Plot(3, (-far, far), (-far, far), (-far, far), equal=True)
 
     def _layers(self, plot):
@@ -267,5 +267,5 @@ def _quaternion(m):
             [m[2][1] - m[1][2], squares[1], m[0][1] + m[1][0], m[0][2] + m[2][0]],
             [m[0][2] - m[2][0], m[0][1] + m[1][0], squares[2], m[1][2] + m[2][1]],
             [m[1][0] - m[0][1], m[0][2] + m[2][0], m[1][2] + m[2][1], squares[3]]]
-    size = math.sqrt(_dot(rows[k], rows[k]))
+    size = floats.sqrt(_dot(rows[k], rows[k]))
     return [v / size for v in rows[k]]

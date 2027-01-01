@@ -1,9 +1,8 @@
 """Stochastic differential equations: Itô's formula, solutions, averages, densities and random paths."""
 
-from math import exp as _exp, isfinite, sqrt as _root
-
 from ..calculus.float_code import _float_function, _NoCode, _TROUBLE
 from ..core.expressions import _call, _Formula, _K, _put, _simplify, _var_names, Expr
+from ..core.float_functions import exp as _exp, isfinite, sqrt as _root
 from ..core.functions import exp, ln, sqrt
 from ..core.matrix import Matrix
 from ..core.num import Num
