@@ -473,6 +473,57 @@ def test_paths():
     raises(ValueError, PathIntegral(lambda x: 0).ground_energy)
 
 
+# ----- waves of many coordinates that don't separate -----
+
+def springs(*x):
+    """Springs to the middle and from each coordinate to the next one."""
+    return sum(c ** 2 for c in x) / 2 + sum((a - b) ** 2 for a, b in zip(x, x[1:])) / 2
+
+
+def test_joint_waves():
+    """exp(-x.Ax/2) for a matrix A: its density is normal with the covariance A ** -1/2."""
+    A = Matrix([[3, 0, -2, 0], [0, 3, 0, -2], [-2, 0, 3, 0], [0, -2, 0, 3]])
+    psi = WaveFunction(lambda a, b, c, d: exp(-(a * a + b * b + c * c + d * d) / 2 - (a - c) ** 2 - (b - d) ** 2))
+    spread = A ** -1 / 2
+    close(psi.mean(lambda a, b, c, d: a * c), spread[0, 2], 7)
+    close(psi.probability((0, inf), None, None, None), Num(1) / 2, 7)
+    close(psi.probability((0, inf), None, (0, inf), None), Num(1) / 4 + atan(spread[0, 2] / sqrt(spread[0, 0] * spread[2, 2] - spread[0, 2] ** 2)) / (2 * pi()), 4)
+    close(psi.kinetic_energy(), Num(sum(A[k, k] for k in range(4))) / 4, 6)
+    found = psi.sample(2000, seed=1)
+    assert abs(sum(x[0] * x[2] for x in found) / 2000 - spread[0, 2]) < 0.03
+    if PYTHON:
+        return
+    moving = WaveFunction(lambda a, b, c, d: exp(-(a * a + b * b + c * c + d * d) / 2 - a * b / 2 + 2 * I * a - I * c * d))
+    close(moving.mean_momentum(0), 2, 6)
+    for many, digits in ((6, 2), (9, 1)):                                     # more of them are done with points instead of a grid
+        chain = WaveFunction(lambda *x: exp(-sum(c * c for c in x) / 2 - sum((a - b) ** 2 for a, b in zip(x, x[1:])) / 4), dimension=many)
+        B = Matrix([[(4 if 0 < i < many - 1 else 3) / Num(2) if i == j else Num(-1) / 2 if abs(i - j) == 1 else 0 for j in range(many)] for i in range(many)])
+        assert abs(chain.mean(lambda *x: x[0] ** 2) - (B ** -1)[0, 0] / 2) < Num(10) ** -digits / 2
+
+
+def test_moving_together():
+    """The mean place in coupled springs moves as if it were a ball, by Ehrenfest."""
+    start = WaveFunction.packet(at=[1, 0], width=["0.7", "0.7"])
+    psi = start.evolve(1, springs)
+    close(psi.mean_position(0), (cos(1) + cos(sqrt(3))) / 2, 6)
+    close(psi.mean_position(1), (cos(1) - cos(sqrt(3))) / 2, 6)
+    close(psi.probability(None, None), 1, 7)
+    close(psi.energy(springs), start.energy(springs), 5)
+    close(abs(psi.evolve(-1, springs).overlap(start)), 1, 5)
+    # A list with one potential for each coordinate keeps the product.
+    alone = start.evolve(1, [lambda x: x * x / 2, None])
+    close(alone.mean_position(0), cos(1), 7)
+    if PYTHON:
+        return
+    for many, place in ((3, cos(1) / 3 + cos(sqrt(2)) / 2 + cos(2) / 6), (4, None)):
+        psi = WaveFunction.packet(at=[1] + [0] * (many - 1), width=["0.7"] * many).evolve(1, springs)
+        close(psi.probability(*[None] * many), 1, 4)
+        if place is None:                                                       # the steps of a chain of 4: 1 + 4*sin(k*pi/8)^2
+            modes = [(k, sqrt(1 + 4 * sin(k * pi() / 8) ** 2)) for k in range(4)]
+            place = sum((Num(1) / 4 if k == 0 else cos(k * pi() / 8) ** 2 / 2) * cos(w) for k, w in modes)
+        close(psi.mean_position(0), place, 4)
+
+
 def test_methods():
     method_examples(QuantumState, QuantumBox, QuantumOscillator, HydrogenAtom, PiecewisePotential, IdenticalParticles, PauliHamiltonian,
                     ScatteredWave, PathIntegral)

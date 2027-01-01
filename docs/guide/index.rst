@@ -90,6 +90,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    fourier_analysis
    distribution_theory
    quantum_mechanics
+   atomic_physics
+   molecular_physics
+   spectroscopy
    physics
    analytical_mechanics
    celestial_mechanics

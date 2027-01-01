@@ -43,7 +43,8 @@ PyMODINIT_FUNC PyInit__native() {
                     ash::add_polynomial(module) && ash::add_algebra(module) &&
                     ash::add_plot(module) && ash::add_simulations(module) &&
                     ash::add_tape(module) && ash::add_arrays(module) &&
-                    ash::add_float_math(module) && ash::add_random(module))) {
+                    ash::add_float_math(module) && ash::add_random(module) &&
+                    ash::add_waves(module))) {
         Py_DECREF(module);
         return nullptr;
     }

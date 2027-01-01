@@ -69,10 +69,14 @@ A `WaveFunction` is made from any function, and normalizes itself. Give ``on`` i
 >>> psi.energy(), round(QuantumBox(1).energy(1), 10)                 # the lowest possible energy is a bit lower
 (5, 4.9348022005)
 
-It can have several coordinates, for a particle in space or for several particles. A list of functions means their product, and then any number of coordinates is quick:
+It can have any number of coordinates, for a particle in space or for several particles. A list of functions means their product, which is quick. One function of all of them
+takes longer, from four coordinates on a few seconds. Here two particles in the plane are held together by a spring:
 
 >>> WaveFunction(lambda x, y: exp(-x**2 - y**2 - x*y)).mean(lambda x, y: x*y)
 -0.166666666667
+>>> pair = WaveFunction(lambda a, b, c, d: exp(-(a*a + b*b + c*c + d*d)/2 - (a - c)**2 - (b - d)**2))
+>>> round(pair.mean(lambda a, b, c, d: (a - c)**2 + (b - d)**2), 6)                  # how far from each other, squared
+0.4
 >>> WaveFunction([lambda x: exp(-x**2)]*10).probability(*[(0, inf)]*10) == Num(1)/2**10
 True
 
@@ -84,6 +88,16 @@ A packet moves and spreads with time. Here it meets a wall that is a bit higher 
 >>> later = packet.evolve(8, lambda x: 2.2*exp(-x**2))
 >>> round(later.probability((0, inf)), 6)
 0.46776
+
+The potential can also depend on all coordinates. These two particles are each held by a spring, and a third one between them hands the motion of the first one over to the
+second one:
+
+>>> two = WaveFunction.packet(at=[1, 0], width=[0.7, 0.7])
+>>> moved = two.evolve(3, lambda x, y: (x**2 + y**2 + (x - y)**2)/2)
+>>> round(moved.mean_position(0), 5), round(moved.mean_position(1), 5)
+(-0.26244, -0.72755)
+>>> round((cos(3) + cos(3*sqrt(3)))/2, 5)                                    # the same as for two balls
+-0.26244
 
 Boxes, springs and hydrogen
 ---------------------------
@@ -204,10 +218,14 @@ behavior at a temperature, and random paths:
 What to watch out for
 ---------------------
 
-- A `WaveFunction` with one coordinate, or a product, has about 14 digits. A joint function of two coordinates has about 12, one of three about 9, and more than
-  three are only possible as a product.
-- `evolve` of a wave has about 10 digits and can't go through a potential with more than one coordinate. `energy_levels` has about 10 digits, and fewer with several coordinates.
+- A `WaveFunction` with one coordinate, or a product, has about 14 digits. A joint function of two coordinates has about 12, one of three about 9, and with more
+  there are fewer and fewer: about 7 for four, and 3 from eight on. The answers are rounded to that. It also takes longer: seconds for four, and
+  10 to 20 seconds for eight. If you can write it as a product, give a list.
+- `evolve` of a wave has about 10 digits for one coordinate. With a potential of several coordinates it's a grid: about 7 digits for two, and fewer and
+  slower with each one more. Four take about 4 seconds, and a fast wave in a large space needs many points. ``between`` keeps the grid small.
+- `energy_levels` has about 10 digits, and fewer with several coordinates.
 - A potential for the scattering of a `RadialPotential` must fall faster than any power of 1/r, as exp(-r) does. For the potential 1/r itself, `HydrogenAtom` has the bound states.
 - Phase shifts are known only up to whole turns of pi, and Berry's phase only up to whole turns of 2*pi.
-- `HydrogenAtom` has no spin, and its nucleus can't move. For a real atom give its reduced mass as ``mass``.
+- `HydrogenAtom` has no spin, and its nucleus can't move. For a real atom give its reduced mass as ``mass``, and see :doc:`atomic_physics` for
+  its spin and for more electrons.
 - The phase of a whole state means nothing. ``==`` on two states ignores it, and two ways to compute the same wave function can differ by a sign.
