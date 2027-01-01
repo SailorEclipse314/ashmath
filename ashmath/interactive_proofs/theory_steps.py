@@ -197,6 +197,8 @@ class TheorySteps:
             raise ProofError("say which theorem, or the name of something that is known")
         p = self.fact(goal, name)
         if p is None:
+            if name == self.theory._numbers_name:
+                raise ProofError(f"{name} isn't one formula. Each step uses it by itself, so \"by\" is enough")
             theorem = self.theory[name] if name in self.theory else None
             about_formula = theorem is not None and (theorem.kind == "schema" or settings and re.match(r"\w+\s*\(", settings))
             if theorem is None or about_formula:      # this also gives the error for a wrong name
@@ -432,15 +434,19 @@ class TheorySteps:
         given = []
         for name in self.theory:
             t = self.theory[name]
-            if name == self.name or t.kind == "schema" and not self.theory._fitting(t, goal.tree):
+            if name in (self.name, self.theory._numbers_name) or t.kind == "schema" and not self.theory._fitting(t, goal.tree):
                 continue
             p = script.from_theory(t, goal.tree, None, goal.names) if t.kind == "schema" else derive("same meaning", t._sequent, data=(t._tree,))
             script.cite(p, name)
             given.append(p)
-        found = search_proof(given + facts[::-1], goal.tree, seconds=seconds)
-        if not found:
-            raise ProofError(f"found no proof in {seconds:g} seconds" if found is None else "this doesn't follow from what is known")
-        used = {script.cited[id(p)] for p in _own_steps(found.sequent, script.cited) if id(p) in script.cited}
+        if self.theory._numbers:
+            p = script.step_with_numbers(given, facts, goal.tree)
+        else:
+            found = search_proof(given + facts[::-1], goal.tree, seconds=seconds)
+            if not found:
+                raise ProofError(f"found no proof in {seconds:g} seconds" if found is None else "this doesn't follow from what is known")
+            p = found.sequent
+        used = {script.cited[id(p)] for p in _own_steps(p, script.cited) if id(p) in script.cited}
         last = "by " + ", ".join(name for name in self.theory if name in used)
         try:
             return self.line(script, goal, last), last

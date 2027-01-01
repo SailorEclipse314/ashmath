@@ -1,6 +1,7 @@
 """Axioms, and what follows from them."""
 
 from ..logic.first_order import _free, _names_of_term, _put, _Reader, _write, FirstOrderFormula
+from ..logic.arithmetic import holds_always
 from ..logic.models import find_model
 from ..logic.set_theory import zfc_axioms, zfc_axiom
 from .kernel import _has_name, basic, check, derive, put_relation, same_form
@@ -41,6 +42,12 @@ def _signs(tree):
                 of(part, bound)
     of(basic(tree), frozenset())
     return found
+
+
+_ARITHMETIC = {"integers": "every statement about whole numbers that is true because of what +, -, < and multiples mean",
+               "reals": "every statement about real numbers that is true because of what +, -, < and multiples mean"}
+_RESERVED = {("function", "+", 2), ("function", "-", 2), ("function", "-", 1), ("function", "*", 2), ("function", "^", 2), ("function", "/", 2),
+             ("relation", "<", 2), ("relation", "<=", 2)}
 
 
 def _closed(tree, names):
@@ -159,7 +166,16 @@ class Theorem:
 
     def check(self):
         """Go through every step down to the axioms once more. True if they are all right."""
-        return self.kind == "schema" or check(self._sequent)
+        return self.kind == "schema" or check(self._sequent) and all(
+            self._theory._is_true_for_numbers(tree) for form, tree in self._sequent.given.items()
+            if form not in self._theory._labels and self._theory._instances[form][0] == self._theory._numbers_name)
+
+    @property
+    def _says(self):
+        """The statement as text. The axiom of arithmetic is more than one formula."""
+        if self.kind == "schema" and self._letter is None:
+            return _ARITHMETIC[self._theory._numbers]
+        return _write(self._tree, symbols=True)
 
     def outline(self):
         """The proof in short lines for people. If it was written, that is its text. For one that ashmath found, each line
@@ -180,7 +196,7 @@ class Theorem:
     def formal_proof(self):
         """Every single step of the proof as text, with the rule of logic that gives it and the steps that it needs."""
         if self._sequent is None or self.kind != "theorem":
-            return f"1. {_write(self._tree, symbols=True)}   [{_KINDS[self.kind]}]"
+            return f"1. {self._says}   [{_KINDS[self.kind]}]"
         known = {id(t._sequent): t.name for t in self._theory._entries.values() if t is not self and t._sequent is not None}
         lines, numbers = [], {}
         for p in _own_steps(self._sequent, known):
@@ -195,10 +211,10 @@ class Theorem:
 
     def __repr__(self):
         named = f" {self.name}" if self.name else ""
-        return f"<{'assumed' if self.kind == 'assumed' else 'axiom' if self.kind == 'schema' else self.kind}{named}: {_write(self._tree, symbols=True)}>"
+        return f"<{'assumed' if self.kind == 'assumed' else 'axiom' if self.kind == 'schema' else self.kind}{named}: {self._says}>"
 
     def __str__(self):
-        lines = [f"{self.name or 'Theorem'} ({_KINDS[self.kind]})", _write(self._tree, symbols=True)]
+        lines = [f"{self.name or 'Theorem'} ({_KINDS[self.kind]})", self._says]
         if self.kind == "theorem":
             lines.append("Proof:" if self.text.strip() else "Proof, found by ashmath:")
             lines += ["    " + line for line in self.outline().split("\n")]
@@ -351,7 +367,38 @@ class Theory:
         self._labels = {}                             # {same_form: name} of what sequents can rest on
         self._instances = {}                          # {same_form: name of the schema}
         self._history = []
+        self._numbers = self._numbers_name = None     # "integers" or "reals" for a theory about them
         self._extend(axioms, constants, schemas)
+
+    def _add_arithmetic(self, name, numbers):
+        """Add all that is true about + and < as an axiom."""
+        self._new_name(name)
+        self._numbers, self._numbers_name = numbers, name
+        self._entries[name] = Theorem._make(self, name, "schema", ("true",))
+        self._history.append(("_add_arithmetic", (name, numbers)))
+
+    def _is_true_for_numbers(self, tree):
+        if self._numbers == "integers" and any(sign[1] == "/" for sign in _signs(tree)):
+            return False                              # x/2 isn't a whole number for each x
+        try:
+            return holds_always(tree, self._numbers == "integers", True) is True
+        except ValueError:
+            return False
+
+    def _is_false_for_numbers(self, tree):
+        """Is it certainly false for some numbers? Only for statements without products, other signs and constants."""
+        if _free(tree):
+            return False
+        try:
+            return holds_always(tree, self._numbers == "integers") is False
+        except ValueError:
+            return False
+
+    def _true_for_numbers(self, tree):
+        """A sequent for a statement that the axiom of arithmetic gives. A ValueError if it isn't one of them."""
+        if not self._is_true_for_numbers(tree):
+            raise ValueError("this doesn't follow from arithmetic")
+        return self._instance(self._numbers_name, tree)
 
     def _extend(self, axioms, constants, schemas):
         axioms = _named(axioms, len([t for t in self._entries.values() if t.kind == "axiom"]))
@@ -552,6 +599,8 @@ class Theory:
         return added
 
     def _must_be_new(self, sign, *others):
+        if self._numbers and (sign in _RESERVED or sign[0] == "constant" and sign[1].isdigit()):
+            raise ValueError(f"{sign[1]} already means something, so it can't be defined")
         given = [tree for _, tree in self._instances.values()]
         used = set().union(*map(_signs, [*(t._tree for t in self._entries.values()), *given, *others]))
         if sign in used or sign[0] == "constant" and sign[1] in self._constants:
@@ -565,8 +614,9 @@ class Theory:
     def _letters(self, t):
         """The relations in it that can be any formula, because no axiom that it rests on says something about them."""
         if t.kind == "schema":
-            return {t._letter}
-        fixed = {sign for form, tree in t._sequent.given.items() if form in self._labels for sign in _signs(tree)}
+            return {t._letter} - {None}
+        fixed = {sign for form, tree in t._sequent.given.items()
+                 if form in self._labels or self._instances[form][0] == self._numbers_name for sign in _signs(tree)}
         return {name for kind, name, inputs in _signs(t._tree)
                 if kind == "relation" and name.isidentifier() and name != "in" and (kind, name, inputs) not in fixed}
 
@@ -677,6 +727,7 @@ class Theory:
         new._entries = {key: t._in(new) for key, t in self._entries.items()}
         new._constants, new._labels, new._instances = set(self._constants), dict(self._labels), dict(self._instances)
         new._history = list(self._history)
+        new._numbers, new._numbers_name = self._numbers, self._numbers_name
         new._extend(axioms, constants, schemas)
         return new
 
@@ -730,7 +781,7 @@ class Theory:
         for title, names in [("Axioms", self.axioms), ("Definitions", self.definitions), ("Assumed, not proven", self.assumptions),
                              ("Theorems", self.theorems)]:
             if names:
-                lines += ["", title] + [f"    {name}: {_write(self[name]._tree, symbols=True)}" +
+                lines += ["", title] + [f"    {name}: {self[name]._says}" +
                                         (f"   (rests on {_listed(self[name].assumptions)})"
                                          if title == "Theorems" and self[name].assumptions else "") for name in names]
         return "\n".join(lines)
@@ -780,6 +831,30 @@ class Theory:
             schemas={"induction": "P(0) and (forall n: P(n) -> P(s(n))) -> (forall n: P(n))"})
         T.define("one", "1 = s(0)")
         T.define("at most", "m <= n <-> (exists k: m + k = n)")
+        return T
+
+    @classmethod
+    def integers(cls):
+        """The whole numbers ..., -1, 0, 1, 2, ... with ``+``, ``-``, ``*``, ``<`` and ``<=``, for proofs that calculate.
+
+        ``arithmetic`` is an axiom for each statement that `decide_arithmetic` finds to be true, so steps like
+        ``x < y -> 2*x + 1 < 2*y`` need no proof. What is between signs of your own, such as f(x), counts as any number. ``product``
+        says that products of numbers from 0 up aren't below 0. ``division`` is about div(x, y) and mod(x, y), which round down as // and %
+        do in Python. ``induction`` shows something for each number from the same for all smaller ones that aren't below 0."""
+        T = cls("Integers", {
+            "product": "forall x, y: 0 <= x and 0 <= y -> 0 <= x*y",
+            "division": "forall x, y: y != 0 -> x = y*div(x, y) + mod(x, y) and (y > 0 -> 0 <= mod(x, y) and mod(x, y) < y)"
+                        " and (y < 0 -> y < mod(x, y) and mod(x, y) <= 0)"},
+            schemas={"induction": "(forall n: (forall m: 0 <= m and m < n -> P(m)) -> P(n)) -> (forall n: P(n))"})
+        T._add_arithmetic("arithmetic", "integers")
+        return T
+
+    @classmethod
+    def reals(cls):
+        """The real numbers with ``+``, ``-``, ``*``, ``<`` and ``<=``, for proofs that calculate. ``arithmetic`` and ``product`` are
+        like those of `Theory.integers`, and ``x/2`` works for any number that isn't 0 in place of 2."""
+        T = cls("Real numbers", {"product": "forall x, y: 0 <= x and 0 <= y -> 0 <= x*y"})
+        T._add_arithmetic("arithmetic", "reals")
         return T
 
     @classmethod
@@ -841,6 +916,7 @@ def _rows_drawn(rows, uses, wide):
 def _replayed(name, history):
     T = object.__new__(Theory)
     T.name, T._entries, T._constants, T._labels, T._instances, T._history = name, {}, set(), {}, {}, []
+    T._numbers = T._numbers_name = None
     for step, given in history:
         getattr(T, step)(*given)
     return T

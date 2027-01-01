@@ -179,17 +179,20 @@ def _formula(cases):
     return _joined("or", shown) if len(shown) > 1 else shown[0]
 
 
-def eliminate_quantifiers(formula):
-    """An equivalent formula without "for all" and "there exists", for an endless order without gaps.
+def eliminate_quantifiers(formula, numbers=None):
+    """An equivalent formula without "for all" and "there exists", for an endless order without gaps or for numbers.
 
-    That is an order where any two things can be compared, there is always something between two of them, and there
+    Such an order is one where any two things can be compared, there is always something between two of them, and there
     is no first or last one, like the fractions or the real numbers. A sentence without free variables
     becomes ``true`` or ``false``, so this decides every such statement about them.
 
     Parameters
     ----------
     formula : FirstOrderFormula or str
-        The formula. It can use ``= != < <= > >=`` between variables and whole numbers.
+        The formula. It can use ``= != < <= > >=`` between variables and whole numbers. With numbers it can also use ``+``, ``-``
+        and multiples such as ``2*x``.
+    numbers : str, optional
+        ``"integers"`` or ``"reals"``, to say what the variables are. Without it they are things in any endless order without gaps.
 
     Returns
     -------
@@ -199,15 +202,19 @@ def eliminate_quantifiers(formula):
     Raises
     ------
     ValueError
-        If the formula has other signs, such as ``+``, or needs more than 5000 cases.
+        If the formula has other signs, such as ``+`` without numbers, or needs more than 5000 cases.
+    ArithmeticError
+        If a formula about numbers has too many cases.
 
     See Also
     --------
+    decide_arithmetic : Is a statement about numbers true?
     Structure.holds : For finite structures.
 
     Notes
     -----
-    The whole numbers have gaps, so ``exists x: 0 < x < 1`` is true here but not for them.
+    The whole numbers have gaps, so ``exists x: 0 < x < 1`` is only false with ``numbers="integers"``. For them the answer can have
+    ``divides(2, a)``, which says that a is even.
 
     Examples
     --------
@@ -217,5 +224,15 @@ def eliminate_quantifiers(formula):
     FirstOrderFormula('a <= b')
     >>> eliminate_quantifiers("forall x: exists y: x < y")
     FirstOrderFormula('true')
+
+    When does ``3*x + a = b`` have a solution?
+
+    >>> eliminate_quantifiers("exists x: 3*x + a = b", "integers")
+    FirstOrderFormula('divides(3, 2*a + b)')
+    >>> eliminate_quantifiers("exists x: 2*x > a and 3*x < b", "reals")
+    FirstOrderFormula('3*a < 2*b')
     """
+    if numbers is not None:
+        from .arithmetic import _is_whole, without_quantifiers
+        return FirstOrderFormula._of(without_quantifiers(FirstOrderFormula(formula)._tree, _is_whole(numbers)))
     return FirstOrderFormula._of(_formula(_solve(FirstOrderFormula(formula)._tree)))

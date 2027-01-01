@@ -577,10 +577,12 @@ class _State:
         for pattern in triggers:
             places = self.places(pattern)
             search.compared += len(found) * len(places)
-            if search.compared > _MOST_COMPARED:
+            if search.compared > (search.quick or _MOST_COMPARED):
                 raise _Enough
             found = list(islice(((max(age, here), more) for age, given in found for patterns, inputs, here in places
                                  for more in self.match_all(patterns, inputs, given)), 2000))
+            if search.quick:
+                search.compared += 5 * len(found)
         return found
 
     def shaped(self, rule):
@@ -670,9 +672,9 @@ def _instance(rule, terms, age):
 
 class _Search:
 
-    def __init__(self, taken, most, oldest, wide, most_guesses):
+    def __init__(self, taken, most, oldest, wide, most_guesses, quick=None):
         self.taken, self.most, self.oldest, self.wide, self.most_guesses = taken, most, oldest, wide, most_guesses
-        self.used, self.compared, self.cut_short = 0, 0, False
+        self.used, self.compared, self.cut_short, self.quick = 0, 0, False, quick
 
     def new_name(self, x):
         name = _new_name(x, self.taken)
@@ -744,10 +746,11 @@ _MOST_COMPARED = 150000             # keeps a search that finds nothing down to 
 _TRIES = [(60, 2, False, 4), (400, 4, False, 25), (500, 3, True, 60), (1500, 8, False, 100)]
 
 
-def find_proof(facts, goal, effort=4):
+def find_proof(facts, goal, effort=4, quick=None):
     """A sequent that says the goal, from sequents of facts, or None if it finds none.
 
-    It may use fewer of the facts than there are, and the effort is from 1 to 4."""
+    It may use fewer of the facts than there are, and the effort is from 1 to 4. With quick it gives up after it compared
+    about so many terms."""
     if effort < 1:
         return None
     goal_form = same_form(goal)
@@ -760,7 +763,7 @@ def find_proof(facts, goal, effort=4):
     names = set().union(_all_names(tree), *(_all_names(basic(p.says)) for p in facts),
                         *(_all_names(basic(g)) for p in facts for g in p.given.values()))
     for most, oldest, wide, guesses in _TRIES[:effort]:
-        search = _Search(set(names), most, oldest, wide, guesses)
+        search = _Search(set(names), most, oldest, wide, guesses, quick)
         state = _State()
         for p in reversed(facts):
             says = basic(p.says)

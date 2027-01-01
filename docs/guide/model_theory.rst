@@ -87,3 +87,26 @@ FirstOrderFormula('true')
 
 It works for every order that has no gaps and no ends, so also for the real numbers. It only knows ``=`` and ``<``, and
 not ``+`` or ``*``.
+
+Arithmetic with + and <
+-----------------------
+
+Say which numbers you mean, and there can be ``+``, ``-`` and multiples too. For real numbers:
+
+>>> eliminate_quantifiers("exists x: a < 2*x and x < b", numbers="reals")
+FirstOrderFormula('a < 2*b')
+
+For whole numbers, ``divides(3, x)`` can be a part of the answer:
+
+>>> eliminate_quantifiers("exists x: a = 3*x and x > 1", numbers="integers")
+FirstOrderFormula('divides(3, a) and 6 <= a')
+
+Without free names, only true or false is left. `decide_arithmetic` says which. With coins of 3 and 5 you can pay everything from 8 up, but not 7:
+
+>>> decide_arithmetic("forall n: n >= 8 -> exists a, b: a >= 0 and b >= 0 and n = 3*a + 5*b")
+True
+>>> decide_arithmetic("forall n: n >= 7 -> exists a, b: a >= 0 and b >= 0 and n = 3*a + 5*b")
+False
+
+Presburger showed in 1929 that this always works for whole numbers. As soon as x*y can be a part of the statement, no program can do it, which is what Gödel found
+two years later. `Theory.integers` has proofs for such statements, when ashmath finds them.

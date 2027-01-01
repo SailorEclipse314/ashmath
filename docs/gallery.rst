@@ -971,6 +971,31 @@ How the theories in ashmath's library of theorems lead to the real numbers. An a
    p.draw(part.graph(), size=12)
    p.show()
 
+.. image:: _static/gallery/two_programs.png
+   :alt: Ten states with names such as "wi1", and arrows marked with 1 and 2 for the steps of the two programs
+
+Two programs that share a printer. Each one is idle, waits or prints, so "ip2" says that the first is idle, the second prints, and the second was the last to
+start waiting. These are all states that they can get to, and "pp" isn't one of them. That is how `TransitionSystem.holds` proves that they never clash:
+
+.. code-block:: python
+
+   def polite(me):
+       def steps(state):
+           mine, other, last = state[me], state[1 - me], state[2]
+           if mine == "w" and other != "i" and last == "12"[me]:
+               return []                                     # let the other one go first
+           if mine == "i":
+               last = "12"[me]
+           new = {"i": "w", "w": "p", "p": "i"}[mine]
+           return [new + other + last if me == 0 else other + new + last]
+       return steps
+
+   S = TransitionSystem("ii1", {"1": polite(0), "2": polite(1)}, {"clash": ["pp1", "pp2"]})
+   S.holds("G not clash")                                # True
+   p = Plot(title="Two programs and one printer", axes=False, grid=False, legend=False)
+   p.draw(S, size=12)
+   p.show()
+
 .. image:: _static/gallery/what_it_needs.png
    :alt: The spectral theorem at the top, with arrows up to it from the theorems that its proof rests on
 

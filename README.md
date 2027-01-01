@@ -104,6 +104,10 @@ Arbitrary-precision math in pure Python, with no dependencies.
     Theory.peano().prove("c", "forall m, n: m + n = n + m")    # ashmath finds the proof, with the inductions that it needs
     Theory.peano().start_proof("z", "forall n: 0 + n = n").do("induction n")    # or prove it yourself, one step at a time, and see what is left
     print(formal_theorem("infinitely many primes"))    # a library of theorems from logic to spaces, each with a proof that is checked
+    Theory.integers().prove("gap", "forall x, y: x < y -> 2*x + 1 < 2*y")    # proofs about numbers that can calculate
+    decide_arithmetic("forall n: exists k: n = 2*k or n = 2*k + 1")    # True: every statement with + and < has an answer
+    print(Program("def f(n):\n    requires n > 0\n    ensures result > n\n    return n + n").verify())    # f is right: for all inputs, also with loops
+    TransitionSystem(0, [(0, 1), (1, 0)], {"home": [0]}).holds("G F home")    # True: what always happens in a system with states
     knowledge_graph().needs("spectral theorem")    # everything that ashmath knows, as a graph: search it, and see what depends on what
     conjecture_laws(Theory.groups())             # guesses laws from examples, throws out false ones, and proves the rest
     conjecture_formula([1, 2, 4, 7, 11, 16, 22, 29])    # a(n) = (n**2 + n + 2)/2
@@ -433,16 +437,17 @@ Other coordinates and complex functions work too:
 | `parallel_computing` | your own functions on all cores with all digits, sums, how many cores to use; a mode where functions give floats; long lists of floats and products of fast matrices on a graphics card, with the driver it already has |
 | `distributed_mathematics` | the mathematics of splitting up work: laws of speedup, tasks and plans, sums and random experiments on all cores, simulated clusters with messages, matrix products on them, equations split into parts, time split into parts, averages in networks |
 | `topology` | shapes from triangles, homology, fundamental groups, surfaces; finite topological spaces; open and closed sets of real numbers |
-| `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
+| `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); statements about all whole or real numbers with + and <; "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
 | `automata_theory` | finite automata, regular expressions, context-free grammars with parse trees, pushdown automata, and cellular automata such as rule 30 and the game of life |
 | `computability_theory` | Turing machines and whether they halt, also with several tapes or heads, guesses, chance, amplitudes and oracles; busy beavers, lambda calculus in several orders and with jumps (lambda-mu), the pi-calculus, recursive functions, register machines, FRACTRAN, numbers for programs, and Post's correspondence problem |
-| `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; proofs that ashmath finds by itself, also inductions; rewriting systems that decide what is equal; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
+| `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; proofs that ashmath finds by itself, also inductions, proofs about whole and real numbers that can calculate, and proofs in theories with a hundred theorems; rewriting systems that decide what is equal; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
 | `nonclassical_logic` | modal logic with 15 systems from K to S5 and provability logic, Kripke models, who knows what, intuitionistic logic with proofs that are programs, many-valued and fuzzy logic, linear logic with proofs, nine paraconsistent logics where a contradiction doesn't prove everything, relevant logic |
 | `type_theory` | programs whose types are found (Hindley and Milner), System F and F-omega, and dependent types: types of your own, induction, and proofs that are checked by a small kernel |
 | `higher_order_logic` | "for all" and "there exists" for sets and functions, in simple type theory: proofs that ashmath finds, proofs in steps, a small checker for both, small worlds as counterexamples, and higher-order unification |
 | `interactive_proofs` | proofs one step at a time for a theory or a type theory: see what is known and what is left, take steps back, get hints, save a proof and go on later |
 | `formal_mathematics` | a library of 23 theories, such as logic, sets, orders, groups, fields, real numbers, whole numbers, geometry and topological spaces, with about 280 theorems, each marked as proven or assumed; search by words or by formula; theorems of one theory used in another one, such as those of groups for +; your own libraries as readable text |
+| `formal_verification` | whether a system with states always does what it should (model checking with CTL, LTL and both together, also if steps must come fairly), with the steps that lead to a mistake; proofs that a small program is right for all inputs and ends (Hoare logic), with loop invariants that ashmath finds, or inputs for which it is wrong |
 | `knowledge` | everything that ashmath knows as one graph of 4,300 theorems, definitions, equations, quantities and functions: search by words or formula, what depends on what, how two things are connected, questions with patterns; your own graphs as readable text |
 | `conjectures` | guesses from examples: laws of a theory, with proofs and counterexamples, and which of them are new; inequalities between numbers that belong to things such as graphs; which properties follow from others; formulas for sequences |
 | `measure_theory` | sigma-algebras, measures with densities, points and Cantor parts, Lebesgue's integral, decompositions, conditional expectation, distances between measures, fractal dimension, ergodic means |
@@ -560,12 +565,13 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_automata_theory.py    # automata, regular expressions, grammars
     python tests/test_computability_theory.py   # Turing machines of all kinds, lambda calculi, recursive functions
     python tests/test_proof_system.py       # proofs from axioms, and that nothing false can be proven
-    python tests/test_theorem_proving.py    # proofs that ashmath finds, rewriting, conditions about numbers
+    python tests/test_theorem_proving.py    # proofs that ashmath finds, also about numbers, rewriting, conditions
     python tests/test_nonclassical_logic.py # modal, intuitionistic, many-valued, linear, paraconsistent and relevant logic
     python tests/test_type_theory.py        # types of programs, System F, dependent types, proofs
     python tests/test_higher_order_logic.py # proofs about sets and functions, and that nothing false can be proven
     python tests/test_interactive_proofs.py # proofs one step at a time
     python tests/test_formal_mathematics.py # every proof in the library of theorems
+    python tests/test_formal_verification.py   # systems against trying all ways, programs against running them
     python tests/test_knowledge.py          # searching, what depends on what, your own graphs
     python tests/test_conjectures.py        # guessed laws, bounds, rules and formulas
     python tests/test_measure_theory.py     # measures and integrals

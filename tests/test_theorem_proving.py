@@ -11,8 +11,10 @@ from fractions import Fraction
 
 from checks import method_examples, my_part, raises, run
 
-from ashmath import find_model, FirstOrderFormula, ProofError, RewriteSystem, solve_conditions, Theory
+from ashmath import decide_arithmetic, eliminate_quantifiers, find_model, FirstOrderFormula, formal_theory, ProofError, RewriteSystem, solve_conditions, Theory
+from ashmath.logic.arithmetic import _is_true, _Numbers, holds_always
 from ashmath.proof_system.automatic import search_proof
+from ashmath.proof_system.choosing import in_order, signs_of
 from ashmath.proof_system.kernel import check, same_form
 from ashmath.proof_system.search import find_proof
 from ashmath.proof_system.shortcuts import assume
@@ -364,6 +366,147 @@ def test_random_conditions():
                 given["P"] = lambda a: hash(a) % 3 == 0
                 assert not holds(tree(text), given), (text, given)
     assert min(counts.values()) > 50, counts
+
+
+# ---------------------------------------------------------------------------
+# Arithmetic
+# ---------------------------------------------------------------------------
+
+def test_deciding():
+    for text, whole, real in [
+            ("forall n: exists k: n = 2*k or n = 2*k + 1", True, True), ("exists x: 0 < x and x < 1", False, True),
+            ("forall x, y: x < y -> x + 1 <= y", True, False), ("forall x, y: x < y -> exists z: x < z and z < y", False, True),
+            ("forall n: n >= 8 -> exists a, b: a >= 0 and b >= 0 and n = 3*a + 5*b", True, True),
+            ("forall n: n >= 7 -> exists a, b: a >= 0 and b >= 0 and n = 3*a + 5*b", False, True),
+            ("(x + y)*(x - y) = x*x - y*y", True, True), ("x*x = x", False, False), ("exists x: forall y: x <= y", False, False)]:
+        assert decide_arithmetic(text) is whole and decide_arithmetic(text, "reals") is real, text
+    assert decide_arithmetic("forall x: divides(6, x) <-> divides(2, x) and divides(3, x)")
+    raises(ValueError, decide_arithmetic, "f(x) = x")
+    raises(ValueError, decide_arithmetic, "x = x", "fractions")
+    raises(ArithmeticError, decide_arithmetic, "x*x*y*y >= 0 and x*x + y*y >= 2*x*y")
+    assert eliminate_quantifiers("exists x: a < x and x < b", "reals") == eliminate_quantifiers("exists x: a < x and x < b")
+    f = eliminate_quantifiers("exists x: a < 2*x and 2*x < b", "integers")
+    for a in range(-4, 5):
+        for b in range(-4, 5):
+            assert decide_arithmetic(f"a = {a + 9} - 9 and b = {b + 9} - 9 -> ({f})") is any(a < 2*x < b for x in range(-9, 9))
+
+
+def test_random_elimination():
+    """Without "there exists" it says the same as with it, for numbers close to 0."""
+    rng = random.Random(7)
+
+    def term():
+        parts = [f"({rng.randint(0, 3)} - {rng.randint(0, 3)})*{x}" for x in rng.sample("xab", rng.randint(1, 2))]
+        return " + ".join([*parts, str(rng.randint(0, 5))])
+
+    def formula(depth, whole):
+        if not depth:
+            return f"divides({rng.randint(2, 4)}, {term()})" if whole and rng.random() < 0.2 else \
+                f"{term()} {rng.choice(['<', '<=', '=', '!=', '>'])} {term()}"
+        return f"({formula(depth - 1, whole)} {rng.choice(['and', 'or', '->', '<->'])} {formula(depth - 1, whole)})"
+    some = sorted({Fraction(p, q) for p in range(-60, 61) for q in range(1, 7)})
+    some += [(a + b) / 2 for a, b in zip(some, some[1:])]
+    for _ in range(150):
+        whole = rng.random() < 0.7
+        text = formula(rng.randint(1, 2), whole)
+        without, inside = (_Numbers(whole).read(tree(t)) for t in ("exists x: " + text, text))
+        for _ in range(5):
+            values = {"a": Fraction(rng.randint(-6, 6)), "b": Fraction(rng.randint(-6, 6))}
+            there = any(_is_true(inside, {**values, "x": x}) for x in (map(Fraction, range(-90, 91)) if whole else some))
+            assert there == _is_true(without, values), (text, values, whole)
+        found = holds_always(tree(text), whole)
+        assert found is not True or all(_is_true(inside, dict(zip("xab", map(Fraction, v)))) for v in itertools.product(range(-3, 4), repeat=3))
+
+
+def test_whole_numbers():
+    Z = Theory.integers()
+    t = Z.prove("gap", "forall x, y: x < y -> 2*x + 1 < 2*y")
+    assert t.check() and t.rests_on == ("arithmetic",) and "arithmetic" in str(t)
+    assert Z.prove("square", "forall x: 0 <= x*x").check()
+    even = Z.prove("even square", "forall n: mod(n*n, 2) = mod(n, 2)", """
+        take n
+        n = 2*div(n, 2) + mod(n, 2)                       by division
+        mod(n, 2) = 0 or mod(n, 2) = 1                    by division
+        n*n = 2*(2*div(n, 2)*div(n, 2) + 2*div(n, 2)*mod(n, 2)) + mod(n, 2)*mod(n, 2)
+        by division
+    """)
+    assert even.check() and "division" in even.rests_on
+    for bad in ("forall x: x < 5", "forall x, y: x < y -> x + 2 <= y"):
+        try:
+            Z.prove("bad", bad, seconds=2)
+            assert False
+        except ProofError as error:
+            assert "isn't true for all whole numbers" in str(error)
+    try:
+        Z.prove("bad", "forall x: 0 <= x", "by arithmetic")
+        assert False
+    except ProofError:
+        pass
+    raises(ValueError, Z.define, "less", "x < y <-> x = y")           # these mean something already
+    raises(ValueError, Z.prove, "gap", "x = x")
+    assert "bad" not in Z
+    again = pickle.loads(pickle.dumps(Z))
+    assert again["square"].check() and again["even square"].outline() == even.outline() and copy.deepcopy(Z)["gap"].check()
+    p = Z.start_proof("step", "forall x, y: x < y -> 3*x + 2 < 3*y")
+    p.do("auto")
+    assert p.is_done and p.finish().check() and isinstance(Z.start_proof("hints", "forall x: x < x + 1").hint(), list)
+    p = Z.start_proof("small rest", "forall n: 0 <= n -> mod(n, 2) < 2").do("auto")
+    assert p.is_done and "by division" in p.text and p.finish().check()
+    G = Theory.groups()
+    G.prove("cancel", "forall a, b, c: a*b = a*c -> b = c")
+    assert "cancel for +" in Z.include(G, {"x*y": "x + y", "e": "0", "inv(x)": "-x"}, "{} for +") and Z["cancel for +"].check()
+    one = Theory.integers().extend("One thing", {"same": "forall x, y: x < y or x = y"})      # an equation with only variables
+    assert one.prove("anything", "forall x: f(x) = 0").check()
+
+
+def test_inductions_about_numbers():
+    S = Theory.integers().extend("Sums", {"none": "s(0) = 0", "next": "forall n: 0 <= n -> s(n + 1) = s(n) + n + 1"})
+    t = S.prove("gauss", "forall n: 0 <= n -> 2*s(n) = n*(n + 1)")
+    assert t.check() and {"induction", "arithmetic", "none", "next"} <= set(t.rests_on) and "induction" in t.outline()
+    assert S.prove("grows", "forall n: 0 <= n -> n <= s(n)").check()
+    L = Theory.integers().extend("Fibonacci", {"zero": "f(0) = 0", "one": "f(1) = 1", "sum": "forall n: 2 <= n -> f(n) = f(n - 1) + f(n - 2)"})
+    assert L.prove("from 0 up", "forall n: 0 <= n -> 0 <= f(n)").check()
+    assert pickle.loads(pickle.dumps(L))["from 0 up"].check()
+
+
+def test_real_numbers():
+    R = Theory.reals()
+    assert R.prove("middle", "forall x, y: x < y -> x < (x + y)/2 and (x + y)/2 < y").check()
+    raises(ProofError, R.prove, "no", "forall x, y: x < y -> x + 1 <= y", "", 2)
+    M = R.extend("A mirror", {"grows": "forall x, y: x <= y -> f(x) <= f(y)", "back": "forall x: f(f(x)) = x"})
+    t = M.prove("nothing moves", "forall x: f(x) = x")
+    assert t.check() and "grows" in t.rests_on and "⊥" in t.outline()
+
+
+def test_arithmetic_is_looked_at_again():
+    """The kernel trusts no search: what the axiom of arithmetic gives is decided again by check."""
+    Z = Theory.integers()
+    raises(ValueError, Z._true_for_numbers, tree("forall x: x < 5"))
+    raises(ValueError, Z._true_for_numbers, tree("forall x: x/2 + x/2 = x"))
+    assert Theory.reals()._true_for_numbers(tree("forall x: x/2 + x/2 = x")) is not None
+    t = Z.prove("t", "forall x: x < x + 1")
+    form = next(iter(t._sequent.given))
+    t._sequent.given[form] = tree("forall x: x < 5")
+    assert not t.check()
+
+
+# ---------------------------------------------------------------------------
+# Many theorems
+# ---------------------------------------------------------------------------
+
+def test_choosing():
+    T = formal_theory("numbers")
+    some = [t for t in T._entries.values() if t.kind != "schema"]
+    found = [t.name for t in in_order(T["infinitely many primes"]._tree, some)]
+    assert sorted(found) == sorted(t.name for t in some) and len(found) > 100
+    assert found.index("infinitely many primes") < 10 and found.index("less") < 10 and found.index("prime") < 40
+    assert signs_of(tree("forall x: P(x) -> f(x) = c")) == {("P", 1, "rel"): 1, "=": 1, ("f", 1): 1, "c": 1}
+    # In a theory with many theorems it finds the few that are needed.
+    T = formal_theory("sets")
+    words = {f"p{k}": f"forall x: q{k}(x) -> q{k + 1}(x)" for k in range(60)}
+    U = T.extend("More", words)
+    t = U.prove("chain", "forall x: q20(x) -> q24(x)", seconds=20)
+    assert t.check() and set(t.rests_on) == {"p20", "p21", "p22", "p23"}
 
 
 def test_examples():

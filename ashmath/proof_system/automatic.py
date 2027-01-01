@@ -14,7 +14,7 @@ from .terms import ByPath, ByWeight, places, variables
 # ---------------------------------------------------------------------------
 # To prove something, assume its opposite, write everything as clauses, and look
 # for a contradiction. Different ways to search are good at different theorems,
-# so four of them take turns, each time for longer.
+# so five of them take turns, each time for longer.
 #
 # A clause in the search remembers which clauses it was made from, and with what
 # in place of their variables. To make its sequent, assume that all of its parts
@@ -90,13 +90,14 @@ class _Problem:
         yield lambda: Superposition(ByWeight(often, inverse), by_size, True, 5)
         yield lambda: Superposition(ByPath(defined), by_goal, True, 5)
         yield lambda: Superposition(ByWeight(far), by_goal, False, 4)
+        yield lambda: Superposition(ByWeight(often, inverse), by_size, True, 8, aim=3)
         yield lambda: Superposition(ByPath(far), by_size, False, 12)
 
     def begin(self, make):
         search = make()
         self.origin = getattr(self, "origin", {})
         for k, parts in enumerate(self.starts):
-            self.origin[id(search), id(search.add(parts))] = k
+            self.origin[id(search), id(search.add(parts, self.clauses.done[k].source is None))] = k
         return search
 
     # ----- the proof -----
@@ -146,19 +147,30 @@ class _Problem:
         made = []                                     # (sequent, which variables it is about)
         for first, second in record:
             if second is None:
-                clause, parts = self.clauses.done[first], self.starts[first]
-                p = clause.proof()
-                for name, k in self.numbers[first].items():
-                    if not any(_has_name(form, name) for form in p.given):
-                        continue
-                    p = self.renamed(p, clause, name, k)
-                trees = [self.part(part) for part in parts]
-            else:
-                parts, trees = first, [self.part(part) for part in first]
-                p = self.small_step([self.about(*made[line], dict(values)) for line, values in second], trees)
-            about = sorted({x for _, *sides in parts for t in sides for x in variables(t)})
-            made.append((self.closed(p, trees, about), about))
-        p = self.clauses.close(made[-1][0])
+                made.append(self.start(first))
+                continue
+            trees = [self.part(part) for part in first]
+            p = self.small_step([self.about(*made[line], dict(values)) for line, values in second], trees)
+            made.append(self.for_all(p, first, trees))
+        return self.finish(made[-1][0])
+
+    def for_all(self, p, parts, trees):
+        """(sequent for the clause, which variables it is about)"""
+        about = sorted({x for _, *sides in parts for t in sides for x in variables(t)})
+        return self.closed(p, trees, about), about
+
+    def start(self, k):
+        """The same for clause k of those that the search starts with."""
+        clause, parts = self.clauses.done[k], self.starts[k]
+        p = clause.proof()
+        for name, number in self.numbers[k].items():
+            if any(_has_name(form, name) for form in p.given):
+                p = self.renamed(p, clause, name, number)
+        return self.for_all(p, parts, [self.part(part) for part in parts])
+
+    def finish(self, p):
+        """The sequent for the goal, from one for "false"."""
+        p = self.clauses.close(p)
         if self.tree != FALSE:
             p = derive("impossible" if self.tree[0] == "not" else "the opposite is impossible", p,
                        data=(self.tree[1] if self.tree[0] == "not" else self.tree,))
@@ -222,23 +234,23 @@ class _Problem:
                 place.append(self.say(found, self.starts[first], self.clauses.done[first].source, ()))
                 continue
             before = list(dict.fromkeys(place[line] for line, _ in second))
-            says = _in_words([self.part(part) for part in first])
+            says = in_words([self.part(part) for part in first])
             if len(before) == 1 and found[before[0]][0] == says:
                 place.append(before[0])
             else:
                 place.append(len(found))
                 found.append((says, False, tuple(before)))
-        return _only_needed(found)
+        return only_needed(found)
 
     def say(self, found, parts, source, before):
-        line = _in_words([self.part(part) for part in parts]), source, before
+        line = in_words([self.part(part) for part in parts]), source, before
         if line in found:
             return found.index(line)
         found.append(line)
         return len(found) - 1
 
 
-def _only_needed(lines):
+def only_needed(lines):
     need, k = set(), len(lines) - 1
     todo = [k]
     while todo:
@@ -250,7 +262,7 @@ def _only_needed(lines):
     return [(lines[k][0], lines[k][1], tuple(new[j] for j in lines[k][2])) for k in sorted(need)]
 
 
-def _in_words(trees):
+def in_words(trees):
     if not trees:
         return "⊥"
     given = [tree[1] for tree in trees if tree[0] == "not"]
