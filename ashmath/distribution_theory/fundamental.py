@@ -126,8 +126,7 @@ def _wave(n, a, c):
                 return found
         digits = min(precision, 9 if space == 1 else 6)
         limits = [(p, a, b) for p, (a, b) in zip(place[1:], _inside(phi._box, 16)[1:])]
-        value = _box_integral(_put(phi._tree, place, {}) * size, [[(low, high)]] + others, digits, limits)
-        return value, abs(value) * Num(10)**-digits
+        return _box_integral(_put(phi._tree, place, {}) * size, [[(low, high)]] + others, digits, limits)
 
     def _all_digits(phi, precision):
         """With space alone: the wave is at the distance r at the time r/v. Two dimensions are three in which nothing depends on the third."""

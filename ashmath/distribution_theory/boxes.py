@@ -125,8 +125,8 @@ def _grid(low, high, h, odd, limits):
 
 
 def _box_integral(tree, cells, digits, conditions=()):
-    """The integral of the formula over a box, with a list of cells for each variable, whose ends are where the formula isn't smooth. The
-    function is 0 where one of the conditions (formula, low, high) isn't met. None if the formula has other functions in it than the usual
+    """(the integral of the formula over a box, how wrong it can be), with a list of cells for each variable, whose ends are where the
+    formula isn't smooth. The function is 0 where one of the conditions (formula, low, high) isn't met. None if the formula has other functions in it than the usual
     ones."""
     n = len(cells)
     most = 3_000_000 if n < 3 else 6_000_000 if n == 3 else 20_000_000
@@ -147,7 +147,18 @@ def _box_integral(tree, cells, digits, conditions=()):
 
 def _as_shown(total, size, digits):
     from ..core.precision import _round_to
-    return _round_to(Num(total), Num(size), digits)
+    return _round_to(Num(total), Num(size), digits), Num(size) * Num(10)**-digits
+
+
+def _digits_now(change, before, size):
+    """How many digits of the last sum are right, from the last change, which shows the error of the sum before it, and the change before."""
+    change, before = change / size, min(before / size, 1)
+    if not change:
+        return 15
+    faster = floats.log(change) / floats.log(before) if before < 1 else 2
+    if faster > 1.6:                              # each step has about twice as many right digits as the one before
+        return int(-1.8 * floats.log10(change))
+    return int(-floats.log10(change * max(change / before, 0.1)))      # corners: each step is better by about the same factor
 
 
 def _refined(add_up, cells, digits, most):
@@ -160,7 +171,7 @@ def _refined(add_up, cells, digits, most):
         boxes = [b + [c] for b in boxes for c in halves]
     n = len(cells)
     limits = [[(-8, 8)] * n for _ in boxes]
-    h, last, worst = 0.5, None, None
+    h, last, worst, previous = 0.5, None, None, None
     while True:
         total, size, new, count = 0.0, 0.0, [], 0
         for box, some in zip(boxes, limits):
@@ -172,7 +183,7 @@ def _refined(add_up, cells, digits, most):
             change = abs(total - last)
             if change <= 10.0**-digits * size * (0.1 if worst is None else 1) or not size:
                 return _as_shown(total, size, digits)
-            worst = change
+            previous, worst = worst, change
         last, before = total, limits
         limits = []
         for (_, seen), old in zip(new, before):   # leave out what is far too small
@@ -187,9 +198,8 @@ def _refined(add_up, cells, digits, most):
             count += cost
         h /= 2
         if count > most:
-            # each step has about twice as many correct digits as the one before, so the last one is far better than its change
             if worst is not None and worst <= (1e-3 if n < 4 else 2e-2) * size:
-                return _as_shown(total, size, digits)
+                return _as_shown(total, size, max(1, min(digits, _digits_now(worst, size if previous is None else previous, size))))
             raise ArithmeticError("couldn't get this integral. The test function may be too steep or too narrow, or the integral infinite")
 
 

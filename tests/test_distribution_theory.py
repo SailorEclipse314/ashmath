@@ -98,15 +98,15 @@ def test_convolutions():
 def test_smoothing():
     f = D.step(0).smoothed(half)
     assert f(-1) == 0
-    close([f(0), f(1)], [half, 1], 13)
+    close([f(0), f(1)], [half, 1], 13 if Formula else 10)
     assert D(1, on=(0, 1)).convolve(bump())("1.9999") < Num("1e-2000")
-    close(f.derivative()(0), D.delta(0).smoothed(half)(0), 13)
+    close(f.derivative()(0), D.delta(0).smoothed(half)(0), 13 if Formula else 9)
 
 
 def test_fourier():
     assert D(1).fourier_transform() == D.delta(0) * 2*pi()
     T = D(1, on=(-1, 1)).fourier_transform()
-    close(T.pair(bump(0, 2)), integral(-2, 2, lambda w: (2*sin(w)/w if w else Num(2)) * bump(0, 2)(w), precision=15), 12)
+    close(T.pair(bump(0, 2)), integral(-2, 2, lambda w: (2*sin(w)/w if w else Num(2)) * bump(0, 2)(w), precision=15), 12 if Formula else 9)
     # the transform goes over to the test function
     phi = TestFunction(lambda x: exp(-x**2/2))
     for T in (D(lambda x: abs(x)), D.step(1), D(principal_value()), D.delta(1, orders=2)):
@@ -178,14 +178,26 @@ def test_many_variables():
     two, three = at_best(50, 2), at_best(50, 3)
     close(D(lambda x, y: ln(x**2 + y**2)).pair(flat, two), -pi()*euler_gamma(), two - 1)
     close(D(lambda x, y: 1/sqrt(x**2 + y**2)).pair(flat, two), pi()**(Num(3)/2), two - 1)
-    close(D(lambda x, y: abs(x - y)).pair(flat, two), sqrt(2*pi()), at_best(50, 3) - 1)
+    close(D(lambda x, y: abs(x - y)).pair(flat, two), sqrt(2*pi()), 49 if Formula else 2)           # a corner
     close(D(lambda x, y, z: 1/sqrt(x**2 + y**2 + z**2)).pair(round_one, three), 2*pi(), three - 1)
     # a circle where the formula has a corner, and a place where it blows up that isn't 0
     once, more = [D(lambda x, y: sqrt(abs(x**2 + y**2 - 1))).pair(lambda x, y: exp(-x**2 - 2*(y - half)**2 - x*y), digits) for digits in (9, at_best(20, 2))]
-    close(once, more, 8)
-    close(more, Num("2.1416678559045669400281"), at_best(20, 2) - 1)
+    close(once, more, 8 if Formula else 2)
+    close(more, Num("2.1416678559045669400281"), 19 if Formula else 2)
     close(D(lambda x, y: ln((x - 1)**2 + (y - 2)**2)).pair(lambda x, y: flat(x - 1, y - 2), two), -pi()*euler_gamma(), two - 1)
     raises(ValueError, D.delta(0, 0).pair, lambda x: exp(-x**2))
+
+
+def test_only_digits_that_are_right():
+    """Where the steps settle slowly, as on a corner, it must not show more digits than are right. This is the way with floats."""
+    from ashmath.distribution_theory.boxes import _box_integral
+    from ashmath.core.expressions import Expr
+    x, y = Expr("x", 0), Expr("x", 1)
+    gauss = Expr("f", "exp", -(x**2 + y**2))
+    found, slip = _box_integral(Expr("f", "abs", x - y) * gauss, [[(None, None)], [(None, None)]], 9)
+    assert abs(found - sqrt(2*pi())) < slip * 2 and slip < Num("0.01")
+    found, slip = _box_integral(gauss, [[(None, None)], [(None, None)]], 9)
+    assert abs(found - pi()) < slip * 2 and slip < Num("1e-8")
 
 
 def test_method_examples():
