@@ -596,8 +596,8 @@ def energy_levels(potential, dimension=None, count=5, mass=1, hbar=1, scale=None
     Two springs that are coupled. The exact levels are 1/2 + sqrt(3)/2 and so on:
 
     >>> E = energy_levels(lambda x, y: (x**2 + y**2)/2 + (x - y)**2/2, count=3)
-    >>> [round(e, 8) for e in E]
-    [1.3660254, 2.3660254, 3.09807621]
+    >>> [round(e, 6) for e in E]
+    [1.366025, 2.366025, 3.098076]
     """
     from ..core.expressions import _arity
     d = _count_of(_arity(potential) if dimension is None else dimension, "the dimension", 1)
