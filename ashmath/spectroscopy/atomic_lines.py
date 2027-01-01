@@ -1,11 +1,11 @@
 """Lines of atoms: which ones there are, and how strong."""
 
-from fractions import Fraction
 from functools import lru_cache
 
 from ..atomic_physics.atoms import LETTERS, TermSymbol
 from ..constants import (atomic_mass, electron_mass, elementary_charge, fine_structure_constant, planck_constant, rydberg_constant,
                          speed_of_light, vacuum_permittivity)
+from ..core.fraction import Fraction
 from ..core.functions import pi
 from ..core.num import Num
 from ..measure_theory.integrating import _real, _rounded
