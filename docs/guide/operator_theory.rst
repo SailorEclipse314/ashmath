@@ -86,5 +86,6 @@ What to watch out for
 - The norm of a `SequenceOperator` with several diagonals comes from a finite part of it, so it's a bit too small.
   ``norm_bound`` is a number it can't be above. Toeplitz operators have the exact norm.
 - Kernels, potentials and coefficients must be smooth. A kernel may have a corner or a jump where s = t.
+- For wave functions, several dimensions, scattering and spin, see :doc:`quantum mechanics <quantum_mechanics>`.
 - `SchrodingerOperator` finds only the eigenvalues below the continuous part of the spectrum, and a very weak one can be missed.
 - More about spectra is in :doc:`spectral_theory`.

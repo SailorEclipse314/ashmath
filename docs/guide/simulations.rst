@@ -590,7 +590,7 @@ higher than its energy:
    QuantumSimulation.atom().show()                   # an electron that goes around in an atom
 
 The slider ``strength`` makes the potential stronger or weaker, and you can take the wave and throw it. With ``edges="open"`` it can leave.
-`SchrodingerOperator` finds energy levels with every digit.
+`SchrodingerOperator` finds energy levels with every digit, and the page about :doc:`quantum mechanics <quantum_mechanics>` has wave functions without a window.
 
 Your own equations
 ------------------

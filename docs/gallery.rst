@@ -2964,6 +2964,82 @@ smaller. With 50 digits, nothing is left when x gets to about 10**-25. Here x is
        p.points([(k, digits_lost(f, Num(10)**k/3)) for k in range(-30, 1)], line=True, size=7, width=2, color=color, label=label)
    p.show()
 
+Quantum mechanics
+-----------------
+
+.. image:: _static/gallery/hydrogen_orbital.png
+   :alt: Two blue spots above and below the middle and two red ones beside it, and four smaller ones inside with the colors the other way around
+
+The wave function of an electron in hydrogen with n = 4, l = 2 and m = 0, on a cut through the nucleus. It's above 0 where it's red and below 0 where it's blue. Lengths are in
+Bohr radii:
+
+.. code-block:: python
+
+   psi = HydrogenAtom().state(4, 2, 0)
+   def cut(x, z):
+       r = sqrt(x*x + z*z) + 1e-9
+       return r * psi(r, acos(z/r), 0).real
+   p = Plot(title="r times the wave function 4d of hydrogen", x=(-38, 38), y=(-38, 38), x_label="x", y_label="z", equal=True, legend=False)
+   p.heatmap(cut, colors="coolwarm", limits=(-0.18, 0.18), detail=2)
+   p.show()
+
+.. image:: _static/gallery/electron_cloud.png
+   :alt: Many points in space that make two thick lobes around an empty middle
+
+Where the electron is found if you look at 3000 atoms in the same state, here with n = 2, l = 1 and m = 0:
+
+.. code-block:: python
+
+   x, y, z = zip(*HydrogenAtom().state(2, 1, 0).sample(3000, seed=1))
+   p = Plot(dimensions=3, title="3000 electrons in the state 2p", x=(-10, 10), y=(-10, 10), z=(-10, 10), axes=False, legend=False)
+   p.points(x, y, z, size=2.5, color="#1f77b4", opacity=0.6)
+   p.show()
+
+.. image:: _static/gallery/quantum_wall.png
+   :alt: A bell moves to a low wall, makes ripples there, and then there are two bells that move apart
+
+A particle flies to a wall that is a bit higher than its energy. Afterwards it's on both sides, until somebody looks. The wall is drawn 10 times lower than it is:
+
+.. code-block:: python
+
+   wall = lambda x: 2.2*exp(-x**2)
+   packet = WaveFunction.packet(at=-8, width=1, momentum=2)
+   p = Plot(title="The density of a particle that meets a wall", x=(-18, 18), y=(0, 0.45), x_label="x")
+   p.function(lambda x: wall(x)/10, color="#999999", width=2, label="wall")
+   for t, color in ((0, "#1f77b4"), (4, "#ff7f0e"), (8, "#2ca02c")):
+       p.function((packet.evolve(t, wall) if t else packet).density, color=color, width=2.5, label=f"time {t}")
+   p.show()
+
+.. image:: _static/gallery/two_walls.png
+   :alt: A line that rises slowly, and another one with three narrow peaks up to 1
+
+How much gets through one wall of the height 5, and through two of them with a gap between. At some energies the waves in the gap add up, and everything gets through:
+
+.. code-block:: python
+
+   one = PiecewisePotential([0, 1], [0, 5, 0])
+   two = PiecewisePotential([0, 1, 3, 4], [0, 5, 0, 5, 0])
+   p = Plot(title="What gets through a wall", x=(0, 9), y=(0, 1.05), x_label="energy", y_label="part that gets through")
+   p.function(lambda E: one.transmission(E), color="#1f77b4", width=2.5, label="one wall")
+   p.function(lambda E: two.transmission(E), color="#d62728", width=2.5, label="two walls")
+   p.show()
+
+.. image:: _static/gallery/quantum_paths.png
+   :alt: Four rugged lines that go up and down and end where they began
+
+Some of the paths whose sum is the quantum mechanics of a particle on a spring, at a low temperature. The gray lines show the spread of a particle at the
+lowest energy:
+
+.. code-block:: python
+
+   paths = PathIntegral(lambda x: x**2/2).sample(8, count=4, slices=300, seed=3)
+   p = Plot(title="Paths of a particle on a spring", x=(0, 8), y=(-2.6, 2.6), x_label="imaginary time", y_label="x", legend=False)
+   for path, color in zip(paths, ("#1f77b4", "#ff7f0e", "#2ca02c", "#d62728")):
+       p.points([(8*Num(k)/300, x) for k, x in enumerate(path)], line=True, size=0.5, width=1.5, color=color)
+   for x in (-sqrt(Num(1)/2), sqrt(Num(1)/2)):
+       p.points([(0, x), (8, x)], line=True, size=0.5, width=2, color="#999999")
+   p.show()
+
 Data and measurements
 ---------------------
 
