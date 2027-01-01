@@ -43,13 +43,14 @@ class Clause:
     ``why`` is how it was made: (others, equations, new numbers). ``others`` has (clause, what was added to its variables,
     what unify gave) or (clause, None, {variable: term}), and ``equations`` has (clause, values) for the equations that made it simpler."""
 
-    __slots__ = ("parts", "sure", "why", "weight", "age", "use", "chosen", "far", "alive", "features", "rules")
+    __slots__ = ("parts", "sure", "why", "weight", "age", "use", "chosen", "far", "alive", "features", "rules", "near")
 
     def __init__(self, parts, sure, why):
         self.parts, self.sure, self.why = parts, sure, why
         self.weight = self.age = 0
         self.use = self.chosen = self.far = self.features = None
         self.alive, self.rules = True, []             # rules are its places in a RuleTree
+        self.near = why is not None and any(other.near for other, *_ in why[0])        # does it come from the goal?
 
     def apart(self):
         """The parts with other variables."""
@@ -136,9 +137,11 @@ class Superposition:
     """Looks for a contradiction in clauses.
 
     order is a ByWeight or ByPath. select says if a clause with an opposite in it should only be used at that part.
-    weigh(clause parts) says how late a clause is used, and every few rounds the oldest one goes first instead."""
+    weigh(clause parts) says how late a clause is used, and every few rounds the oldest one goes first instead. With a
+    number for aim, clauses that don't come from the goal are used as late as if they weighed so many times more."""
 
-    def __init__(self, order, weigh, select=True, few=5, most_waiting=300000):
+    def __init__(self, order, weigh, select=True, few=5, most_waiting=300000, aim=1):
+        self.aim = aim
         self.order, self.weigh, self.select, self.few, self.most_waiting = order, weigh, select, few, most_waiting
         self.greater = order.greater
         self.waiting, self.by_age, self.count, self.rounds, self.made = [], [], 0, 0, 0
@@ -157,9 +160,10 @@ class Superposition:
 
     # ----- in and out -----
 
-    def add(self, parts):
-        """Start with this clause. Gives it back as a Clause."""
+    def add(self, parts, near=False):
+        """Start with this clause. Gives it back as a Clause. near says that it is from the goal."""
         clause = Clause(tuple(parts), None, None)
+        clause.near = near
         for _, *sides in parts:
             for t in sides:
                 for _, part in places(t):
@@ -218,7 +222,7 @@ class Superposition:
         self.seen.add(key)
         self.count += 1
         clause.age = self.count
-        heappush(self.waiting, (clause.weight, self.count, clause))
+        heappush(self.waiting, (clause.weight if clause.near else self.aim * clause.weight, self.count, clause))
         heappush(self.by_age, (self.count, clause))
 
     # ----- making a clause simpler -----

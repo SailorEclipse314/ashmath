@@ -6,8 +6,9 @@ from ..logic.first_order import _free, _put, _Reader, _write, _write_term, First
 from ..logic.models import find_model
 from ..logic.reading import _joined
 from .automatic import search_proof
+from . import arithmetic
 from .kernel import basic, derive, FALSE, same_form
-from .planning import DoesNotFollow, Planner
+from .planning import DoesNotFollow, Planner, together
 from .search import find_proof
 from .shortcuts import assume, chained, swapped, turned
 
@@ -183,18 +184,20 @@ class _Script:
         found = planner.small(goal)
         if found is not None:
             return found, None
+        if planner.numbers and self.theory._is_false_for_numbers(goal):
+            raise ProofError(f"{_shown(goal)} isn't true for all {'whole' if self.theory._numbers == 'integers' else 'real'} numbers")
         if not planner.endless:                       # it can be false, so don't look for long
             world = self.world([t._tree for t in theorems] + [("not", goal)])
             if world is not None:
                 raise ProofError(f"{_shown(goal)} doesn't follow, because there is a small structure where it's false", None, world)
         try:
-            found = planner.show(goal, seconds)
+            found, plan = together(self, goal, theorems, seconds)
         except DoesNotFollow:
             raise ProofError(f"{_shown(goal)} doesn't follow. The search tried everything, and found no contradiction in its opposite") from None
         if found is None:
             raise ProofError(f"found no proof of {_shown(goal)} in {seconds:g} seconds. Give it more time, or write one with the "
                              "larger steps")
-        return found, planner.plan()
+        return found, plan
 
     def again(self, saved):
         """Make a proof again that was found before."""
@@ -258,6 +261,8 @@ class _Script:
                 p = local[name]
                 if settings:
                     p = self.special(p, settings, names)
+            elif name == self.theory._numbers_name:
+                continue                              # step looks for it in any case
             elif name in self.theory:
                 p = self.from_theory(self.theory[name], goal, settings, names)
             else:
@@ -337,15 +342,14 @@ class _Script:
         before = [p for _, p in facts]
         near = given + before[:-3:-1]
         everything = given + before[::-1]
+        if self.theory._numbers:
+            found = find_proof(near, goal, 1, 5000)
+            return found if found is not None else self.step_with_numbers(given, before, goal)
         found = find_proof(near, goal, 2)
         if found is None and len(near) < len(everything):
             found = find_proof(everything, goal, 2)
         if found is not None:
             return found
-        if goal == FALSE:
-            claim = "couldn't find a contradiction"
-        else:
-            claim = f"couldn't show {_shown(goal)}"
         names_used = [part for part in _split(re.split(r"\swith\s", reasons)[0]) if part] if reasons else []
         world = self.world([p.says for p in everything] + [("not", goal)])
         if world is not None:
@@ -362,7 +366,30 @@ class _Script:
             found = find_proof(everything, goal)
             if found is not None:
                 return found
-        raise self.problem(f"{claim}. Give more reasons, or smaller steps in between")
+        raise self.problem(self.not_shown(goal))
+
+    @staticmethod
+    def not_shown(goal):
+        claim = "couldn't find a contradiction" if goal == FALSE else f"couldn't show {_shown(goal)}"
+        return f"{claim}. Give more reasons, or smaller steps in between"
+
+    def step_with_numbers(self, given, before, goal):
+        """A step in a theory about numbers, where each step can use arithmetic."""
+        planner = Planner(self, [self.theory[self.theory._numbers_name]])
+        always = [t._sequent for t in self.theory._entries.values() if t.kind == "axiom" and t.name == "product"]
+        for facts in ([given + before[:-3:-1]] if len(before) > 2 else []) + [given + before[::-1]]:
+            for p in always:
+                self.cite(p, "product")
+            work, whole = [0], self.theory._numbers == "integers"
+            for found in arithmetic.turns(facts + always, goal, whole, planner.true, work):
+                if found is not None:
+                    return found.sequent
+                if work[0] > 5 * _MOST_FOR_A_STEP:
+                    break
+        found = find_proof(given + before[::-1], goal, 2, 30000)
+        if found is None:
+            raise self.problem(self.not_shown(goal))
+        return found
 
     @staticmethod
     def world(trees):

@@ -75,6 +75,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    higher_order_logic
    interactive_proofs
    formal_mathematics
+   formal_verification
    knowledge
    conjectures
    graph_theory

@@ -200,5 +200,6 @@ def include(T, source, signs, named):
 
 
 def _all_signs(T):
-    from .theories import _signs
-    return {("constant", c, 0) for c in T._constants}.union(*(_signs(t._tree) for t in T._entries.values()))
+    from .theories import _RESERVED, _signs
+    found = {("constant", c, 0) for c in T._constants}.union(*(_signs(t._tree) for t in T._entries.values()))
+    return found | _RESERVED | {("constant", "0", 0), ("constant", "1", 0)} if T._numbers else found

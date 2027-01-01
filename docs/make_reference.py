@@ -18,7 +18,7 @@ from ashmath.physics.equations import _TOPICS
 SUBJECTS = ["core", "number_theory", "linear_algebra", "calculus", "special",
             "large_numbers", "ordinal_theory",
             "differential_equations", "variations", "statistics", "probability_theory", "fitting", "transforms",
-            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "higher_order_logic", "interactive_proofs", "formal_mathematics", "knowledge", "conjectures", "measure_theory", "functional_analysis",
+            "tensors", "geometry", "abstract_algebra", "topology", "logic", "graph_theory", "automata_theory", "computability_theory", "proof_system", "nonclassical_logic", "type_theory", "higher_order_logic", "interactive_proofs", "formal_mathematics", "formal_verification", "knowledge", "conjectures", "measure_theory", "functional_analysis",
             "operator_theory", "spectral_theory", "operator_algebras", "fourier_analysis", "distribution_theory", "numerical_algebra", "automatic_differentiation", "fast_algorithms", "discrete_mathematics", "asymptotic_analysis", "integral_equations", "matrix_groups", "lie_theory", "grassmann_algebra", "clifford_algebra", "representation_theory", "commutative_algebra", "optimization_theory", "dynamical_systems", "approximation_theory", "stochastic_processes", "stochastic_calculus", "monte_carlo", "summability_theory", "integro_differential_equations", "stochastic_differential_equations", "delay_differential_equations", "functional_differential_equations", "numerical_pdes", "differential_algebraic_equations", "symplectic_geometry", "enumerative_combinatorics", "clifford_theory", "high_precision", "physics", "error_propagation", "data_tables", "scientists_toolbox", "relativity", "plotting", "simulations", "parallel_computing", "distributed_mathematics", "constants"]
 
 # Where the name of a folder or file doesn't make a good heading.
@@ -101,6 +101,8 @@ TITLES = {"core": "Numbers and basics", "special": "Special functions",
           "unification": "What makes two terms the same",
           "interactive_proofs": "Interactive proofs", "proof": "Proofs in steps",
           "formal_mathematics": "Library of theorems", "library": "The library", "reading": "What goes wrong in a text",
+          "formal_verification": "Formal verification", "temporal": "Statements about time", "transition_systems": "Systems with states", "formal_verification.programs": "Programs",
+          "verifying": "What was proven", "logic.arithmetic": "Arithmetic with + and <",
           "knowledge": "What is known", "graph": "Knowledge graphs", "everything": "What ashmath knows",
           "conjectures": "Guessing theorems", "conjecture": "What a guess is", "laws": "Laws of a theory", "bounds": "Bounds and rules", "recurrences": "Formulas for sequences",
           "expansions": "Series for large x", "large_integrals": "Integrals and sums with a large number", "perturbation": "Equations with a small number",

@@ -209,6 +209,7 @@ class _Conditions:
         self.bounds = {}                              # {(sum, number, is it "<"): variable} for "sum <= number"
         self.calls, self.relations = {}, {}           # {(name, how many): [(inputs as sums, what it is)]}
         self.known = {}
+        self.joined = {}                              # {variable: literals}, where it says that all of them are true
 
     # ----- numbers -----
 
@@ -307,6 +308,7 @@ class _Conditions:
             return parts[0]
         if parts not in self.known:
             new = self.known[parts] = self.new()
+            self.joined[new] = parts
             self.clauses += [[new ^ 1, part] for part in parts] + [[new] + [part ^ 1 for part in parts]]
         return self.known[parts]
 
@@ -352,9 +354,12 @@ class _Conditions:
 
     # ----- solving -----
 
-    def solve(self, tries):
-        """The values of the unknowns and of the variables of the SAT solver, or None."""
-        order = {}
+    def solve(self, tries, most=None):
+        """The values of the unknowns and of the variables of the SAT solver, or None.
+
+        With most it only looks at the comparisons that are needed to make everything true, which is faster, and gives up with an
+        ArithmeticError after so many choices."""
+        order, clauses = {}, list(self.clauses)
         for (key, number, strict), v in self.bounds.items():
             order.setdefault(key, []).append((number, not strict, v))
         for bounds in order.values():                 # x <= 3 gives x <= 5
@@ -365,10 +370,15 @@ class _Conditions:
             solver.add(clause)
         unsure = None
         while solver.solve():
-            found = self.numbers(solver.value, tries)
+            some = None if most is None else self.needed(clauses, solver.value)
+            if most is not None:
+                most -= 1
+                if most < 0:
+                    raise ArithmeticError("there are too many cases")
+            found = self.numbers(solver.value, tries, some)
             if found is None:                         # not clear for this choice, so look for another one
                 unsure = True
-                solver.add([v ^ (solver.value[v] == 1) for v in self.bounds.values()])
+                solver.add([v ^ (solver.value[v] == 1) for v in self.bounds.values() if some is None or v in some])
             elif isinstance(found, list):
                 return found, solver.value
             else:
@@ -377,11 +387,49 @@ class _Conditions:
             raise ArithmeticError("couldn't find out if there are whole numbers like this. Bounds such as \"x < 1000\" can help")
         return None
 
-    def numbers(self, value, tries):
-        """The numbers as a list, or the literals that can't be true together, or None if that isn't clear."""
+    def needed(self, clauses, value):
+        """Variables of the SAT solver whose values are enough to make all clauses true."""
+        found = set()
+
+        def add(x):
+            """What makes a literal true, which it is."""
+            todo = [x]
+            while todo:
+                x = todo.pop()
+                v = x & ~1
+                if v in found:
+                    continue
+                found.add(v)
+                if v in self.joined:
+                    parts = self.joined[v]
+                    if x == v:
+                        todo += parts
+                    else:                             # not all of them, so one that is false is enough
+                        false = [part for part in parts if value[part] == -1]
+                        todo.append(next((part ^ 1 for part in false if part & ~1 in found), false[0] ^ 1))
+        for clause in clauses:
+            # Those that say what "all of them" means come along with what is in them.
+            if clause[0] & ~1 in self.joined and self.is_meaning(clause):
+                continue
+            true = [x for x in clause if value[x] == 1]
+            if not any(x & ~1 in found for x in true):
+                add(true[0])
+        return found
+
+    def is_meaning(self, clause):
+        v = clause[0] & ~1
+        parts = self.joined[v]
+        return len(clause) == 2 and clause[0] == v ^ 1 and clause[1] in parts or \
+            clause[0] == v and clause[1:] == [part ^ 1 for part in parts]
+
+    def numbers(self, value, tries, some=None):
+        """The numbers as a list, or the literals that can't be true together, or None if that isn't clear. some are the only
+        variables that matter."""
         rows = _Bounds(len(self.shown), [x for x, whole in enumerate(self.whole) if whole])
         limits = {}
         for (key, number, strict), v in self.bounds.items():
+            if some is not None and v not in some:
+                continue
             holds = value[v] == 1
             if holds:
                 limit = number, Fraction(-1 if strict else 0)
@@ -398,12 +446,9 @@ class _Conditions:
         if reasons is not None:
             return reasons
         if any(self.whole):
-            equations = []
-            for key, sides in limits.items():
-                if sides[True] and sides[False] and all(self.whole[x] for x, _ in key):
-                    high, low = min(sides[True], key=lambda pair: pair[0]), max(sides[False], key=lambda pair: pair[0])
-                    if high[0] == low[0]:
-                        equations.append(({x: int(a) for x, a in key}, int(high[0][0]), high[1] | low[1]))
+            equations = self.equations(limits)
+            if isinstance(equations, frozenset):
+                return equations
             solution = _whole_solution(equations, len(self.shown))
             if isinstance(solution, frozenset):
                 return solution
@@ -430,6 +475,53 @@ class _Conditions:
                 if x < len(self.shown):
                     values[x] = sum((a * values[y] for y, a in form.items()), Fraction(number))
         return values[:len(self.shown)]
+
+    def equations(self, limits):
+        """The sums of whole numbers that can have only one value, as ({unknown: factor}, number, reason). Or the reasons why there can't
+        be such numbers. Once an unknown is known, it is put into the other sums, which can show more."""
+        known, whole = {}, [key for key in limits if all(self.whole[x] for x, _ in key)]
+        while True:
+            bounds = {}                               # {sum: [highest, lowest]}, each with its reason
+            for key in whole:
+                form, number, why = {}, Fraction(0), frozenset()
+                for x, a in key:
+                    if x in known:
+                        number += a * known[x][0]
+                        why |= known[x][1]
+                    else:
+                        form[x] = a
+                by = Fraction(gcd(*(int(a) for a in form.values()))) if form else Fraction(1)
+                if form and form[min(form)] < 0:
+                    by = -by
+                form = tuple(sorted((x, a / by) for x, a in form.items()))
+                best = bounds.setdefault(form, [None, None])
+                for above, found in limits[key].items():
+                    for (a, _), reason in found:
+                        a = (a - number) / by
+                        high = above == (by > 0)
+                        a = Fraction(floor(a) if high else ceil(a))
+                        old = best[0 if high else 1]
+                        if old is None or (a < old[0] if high else a > old[0]):
+                            best[0 if high else 1] = a, reason | why
+            equations, more = [], False
+            for form, (high, low) in bounds.items():
+                if form and (high is None or low is None):
+                    continue
+                if not form:                          # the sum is 0 then
+                    if high is not None and high[0] < 0:
+                        return high[1]
+                    if low is not None and low[0] > 0:
+                        return low[1]
+                elif high[0] < low[0]:
+                    return high[1] | low[1]
+                elif high[0] == low[0]:
+                    if len(form) == 1:
+                        known[form[0][0]] = high[0], high[1] | low[1]
+                        more = True
+                    else:
+                        equations.append(({x: int(a) for x, a in form}, int(high[0]), high[1] | low[1]))
+            if not more:
+                return equations + [({x: 1}, int(a), why) for x, (a, why) in known.items()]
 
     def with_solution(self, solution, limits, why, tries):
         """Look for whole numbers again, after the equations between them are solved. Without that it could go on forever."""

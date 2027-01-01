@@ -205,6 +205,24 @@ one thing of some kind, `Theory.define_unique` gives it a name:
 
 Use the name of a definition after ``by``, like that of a theorem. Definitions can't prove anything new about the old signs.
 
+Calculating in proofs
+---------------------
+
+`Theory.integers` and `Theory.reals` are about numbers with ``+``, ``-``, ``*``, ``<`` and ``<=``. There each step can calculate, so lines can be as large as in a book:
+
+>>> Z = Theory.integers()
+>>> Z.prove("even square", "forall n: mod(n*n, 2) = mod(n, 2)", """
+...     take n
+...     n = 2*div(n, 2) + mod(n, 2)               by division
+...     mod(n, 2) = 0 or mod(n, 2) = 1            by division
+...     n*n = 2*(2*div(n, 2)*div(n, 2) + 2*div(n, 2)*mod(n, 2)) + mod(n, 2)*mod(n, 2)
+...     by division
+... """).rests_on
+('division', 'arithmetic')
+
+The axiom ``arithmetic`` stands for every statement that is true because of what ``+``, ``-``, ``<`` and multiples mean. `decide_arithmetic` finds out which
+ones are. :doc:`automatic_proofs` has more.
+
 Theorems with other signs
 -------------------------
 
@@ -265,6 +283,9 @@ What to trust
 A theorem can only be made by the rules of logic, which are all in one small file, ``proof_system/kernel.py``. The part that
 fills in small steps is much larger, but it can only use those rules. A mistake there means that it misses a proof, never that
 it finds a wrong one.
+
+The axiom ``arithmetic`` of `Theory.integers` and `Theory.reals` is the only one that isn't a formula. What it says comes from `decide_arithmetic`, so a theorem that
+has it in ``rests_on`` also trusts that. `Theorem.check` decides all those statements again.
 
 What this can't check is if the axioms are what you meant. Axioms that contradict each other prove everything.
 `Theory.model` looks for a finite structure where they all hold. If there is one, they don't contradict each other:
