@@ -1,4 +1,4 @@
-"""Modal, intuitionistic, many-valued and linear logic, and Kripke models.
+"""Modal, intuitionistic, many-valued, linear, paraconsistent and relevant logic, and Kripke models.
 
 Run it with: python tests/test_nonclassical_logic.py
 """
@@ -12,7 +12,8 @@ from random import Random
 
 from checks import method_examples, raises, run
 from ashmath import (
-    IntuitionisticFormula, KripkeModel, LinearSequent, ManyValuedLogic, ModalFormula, Proposition, Structure, TypeTheory)
+    IntuitionisticFormula, KripkeModel, LinearSequent, ManyValuedLogic, ModalFormula, ParaconsistentLogic, Proposition, RelevantFormula,
+    RoutleyMeyerModel, Structure, TypeTheory)
 from ashmath.nonclassical_logic.deciding import _boxes_only, _by_places, _LOGICS
 from ashmath.nonclassical_logic.linear import _read
 
@@ -333,6 +334,172 @@ def test_linear_with_exponentials():
 
 def test_examples_of_methods():
     method_examples(ModalFormula, KripkeModel, IntuitionisticFormula, ManyValuedLogic, LinearSequent)
+
+
+SIGNED = "LFI1", "P1", "mbC", "bC", "Ci"                 # they have "@p" for "p is consistent"
+
+
+def _random_tree(random, depth, signed):
+    if depth == 0 or random.random() < 0.15:
+        return "var", random.choice("pq")
+    op = random.choice(["not", "not", "and", "or", "->"] + ["@"]*signed)
+    return (op, *(_random_tree(random, depth - 1, signed) for _ in range(1 if op in ("not", "@") else 2)))
+
+
+def _as_text(tree):
+    if tree[0] == "var":
+        return tree[1]
+    return f"{tree[0]} ({_as_text(tree[1])})" if len(tree) == 2 else f"({_as_text(tree[1])}) {tree[0]} ({_as_text(tree[2])})"
+
+
+def _by_table(name, tree, values):
+    """The value T, F, B (both) or N (neither) of a formula, from the tables in books."""
+    op = tree[0]
+    if op == "var":
+        return values[tree[1]]
+    told = {"T": (1, 0), "B": (1, 1), "N": (0, 0), "F": (0, 1)}
+    back = {both: sign for sign, both in told.items()}
+    a = _by_table(name, tree[1], values)
+    b = _by_table(name, tree[2], values) if len(tree) > 2 else None
+    (p, q), (r, s) = told[a], told.get(b, (0, 0))
+    if name == "P1" and op != "@":
+        return {"not": "T" if a in "BF" else "F", "and": "FT"[p and r], "or": "FT"[p or r], "->": "FT"[not p or r]}[op]
+    if op in ("not", "@"):
+        return back[q, p] if op == "not" else "F" if a == "B" else "T"
+    if op == "and":
+        return back[p & r, q | s]
+    if op == "or":
+        return back[p | r, q & s]
+    if name == "LFI1":
+        return b if p else "T"
+    if name == "RM3" and "FBT".index(a) > "FBT".index(b):
+        return "F"
+    return back[q | r, p & s]
+
+
+def _by_rules(name, premises, conclusion):
+    """Does it follow in mbC, bC, Ci or C1? Goes through all ways to give 0 or 1 to all parts. None if there are too many."""
+    parts, todo = set(), [*premises, conclusion]
+    while todo:
+        t = todo.pop()
+        if t not in parts:
+            parts.add(t)
+            todo += t[1:] if t[0] != "var" else ()
+            if t[0] == "@":
+                todo += [("not", t[1])] + [("not", t)]*(name == "Ci")
+            if t[0] == "not" and len(t[1]) == 3:
+                todo += [("not", a) for a in t[1][1:]]
+    parts = sorted(parts, key=lambda t: len(repr(t)))
+    free = [t for t in parts if t[0] in ("var", "not", "@")]
+    if len(free) > 9:
+        return None
+    for bits in product((0, 1), repeat=len(free)):
+        v = dict(zip(free, bits))
+        for t in parts:
+            if t not in v:
+                a, b = v[t[1]], v[t[2]]
+                v[t] = {"and": a & b, "or": a | b, "->": (1 - a) | b}[t[0]]
+
+        def wrong(t):
+            a = t[1]
+            if t[0] == "@":
+                return v[t] and v[a] and v["not", a]
+            if t[0] != "not":
+                return False
+            if name == "Ci" and a[0] == "@" and v[t] and not (v[a[1]] and v["not", a[1]]):
+                return True
+            if not v[a]:
+                return not v[t]
+            if name != "mbC" and a[0] == "not" and v[t] and not v[a[1]]:
+                return True
+            if name == "C1" and len(a) == 3 and v[t]:
+                return a[2] == ("not", a[1]) and a[0] == "and" or not any(v[x] and v["not", x] for x in a[1:])
+            return False
+        if all(v[t] for t in premises) and not v[conclusion] and not any(wrong(t) for t in parts):
+            return False
+    return True
+
+
+def test_paraconsistent():
+    random, seen = Random(3), {}
+    for k in range(150):
+        for name in ("LP", "FDE", "RM3", "LFI1", "P1", "mbC", "bC", "Ci", "C1"):
+            logic = ParaconsistentLogic(name)
+            premises = [_random_tree(random, 3, name in SIGNED) for _ in range(random.randint(0, 2))]
+            conclusion = _random_tree(random, 3, name in SIGNED)
+            told = list(map(_as_text, premises)), _as_text(conclusion)
+            found = logic.entails(*told)
+            if name in ("LP", "FDE", "RM3", "LFI1", "P1"):
+                signs = "TFBN" if name == "FDE" else "TFB"
+
+                def fails(values):
+                    return all(_by_table(name, t, values) in "TB" for t in premises) and _by_table(name, conclusion, values) not in "TB"
+                right = not any(fails({"p": a, "q": b}) for a in signs for b in signs)
+                if not found:
+                    case = logic.counterexample(*told)
+                    assert fails({x: case.get(x, "T") for x in "pq"}), (name, told, case)
+            else:
+                right = _by_rules(name, premises, conclusion)
+                if right is None:
+                    continue
+            assert found == right, (name, told)
+            assert (logic.proof(*told) is not None) == found == (logic.counterexample(*told) is None)
+            seen[name, found] = seen.get((name, found), 0) + 1
+            if name not in SIGNED and k % 3 == 0:          # with all parts as usual it is ordinary logic
+                needed = logic.needs_consistent(*told)
+                usual = Proposition(" and ".join(f"({p})" for p in told[0]) or "true").implies(told[1]).is_tautology()
+                assert (needed is not None) == usual and (needed == []) == found, (name, told, needed)
+    assert len(seen) == 18 and min(seen.values()) > 5, seen
+    for name in ("LP", "FDE", "RM3", "LFI1", "P1", "mbC", "bC", "Ci", "C1"):
+        logic = ParaconsistentLogic(name)
+        assert not logic.explodes() and logic.is_satisfiable("p and not p")
+        assert not logic.entails(["p", "not p"], "q") and logic.entails(["p", "q"], "p and q") and logic == pickle.loads(pickle.dumps(logic))
+        assert logic.entails(["p", "p -> q"], "q") == (name not in ("LP", "FDE"))
+        if name in SIGNED:
+            assert logic.entails(["@p", "p", "not p"], "q")
+    assert ParaconsistentLogic("LP").needs_consistent(["p or q", "not p"], "q") == ["p"]
+    assert ParaconsistentLogic("LP").needs_consistent("p", "q") is None
+    raises(ValueError, ParaconsistentLogic, "XY")
+    raises(ValueError, ParaconsistentLogic("LP").is_valid, "p or")
+    assert ParaconsistentLogic("C1").entails(["@p", "p", "not p"], "q") and ParaconsistentLogic("C1").is_equivalent("@p", "not (p and not p)")
+
+
+def test_relevant():
+    for text in ("p -> p", "(p -> q) -> ((q -> r) -> (p -> r))", "(p -> (p -> q)) -> (p -> q)", "p -> ((p -> q) -> q)", "p and q -> p",
+                 "(p -> (q -> r)) -> (q -> (p -> r))", "(p -> q) and (p -> r) -> (p -> q and r)", "(p -> r) and (q -> r) -> (p or q -> r)",
+                 "p and (q or r) -> (p and q) or (p and r)", "not not p -> p", "(p -> not q) -> (q -> not p)", "(p -> not p) -> not p",
+                 "p or not p", "not (p and not p)", "(p or q) and (p or r) -> p or (q and r)", "p and (p -> q) -> q",
+                 "(p -> q) and (q -> r) -> (p -> r)", "(p <-> q) -> (not p <-> not q)", "((p -> p) -> q) -> q",
+                 "(p -> (q -> r)) -> ((p -> q) -> (p -> r))", "p and (q or r) -> (p and q) or r"):
+        f = RelevantFormula(text)
+        assert f.is_valid() is True and f.proof() is not None and f.is_classical() and f.countermodel(2) is None, text
+        assert ParaconsistentLogic("RM3").is_valid(text)   # RM3 has all theorems of R
+    for text in ("p -> (q -> p)", "p -> (q -> q)", "p and not p -> q", "p -> (p -> p)", "(p or q) and not p -> q", "p -> q or not q",
+                 "((p -> q) -> p) -> p", "(p and q -> r) -> (p -> (q -> r))", "(p -> q) or (q -> p)", "not p -> (p -> q)",
+                 "((p -> q) -> q) -> p or q", "p -> q"):
+        f = RelevantFormula(text)
+        model = f.countermodel(3)
+        assert f.is_valid() is False and f.proof(500) is None and model.problems() == [] and not model.holds(text), text
+        assert pickle.loads(pickle.dumps(model)) == copy.deepcopy(model) == model and RelevantFormula(str(f)) == f
+    # Whatever has a proof has no model against it, and then both sides of an arrow have something in common.
+    random, proven, refuted = Random(4), 0, 0
+    for _ in range(150):
+        f = RelevantFormula(_as_text(_random_tree(random, 3, False)))
+        if f.proof(1000) is not None:
+            proven += 1
+            assert f.countermodel(2) is None and f.is_classical() and ParaconsistentLogic("RM3").is_valid(str(f)), f
+            assert f._tree[0] != "->" or f.shares_variables(), f
+        else:
+            model = f.countermodel(2)
+            refuted += model is not None
+            assert model is None or model.problems() == [] and not model.holds(str(f)), f
+    assert proven > 10 and refuted > 50, (proven, refuted)
+    raises(ValueError, RelevantFormula, "p and")
+    raises(ValueError, RelevantFormula, "p -> true")
+
+
+def test_examples_of_new_methods():
+    method_examples(ParaconsistentLogic, RelevantFormula, RoutleyMeyerModel, type(ParaconsistentLogic("LP").proof("p", "p")))
 
 
 if __name__ == "__main__":
