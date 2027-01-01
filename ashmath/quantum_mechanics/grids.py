@@ -1,14 +1,19 @@
 """Waves on a grid of points, with plain floats: Fourier transforms, and motion in time by Chebyshev polynomials."""
 
+from array import array
 from functools import lru_cache
 
 from ..core import float_functions as floats
 from ..core.num import Num
 from ..measure_theory.integrating import _real
 
+try:
+    from .. import _native
+except ImportError:            # not built
+    _native = None
+
 __all__ = []
 
-MOST = 1 << 13                  # points of a grid
 PI = floats.pi
 
 
@@ -159,8 +164,6 @@ def _moved(f, low, high, fastest, t, U, m, h):
     size = 64
     while size * PI * h / (high - low) < 1.1 * fastest:
         size *= 2
-        if size > MOST:
-            raise ValueError("the wave goes too far for this. Take a shorter time, or say with between= where it stays")
     length = high - low
     places = [low + length * k / size for k in range(size)]
     values = [_plain(f(Num(x))) for x in places]
@@ -174,6 +177,10 @@ def _moved(f, low, high, fastest, t, U, m, h):
         waves = transform(values)
     sizes = [abs(c) ** 2 for c in values]
     return values, waves, places, sizes
+
+
+def _bytes(numbers):
+    return array("d", numbers).tobytes()
 
 
 def _plain(z):
@@ -208,9 +215,14 @@ def _chebyshev(values, kinetic, potential, t):
         return [(a + (u - center) * b) / half for a, u, b in zip(w, potential, v)]
     x = half * abs(t)
     count = int(x + 12 * (x + 1) ** (1 / 3)) + 25
-    if count * len(values) > 3e7:
-        raise ValueError("this would take too long. Take a shorter time, or a smaller region with between=")
     numbers = bessels(x, count)
+    if _native:
+        back_in_time = t < 0                            # the same for the conjugate wave
+        re, im = _native.array_evolve(_bytes([v.real for v in values]), _bytes([-v.imag if back_in_time else v.imag for v in values]), [len(values)],
+                                      [_bytes(kinetic)], _bytes(potential), numbers, center, half)
+        shift = _turn(-center * abs(t))
+        out = [shift * complex(a, b) for a, b in zip(array("d", re), array("d", im))]
+        return [c.conjugate() for c in out] if back_in_time else out
     turn = -1j if t > 0 else 1j
     old, now = values, scaled(values)
     total = [numbers[0] * a + 2 * turn * numbers[1] * b for a, b in zip(old, now)]

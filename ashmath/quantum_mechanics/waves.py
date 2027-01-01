@@ -242,7 +242,7 @@ class WaveFunction:
     ----------
     f : function or list of functions
         The wave function, real or complex. It is made to have the total probability 1. A list of functions, one for each coordinate,
-        stands for their product. That is much faster, and the only way for more than 3 or 4 dimensions.
+        stands for their product. That is much faster, and has all digits in any number of dimensions.
     on : str, pair or list, optional
         Where the coordinates go: an interval such as (0, 1) or "(0, inf)" for all of them, or a list with one for each. Outside it is 0.
         Without it, everywhere. In polar and spherical coordinates it is for the radius.
@@ -252,6 +252,11 @@ class WaveFunction:
         Places where f or its slope jumps.
     at, width : number, optional
         About where f is, and how wide. Only needed if it's narrow and so far from 0 that it isn't found.
+    dimension : int, optional
+        How many coordinates f has, if it is a function such as ``lambda *x: ...`` that doesn't say so itself.
+    points : int, optional
+        At how many places an integral may look at most, for a function of several coordinates that isn't a product. More of them
+        are slower, and can give more digits.
 
     Raises
     ------
@@ -268,8 +273,10 @@ class WaveFunction:
 
     Notes
     -----
-    Means and probabilities have up to 14 digits, 12 for a function of two coordinates that isn't a product and 9 for three, and fewer if f
-    isn't smooth. hbar and the mass are 1 unless you give others.
+    Means and probabilities have up to 14 digits. For a function that isn't a product there are 12 with two coordinates and 9 with three, and
+    fewer if it isn't smooth. From four coordinates on it uses floats on a grid, with 10 to 4 digits. Where a grid would need too many
+    points, from about 7 coordinates on, it uses points that fill the space evenly, which give 2 to 5 digits. Only digits that are sure are
+    shown. hbar and the mass are 1 unless you give others.
 
     Examples
     --------
@@ -288,22 +295,43 @@ class WaveFunction:
     >>> psi = WaveFunction([lambda x: x*(1 - x)]*7, on=(0, 1))
     >>> round(psi.probability(*[("1/4", "3/4")]*7) - (Num(203)/256)**7, 12)
     0
+
+    Two particles in the plane that stay near each other, with four coordinates that don't separate:
+
+    >>> pair = WaveFunction(lambda a, b, c, d: exp(-(a*a + b*b + c*c + d*d)/2 - (a - c)**2 - (b - d)**2))
+    >>> pair.mean(lambda a, b, c, d: (a - c)**2 + (b - d)**2)
+    0.4
     """
 
-    def __init__(self, f, on=None, coordinates="cartesian", breaks=(), at=None, width=None):
-        self.coordinates = coordinates
+    def __init__(self, f, on=None, coordinates="cartesian", breaks=(), at=None, width=None, dimension=None, points=None):
+        self.coordinates, self._cloud = coordinates, None
+        self._points = None if points is None else _count_of(points, "points", 1000)
         parts = list(f) if isinstance(f, (list, tuple)) else [f]
-        if isinstance(f, (list, tuple)) or _arity(f) == 1:
+        count = _count_of(dimension, "the dimension", 1) if dimension is not None else len(parts) if isinstance(f, (list, tuple)) else _arity(f)
+        if isinstance(f, (list, tuple)) and count != len(parts):
+            raise ValueError(f"here are {len(parts)} functions for {count} coordinates")
+        if not count:
+            raise ValueError("how many coordinates does the function have? Say it with dimension=")
+        if isinstance(f, (list, tuple)) or count == 1:
             axes = _axes_of(coordinates, on, len(parts), breaks, at, width)
             self._factors = [_Factor(g, axis) for g, axis in zip(parts, axes)]
             self._axes = [g.axis for g in self._factors]
             self._joint = None
         else:
-            axes = _axes_of(coordinates, on, _arity(f), breaks, at, width)
+            axes = _axes_of(coordinates, on, count, breaks, at, width)
             self._factors, self._slopes, self._size = None, {}, Num(1)
             self._joint, g = f, _number(f)
-            self._axes = self._fitted(axes, g)
-            total = _settle(lambda *x: abs(g(*x)) ** 2, self._axes)
+            if count < 4 and points is None:
+                try:
+                    self._axes = self._fitted(axes, g)
+                    total = _settle(lambda *x: abs(g(*x)) ** 2, self._axes)
+                except ArithmeticError:                 # too hard for a fine grid
+                    total = None
+            if count > 3 or points is not None or total is None:
+                from .many import Cloud
+                self._cloud = Cloud(f, axes, self._points)
+                self._axes = [_Axis(a.low, a.high, a.breaks, a.weight, Num(s.center), Num(s.scale)) for a, s in zip(axes, self._cloud.sides)]
+                return
             if not total > 0:
                 raise ValueError("the function is 0")
             self._size = 1 / sqrt(total) if abs(total - 1) > Num("1e-13") else Num(1)
@@ -327,10 +355,41 @@ class WaveFunction:
     def _made(cls, factors, coordinates="cartesian"):
         """From factors [(function, axis, slope or None)] that are normalized."""
         psi = cls.__new__(cls)
-        psi.coordinates, psi._joint = coordinates, None
+        psi.coordinates, psi._joint, psi._cloud, psi._points = coordinates, None, None, None
         psi._factors = [_Factor(f, axis, slope, False) for f, axis, slope in factors]
         psi._axes = [g.axis for g in psi._factors]
         return psi
+
+    @classmethod
+    def _on_grid(cls, lattice):
+        """From numbers on a grid."""
+        psi = cls.__new__(cls)
+        psi.coordinates, psi._joint, psi._factors, psi._points, psi._cloud = "cartesian", None, None, None, lattice
+        psi._axes = [_Axis(Num(k.low), Num(k.high), (), None, None, None) for k in lattice.kernels]
+        for axis in psi._axes:
+            axis.line = True
+        return psi
+
+    def _as_cloud(self):
+        """The same with floats, for integrals over many coordinates."""
+        if self._cloud is None:
+            from .many import Cloud
+            if self._factors:
+                self._cloud = Cloud(_times(self._factors), self._axes, self._points)
+            else:
+                self._cloud = Cloud(self._joint, self._axes, self._points)
+        return self._cloud
+
+    def _many(self, *others):
+        """Are integrals done with floats?"""
+        return any(psi._cloud is not None and not psi._factors for psi in (self,) + others)
+
+    def _floats(self, operator=None, parts=None, k=None, other=None, j=None):
+        """The integral of conj(self)*operator*other with floats, where k and j ask for slopes along a coordinate."""
+        from .many import integral, many_operator
+        if parts is not None:
+            parts = [(None, None) if p is None else tuple(None if _infinite(c) else float(c) for c in (p.low, p.high)) for p in parts]
+        return integral(self._as_cloud(), k, (other or self)._as_cloud(), j, many_operator(operator, self.dimension), parts)
 
     @classmethod
     def packet(cls, at=0, width=1, momentum=0, hbar=1):
@@ -371,6 +430,8 @@ class WaveFunction:
                 out *= f(c)
             return out
         x = [Num(c) for c in x]
+        if self._many():
+            return self._cloud.at(x)
         if any(not _infinite(a.low) and c < a.low or not _infinite(a.high) and c > a.high for a, c in zip(self._axes, x)):
             return Num(0)
         return self._size * Num(self._joint(*x))
@@ -387,6 +448,8 @@ class WaveFunction:
                 if i != k:
                     out *= f(x[i])
             return out
+        if self._many():
+            return self._cloud.at(x, k)
         if k not in self._slopes:
             self._slopes[k] = partial(self._joint, k)
         return self._size * Num(self._slopes[k](*x))
@@ -417,6 +480,8 @@ class WaveFunction:
             for f, part in zip(self._factors, parts):
                 if part is not None:
                     total *= _settle(lambda x, f=f: abs(f(x)) ** 2, [part])
+        elif self._many():
+            return self._floats(parts=parts).real
         else:
             total = _settle(lambda *x: abs(self(*x)) ** 2, [p or a for p, a in zip(parts, self._axes)])
         return _rounded(total, DIGITS)
@@ -437,8 +502,19 @@ class WaveFunction:
             if self._factors:
                 f = self._factors[k]
                 return _settle(lambda x: abs(f(x)) ** 2 * Num(g(x)), [f.axis])
+            if self._many():
+                return self._floats(_only_one(g, k, self.dimension))
             return _settle(lambda *x: abs(self(*x)) ** 2 * Num(g(x[k])), self._axes)
+        if self._many():
+            return self._floats(g)
+        if self._factors and self.dimension > 3:
+            return self._as_grid(g)
         return _settle(lambda *x: abs(self(*x)) ** 2 * Num(g(*x)), self._axes)
+
+    def _as_grid(self, g, other=None):
+        """The mean of a function of more than 3 coordinates for a product of functions."""
+        from .many import integral, many_operator
+        return integral(self._as_cloud(), None, (other or self)._as_cloud(), None, many_operator(g, self.dimension), None)
 
     def overlap(self, other, operator=None):
         """The integral of conj(self)*other, or of conj(self)*operator*other for a function of the coordinates.
@@ -469,6 +545,8 @@ class WaveFunction:
                 if not total:
                     return total
             return _rounded(total, 13)
+        if self._many(other) or self.dimension > 3:
+            return self._floats(operator, None, None, other)
         if operator is None:
             return _settle(lambda *x: self(*x).conjugate() * other(*x), axes)
         return _settle(lambda *x: self(*x).conjugate() * other(*x) * Num(operator(*x)), axes)
@@ -496,6 +574,8 @@ class WaveFunction:
             f = self._factors[k]
             return (_settle(lambda x: f(x).conjugate() * f.slope(x), [f.axis]),
                     _settle(lambda x: abs(f.slope(x)) ** 2, [f.axis]))
+        if self._many():
+            return self._floats(j=k), self._floats(k=k, j=k)
         return (_settle(lambda *x: self(*x).conjugate() * self._slope(k, x), self._axes),
                 _settle(lambda *x: abs(self._slope(k, x)) ** 2, self._axes))
 
@@ -517,7 +597,7 @@ class WaveFunction:
         """
         factor = _positive_number(hbar, "hbar") ** 2 / (2 * _positive_number(mass, "mass"))
         if self.coordinates == "cartesian":
-            if self._factors:
+            if self._factors or self._many():
                 return factor * sum((self._slope_products(k)[1] for k in range(self.dimension)), Num(0))
             return factor * _settle(lambda *x: sum((abs(self._slope(k, x)) ** 2 for k in range(self.dimension)), Num(0)), self._axes)
 
@@ -537,6 +617,9 @@ class WaveFunction:
                     part *= _settle(density, [f.axis])
                 total += part
             return factor * total
+        if self._many():
+            total = self._floats(k=0, j=0) + self._floats(lambda r, *a: 1 / r ** 2, None, 1, self, 1)
+            return factor * (total if self.dimension == 2 else total + self._floats(lambda r, t, a: 1 / (r * sin(t)) ** 2, None, 2, self, 2))
         return factor * _settle(lambda *x: sum((abs(self._slope(k, x)) ** 2 * s for k, s in enumerate(scales(x))), Num(0)), self._axes)
 
     def energy(self, potential=0, mass=1, hbar=1):
@@ -575,7 +658,11 @@ class WaveFunction:
         self._flat()
         hbar = _positive_number(hbar, "hbar")
         if not self._factors:
-            raise ValueError("this needs one coordinate, or a product of functions of one each")
+            from .many import Lattice, Turns, moved
+            if self._cloud and isinstance(self._cloud, Lattice) and isinstance(self._cloud.kernels[0], Turns):
+                raise ValueError("this is a wave function of the momentum already")
+            here = moved(self, self._means(hbar), None, 0.0, 1.0, float(hbar), None)
+            return WaveFunction._on_grid(Lattice(here.re, here.im, [Turns(k, float(hbar)) for k in here.kernels], here.digits))
         out = []
         for k, f in enumerate(self._factors):
             first = self._slope_products(k)
@@ -584,38 +671,66 @@ class WaveFunction:
             out.append((wave, _Axis(*_interval(None), (), None, middle, spread), slope))
         return WaveFunction._made(out)
 
+    def _means(self, hbar):
+        """(place, spread, momentum, its spread) for each coordinate, as floats."""
+        out = []
+        for k in range(self.dimension):
+            first, second = self._slope_products(k)
+            p = float(first.imag)
+            out.append((float(self.mean_position(k)), float(self.position_spread(k)), float(hbar) * p,
+                        float(hbar) * floats.sqrt(max(float(second.real) - p * p, 0.0))))
+        return out
+
     # ----- motion -----
 
     def evolve(self, time, potential=None, mass=1, hbar=1, between=None):
-        """What it is some time later, by Schrodinger's equation, with about 10 digits. It needs one coordinate, or a product without a potential.
+        """What it is some time later, by Schrodinger's equation, with about 10 digits.
 
         Parameters
         ----------
         time : number
             How long. It can be below 0.
         potential : function, optional
-            The potential energy V(x), without jumps. Without it the particle is free.
+            The potential energy, a function of all coordinates without jumps. Without it the particle is free. If it's a sum of functions of one
+            coordinate each, give a list of them, with None for 0. Then a product stays one, which is much faster.
         mass, hbar : number, optional
             The mass and the reduced Planck constant.
         between : (number, number), optional
-            The places that the particle stays between. Without it they are found from its energy.
+            The places that the particle stays between, or a list with a pair for each coordinate. Without it they are found from its energy.
 
         Returns
         -------
         WaveFunction
             The new one.
 
+        Notes
+        -----
+        In more dimensions the wave is on a grid, with 9 digits for two coordinates, 8 for three and 7 for more. Each more coordinate takes about
+        20 to 100 times as long and as much memory: two take a second, three some seconds to minutes, and four can take an hour.
+
         Examples
         --------
         >>> psi = WaveFunction.packet(momentum=2).evolve(3)
         >>> round(psi.mean_position(), 9), round(psi.position_spread()**2, 9)           # 1 + (3/2)**2
         (6, 3.25)
+
+        Two particles on springs that pull at each other:
+
+        >>> psi = WaveFunction.packet(at=[1, 0], width=[0.7, 0.7]).evolve(1, lambda x, y: (x**2 + y**2 + (x - y)**2)/2)
+        >>> round(psi.mean_position(0), 7), round((cos(1) + cos(sqrt(3)))/2, 7)
+        (0.1898729, 0.1898729)
         """
         from .grids import evolved
         self._flat()
         time, mass, hbar = _real(time, "the time"), _positive_number(mass, "mass"), _positive_number(hbar, "hbar")
-        if not self._factors or self.dimension > 1 and potential is not None:
-            raise ValueError("this needs one coordinate, or a product of functions without a potential")
+        each = list(potential) if isinstance(potential, (list, tuple)) else [potential] * self.dimension
+        if len(each) != self.dimension:
+            raise ValueError(f"here are {len(each)} potentials for {self.dimension} coordinates")
+        pairs = [None] * self.dimension if between is None else list(between) if isinstance(between[0], (list, tuple)) else [between] * self.dimension
+        if len(pairs) != self.dimension:
+            raise ValueError(f"here are {len(pairs)} intervals for {self.dimension} coordinates")
+        if not self._factors or self.dimension > 1 and callable(potential):
+            return self._moved(time, each if isinstance(potential, (list, tuple)) else potential, mass, hbar, None if between is None else pairs)
         out = []
         for k, f in enumerate(self._factors):
             if not f.axis.line and not (_infinite(f.axis.low) and _infinite(f.axis.high)):
@@ -624,12 +739,28 @@ class WaveFunction:
                 out.append((f, f.axis, f.slope))
                 continue
             slopes = self._slope_products(k)
-            wave, slope, middle, spread = evolved(f, f.axis, slopes, time, potential, mass, hbar, between)
+            wave, slope, middle, spread = evolved(f, f.axis, slopes, time, each[k], mass, hbar, pairs[k])
             low, high, pieces = Num(wave.start), Num(wave.start + wave.length), len(wave.numbers) // 24 + 2
             axis = _Axis(low, high, [low + (high - low) * n / pieces for n in range(1, pieces)], None, middle, spread)
             axis.line = True
             out.append((wave, axis, slope))
         return WaveFunction._made(out)
+
+    def _moved(self, time, potential, mass, hbar, between):
+        """The same for functions that don't separate."""
+        from .many import Lattice, Turns, moved
+        for axis in self._axes:
+            if not axis.line and not (_infinite(axis.low) and _infinite(axis.high)):
+                raise ValueError("this needs a wave function on the whole space. Between walls, use the states of a QuantumBox")
+        if self._cloud and isinstance(self._cloud, Lattice) and isinstance(self._cloud.kernels[0], Turns):
+            raise ValueError("this is a wave function of the momentum, not of the place")
+        if isinstance(potential, list):
+            potential = _sum_over(potential) if any(potential) else None
+        if between is not None:
+            between = [tuple(sorted(float(_real(c)) for c in pair)) for pair in between]
+            if any(a == b for a, b in between):
+                raise ValueError("between must be two different places")
+        return WaveFunction._on_grid(moved(self, self._means(hbar), potential, float(time), float(mass), float(hbar), between))
 
     def sample(self, count, seed=None):
         """Random places where the particle is found, as if you looked at many copies. They have x, y and z also in other coordinates.
@@ -639,12 +770,14 @@ class WaveFunction:
         True
         """
         count, rng = _count_of(count, "count"), _randomness(seed)
-        if not self._factors:
-            raise ValueError("this needs one coordinate, or a product of functions of one each")
-        tables = [_table(f) for f in self._factors]
+        if self._factors:
+            tables = [_table(f) for f in self._factors]
+            found = ([_pick(t, rng.random()) for t in tables] for _ in range(count))
+        else:
+            from .many import spots
+            found = spots(self._as_cloud(), self._axes, count, rng)
         out = []
-        for _ in range(count):
-            spot = [_pick(t, rng.random()) for t in tables]
+        for spot in found:
             if self.coordinates == "polar":
                 r, a = spot
                 spot = [r * floats.cos(a), r * floats.sin(a)]
@@ -653,6 +786,23 @@ class WaveFunction:
                 spot = [r * floats.sin(t) * floats.cos(a), r * floats.sin(t) * floats.sin(a), r * floats.cos(t)]
             out.append(spot[0] if len(spot) == 1 else tuple(spot))
         return out
+
+
+def _only_one(g, k, n):
+    """A function of coordinate k as one of all n."""
+    return _with_names(lambda *x: g(x[k]), n)
+
+
+def _with_names(f, n):
+    """f with a fixed number of coordinates."""
+    f._names = [f"x{i + 1}" for i in range(n)]
+    return f
+
+
+def _sum_over(functions):
+    def value(*x):
+        return sum([f(c) for f, c in zip(functions, x) if f is not None], 0)
+    return value
 
 
 def _between(f, g, h):

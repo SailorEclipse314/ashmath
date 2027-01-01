@@ -3024,6 +3024,19 @@ How much gets through one wall of the height 5, and through two of them with a g
    p.function(lambda E: two.transmission(E), color="#d62728", width=2.5, label="two walls")
    p.show()
 
+.. image:: _static/gallery/wave_around_post.png
+   :alt: A bright horseshoe that is open to the right, and weaker arcs to the left of it
+
+The same in the plane: a particle came from the left and met a round post at 0. Some of it comes back, and the rest flows around:
+
+.. code-block:: python
+
+   post = lambda x, y: 6*exp(-(x**2 + y**2)*2)
+   later = WaveFunction.packet(at=[-6, 0], width=[1, 1.5], momentum=[3, 0]).evolve(2.6, post)
+   p = Plot(title="A particle that meets a post", x=(-6, 7), y=(-6, 6), x_label="x", y_label="y", equal=True, legend=False)
+   p.heatmap(lambda x, y: later.density(x, y), colors="viridis")
+   p.show()
+
 .. image:: _static/gallery/quantum_paths.png
    :alt: Four rugged lines that go up and down and end where they began
 
@@ -3038,6 +3051,64 @@ lowest energy:
        p.points([(8*Num(k)/300, x) for k, x in enumerate(path)], line=True, size=0.5, width=1.5, color=color)
    for x in (-sqrt(Num(1)/2), sqrt(Num(1)/2)):
        p.points([(0, x), (8, x)], line=True, size=0.5, width=2, color="#999999")
+   p.show()
+
+Atoms, molecules and their light
+--------------------------------
+
+.. image:: _static/gallery/shells_of_argon.png
+   :alt: A line with three peaks: a narrow and a wider one that are equally high, and a low wide one
+
+Where the 18 electrons of argon are, by the method of Hartree and Fock. The three shells can be seen:
+
+.. code-block:: python
+
+   argon = HartreeFock("Ar")
+   p = Plot(title="The electrons of argon", x=(0, 4), y=(0, 25), x_label="distance from the nucleus in Bohr radii", y_label="electrons per Bohr radius", legend=False)
+   p.function(lambda r: 4*pi()*r*r*argon.density(r) if r > 0 else 0, color="#1f77b4", width=2.5)
+   p.show()
+
+.. image:: _static/gallery/rubidium_in_a_field.png
+   :alt: Three and five lines that start at two points and spread out to the right, where they make two bundles of four
+
+The two lowest levels of rubidium in a magnetic field. F = 1 is blue and F = 2 red. On the left the electron and the nucleus are coupled, and on the right each one turns on its own:
+
+.. code-block:: python
+
+   rubidium = CoupledLevels("1/2", "3/2", 3417.341, g_J=2.00233, g_I=-0.000995)
+   fields = [Num(k)/50 for k in range(61)]
+   states = [{(s.F, s.m): s.energy.value/1000 for s in rubidium.in_field(B)} for B in fields]
+   p = Plot(title="Rubidium 87 in a magnetic field", x=(0, 1.2), y=(-22, 20), x_label="tesla", y_label="GHz", legend=False)
+   for F, color in ((1, "#1f77b4"), (2, "#d62728")):
+       for m in range(-F, F + 1):
+           p.points([(B, s[F, m]) for B, s in zip(fields, states)], line=True, size=0.5, width=2, color=color)
+   p.show()
+
+.. image:: _static/gallery/hydrogen_molecule_ion.png
+   :alt: Two curves that fall steeply on the left. The lower one has a minimum near 2 and the upper one keeps falling
+
+Why atoms stick together: the exact energy of one electron and two protons. In the lowest state (blue) it has a minimum, and in the next one (red) the protons push
+each other away. The gray line is an atom with a proton far away:
+
+.. code-block:: python
+
+   distances = [Num(k)/10 for k in range(5, 81)]
+   p = Plot(title="One electron and two protons", x=(0.5, 8), y=(-0.65, 0.1), x_label="distance in Bohr radii", y_label="energy in hartrees", legend=False)
+   for inner, color in ((0, "#1f77b4"), (1, "#d62728")):
+       p.points([(R, HydrogenMoleculeIon(R).energy(inner=inner)) for R in distances], line=True, size=0.5, width=2.5, color=color)
+   p.points([(0, -0.5), (8, -0.5)], line=True, size=0.5, width=1.5, color="#999999")
+   p.show()
+
+.. image:: _static/gallery/spectrum_of_hcl.png
+   :alt: Two groups of sharp peaks with a gap in the middle
+
+What a cell with the gas hydrogen chloride takes out of infrared light. Each peak is another rotation:
+
+.. code-block:: python
+
+   band = vibrational_spectrum("HCl")
+   p = Plot(title="Hydrogen chloride in the infrared", x=(2600, 3100), y=(0, 0.26), x_label="wave number in 1/cm", y_label="absorption", legend=False)
+   p.function(lambda x: band.at(x, gauss=1, lorentz=2.5), color="#1f77b4", width=1.5)
    p.show()
 
 Data and measurements

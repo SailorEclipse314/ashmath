@@ -78,6 +78,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     CliffordTheory(G, N).split(chi)              # how a character of G splits on a normal subgroup N, and the way back up
     identify(nsum(lambda n: 1/n**2, 1, inf))     # 'pi()**2/6': what a number could be, from its digits
     HydrogenAtom().state(1).mean(lambda r: r, 0) # 1.5 Bohr radii: wave functions, spins, scattering, equal particles, sums over paths
+    HartreeFock("Ne").energy                      # -128.5471 hartrees: atoms, molecules and their spectra
     split_complex(1, 2) * split_complex(3, 4)    # 11 + 10j, and dual, bicomplex or your own hypercomplex numbers
     NumberSystem(max, min, range(4)).describe()  # commutative semiring: your own rules for + and *, and their laws
     Base(3, {"T": -1, "0": 0, "1": 1}).write(5)  # 1TT: any base, with your own digits
@@ -491,6 +492,9 @@ Other coordinates and complex functions work too:
 | `clifford_theory` | how the characters of a group split over a normal subgroup: orbits, inertia groups, Clifford's correspondence, extensions, Gallagher's theorem; characters that come from smaller groups, M-groups |
 | `high_precision` | whole-number relations between numbers (PSLQ), polynomials and formulas for a number from its digits, short vectors in lattices (LLL), sums to very many digits, far digits of pi, digits that are proven |
 | `quantum_mechanics` | states, spins, measurements and entanglement; wave functions in any number of dimensions; boxes, springs, hydrogen, and the levels of any potential; barriers and scattering; perturbation theory; fermions and bosons; Pauli's equation, Berry's phase, sums over paths |
+| `atomic_physics` | electron configurations, terms and Hund's rules; fine structure by Dirac, Lamb shift, hyperfine structure; atoms in magnetic and electric fields; Rydberg atoms; Hartree-Fock for every atom |
+| `molecular_physics` | shapes of molecules, point groups with their character tables, vibrations, rotation; molecules with two atoms, Morse's potential; one electron and two nuclei exactly; Hückel's method and orbitals |
+| `spectroscopy` | selection rules, strengths and lifetimes, natural, Doppler and Voigt widths; the spectra of hydrogen, and of molecules that turn and swing; Raman's scattering; Franck-Condon factors |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `error_propagation` | numbers with an uncertainty that goes along through every formula, also when they are correlated: repeated readings, weighted means, what the uncertainty consists of, rounding for reports, random inputs |
 | `data_tables` | tables whose columns have units: read and write CSV and JSON, filter, sort, group, join, plot |
@@ -617,6 +621,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_clifford_theory.py    # Clifford's theorems for many groups and all their normal subgroups
     python tests/test_high_precision.py     # relations that are found or ruled out, long sums, proven digits
     python tests/test_quantum_mechanics.py  # levels, scattering, spins and paths against formulas and against each other
+    python tests/test_atomic_physics.py     # measured lines, published energies, ground states of the elements
+    python tests/test_molecular_physics.py  # symmetry, vibrations of isotopes, exact energies, measured distances
+    python tests/test_spectroscopy.py       # sum rules, measured lines, widths against integrals
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics
