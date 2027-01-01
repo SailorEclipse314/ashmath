@@ -1,5 +1,7 @@
 """Hyperoperations, tetration, its inverses, fast-growing functions and Graham's number."""
 
+import re
+
 from ..core.num import Num
 from ..core.functions import ceil, exp, floor, ln, log
 from ..core.precision import _special, _whole_number
@@ -550,8 +552,8 @@ def fast_growing(level, n):
     where b is step n on the way to a. These are the steps of the Wainer hierarchy: n for w, w*n for w^2,
     w^n for w^w. Ordinal.step gives them, also for epsilon_0 and beyond.
 
-    From w^w on, there may only be a lower bound for the value. Such numbers can be compared with smaller
-    ones, but often not with each other.
+    From w^w on, two numbers are compared by what one level does with the other number: ``f_b(n) >= f_a(n)`` if the steps with n
+    lead from b down to a. That decides almost all of them. Where it doesn't, you get a ValueError.
 
     Examples
     --------
@@ -563,18 +565,21 @@ def fast_growing(level, n):
     LargeNumber('f_{w^2 + 1}(5)')
     >>> fast_growing("w", 100) > ackermann(90, 90)
     True
+    >>> fast_growing("e_0", 7) < fast_growing("veblen(w, 0)", 5) < fast_growing("veblen(1, 0, 0, 0)", 5)
+    True
     """
     return _short(growing(level, n))
 
 
 def beaf(*entries):
-    """A linear array {a, b, c, d, ...} in the notation of Jonathan Bowers (BEAF).
+    """An array {a, b, c, d, ...} in the notation of Jonathan Bowers (BEAF).
 
     Parameters
     ----------
     entries : int or LargeNumber
         Whole numbers of 1 or more, as many as you like. With at most three, the first two can be any real
-        numbers above 0.
+        numbers above 0. Text such as "(1)" between two of them starts a new row, "(2)" a new plane, and "(w)" comes after
+        all dimensions.
 
     Returns
     -------
@@ -593,8 +598,9 @@ def beaf(*entries):
 
     Notes
     -----
-    Only linear arrays are here. Bowers went on to arrays with more dimensions and further, but the later
-    ones have no agreed definition.
+    Linear arrays have a definition that everyone agrees on, and so do those with dimensions. For tetrational arrays, which have "(w)"
+    or more, there is none, and ashmath uses the rules in `LargeNumber`. The separators stay below epsilon_0. Bowers went on
+    further, but not in a way that is clear enough to work with.
 
     Examples
     --------
@@ -604,5 +610,13 @@ def beaf(*entries):
     True
     >>> beaf(3, 3, 3, 3)
     LargeNumber('{3, 3, 3, 3}')
+    >>> beaf(10, 10, "(1)", 2) < beaf(10, 10, "(2)", 2) < beaf(10, 10, "(w)", 2)
+    True
     """
+    if any(isinstance(x, str) for x in entries):
+        from .reading import Separator, entries_with_separators
+        entries = [Separator(x.strip()[1:-1]) if isinstance(x, str) and re.fullmatch(r"\s*\(.*\)\s*", x) else _large(x) for x in entries]
+        if None in [x for x in entries if not isinstance(x, LargeNumber)]:
+            raise TypeError("the entries of an array must be numbers, or separators such as '(1)'")
+        return _short(entries_with_separators(entries))
     return _short(array(entries))

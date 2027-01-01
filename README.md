@@ -90,6 +90,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     DirectedGraph([(1, 2, 3), (2, 3, 5)]).distance(1, 3)     # 8: edges can have directions and weights
     Graph([(1, 1), (1, 2), (1, 2)]).euler_path()     # [1, 1, 2, 1]: loops and double edges work too
     omega**veblen(1, 0) == veblen(1, 0)          # True: ordinals, also epsilon_0 and far beyond
+    Surreal("w/2 - 1") < Surreal("w")            # True: surreal numbers, with infinite and infinitely small ones
     RegularExpression("(a|b)*abb").automaton().minimal()     # 4 states: automata, regular expressions and grammars
     busy_beaver(4).run().steps                   # 107: Turing machines, lambda calculus and other ways to compute
     ModalFormula("[]p -> [][]p").logics()        # ('K4', 'D4', 'S4', ...): what must be, what is known, and other logics
@@ -118,6 +119,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     CustomSimulation(["m*x'' = -k*x"], {"x": "1 m"}, m="2 kg", k=("8 N/m", 0, 20)).show()      # your own equations, with units
     tetration(3, 3)                              # 7625597484987, a tower of three 3s; real numbers work too
     LargeNumber("3^^^4") < graham_number()       # True: numbers too large to write out, compared for sure
+    LargeNumber("E100#^#^#100") < LargeNumber("f_{e_0}(6)")    # True: Cascading-E, arrays of any dimension, up to the Veblen function
     convert_notation("E100#100", "beaf")         # about {10, 101.30103, 2}: Hyper-E, BEAF, arrows, fast-growing hierarchy
     parallel_map(lambda n: factorint(2**n - 1), range(1, 120))    # any function on all cores of the processor
     FloatArray.random(10**7).apply(lambda x: exp(-x*x)).mean()    # millions of floats at once; after use_device("gpu"), on a graphics card
@@ -421,8 +423,9 @@ Other coordinates and complex functions work too:
 | `differential_equations` | ODEs, fractional differential equations, boundary value problems, PDEs |
 | `number_theory` | primes, number theory functions, number sequences, counting, partitions, continued fractions, best approximations, Pell's equation, numbers in any base with your own digits |
 | `special` | gamma, zeta, Bessel, elliptic, Mittag-Leffler and other special functions; q-series: q-Pochhammer symbols, q-binomials, basic hypergeometric series, theta functions and eta quotients, and finding their identities |
-| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, factorials of numbers of any size, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, linear arrays (BEAF) and extended Hyper-E |
-| `ordinal_theory` | ordinals up to the small Veblen ordinal with all their arithmetic, epsilon numbers, infinite cardinals and what the axioms of set theory say about them, Goodstein's sequences, the Hydra, the Hardy and slow-growing hierarchies |
+| `large_numbers` | hyperoperations, tetration, super logarithm and super square root, Ackermann and Graham's number, factorials of numbers of any size, superfactorials, the fast-growing hierarchy; reading, comparing and converting up-arrows, arrays (BEAF) of any dimension, extended Hyper-E and Cascading-E, up to the small Veblen ordinal |
+| `ordinal_theory` | ordinals up to the small Veblen ordinal with all their arithmetic, logarithms and fundamental sequences, epsilon numbers, infinite cardinals and what the axioms of set theory say about them, Goodstein's sequences, the Hydra, the Hardy and slow-growing hierarchies |
+| `surreal_numbers` | surreal numbers such as omega - 1, omega/2 and 1/omega: arithmetic, left and right sets, sign expansions, birthdays |
 | `constants` | golden ratio, Feigenbaum, Khinchin and other mathematical constants; physical constants with their units |
 | `statistics` | mean, variance, correlation; distributions such as normal, t and binomial, random samples, hypothesis tests (t, F, chi-square, exact and rank tests), linear regression |
 | `probability_theory` | random variables that you can add, multiply and compare; conditional probability, joint distributions, moments and generating functions, Bayes; confidence intervals, maximum likelihood, bootstrap, Fisher information |
@@ -531,7 +534,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_umbral.py             # Sheffer sequences and operators made of derivatives
     python tests/test_q_series.py           # q-series, products and identities
     python tests/test_fractional.py         # fractional calculus and differential equations
-    python tests/test_large_numbers.py      # tetration, Hyper-E, BEAF, the fast-growing hierarchy
+    python tests/test_large_numbers.py      # tetration, Hyper-E, Cascading-E, BEAF, the fast-growing hierarchy
     python tests/test_infinite_integrals.py
     python tests/test_unknown_functions.py
     python tests/test_power_series.py
@@ -562,6 +565,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_set_theory.py         # the axioms of ZFC
     python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_ordinal_theory.py     # ordinals, cardinals, Goodstein's sequences
+    python tests/test_surreal_numbers.py    # arithmetic, sign expansions, birthdays
     python tests/test_automata_theory.py    # automata, regular expressions, grammars
     python tests/test_computability_theory.py   # Turing machines of all kinds, lambda calculi, recursive functions
     python tests/test_proof_system.py       # proofs from axioms, and that nothing false can be proven

@@ -12,11 +12,19 @@ from checks import close, raises, run
 from ashmath import (
     LargeNumber, Num, Ordinal, ackermann, barnes_g, beaf, convert_notation, factorial, fast_growing, graham_number,
     hyperfactorial, hyperoperation, iterated_log, k_function, ln, omega, sqrt, super_log, super_sqrt, superfactorial,
-    tetration)
-from ashmath.large_numbers.sizes import compare
-from ashmath.large_numbers import sizes
+    tetration, veblen)
+from ashmath.large_numbers import beyond, sizes
+from ashmath.large_numbers.large_number import hyper_e, spaced_array
 
 L = LargeNumber
+
+
+def compare(x, y):
+    """The order of two sizes, or 0 if the rules don't decide it."""
+    try:
+        return sizes.compare(x, y)
+    except beyond.Unknown:
+        return 0
 
 
 def overlap(x, y):
@@ -274,16 +282,131 @@ def test_ordinals():
 
 
 # ---------------------------------------------------------------------------
+# Past w^w: Cascading-E, arrays with more rows, and levels up to the small Veblen ordinal
+# ---------------------------------------------------------------------------
+
+def exponent(random, depth):
+    if depth == 0:
+        return Ordinal(random.randint(1, 4))
+    total = Ordinal(0)
+    for _ in range(random.randint(1, 2)):
+        total = total + omega**exponent(random, depth - 1)
+    return total + random.choice([0, 0, 1, 2])
+
+
+def test_cascading_e_rules():
+    random = Random(6)
+    for _ in range(120):
+        top, base = random.choice([4, 4, 7, 30, 200]), random.choice([2, 3, 10])
+        pairs = [(L(random.randint(2, top)), beyond.simple_marks(exponent(random, random.randint(0, 2))))
+                 for _ in range(random.randint(1, 3))]
+        n = random.randint(2, min(top, 40))
+        (a, marks), rest = pairs[-1], pairs[:-1]
+        mark = Ordinal(marks)
+        if mark == 1:
+            less = hyper_e(base, rest, hyper_e(base, pairs, n - 1))
+        elif mark.is_limit():
+            less = hyper_e(base, rest + [(a, beyond.simple_marks(mark.step(n)))], a)
+        else:
+            less = hyper_e(base, rest + [(a, beyond.simple_marks(mark.predecessor())), (a, marks)], n - 1)
+        overlap(hyper_e(base, pairs, n), less)
+
+
+def test_spaced_array_rules():
+    random, done = Random(7), 0
+    while done < 80:
+        a, top = L(random.choice([2, 3, 3, 4, 10, 50])), random.choice([4, 4, 7, 30])
+        p, cells = random.randint(2, top), {}
+        for _ in range(random.randint(1, 3)):
+            place = exponent(random, random.randint(1, 2)) if random.random() < 0.7 else Ordinal(random.randint(2, 4))
+            if place >= 2:
+                cells[place] = L(random.randint(2, random.choice([3, top])))
+        if all(k.is_finite() for k in cells):
+            continue
+        pilot = min(cells)
+        less = {**cells, pilot: L(cells[pilot].value - 1)}
+        end = pilot if pilot.is_limit() else pilot.predecessor()
+        if pilot == 2:
+            other = spaced_array(a, spaced_array(a, p - 1, cells), less)
+        else:
+            if beyond.block_size(end, p) > 30:
+                continue
+            less.update({k: a for k in beyond.prime_block(end, p) if k >= 2})
+            if not pilot.is_limit():
+                less[end] = spaced_array(a, p - 1, cells)
+            other = spaced_array(a, a, less)
+        overlap(spaced_array(a, p, cells), other)
+        done += 1
+
+
+def test_high_levels():
+    random = Random(8)
+    for _ in range(80):
+        level = omega**exponent(random, random.randint(1, 2)) * random.randint(1, 2) + random.choice([0, 1, 5, omega, omega + 1])
+        if random.random() < 0.5:
+            level = veblen(random.randint(1, 2), random.choice([0, 1, omega])) + random.choice([0, 1, omega, omega**omega])
+        n = random.choice([2, 3, 4, 5, 10, 20])
+        if level.is_limit():
+            less = fast_growing(level.step(n), n)
+        else:
+            less = n
+            for _ in range(n):
+                less = fast_growing(level.predecessor(), less)
+        overlap(fast_growing(level, n), less)
+
+
+def test_high_order():
+    """From w^w to just below the small Veblen ordinal."""
+    names = ["{10, 10, 10, 10}", "E10#^{8}10", "E100#^#100", "f_{w^w}(104)", "E100#^#*#100", "E100#^##100", "{10, 200 (2) 2}", "E200#^#^#200",
+             "{10, 10 (w) 2}", "E100#^#^#^#100", "f_{e_0}(6)", "f_{e_0}(7)", "f_{e_0 + 1}(7)", "f_{e_1}(5)", "f_{zeta_0}(5)", "f_{veblen(w, 0)}(5)",
+             "f_{Gamma_0}(5)", "f_{veblen(1, 0, 0, 0)}(5)", "f_{veblen(1, 0, 0, 0, 0)}(6)"]
+    for low, high in zip(names, names[1:]):
+        if high != "{10, 10 (w) 2}":                     # may be close
+            assert L(low) < L(high) and not L(high) < L(low), f"{low} {high}"
+    for one, other in (("{3, 3 (1) 2}", "{3, 3, 3}"), ("{5, 5 (1) 2}", "{5, 5, 5, 5, 5}"), ("E3#^#3", "E3###3"), ("f_{e_0}(3)", "f_{w^w}(3)"),
+                       ("E3##4#^#3", "E3##4###4"), ("E10#^{8}10", "E10########10"), ("E5#^8 4", "E5#^{8}4"), ("E4#^(#*#)5", "E4#^##5"),
+                       ("{7, 7 (0, 1) 2}", "{7, 7 (w) 2}"), ("f_{epsilon_0}(5)", "f_{veblen(1, 0)}(5)")):
+        assert L(one) == L(other), f"{one} {other}"
+    assert L("E100#^##100#^#5") < L("f_{e_0}(5)") < L("f_{phi(w, 0)}(5)")
+    assert beaf(10, 10, "(1)", 2) == L("{10, 10 (1) 2}") and beaf(2, 9, "(w)", 5) == 4 and beaf(7, 1, "(3)", 2) == 7
+    for wrong in ("E3#*#^#3", "E3#^", "E3#^{}3", "{3, 3 (1)}", "{3 (x) 3}", "{3, 3 (e_0) 2}", "f_{veblen()}(3)", "f_{w}"):
+        raises(ValueError, L, wrong)
+    raises(TypeError, beaf, 3, "x")
+    raises(ValueError, beaf, 3, 3, "(1)")
+
+
+def test_high_conversions():
+    random = Random(9)
+    numbers = [L(x) for x in HIGH]
+    for _ in range(12):
+        numbers.append(spaced_array(random.choice([3, 10]), random.randint(2, 8), {exponent(random, 1): random.randint(2, 4)}))
+        numbers.append(hyper_e(10, [(L(random.randint(2, 100)), beyond.simple_marks(exponent(random, 1)))], random.randint(2, 100)))
+    for x in numbers:
+        for notation in ("beaf", "cascading-e", "fgh"):
+            if notation != "fgh" and str(x) in ("f_{e_0}(6)", "f_{phi(w, 0)}(5)"):
+                raises(ValueError, x.convert, notation)
+                continue
+            c = x.convert(notation)
+            assert c.upper is not None, (x, notation)
+            for y, wrong in ((c.lower, 1), (c.upper, -1)):
+                assert L(str(y))._key == y._key
+                assert y is x or compare(y._size(-wrong), x._size(wrong)) != wrong, (x, notation, c)
+    assert str(convert_notation("E100#^#^#100", "fgh")) == "between f_{w^(w^w)}(98) and f_{w^(w^w)}(102)"
+
+
+# ---------------------------------------------------------------------------
 # Reading, writing and converting
 # ---------------------------------------------------------------------------
 
 NUMBERS = ["3^^^4", "10^^5.5", "3{7}4", "{3, 4, 5, 6}", "{3, 3, 1, 1, 2}", "E100#100", "E100##100#7", "E[3]4###5", "E1#1#2.5",
            "f_3(5)", "f_w(20)", "f_{w^2 + 3}(4)", "f_{w^w}(3)", "G", "g_2", "A(5, 6)", "G + 1", "G*G",
            "{10, {10, 10, 3}, 2}", "3{G}3", "E4#(10^^5)", "f_2(3^^^3)", "12345", "2.5", "10^(10^100)", "(10^^10)!", "G!"]
+HIGH = ["E100#^#100", "E100#^#*#7", "E100#^##100#^#5", "E100#^#^#100", "{10, 10 (1) 2}", "{10, 10 (1) 1, 2}", "{5, 6, 7 (1) 3 (2) 2}",
+        "{10, 100 (w) 2}", "f_{w^(w + 1)*2 + 3}(8)", "f_{w^(w^w)}(20)", "f_{e_0}(6)", "f_{phi(w, 0)}(5)"]
 
 
 def test_text():
-    for text in NUMBERS:
+    for text in NUMBERS + HIGH:
         assert str(L(text)) == text, f"{text} shows as {L(text)}"
     assert L("2^3^2").value == 512 and L("(2^3)^2").value == 64 and L("2↑↑3").value == 16 and L("2**3*2+1").value == 17
     assert L("10^^10^^5") == L("10^^(10^^5)") and L("graham") == L("G") and L(" { 3 ,4,2 } ") == L("3^^4")

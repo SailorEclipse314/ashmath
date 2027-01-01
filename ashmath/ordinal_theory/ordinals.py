@@ -16,7 +16,8 @@ class Ordinal:
     ----------
     value : int, str or Ordinal, optional
         A whole number of 0 or more, or text like ``"w^2*3 + w + 1"``. The letter w stands for omega,
-        and ω works too. ``"e_0"`` is epsilon_0, and ``"phi(2, 0)"`` is a value of `veblen`.
+        and ω works too. ``"e_0"`` and ``"epsilon_0"`` are the same, ``"zeta_0"`` and ``"Gamma_0"`` are larger, and ``"veblen(w, 0)"``
+        or ``"phi(w, 0)"`` is a value of `veblen`.
 
     Raises
     ------
@@ -37,7 +38,7 @@ class Ordinal:
     is larger. natural_sum and natural_product don't depend on the order.
 
     a - b is what you must add to b to get a, so b + (a - b) is a. ``a // b`` and ``a % b`` are the q and r
-    with a = b*q + r, where r is below b.
+    with a = b*q + r, where r is below b. ``a.log(b)`` is the largest c with ``b**c <= a``, and ``a.in_base(b)`` writes a with powers of b.
 
     There are ordinals for everything below the small Veblen ordinal, which is far above epsilon_0
     and still countable. They can also be levels of `fast_growing`.
@@ -58,11 +59,14 @@ class Ordinal:
     True
     >>> omega**Ordinal("e_0") == Ordinal("e_0")
     True
+    >>> Ordinal("w^w*3 + 5").log(), Ordinal("w^w*3 + 5").log(2)
+    (Ordinal('w'), Ordinal('w^2 + 1'))
     """
 
     __slots__ = {"terms": "The pairs (exponent, coefficient) of the powers of omega, the largest first. An epsilon number "
                           "is its own exponent.",
-                 "arguments": "The inputs of veblen, if it is an epsilon number, or None."}
+                 "arguments": "The inputs of veblen, if it is an epsilon number, or None.",
+                 "_hash": "Its hash, once it is needed."}
 
     def __init__(self, value=0):
         self.arguments = None
@@ -118,7 +122,14 @@ class Ordinal:
         return NotImplemented if other is None else _compare(self, other) < 0
 
     def __hash__(self):
-        return hash(int(self) if self.is_finite() else self.arguments or self.terms)
+        try:
+            return self._hash
+        except AttributeError:
+            self._hash = hash(int(self) if self.is_finite() else self.arguments or self.terms)
+            return self._hash
+
+    def __reduce__(self):                               # without the hash, which can differ the next time
+        return _restored, (self.terms if not self.arguments else None, self.arguments)
 
     def __int__(self):
         if not self.is_finite():
@@ -176,6 +187,50 @@ class Ordinal:
             return rest + _power(exponent.step(n))
         return rest + _power(exponent._before()) * n
 
+    def steps(self, count):
+        """The first steps of the sequence that goes up to this limit, as a list. See step.
+
+        >>> Ordinal("veblen(w, 0)").steps(3)
+        [Ordinal('1'), Ordinal('e_0'), Ordinal('phi(2, 0)')]
+        """
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise ValueError("count must be a whole number of 0 or more")
+        return [self.step(n) for n in range(count)]
+
+    def log(self, base=None):
+        """The largest c with ``base**c <= self``. The base is omega if you leave it out.
+
+        >>> Ordinal("w^5 + w").log(Ordinal("w^2"))
+        Ordinal('2')
+        """
+        base = omega if base is None else _needed(base)
+        if base < 2:
+            raise ValueError("the base must be 2 or more")
+        if not self.terms:
+            raise ValueError("0 has no logarithm")
+        exponent, c = self.terms[0]
+        if base.is_finite():
+            power, k = 0, int(base)                     # k**(w*e) is w**e
+            while c >= k:
+                c, power = c // k, power + 1
+            return omega * exponent + power
+        found = exponent // base.terms[0][0]
+        return found._before() if found.is_successor() and base ** found > self else found
+
+    def in_base(self, base):
+        """The pairs (c, d) with self = base**c * d + ... + base**c' * d', where c goes down and each d is from 1 to below the base.
+        With base omega these are the terms.
+
+        >>> Ordinal("w^3 + w*2 + 5").in_base(Ordinal("w + 1"))
+        [(Ordinal('2'), Ordinal('w')), (Ordinal('1'), Ordinal('2')), (Ordinal('0'), Ordinal('4'))]
+        """
+        base, rest, found = _needed(base), self, []
+        while rest.terms:
+            c = rest.log(base)
+            d, rest = divmod(rest, base ** c)
+            found.append((c, d))
+        return found
+
     def _before(self):
         """The ordinal one below, for one that isn't a limit."""
         *rest, (exponent, c) = self.terms
@@ -206,9 +261,16 @@ class Ordinal:
         if not other.terms:
             return self
         first, c = other.terms[0]
-        kept = [t for t in self.terms if t[0] > first]
-        c += sum(d for e, d in self.terms if e == first)
-        return Ordinal(tuple(kept) + ((first, c),) + other.terms[1:])
+        kept = len(self.terms)
+        while kept:                                     # the terms get smaller, so only the last ones can go
+            e, d = self.terms[kept - 1]
+            order = _compare(e, first)
+            if order > 0:
+                break
+            if not order:
+                c += d
+            kept -= 1
+        return Ordinal(self.terms[:kept] + ((first, c),) + other.terms[1:])
 
     def __radd__(self, other):
         other = _ordinal(other)
@@ -342,6 +404,10 @@ class Ordinal:
         return f"Ordinal('{self}')"
 
 
+def _restored(terms, arguments):
+    return veblen(*arguments) if arguments else Ordinal(terms)
+
+
 def _ordinal(x):
     if isinstance(x, Ordinal):
         return x
@@ -467,6 +533,16 @@ def veblen(*arguments):
     return new
 
 
+def _quick_step(a, n):
+    """Step n on the way to a limit, or None if that would be too long to write out."""
+    end = a
+    while end.is_limit():
+        end = end.terms[-1][0]
+        if end.arguments:
+            return a.step(n) if n <= 30 else None
+    return a.step(n)
+
+
 def _veblen_step(arguments, n):
     """Step n on the way to this value of veblen, which has at least two inputs."""
     *front, last = arguments
@@ -490,9 +566,14 @@ def _veblen_step(arguments, n):
 omega = _power(Ordinal(1))
 
 
+_LOWERED = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+_NAMED = {"e": (1,), "ε": (1,), "epsilon": (1,), "ζ": (2,), "zeta": (2,), "Γ": (1, 0), "Gamma": (1, 0)}
+
+
 def _read(text):
     """The ordinal of a text."""
-    tokens = re.findall(r"\d+|[wω]|phi|φ|epsilon|[eεΓ]|Gamma|\*\*|\S", text)
+    plain = re.sub("_?([₀-₉]+)", lambda m: "_" + m.group(1).translate(_LOWERED), text)
+    tokens = re.findall(r"\d+|omega|veblen|phi|epsilon|zeta|Gamma|[wωφeεζΓ]|\*\*|\S", plain)
     place = 0
 
     def peek():
@@ -528,11 +609,11 @@ def _read(text):
         token = take()
         if token.isdigit():
             return Ordinal(int(token))
-        if token in ("w", "ω"):
+        if token in ("w", "ω", "omega"):
             return omega
-        if token in ("e", "ε", "epsilon", "Γ", "Gamma") and take() == "_":
-            return veblen(*[1, 0] if token in ("Γ", "Gamma") else [1], one())
-        if token in ("phi", "φ") and take() == "(":
+        if token in _NAMED and take() == "_":
+            return veblen(*_NAMED[token], one())
+        if token in ("phi", "φ", "veblen") and take() == "(":
             arguments = [total()]
             while peek() == ",":
                 take()

@@ -57,8 +57,12 @@ Reading notations
 ``"3^4"``                 a power, 81
 ``"3^^4"``, ``"3^^^4"``   tetration, pentation, and so on. ``"3{7}4"`` has 7 arrows
 ``"{3, 4, 2}"``           a linear array in Bowers' notation (BEAF), here the same as ``3^^4``
+``"{10, 10 (1) 2}"``      an array with two rows. ``(2)`` starts a new plane, and ``(w)`` or ``(0, 1)`` is tetrational
 ``"E100#100##100"``       extended Hyper-E notation. ``"E[3]4#5"`` has base 3 instead of 10
+``"E10#^{8}10"``          Hyper-E with 8 hyperions (#) in a row
+``"E100#^#^#100"``        Cascading-E
 ``"f_{w+1}(64)"``         the fast-growing hierarchy, where w is the ordinal omega
+``"f_{e_0}(5)"``          the same with a larger level. ``e_0``, ``epsilon_0`` and ``veblen(w, 0)`` work too
 ``"G"``, ``"g_2"``        Graham's number, and a step on the way to it
 ``"A(4, 3)"``             the Ackermann function
 ``"(10^^10)!"``           a factorial. ``"2^5!"`` is ``"2^(5!)"``
@@ -79,6 +83,13 @@ True
 >>> LargeNumber("{3, 65, 1, 2}") < graham_number() < LargeNumber("{3, 66, 1, 2}")
 True
 >>> graham_number() < fast_growing(omega + 1, 64)
+True
+
+This goes on up to the small Veblen ordinal:
+
+>>> LargeNumber("E100#^#^#100") < LargeNumber("{10, 10 (w^w) 2}") < LargeNumber("f_{e_0}(6)")
+True
+>>> LargeNumber("f_{e_0}(6)") < LargeNumber("f_{veblen(w, 0)}(5)") < LargeNumber("f_{veblen(1, 0, 0, 0)}(5)")
 True
 
 Each `LargeNumber` works out two bounds for its size that hold for sure. If the bounds of two numbers overlap
@@ -115,13 +126,61 @@ The two bounds are in a form that is short enough to read, also for numbers that
 >>> convert_notation("f_{w^2}(4)", "hyper-e")
 <between E10##10##10##10#10#10#10#3 and E10##10##10##10#10#10#10#4>
 
+It also works between arrays with more rows, Cascading-E and levels from w^w on:
+
+>>> convert_notation("E100#^#^#100", "fgh")
+<between f_{w^(w^w)}(98) and f_{w^(w^w)}(102)>
+>>> convert_notation("{10, 10 (2) 2}", "cascading-e")
+<between E10#^##5 and E10#^##14>
+
 The answer has ``.lower``, ``.upper``, ``.nearest`` and ``.exact``:
 
 >>> answer = convert_notation("E100##100", "fgh")
 >>> answer.exact, answer.lower <= LargeNumber("E100##100") <= answer.upper
 (False, True)
 
-Arrows can't go as far as the others, so numbers like Graham's raise a ValueError there.
+Arrows can't go as far as the others, so numbers like Graham's raise a ValueError there. Cascading-E and the arrays here end before
+level epsilon_0, so they can't write ``f_{e_0}(6)``.
+
+Cascading-E
+-----------
+
+Extended Hyper-E has rows of #. Cascading-E, by Sbiis Saibian, goes on with powers of them: ``#^#``, ``#^##``, ``#^#^#`` and products such as ``#^#*#``.
+``#^{8}`` in brackets is a row of 8, and so is ``#^8``, which needs a space before the next number. These are the rules, where the last
+part is ``x & n``:
+
+- A 1 at the end can go, and ``... x#n`` is ``... (... x#(n-1))``.
+- If & ends with ``*#``, or is a row of #, it stands for n times x, with one # less between them.
+- Otherwise the last power goes down. ``#^#`` becomes ``#^{n}``, and ``#^(X*#)`` becomes n times ``#^X`` with ``*`` between them. The last entry becomes x.
+
+In a product, no part can be below the one after it. So ``#^#*##`` is fine, and ``##*#^#`` is an error.
+
+>>> LargeNumber("E3#^#3") == LargeNumber("E3###3"), LargeNumber("E3##4#^#3") == LargeNumber("E3##4###4")
+(True, True)
+
+With level L for what is in front of n, such a number is between ``f_L(n - 2)`` and ``f_L(n + 2)``. A row of k # adds w^(k - 1) to L, and ``#^X``
+adds w^X, with w in the place of each # in X.
+
+Arrays with more dimensions
+---------------------------
+
+After the first row, ``(1)`` starts the next row, ``(2)`` the next plane, ``(3)`` the next space, and so on. So positions are ordinals: 0, 1, 2, ... in the
+first row, w, w + 1, ... in the second one, and w^2 in the next plane. ``(k)`` goes on by w^k. ``(0, 1)`` is the same as ``(w)``, which comes after all
+dimensions. These are the rules for ``{a, b, ...}``:
+
+- If b is 1, the array is a. Entries that are 1 can go.
+- Otherwise, take the first entry after b that isn't 1. It goes down by 1.
+- If it isn't the first in its row, the one before it becomes the whole array with b - 1.
+- All others before it in its prime block become a, and so does b. This block has b entries of each endless row, b rows of each endless plane, and
+  so on. b is also in the place of w in the exponents, so a block below w^w has b dimensions.
+
+>>> LargeNumber("{5, 5 (1) 2}") == beaf(5, 5, 5, 5, 5), beaf(10, 10, "(1)", 2) < beaf(10, 10, "(w)", 2)
+(True, True)
+
+.. note::
+
+   Jonathan Bowers only described tetrational arrays, those with ``(w)`` or more, with examples. Other people read them in other ways,
+   so what you find elsewhere can differ from these rules.
 
 The fast-growing hierarchy
 --------------------------
@@ -136,9 +195,11 @@ Ordinal('w^2*3 + w + 1')
 >>> fast_growing(omega**2, 5) > fast_growing(omega * 4, 5)
 True
 
-Levels can be any `Ordinal`, also epsilon_0 and larger ones from `veblen`. Linear arrays and extended Hyper-E both get about as far as w^w. From there on
-a number often has only a lower bound, so it can be compared with smaller numbers, but not always with others
-like it.
+Levels can be any `Ordinal`, also epsilon_0 and larger ones from `veblen`. Linear arrays and extended Hyper-E both get about as far as w^w,
+and arrays with more dimensions to w^(w^w). Cascading-E and tetrational arrays go on to epsilon_0.
+
+From w^w on, two such numbers are compared with one rule: ``f_b(n)`` is at least ``f_a(n)`` if b leads to a, where each limit takes its step n. That
+decides almost everything, but a few pairs still raise a ValueError, mostly if the numbers are 5 or less.
 
 Factorials
 ----------
@@ -171,4 +232,5 @@ What to watch out for
 - Tetration with a base up to e\ :sup:`1/e`, about 1.4447, never gets large: ``tetration(sqrt(2), 1000)`` is almost 2. Bases just
   above that grow so slowly that some raise a ValueError.
 - Arrays with more than three entries, and most entries of Hyper-E, need whole numbers.
-- Only linear arrays are here. Bowers' later arrays have no agreed definition.
+- Arrays stop before epsilon_0, where Bowers' notation has no agreed definition anymore. Levels of the fast-growing hierarchy
+  stop below the small Veblen ordinal.

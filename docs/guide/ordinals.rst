@@ -23,7 +23,15 @@ divmod divides with a remainder:
 >>> (w + 1).natural_sum(w), w.natural_product(w + 1)          # here the order doesn't matter
 (Ordinal('w*2 + 1'), Ordinal('w^2 + w'))
 
-A limit has no ordinal right below it. step gives a sequence that goes up to it:
+log and in_base work for any base of 2 or more. ``a.log(b)`` is the largest c with ``b**c <= a``:
+
+>>> Ordinal("w^5 + w").log(), (w**w).log(2), Ordinal("w^3 + w*2 + 5").in_base(w + 1)
+(Ordinal('5'), Ordinal('w^2'), [(Ordinal('2'), Ordinal('w')), (Ordinal('1'), Ordinal('2')), (Ordinal('0'), Ordinal('4'))])
+
+So w^3 + w*2 + 5 is ``(w + 1)**2 * w + (w + 1) * 2 + 4``. `Surreal` numbers have all ordinals too, and there you can also subtract and divide
+in any order. See :doc:`surreal_numbers`.
+
+A limit has no ordinal right below it. step gives a sequence that goes up to it, and steps the first few of it:
 
 >>> (w**2).is_limit(), [str((w**2).step(n)) for n in range(4)], (w**2).cofinality()
 (True, ['0', 'w', 'w*2', 'w*3'], Ordinal('w'))
@@ -38,6 +46,13 @@ epsilon_0 is the first ordinal with ``w**x == x``. `veblen` gives all of these, 
 (True, True, ['0', '1', 'w', 'w^w', 'w^(w^w)'])
 >>> e0 < veblen(1, 1) < veblen(2, 0) < veblen(1, 0, 0)        # the last one is Gamma_0
 True
+
+Text can have them as well:
+
+>>> Ordinal("veblen(w, 0)").steps(4)
+[Ordinal('1'), Ordinal('e_0'), Ordinal('phi(2, 0)'), Ordinal('phi(3, 0)')]
+>>> Ordinal("epsilon_0^2 + w"), Ordinal("zeta_0") == veblen(2, 0)
+(Ordinal('w^(e_0*2) + w'), True)
 
 You can use all of them as levels of `fast_growing`. There are also `hardy` and `slow_growing`:
 

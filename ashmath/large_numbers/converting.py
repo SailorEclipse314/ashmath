@@ -1,14 +1,15 @@
 """From one notation for large numbers to another."""
 
 from ..core.num import Num
-from . import sizes
+from . import beyond, sizes
 from .large_number import (
-    LargeNumber, _entry, _simplest, _tower_on, array, arrows, growing, graham, hyper_e)
-from ..ordinal_theory.ordinals import Ordinal
+    LargeNumber, _entry, _is_epsilon_in, _simplest, _space_steps, _row, _tower_on, array, arrows, growing, graham, hyper_e,
+    spaced_array)
+from ..ordinal_theory.ordinals import Ordinal, _power
 
 __all__ = ["Conversion", "convert_notation"]
 
-NAMES = {"beaf": "beaf", "array": "beaf", "bowers": "beaf", "hyper-e": "hyper-e", "e": "hyper-e",
+NAMES = {"beaf": "beaf", "array": "beaf", "bowers": "beaf", "hyper-e": "hyper-e", "e": "hyper-e", "cascading-e": "hyper-e",
          "fgh": "fgh", "fast-growing": "fgh", "arrows": "arrows", "arrow": "arrows", "knuth": "arrows"}
 
 
@@ -71,7 +72,7 @@ def convert_notation(x, notation, base=None):
     x : number, str or LargeNumber
         The number, of 1 or more. Text can be in any notation that LargeNumber reads.
     notation : str
-        "hyper-e" for extended Hyper-E, "beaf" for linear arrays, "arrows" for Knuth's up-arrows, or "fgh"
+        "hyper-e" for extended Hyper-E and Cascading-E, "beaf" for arrays, "arrows" for Knuth's up-arrows, or "fgh"
         for the fast-growing hierarchy.
     base : int, optional
         The base to use, 3 or more. If you leave it out, it is the base of x, or 10. The fast-growing
@@ -87,7 +88,7 @@ def convert_notation(x, notation, base=None):
     ------
     ValueError
         If the notation isn't one of these, the base is below 3, or x is too large for the notation. Arrows
-        end before numbers like Graham's.
+        end before numbers like Graham's, and arrays and Cascading-E before level epsilon_0 of the fast-growing hierarchy.
 
     See Also
     --------
@@ -112,6 +113,8 @@ def convert_notation(x, notation, base=None):
     <between f_{w + 1}(63) and f_{w + 1}(64)>
     >>> convert_notation("f_{w^2}(4)", "beaf")
     <between {10, 4, 4, 4} and {10, 5, 4, 4}>
+    >>> convert_notation("E100#^#^#100", "fgh")
+    <between f_{w^(w^w)}(98) and f_{w^(w^w)}(102)>
     """
     x = _entry(x, "convert_notation")
     name = NAMES.get(str(notation).lower().replace("_", "-").replace(" ", "-"))
@@ -132,7 +135,7 @@ def _own_base(x):
     """The base in the definition of x, if it's a whole number of 3 or more, or 10."""
     if x.kind == "graham":
         return 3
-    if x.kind in ("arrows", "beaf", "hyper_e"):
+    if x.kind in ("arrows", "beaf", "hyper_e", "space"):
         base = x.args[0].value
         if isinstance(base, int) and 3 <= base < 1000:
             return base
@@ -161,6 +164,11 @@ def _exact(x, name, base):
         inner = LargeNumber(4) if x.args[0] == 1 else _exact(graham(x.args[0] - 1), name, base)
         return None if base not in (None, 3) else \
             array([three, three, inner]) if name == "beaf" else arrows(three, three, inner)
+    if x.kind == "space":
+        if name == "beaf":
+            return x if base in (None, x.args[0].value) else None
+        a, b, cells = _space_steps(x.args[0], x.args[1], dict(x.args[2]))
+        return _exact(array(_row(a, b, cells)), name, base) if all(k.is_finite() for k in cells) else None
     if x.kind == "hyper_e" and name == "hyper-e":
         return x if base in (None, x.args[0].value) else None
     entries = _as_array(x)
@@ -191,7 +199,7 @@ def _as_array(x):
         return list(x.args)
     if x.kind == "graham" and x.args[0] == 1:
         return [LargeNumber(3), LargeNumber(3), LargeNumber(4)]
-    if x.kind != "hyper_e":
+    if x.kind != "hyper_e" or any(not isinstance(marks, int) for _, marks in x.args[1]):
         return None
     base, before, last = x.args
     if all(entry == 1 and marks == 1 for entry, marks in before):
@@ -276,6 +284,13 @@ def _levels(size):
             levels.append(size[1])
             size = size[2]
             continue
+        if size[0] == 2:
+            level = size[1]
+            if level.is_finite():                 # F_k is about f_(k + 1)
+                level = (max(int(level) - 1, 1),)
+            levels.append(level if isinstance(level, tuple) else level._coefficients() or level)
+            size = size[2]
+            continue
         k, y = size[1:]
         if k == 0:
             if y < 10 ** 15:
@@ -288,7 +303,28 @@ def _levels(size):
         return levels, int(sizes.log10(y, 0))
 
 
+def _own_level(x):
+    """The level w^w or more of x, and the last number, if they show in its definition."""
+    if x.kind == "growing":
+        level, n = x.args
+    elif x.kind == "hyper_e" and any(not isinstance(marks, int) for _, marks in x.args[1]):
+        level, n = beyond.cascade_level(x.args[1]), x.args[2]
+    elif x.kind == "space" and all(isinstance(e.value, int) for _, e in x.args[2]):
+        level, n = beyond.array_level({k: e.value for k, e in x.args[2]}), x.args[1]
+    else:
+        return None
+    return (level, n.value) if level >= beyond.TOWER and isinstance(n.value, int) and n.value < sizes.MANY else None
+
+
 def _between(x, name, base):
+    own = _own_level(x)
+    if own and name != "arrows" and x._size(-1)[0] == 2:
+        level, n = own
+        build = _form(name, base)
+        with sizes._Digits():
+            found = [_search(lambda m: _fits(build(level, LargeNumber(m)), x._size(to), to), n, to) for to in (-1, 1)]
+        if None not in found:
+            return Conversion(*(build(level, LargeNumber(m)) for m in found))
     with sizes._Digits():
         lower = _closest(x, x._size(-1), name, base, -1)
         upper = None if x._size(1) is None else _closest(x, x._size(1), name, base, 1)
@@ -299,11 +335,13 @@ def _form(name, base):
     """What makes a number of this notation from a level and what is inside."""
     if name == "fgh":
         def build(level, n):
-            if len(level) == 1:
+            if not isinstance(level, Ordinal) and len(level) == 1:
                 return growing(level[0] + 1, n)
-            return growing(Ordinal(tuple((Ordinal(i), c) for i, c in reversed(list(enumerate(level))) if c)), n)
+            return growing(beyond.level_ordinal(level), n)
     elif name == "beaf":
         def build(level, n):
+            if isinstance(level, Ordinal):
+                return _array_at(base, level, n)
             return array([base, n, level[0]] + [c + 1 for c in level[1:]]) if level[0] \
                 else _limit_array(base, level, n)
     elif name == "arrows":
@@ -311,6 +349,8 @@ def _form(name, base):
             return arrows(base, n, level[0])
     else:
         def build(level, n):
+            if isinstance(level, Ordinal):
+                return _cascade_at(base, level, n)
             before = []
             if len(level) == 1:
                 before = [(LargeNumber(1), 1)] * (level[0] - 1)
@@ -320,6 +360,43 @@ def _form(name, base):
                 before += [(LargeNumber(10), 1)] * level[0]
             return hyper_e(base, before, n)
     return build
+
+
+def _array_at(base, level, n):
+    """An array with about the size of f_level(n), for a level of w^w or more."""
+    _below_epsilon(level)
+    cells = {2 + e: LargeNumber(c + 1) for e, c in level.terms if e.terms}
+    last = min(cells)
+    extra = int(level.terms[-1][1]) if level.is_successor() else 0
+    if last.is_limit():                                      # {10, n (1) 2} is at the limit w^w
+        cells[Ordinal(2)] = LargeNumber(extra + 1)
+    elif extra:
+        cells[Ordinal(2)] = LargeNumber(extra)
+    else:                                                    # n goes right before the last one, and that is one less
+        cells[last] = LargeNumber(int(cells[last]) - 1)
+        before = last._before()
+        cells[before] = n if before != 2 else n
+        row = Ordinal(tuple(t for t in before.terms if t[0].terms))
+        for k in range(int(before - row)):
+            cells.setdefault(row + k, LargeNumber(base))
+        n = LargeNumber(base)
+        cells = {k: x for k, x in cells.items() if k > 1}
+    return spaced_array(base, n, cells)
+
+
+def _cascade_at(base, level, n):
+    """Cascading-E with about the size of f_level(n), for a level of w^w or more."""
+    _below_epsilon(level)
+    before = []
+    for e, c in level.terms:
+        before += [(LargeNumber(10), int(e) + 1 if e.is_finite() else e)] * min(c, 1000)
+    return hyper_e(base, before, n)
+
+
+def _below_epsilon(level):
+    if _is_epsilon_in(level):
+        raise ValueError(f"level {level} of the fast-growing hierarchy is too large for arrays and Cascading-E, which end "
+                         "below epsilon_0")
 
 
 def _limit_array(base, level, n):
@@ -338,9 +415,13 @@ def _readable(levels, guess):
         return levels, guess
     a, b = levels[:2]
     if a != b:                                    # a stays, and what is inside gets simpler
-        return [a, sizes.next_level(b)], 2
+        return [a, _next(b)], 2
     same = next((k for k, c in enumerate(levels) if c != a), len(levels))
-    return [sizes.next_level(a)], same + 1
+    return [_next(a)], same + 1
+
+
+def _next(level):
+    return level + 1 if isinstance(level, Ordinal) else sizes.next_level(level)
 
 
 def _closest(x, size, name, base, to):
@@ -365,22 +446,32 @@ def _closest(x, size, name, base, to):
             return value
 
         def fits(n):
-            """Is this number sure to be on the right side of x?"""
-            bound = number(n)._size(-to)
-            if bound is None:
-                return to > 0
-            return sizes.compare(bound, size) * to >= 0
+            return _fits(number(n), size, to)
         found = _search(fits, max(guess, 1), to)
         if found is not None:
             return number(found)
         levels, guess = levels[:-1], 10
-    simple = build(outer[0], LargeNumber(10)) if to < 0 and outer else LargeNumber(1)
-    return simple if to < 0 and sizes.compare(simple._size(1), size) <= 0 else LargeNumber(1)
+    if to > 0:                                     # the next level of a small number is above it, or nothing is known
+        found = _search(lambda n: _fits(build(_next(outer[0]), LargeNumber(n)), size, to), 3, to) if outer else None
+        return None if found is None else build(_next(outer[0]), LargeNumber(found))
+    simple = build(outer[0], LargeNumber(10)) if outer else LargeNumber(1)
+    return simple if _fits(simple, size, to) else LargeNumber(1)
+
+
+def _fits(x, size, to):
+    """Is this number sure to be at most the size, or at least for to = 1?"""
+    bound = x._size(-to)
+    if bound is None:
+        return to > 0
+    try:
+        return sizes.compare(bound, size) * to >= 0
+    except beyond.Unknown:
+        return False
 
 
 def _search(fits, guess, to):
     """The largest n >= 1 that fits for to = -1, or the smallest for to = 1."""
-    step = 1
+    step, far = 1, guess * 10 ** 8             # much further on, the bounds are too far apart to decide it
     if fits(guess):                        # go on while it does
         good = guess
         while True:
@@ -395,6 +486,8 @@ def _search(fits, guess, to):
                 bad = n
                 break
             good, step = n, step * 2
+            if step > far:
+                return guess * 10 ** 8
     else:
         bad = guess
         while True:
@@ -407,6 +500,8 @@ def _search(fits, guess, to):
                 good = n
                 break
             bad, step = n, step * 2
+            if step > far:
+                return None
     while abs(good - bad) > 1:
         middle = (good + bad) // 2
         if fits(middle):

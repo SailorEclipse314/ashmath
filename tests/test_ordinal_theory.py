@@ -88,6 +88,34 @@ def test_veblen():
     raises(ValueError, Ordinal, "e_")
 
 
+def test_text():
+    for text, value in (("veblen(w, 0)", veblen(w, 0)), ("phi(1,0,0,0)*2+w", veblen(1, 0, 0, 0) * 2 + w), ("epsilon_0", veblen(1, 0)),
+                        ("ε₀", veblen(1, 0)), ("zeta_0", veblen(2, 0)), ("omega^omega + 3", w**w + 3), ("veblen(veblen(1, 0), 1)", veblen(veblen(1, 0), 1))):
+        assert Ordinal(text) == value, text
+    for wrong in ("veblen()", "veblen(w", "veblen w", "zeta", "omega omega"):
+        raises(ValueError, Ordinal, wrong)
+
+
+def test_logarithms():
+    random = Random(7)
+    found = [a for a in some_ordinals(random, 150) if a != 0]
+    for _ in range(400):
+        a, b = random.choice(found), random.choice(found[1:])
+        c = a.log(b)
+        assert b**c <= a < b**(c + 1), (a, b, c)
+        total, last = Ordinal(0), None
+        for power, digit in a.in_base(b):
+            assert 0 < digit < b and (last is None or power < last)
+            total, last = total + b**power * digit, power
+        assert total == a, (a, b)
+    assert (w**3 * 2).log() == 3 and Ordinal(100).log(10) == 2 and Ordinal(0).in_base(w) == []
+    assert veblen(w, 0).steps(4) == [veblen(w, 0).step(n) for n in range(4)]
+    raises(ValueError, w.log, 1)
+    raises(ValueError, Ordinal(0).log)
+    raises(ValueError, w.in_base, 1)
+    raises(ValueError, w.steps, -1)
+
+
 def test_from_base():
     for n in range(200):
         for base in (2, 3, 5):
