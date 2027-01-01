@@ -41,13 +41,17 @@ class LambdaTerm:
     See Also
     --------
     TuringMachine, RecursiveFunction : Other ways to compute, which can do the same.
-    TypedProgram, TypeTheory : Functions with types.
+    TypedProgram, SystemFTerm, TypeTheory : Functions with types.
+    LambdaMuTerm : Functions that can also jump.
+    PiProcess : Programs that run at the same time.
 
     Notes
     -----
     The only rule is that ``(\x. body) a`` becomes the body with a in the place of x. A term where this can't be done
     anymore is in normal form. Not every term has one, and no method can decide which ones do. The order in which you do the
     steps can't change the result (Church and Rosser), and the way from the left, as here, finds it if there is one.
+
+    Programming languages use other orders: evaluate() stops at a λ, and works out each input before or after it is put in.
 
     The number n is ``\f x. f (f (... x))`` with n times f. Two terms are equal (``==``) if only the names of their inputs differ. f(a, b)
     is the term f with the inputs a and b, still without any steps.
@@ -122,15 +126,19 @@ class LambdaTerm:
         """Is there nothing left to do?"""
         return not any(t[0] == "app" and t[1][0] == "lam" for t in _parts(self._tree))
 
-    def step(self):
-        """The term after one step, at the place that is furthest to the left. A term in normal form stays as it is."""
-        return LambdaTerm._of(_step(self._tree) or self._tree)
+    def step(self, order="normal"):
+        """The term after one step, at the place that is furthest to the left. A term where nothing is left to do stays as it is.
 
-    def steps(self, count=20):
-        """This term and what it becomes, step by step, as a list. It ends with the normal form, or after so many steps."""
-        found = [self]
+        order says which step comes first: "normal" the one furthest to the left, "name" the same but never inside of a λ or an input that
+        waits, "value" where an input is worked out before it is put in, also never inside of a λ, and "inside" the innermost one first."""
+        return LambdaTerm._of(_ORDERS[_order(order)](self._tree) or self._tree)
+
+    def steps(self, count=20, order="normal"):
+        """This term and what it becomes, step by step, as a list. It ends when nothing is left to do, which is the normal form with the usual
+        order, or after so many steps. The orders are those of step()."""
+        found, step = [self], _ORDERS[_order(order)]
         for _ in range(_count(count, "count")):
-            tree = _step(found[-1]._tree)
+            tree = step(found[-1]._tree)
             if tree is None:
                 break
             found.append(LambdaTerm._of(tree))
@@ -139,6 +147,26 @@ class LambdaTerm:
     def normal_form(self, steps=1_000_000):
         """The term when nothing is left to do. If it isn't found in so many steps, this raises a ValueError: there may be none."""
         return LambdaTerm._of(_run(_normal(self._tree, [_count(steps, "steps")])))
+
+    def evaluate(self, order="value", steps=10_000):
+        """What a programming language makes of the term: it stops at a λ, and doesn't look inside. With order="value" each input is worked out
+        first (call by value, as in Python), and with "name" it is put in as it is (call by name). If this doesn't end in so many steps, it
+        raises a ValueError.
+
+            >>> term = LambdaTerm(r"(\\x y. y) OMEGA a")           # the input OMEGA isn't needed
+            >>> term.evaluate("name")
+            LambdaTerm('a')
+            >>> term.evaluate("value", steps=100)
+            Traceback (most recent call last):
+            ...
+            ValueError: this didn't end in 100 steps. It may never do"""
+        tree, step = self._tree, _ORDERS[_order(order)]
+        for _ in range(_count(steps, "steps") + 1):
+            new = step(tree)
+            if new is None:
+                return LambdaTerm._of(tree)
+            tree = new
+        raise ValueError(f"this didn't end in {steps} steps. It may never do")
 
     def is_equivalent(self, other, steps=1_000_000):
         """Do both have the same normal form?"""
@@ -170,61 +198,25 @@ class LambdaTerm:
     def type(self):
         """The most general simple type as a text, or None if it has none. a -> b is a function from a to b. A term with a type
         always has a normal form."""
-        types, free = {}, {}
-
-        def seen(t):
-            while isinstance(t, int) and t in types:
-                t = types[t]
-            return t
-
-        def new(count=[0]):
-            count[0] += 1
-            return count[0]
-
-        def inside(k, t):
-            t = seen(t)
-            return t == k if isinstance(t, int) else inside(k, t[0]) or inside(k, t[1])
-
-        def same(s, t):
-            s, t = seen(s), seen(t)
-            if s == t:
-                return True
-            if isinstance(s, int) or isinstance(t, int):
-                s, t = (s, t) if isinstance(s, int) else (t, s)
-                if inside(s, t):
-                    return False
-                types[s] = t
-                return True
-            return same(s[0], t[0]) and same(s[1], t[1])
+        types, free = _Types(), {}
 
         def find(tree, around):
             kind = tree[0]
             if kind == "var":
                 return around[-1 - tree[1]]
             if kind == "free":
-                return free.setdefault(tree[1], new())
+                return free.setdefault(tree[1], types.new())
             if kind == "lam":
-                x = new()
+                x = types.new()
                 y = find(tree[2], around + [x])
                 return None if y is None else (x, y)
             f = find(tree[1], around)
             x = None if f is None else find(tree[2], around)
-            y = new()
-            return y if x is not None and same(f, (x, y)) else None
+            y = types.new()
+            return y if x is not None and types.same(f, (x, y)) else None
 
         found = find(self._tree, [])
-        if found is None:
-            return None
-        names = {}
-
-        def text(t):
-            t = seen(t)
-            if isinstance(t, int):
-                k = names.setdefault(t, len(names))
-                return "abcdefghijklmnopqrstuvwxyz"[k % 26] + (str(k // 26) if k > 25 else "")
-            left = text(t[0])
-            return f"{left if isinstance(seen(t[0]), int) else f'({left})'} -> {text(t[1])}"
-        return text(found)
+        return None if found is None else types.text(found)
 
     def combinators(self):
         """A text with only S, K and I and the free variables, for a term that does the same. LambdaTerm can read it."""
@@ -260,6 +252,47 @@ class LambdaTerm:
 
     def __repr__(self):
         return f"LambdaTerm('{self}')"
+
+
+class _Types:
+    """Simple types, where some aren't known yet. A type is a number for an unknown one, or (a, b) for a -> b."""
+
+    def __init__(self):
+        self.known, self.count, self.names = {}, 0, {}
+
+    def new(self):
+        self.count += 1
+        return self.count
+
+    def seen(self, t):
+        while isinstance(t, int) and t in self.known:
+            t = self.known[t]
+        return t
+
+    def _inside(self, k, t):
+        t = self.seen(t)
+        return t == k if isinstance(t, int) else self._inside(k, t[0]) or self._inside(k, t[1])
+
+    def same(self, s, t):
+        """Make both the same, if that is possible."""
+        s, t = self.seen(s), self.seen(t)
+        if s == t:
+            return True
+        if isinstance(s, int) or isinstance(t, int):
+            s, t = (s, t) if isinstance(s, int) else (t, s)
+            if self._inside(s, t):
+                return False
+            self.known[s] = t
+            return True
+        return self.same(s[0], t[0]) and self.same(s[1], t[1])
+
+    def text(self, t):
+        t = self.seen(t)
+        if isinstance(t, int):
+            k = self.names.setdefault(t, len(self.names))
+            return "abcdefghijklmnopqrstuvwxyz"[k % 26] + (str(k // 26) if k > 25 else "")
+        left = self.text(t[0])
+        return f"{left if isinstance(self.seen(t[0]), int) else f'({left})'} -> {self.text(t[1])}"
 
 
 def _tree(x):
@@ -334,6 +367,41 @@ def _step(tree):
         new = _step(tree[2])
         return None if new is None else ("lam", tree[1], new)
     return None
+
+
+def _step_by_name(tree):
+    """A step only where a function with an input is in front."""
+    if tree[0] != "app":
+        return None
+    if tree[1][0] == "lam":
+        return _put(tree[1][2], tree[2])
+    new = _step_by_name(tree[1])
+    return None if new is None else ("app", new, tree[2])
+
+
+def _step_by_value(tree, inside=False):
+    """A step where the function and then the input are already worked out. inside: also in the body of a function."""
+    if tree[0] == "app":
+        new = _step_by_value(tree[1], inside)
+        if new is not None:
+            return ("app", new, tree[2])
+        new = _step_by_value(tree[2], inside)
+        if new is not None:
+            return ("app", tree[1], new)
+        return _put(tree[1][2], tree[2]) if tree[1][0] == "lam" else None
+    if tree[0] == "lam" and inside:
+        new = _step_by_value(tree[2], True)
+        return None if new is None else ("lam", tree[1], new)
+    return None
+
+
+_ORDERS = {"normal": _step, "name": _step_by_name, "value": _step_by_value, "inside": lambda tree: _step_by_value(tree, True)}
+
+
+def _order(name):
+    if name not in _ORDERS:
+        raise ValueError(f"there is no order {name!r}. There are {', '.join(_ORDERS)}")
+    return name
 
 
 # ---------------------------------------------------------------------------

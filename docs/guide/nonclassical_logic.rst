@@ -4,7 +4,7 @@ Other logics
 .. currentmodule:: ashmath
 
 In ordinary logic each statement is true or false, and stays so. :doc:`logic` is about that. The logics on this page change one thing each:
-what must be and what is known, what has a proof, more values than two, and things that are used up.
+what must be and what is known, what has a proof, more values than two, contradictions that don't break everything, reasons that must matter, and things that are used up.
 
 What must be: modal logic
 -------------------------
@@ -137,6 +137,74 @@ In fuzzy logic values are numbers from 0 to 1. With "lukasiewicz" and "godel" as
 
 There are also "belnap" and "bochvar", and you can give your own values with your own tables.
 
+Contradictions: paraconsistent logic
+------------------------------------
+
+In ordinary logic everything follows from a contradiction. But a large database, a book of laws or a theory that isn't finished can have one somewhere, and the rest can still be
+useful. A `ParaconsistentLogic` allows that:
+
+>>> lp = ParaconsistentLogic("LP")
+>>> lp.entails(["rain", "not rain", "cold"], "moon"), lp.entails(["rain", "not rain", "cold"], "cold and rain")
+(False, True)
+
+There is a price. From "p or q" and "not p" you can't go to q, because p could be both true and false. needs_consistent says where that matters. Here the step is right if
+there is no contradiction about p:
+
+>>> lp.counterexample(["p or q", "not p"], "q")
+{'p': 'B', 'q': 'F'}
+>>> lp.needs_consistent(["p or q", "not p"], "q")
+['p']
+
+Some of these logics can say that themselves. ``@p`` means that p is consistent, so not both it and its opposite hold. That was the idea of da Costa and others in Brazil:
+
+>>> mbc = ParaconsistentLogic("mbC")
+>>> mbc.explodes(), mbc.entails(["p", "not p"], "q"), mbc.entails(["@p", "p", "not p"], "q")
+(False, False, True)
+
+These are the logics, and what holds in them:
+
+>>> names = "LP", "FDE", "RM3", "LFI1", "P1", "mbC", "bC", "Ci", "C1"
+>>> [name for name in names if ParaconsistentLogic(name).is_valid("p or not p")]
+['LP', 'RM3', 'LFI1', 'P1', 'mbC', 'bC', 'Ci', 'C1']
+>>> [name for name in names if ParaconsistentLogic(name).entails(["p", "p -> q"], "q")]
+['RM3', 'LFI1', 'P1', 'mbC', 'bC', 'Ci', 'C1']
+>>> [name for name in names if ParaconsistentLogic(name).is_equivalent("not (p and q)", "not p or not q")]
+['LP', 'FDE', 'RM3', 'LFI1']
+
+proof shows why something follows, and ``p.draw`` draws it as a tree. It assumes that the conclusion doesn't hold, and looks at all cases, which are further
+in:
+
+>>> mbc.proof(["p or q", "not p", "@p"], "q")
+holds: p or q               premise
+holds: not p                premise
+holds: @p                   premise
+does not hold: q            the opposite
+  holds: p                  from p or q
+    does not hold: p        from @p
+    contradiction           p
+    does not hold: not p    from @p
+    contradiction           not p
+  holds: q                  from p or q
+  contradiction             q
+
+Reasons that matter: relevant logic
+-----------------------------------
+
+"If the moon is made of cheese, then 2 + 2 = 4" is true in ordinary logic, as 2 + 2 is 4 anyway. But the cheese isn't a reason for it. A `RelevantFormula` with "p -> q" only holds if p is
+really used to get q:
+
+>>> RelevantFormula("p -> (q -> p)").is_valid(), RelevantFormula("p and not p -> q").is_valid()
+(False, False)
+>>> RelevantFormula("(p -> q) -> ((q -> r) -> (p -> r))").is_valid()
+True
+
+What holds has a proof, and what doesn't often has a small `RoutleyMeyerModel` that shows it:
+
+>>> f = RelevantFormula("p -> (q -> p)")
+>>> m = f.countermodel()
+>>> m.holds(f), m.problems()
+(False, [])
+
 Things that are used up: linear logic
 -------------------------------------
 
@@ -169,4 +237,5 @@ A -o C, A & B |- C    & left
 .. note::
 
    Without ``!`` and ``?``, is_provable always finds out. With them no method can always do so, and then the answer can be None. ``uses``
-   says how often it tries to use such things. For modal and intuitionistic logic there is always an answer, but some long formulas take very long.
+   says how often it tries to use such things. The same goes for relevant logic. For all others here
+   there is always an answer, but some long formulas take very long.

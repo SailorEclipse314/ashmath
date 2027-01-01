@@ -8,8 +8,10 @@ import re
 #     ("and", a, b, ...)   ("or", a, b, ...)   ("xor", a, b, ...)
 #     ("->", a, b)   ("<->", a, b)
 # In modal logic also (("box", agent), a) and (("diamond", agent), a), where the agent is "" if there is only one.
+# In paraconsistent logic also ("@", a), for "a is consistent".
 # An "and" is never directly inside another "and", and the same goes for "or"
-# and "xor", so a long chain is flat and doesn't need deep recursion.
+# and "xor", so a long chain is flat and doesn't need deep recursion. Only with flat=False are
+# there just two parts, as in the text, for logics where the order matters.
 # ---------------------------------------------------------------------------
 
 _TOKEN = re.compile(r"\s*(<->|<=>|->|=>|&&|\|\||[^\W\d]\w*|[01](?!\w)|\S)")
@@ -49,7 +51,7 @@ def _sign(token):
     return None
 
 
-def _read(text, modal=False):
+def _read(text, modal=False, flat=True, consistency=False):
     tokens, end = [], 0
     while text[end:].strip():
         found = modal and _MODAL_TOKEN.match(text, end) or _TOKEN.match(text, end)
@@ -69,6 +71,9 @@ def _read(text, modal=False):
         if tokens[place][0] == "not":
             place += 1
             return ("not", operand())
+        if consistency and tokens[place][0] in ("@", "∘"):
+            place += 1
+            return ("@", operand())
         token = tokens[place][0]
         sign = _sign(token) if modal and token not in ("", "<->") else None
         if sign:
@@ -110,7 +115,12 @@ def _read(text, modal=False):
             for part in parts[1:]:
                 tree = (op, tree, part)
             return tree
-        return _joined(op, parts)
+        if flat:
+            return _joined(op, parts)
+        tree = parts[0]
+        for part in parts[1:]:
+            tree = (op, tree, part)
+        return tree
 
     try:
         tree = level(1)
@@ -144,4 +154,6 @@ def _write(tree, symbols=False):
         return (f"[{agent}]" if kind == "box" else f"<{agent}>") + texts[0]
     if op == "not":
         return ("¬" if symbols else "not ") + texts[0]
+    if op == "@":
+        return ("∘" if symbols else "@") + texts[0]
     return f" {_SYMBOLS[op] if symbols else op} ".join(texts)

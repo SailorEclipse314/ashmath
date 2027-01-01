@@ -651,7 +651,10 @@ def _word(thing):
              "ProjectivePoint": "projective point", "ProjectiveLine": "projective line", "ProjectiveMap": "projective map",
              "ProjectivePlane": "projective plane", "FiniteMetricSpace": "metric space",
              "DirectedGraph": "directed graph", "FiniteAutomaton": "finite automaton",
-             "PushdownAutomaton": "pushdown automaton", "TuringMachine": "Turing machine", "ParseTree": "parse tree",
+             "PushdownAutomaton": "pushdown automaton", "TuringMachine": "Turing machine",
+             "MultitapeTuringMachine": "Turing machine", "OracleTuringMachine": "oracle machine",
+             "NondeterministicTuringMachine": "Turing machine", "ProbabilisticTuringMachine": "Turing machine",
+             "QuantumTuringMachine": "quantum machine", "ProofTree": "proof", "ParseTree": "parse tree",
              "KripkeModel": "Kripke model", "TriangleMesh": "mesh", "LinearProof": "proof"}
     name = type(thing).__name__
     return names.get(name, name.lower())

@@ -1,4 +1,4 @@
-"""Programs with types, and dependent type theory.
+"""Programs with types, System F and F-omega, and dependent type theory.
 
 Run it with: python tests/test_type_theory.py
 """
@@ -9,7 +9,7 @@ import pickle
 from random import Random
 
 from checks import method_examples, raises, run
-from ashmath import LambdaTerm, TypedProgram, TypeTheory, TypingError
+from ashmath import LambdaTerm, SystemFTerm, TypedProgram, TypeTheory, TypingError
 
 PLUS_COMMUTATIVE = (
     ("plus_zero", r"\n. Nat.rec (\k. k + 0 = k) refl (\k h. congruent succ h) n", "(n : Nat) -> n + 0 = n"),
@@ -168,6 +168,63 @@ def test_rec_types():
 
 def test_examples_of_methods():
     method_examples(TypedProgram, TypeTheory)
+
+
+def test_system_f():
+    f = SystemFTerm
+    nat = "forall A. (A -> A) -> A -> A"
+    two, three = (f(rf"/\A. \(s : A -> A) (z : A). {'s (' * n}z{')' * n}") for n in (2, 3))
+    plus = f(rf"\(m n : {nat}). /\A. \(s : A -> A) (z : A). m [A] s (n [A] s z)")
+    times = f(rf"\(m n : {nat}). /\A. \(s : A -> A). m [A] (n [A] s)")
+    power = f(rf"\(m n : {nat}). /\A. n [A -> A] (m [A])")
+    assert two.has_type(nat) and plus.type() == f"({nat}) -> ({nat}) -> {nat}" and power.has_type(plus.type())
+    for op, right in (("plus", 5), ("times", 6), ("power", 8)):
+        term = f(f"{op} two three", plus=plus, times=times, power=power, two=two, three=three)
+        assert term.to_int() == right and term.system() == "System F" and term.erase().normal_form().to_int() == right
+    # Every step keeps the type, and the term without types goes along.
+    random, seen, used = Random(3), {}, 0
+    kinds = ["A0", "A0 -> A0", "forall X. X -> X", "(forall X. X -> X) -> A0"]
+
+    def program(size, names, places):
+        if size <= 0 or random.random() < 0.15:
+            return random.choice(names) if names else "TRUE"
+        kind = random.choice(["lam", "app", "app", "all", "at"])
+        if kind == "lam":
+            x = f"x{len(names)}"
+            return rf"(\({x} : {random.choice(kinds + places)}). {program(size - 1, names + [x], places)})"
+        if kind == "all":
+            A = f"A{len(places)}"
+            return rf"(/\{A}. {program(size - 1, names, places + [A])})"
+        if kind == "at":
+            return f"({program(size - 1, names, places)} [{random.choice(kinds + places)}])"
+        return f"({program(size//2, names, places)} {program(size//2, names, places)})"
+    for _ in range(6000):
+        text = r"/\A0. " + program(5, [], ["A0"])
+        term = f(text)
+        assert f(str(term)) == term, text
+        try:
+            kind = term.type()
+        except TypingError:
+            continue
+        seen[term.system()] = seen.get(term.system(), 0) + 1
+        steps = term.steps(100)
+        assert steps[-1] == term.normal_form() and steps[-1].step() == steps[-1]
+        for later in steps:
+            assert later.has_type(kind), (text, later)
+        used += len(steps) > 1
+        assert steps[-1].erase().normal_form() == term.erase().normal_form()
+    assert seen["System F"] > 50 and used > 50, (seen, used)
+    # Functions from types to types need F-omega.
+    higher = f(r"/\a. /\F : * -> *. \(x : F a). x")
+    assert higher.system() == "F-omega" and higher.has_type("forall a. forall F : * -> *. F a -> F a")
+    assert f(r"/\a. (/\F : * -> *. \(x : F a). x) [\B : *. B -> B]").has_type("forall a. (a -> a) -> a -> a")
+    assert f.kind(r"\F : * -> *. \A : *. F (F A)") == "(* -> *) -> * -> *"
+    for wrong in (r"/\a. \(x : a). x x", r"/\a. (\(x : a). x) (\(y : a). y)", r"/\A. \(x : A). x [A]", r"/\a. \(x : a a). x"):
+        raises(TypingError, f(wrong).type)
+    for wrong in ("", r"\x", "(x", r"\(x : ). x", "x [a"):
+        raises(TypingError, f, wrong)
+    assert pickle.loads(pickle.dumps(plus)) == copy.deepcopy(plus) == plus
+    method_examples(SystemFTerm)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ import re
 from functools import lru_cache
 from itertools import product
 
-from ..graph_theory.trees import _Tree
+from .proof_trees import _Wide
 
 __all__ = ["LinearSequent"]
 
@@ -355,7 +355,7 @@ def _sequent(stored, things):
     return f"{', '.join(sides['left'])} |- {', '.join(sides['right'])}".strip()
 
 
-class LinearProof(_Tree):
+class LinearProof(_Wide):
     """A proof in linear logic, from what is proven down to things that are clear. LinearSequent.proof makes them."""
 
     __slots__ = {"_steps": ""}
@@ -392,6 +392,9 @@ class LinearProof(_Tree):
         for k, part in enumerate(self.parts):
             found.update(part._nodes(way + (k,)))
         return found
+
+    def _made_by(self):        # for saving plots
+        return "ProofTree", (self.conclusion, self.rule, self.parts)
 
     def __repr__(self):
         lines = list(self._lines())

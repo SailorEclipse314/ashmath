@@ -1156,9 +1156,23 @@ TuringMachine(rules)      {(state, sign): (write, move, next)} or "1RB1LB_1LA1RZ
                           (full=True shows the whole tape, cells=51 so many around the
                           head, and with "keep growing" it goes on until it halts)
 busy_beaver(states, colors=2)      busy_beaver_search(states)
+MultitapeTuringMachine(rules, start, accept, blank, heads)
+                          several tapes, or several heads on one: run(*inputs)
+OracleTuringMachine(rules, oracle)    asks questions: run(...).questions
+NondeterministicTuringMachine(rules)  several rules for a case: accepts  way
+                          ways  outputs  is_deterministic
+ProbabilisticTuringMachine(rules)     rules with probabilities: run(seed=1)
+                          after(steps) and in_the_long_run give exact chances
+QuantumTuringMachine(rules)           rules with amplitudes: after(steps) has
+                          amplitudes, tapes, accepted, and places()
 LambdaTerm(text)          "\x y. y x", numbers, and names such as PLUS and Y
-                          normal_form  steps  step  is_equivalent  to_int
+                          normal_form  steps  step  evaluate("value" or "name")
+                          is_equivalent  to_int
                           to_bool  type  combinators  substitute
+LambdaMuTerm(text)        also "mu a. [b] x", which jump: step  steps
+                          normal_form  type  to_lambda
+PiProcess(text)           "a<x>.p | a(y).q", "new x. p", "!p", "p + q", "[x = y] p"
+                          next  steps  reachable  ends  actions  is_bisimilar
 RecursiveFunction         zero  successor  projection  of  recursion  smallest
                           or ready: RecursiveFunction("multiply")
 RegisterMachine(program)  inc a, dec a else line, goto line, halt
@@ -1243,20 +1257,37 @@ ManyValuedLogic(name, count)
                           counterexample  is_equivalent
 LinearSequent(text)       "A, A -o B |- B", with * | & + -o ! ? ~ 1 0 top bottom
                           is_provable  proof (rule, conclusion, parts)
+ParaconsistentLogic(name)    LP FDE RM3 LFI1 P1 mbC bC Ci C1, where p and "not p"
+                          don't prove everything. @p says that p is consistent
+                          entails  is_valid  is_satisfiable  is_equivalent
+                          explodes  counterexample  needs_consistent  proof,
+                          which is a ProofTree: says  why  parts
+RelevantFormula(text)     p -> q only if p is used for q, as in the logic R
+                          is_valid  proof  countermodel  is_classical
+                          shares_variables
+RoutleyMeyerModel(worlds, relation, star, values)
+                          where  holds  problems
 
     ModalFormula("[]p -> p").logics()                    ('T', 'B', 'S4', 'S5')
     IntuitionisticFormula("p or not p").is_valid()       False
+    ParaconsistentLogic("LP").entails(["p", "not p"], "q")        False
 
 How it works: deciding.py asks the SAT solver what is true in a single world, where a box is a letter of
 its own, and makes the worlds that this needs. Where arrows only lead on, worlds are named after what must
 hold in them. Where they lead back, all worlds that could be needed go to the SAT solver at once.
 Proofs in intuitionistic logic come from Dyckhoff's rules, and countermodels from S4. Linear logic uses
 focusing (Andreoli), and each proof is checked rule by rule. Lukasiewicz's logic with all numbers uses solve_conditions.
+paraconsistent.py splits statements into cases with rules for "holds" and "does not hold". relevant.py looks for a proof where
+nothing may be left over, and asks the SAT solver for a model with 1, 2, 3 ... worlds.
 
 Types (folder type_theory):
 
 TypedProgram(text)        \x. a, let, let rec, if, pairs, lists, + - * / % < ==
                           type  value
+SystemFTerm(text, **names)    "/\a. \x : a. x" and "f [Nat]": types as inputs, also
+                          functions from types to types (F-omega)
+                          type  has_type  kind  system  step  steps
+                          normal_form  erase  to_int  to_bool
 TypeTheory()              dependent types: (x : A) -> B, (x : A) * B, A + B, a = b,
                           Type 1, {x : A} for inputs that are found, _ for a hole
     adding                define(name, term, type)  data(text)  assume(name, type)
@@ -1270,6 +1301,26 @@ TypingError               says why something has no type
 
 filling_in.py turns a text into a term, and finds what was left out by making types the same. kernel.py then checks the
 result again from the beginning, so only that file and values.py must be right.
+
+Higher-order logic (folder higher_order_logic). help(HigherOrderLogic) lists the steps of a proof.
+
+HigherOrderTerm(text, types)    "forall P : i -> o. P a -> P b", "\x. f x"; o is for
+                          statements, i for things, i -> o for sets of things
+                          type  names  normal_form  is_equivalent  replace
+HigherOrderLogic(constants, axioms)
+                          ready-made: peano
+    adding                axiom(name, statement)  define(name, term)
+                          prove(name, statement, proof)    without a proof,
+                          ashmath looks for one
+    asking                follows  counterexample  term  constants
+    a theorem has         statement  rests_on  check()  steps()
+higher_order_unify(s, t, types)    what can stand for ?F so that both are the same
+
+    HigherOrderLogic().prove("Cantor", "not exists f : i -> i -> o. forall S. exists x. f x = S")
+
+How it works: search.py assumes the opposite and looks for a contradiction in all cases (a tableau). unification.py finds what to put in
+for functions and sets (Huet, and Miller's patterns), and equations work in both directions. checker.py goes through
+each proof with a few rules, so only it and terms.py must be right. models.py goes through small worlds.
 
 Proofs in steps (folder interactive_proofs). help(InteractiveProof) lists the steps.
 
@@ -3453,9 +3504,13 @@ separate scripts that are not part of the package.
   Bounds, rules and formulas are never proven.
 - A Theory finds many proofs of about a page in a book, and rarely longer ones. What it doesn't find
   can still be right. It is weaker with many axioms, as in ZFC. The logic is classical first-order logic: no types, and no
-  "for all" about functions or relations except with schemas. TypeTheory has both.
-- For modal, intuitionistic and linear logic no quick method is known, so long formulas can take very long. With ! and ?
-  LinearSequent.is_provable can answer None, because no method can decide it.
+  "for all" about functions or relations except with schemas. HigherOrderLogic and TypeTheory have both.
+- HigherOrderLogic finds only short proofs by itself, and counterexample only looks at worlds with a few things. follows never says False.
+  higher_order_unify answers None if it had to stop early.
+- For the other logics no quick method is known, so long formulas can take very long. With ! and ?
+  LinearSequent.is_provable can answer None, because no method can decide it. The same goes for RelevantFormula.is_valid,
+  NondeterministicTuringMachine.accepts and PiProcess.is_bisimilar. A QuantumTuringMachine needs rules that keep all probabilities
+  together at 1, and is as slow as the number of its tapes grows.
 - TypeTheory looks for proofs only with the step auto, which finds easy ones, and has no recursion but T.rec. It doesn't know that functions with the same values are
   equal. Types with constructors that have a List of the same type as input aren't possible. Very large terms go too deep.
 - Theory.include doesn't work for theories with axioms for any formula, such as induction, and it can't say "for all x in A" in
@@ -4018,7 +4073,13 @@ ashmath_project/
             __init__.py
             turing.py           TuringMachine
             busy_beavers.py     busy_beaver, busy_beaver_search
+            several_tapes.py    MultitapeTuringMachine, OracleTuringMachine
+            branching_machines.py    NondeterministicTuringMachine,
+                                ProbabilisticTuringMachine
+            quantum_machines.py QuantumTuringMachine
             lambda_calculus.py  LambdaTerm
+            lambda_mu.py        LambdaMuTerm
+            pi_calculus.py      PiProcess
             recursive.py        RecursiveFunction
             registers.py        RegisterMachine, fractran
             numbering.py        cantor_pair, encode_list, ...
@@ -4048,16 +4109,29 @@ ashmath_project/
             intuitionistic.py   IntuitionisticFormula
             many_valued.py      ManyValuedLogic
             linear.py           LinearSequent
+            paraconsistent.py   ParaconsistentLogic
+            relevant.py         RelevantFormula, RoutleyMeyerModel
+            proof_trees.py      ProofTree
 
         type_theory/
             __init__.py
             programs.py         TypedProgram
+            system_f.py         SystemFTerm
             values.py           terms, what they become, and when they are the same
             kernel.py           the rules of type theory
             filling_in.py       finds what was left out
             reading.py          reads terms and types
             writing.py          writes them
             theory.py           TypeTheory, and what is there from the start
+
+        higher_order_logic/
+            __init__.py
+            terms.py            HigherOrderTerm: types, reading and writing
+            unification.py      higher_order_unify
+            checker.py          the rules, which everything rests on
+            search.py           finds proofs
+            models.py           small worlds
+            theory.py           HigherOrderLogic
 
         interactive_proofs/
             __init__.py
