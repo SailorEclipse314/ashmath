@@ -50,12 +50,20 @@ class _Piece:
 
 
 class _Rule:
-    """What a distribution does to a test function, with a text for it."""
+    """What a distribution does to a test function, with a text for it. If it is a derivative, source is (the rule it comes from, orders)."""
 
-    __slots__ = ("act", "text", "key")
+    __slots__ = ("act", "text", "key", "source")
 
-    def __init__(self, act, text, key):
-        self.act, self.text, self.key = act, text, key
+    def __init__(self, act, text, key, source=None):
+        self.act, self.text, self.key, self.source = act, text, key, source
+
+
+def _derived_rule(r, orders, names):
+    base, before = r.source or (r, [0] * len(orders))
+    total = [j + k for j, k in zip(before, orders)]
+    sign = (-1)**sum(total)
+    return _Rule(lambda phi, digits: _times(base.act(phi.derivative(*total), digits), sign),
+                 _lazy_text(orders, names) + f"({r.text})", ("D", tuple(orders), r.key), (base, total))
 
 
 def _split(piece):
@@ -792,18 +800,22 @@ class Distribution:
         weight = _Formula(weight * size, ["s", "t"][:count])
 
         def act(phi, precision):
-            from .nested import _measured
+            from .nested import _measured, _on_curve, _on_surface
 
             def f(*t):
                 v = phi(*[p(*t) for p in points])
                 return v * weight(*t) if v else v
+            tree = _put(phi._tree, parts, {}) * weight.tree
+            lows, highs = [[_number(v) for v in (e if count == 2 else [e])] for e in ends]
             if all(a is None and b is None for a, b in phi._box):
-                tree = _put(phi._tree, parts, {}) * weight.tree
-                box = [[_read_box([(a, b)], 1)[0]] for a, b in zip(*[ends if count == 2 else [[v] for v in ends]][0])]
-                found = _measured(tree, box, precision)
-                if found is not None:
-                    return found
+                found = _measured(tree, [[e] for e in zip(lows, highs)], precision)
                 f = _Formula(tree, ["s", "t"][:count])
+            elif count == 2:
+                found = _on_surface(tree, parts, phi._box, lows, highs, precision)
+            else:
+                found = None if None in lows + highs else _on_curve(tree, parts, phi._box, lows[0], highs[0], precision)
+            if found is not None:
+                return found
             digits = precision if count == 1 else min(precision, 8)
             while True:                                    # fewer digits if they don't all settle
                 try:
@@ -907,9 +919,15 @@ class Distribution:
             together.setdefault(key, []).append(p)
         for some in together.values():
             found.append(_paired(some[0], phi, precision, some[1:]))
-        for c, rule in self._rules:
-            v, slip = rule.act(phi, precision)
-            found.append((c * v, abs(c) * slip))
+        together = {}
+        for c, rule in self._rules:                        # derivatives of one rule go over to the test function together
+            base, orders = rule.source or (rule, [0] * self.dimension)
+            if sum(orders):
+                new = phi.derivative(*orders) * (c * (-1)**sum(orders))
+            else:
+                new = phi * c if c != 1 else phi
+            together[base.key] = (base, together[base.key][1] + new) if base.key in together else (base, new)
+        found += [base.act(new, precision) for base, new in together.values()]
         return sum((v for v, _ in found), Num(0)), sum((slip for _, slip in found), Num(0))
 
     def __repr__(self):
@@ -1006,8 +1024,7 @@ class Distribution:
         rules = self._rules
         if any(orders) and rules:
             sign = (-1)**sum(orders)
-            rules = [(c, _Rule(lambda phi, digits, act=r.act: _times(act(phi.derivative(*orders), digits), sign),
-                               _lazy_text(orders, self._names) + f"({r.text})", ("D", tuple(orders), r.key))) for c, r in rules]
+            rules = [(c, _derived_rule(r, orders, self._names)) for c, r in rules]
         return self._make(pieces, rules, self._names)
 
     def apply(self, operator):
@@ -1104,7 +1121,7 @@ class Distribution:
         <distribution of x: delta(x) - delta(x - 1)>
         >>> f = Distribution.step(0).convolve(bump())
         >>> f(2)
-        0.443993816168079
+        0.4439938161680794378230489211705526637612017890457
         """
         if isinstance(other, TestFunction):
             if other.dimension != self.dimension:

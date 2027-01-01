@@ -12,7 +12,7 @@ __all__ = ["fundamental_solution"]
 
 
 def _written(v):
-    return _nice(v, Num.precision - 8, Num.precision)
+    return _nice(v, max(Num.precision - 8, 2 * Num.precision // 3), Num.precision)
 
 
 def _ordinary(c):

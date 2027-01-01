@@ -3629,7 +3629,8 @@ separate scripts that are not part of the package.
 - An Orbit has one center, and no air or other bodies. The places of the planets are right to about
   0.02 degrees seen from the sun, or 0.2 for Jupiter and Saturn. Moons have no positions.
 - Distribution takes formulas. convolve needs powers, exp, sin and cos, and in several variables products of functions of one variable.
-  pair has 15 digits in one variable, about 9 in two and 6 in three. fundamental_solution knows only the operators in its help.
+  pair has all Num.precision digits. Three variables that belong together can take minutes for 50: pass
+  precision=10 there. Without the C++ core it has 9 digits for two of them and 6 for three. fundamental_solution knows only the operators in its help.
 - sparse_eigenvalues counts an eigenvalue that comes several times only once if the matrix isn't Hermitian.
 - solve_recurrence has formulas for linear rules with fixed numbers and for many rules that go back one step.
 - asymptotic_series needs a formula, and fails for functions like exp(sin(x)) that have no leading term.

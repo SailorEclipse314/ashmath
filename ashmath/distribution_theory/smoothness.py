@@ -552,7 +552,7 @@ def bump(center=0, radius=1):
     >>> bump()
     <test function of x: exp(-1/(1 - x**2)) for -1 < x < 1>
     >>> bump().integral()
-    0.443993816168079
+    0.4439938161680794378230489211705526637612017890457
     >>> bump([0, 1], 2)(0, 1) == exp(-2)
     True
     """

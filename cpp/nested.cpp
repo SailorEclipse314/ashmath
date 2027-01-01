@@ -260,6 +260,11 @@ private:
         std::sort(places.begin(), places.end(), [](const auto& a, const auto& b) { return compare(a.first, b.first) < 0; });
         std::size_t edges = 0, all_edges = 0, before = 0;
         for (const auto& place : places) all_edges += place.second;
+        if (all_edges > 2) {                                    // only the first and the last count
+            std::size_t seen = 0, all = all_edges;
+            for (auto& place : places)
+                if (place.second && ++seen != 1 && seen != all) place.second = false, all_edges--;
+        }
         bool last_edge = false;
         std::vector<Piece> out;
         std::optional<Real> last = axis.low;
@@ -327,6 +332,7 @@ private:
         Nested out;
         Real length = piece.length(p_);
         long long long_top = top_of(length);
+        if (piece.tail && digits_ <= ROUGH) return out;
         if (!piece.endless() && !piece.tail && digits_ > ROUGH) {
             for (bool bell : {true, false}) {
                 if (bell && !piece.bell) continue;

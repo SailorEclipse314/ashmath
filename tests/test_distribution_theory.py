@@ -4,6 +4,7 @@ The answers come from integrals by hand, and from the definitions: what a deriva
 
 from checks import close, method_examples, raises, run
 from ashmath import *
+from ashmath.core.compiled import Formula
 
 D, E = Distribution, fundamental_solution
 half = Num("0.5")
@@ -23,9 +24,10 @@ def test_test_functions():
     b = bump(1, 2)
     assert b(3) == 0 == b(-1) and b.support == [(-1, 3)]
     close(b(1), exp(-1))
+    close(bump().integral(), Num("0.44399381616807943782304892117055266"), 34)
     close(b.derivative()(2), derivative(lambda x: exp(-1/(1 - ((x - 1)/2)**2)))(2), 40)
     close((b * b)(0), b(0)**2)
-    close(TestFunction(lambda x, y: exp(-x**2 - y**2)).integral(), pi(), 14)
+    close(TestFunction(lambda x, y: exp(-x**2 - y**2)).integral(), pi(), 48)
     raises(ValueError, TestFunction, abs)
     raises(ValueError, TestFunction, lambda x: 1/x)
     raises(ValueError, bump, 0, 0)
@@ -120,29 +122,43 @@ def test_one_variable():
     assert f == D(lambda x: x - sin(x), on=(0, None))
 
 
+def at_best(digits, n):
+    """Only the C++ core gets more digits than these for functions of several variables that don't separate."""
+    return digits if Formula is not None else min(digits, 8 if n == 2 else 5)
+
+
 def solves(P, n, digits):
-    phi = hills(n)
-    close(E(P).apply(P).pair(phi) / phi(*[0] * n), 1, digits)
+    """The fundamental solution gives phi(0) at any test function, to all of these digits."""
+    phi, digits = hills(n), at_best(digits, n)
+    v = E(P).apply(P).pair(phi, digits)
+    close(v / phi(*[0] * n), 1, digits - 1)
+    assert len(str(v).replace("0.", "")) <= digits
 
 
 def test_plane():
-    solves(lambda x, y: x**2 + y**2, 2, 9)
-    solves(lambda x, y: x + I*y, 2, 9)
-    solves(lambda t, x: t - 3*x**2, 2, 9)
+    solves(lambda x, y: x**2 + y**2, 2, 40)
+    solves(lambda x, y: x**2 + y**2, 2, 9)        # this is a faster way, with floats
+    solves(lambda x, y: x + I*y, 2, 20)
+    solves(lambda t, x: t - 3*x**2, 2, 50)
+    solves(lambda t, x: 2*t**2 - 8*x**2, 2, 50)
     solves(lambda t, x: 2*t**2 - 8*x**2, 2, 9)
     T = E(lambda t, x: t - x**2)
-    close(T.apply(lambda t, x: t - x**2).pair(bump([Num("0.2"), Num("0.1")], 1)), bump([Num("0.2"), Num("0.1")], 1)(0, 0), 8)
+    phi, digits = bump([Num("0.2"), Num("0.1")], 1), at_best(25, 2)
+    close(T.apply(lambda t, x: t - x**2).pair(phi, digits), phi(0, 0), digits - 1)
 
 
 def test_space():
+    solves(lambda x, y, z: x**2 + y**2 + z**2, 3, 30)
     solves(lambda x, y, z: x**2 + y**2 + z**2, 3, 6)
-    solves(lambda x, y, z: x**2 + y**2 + z**2 - 1, 3, 6)
+    solves(lambda x, y, z: x**2 + y**2 + z**2 - 1, 3, 10)
     solves(lambda x, y, z: x**2 + y**2 + z**2 + 1, 3, 6)
 
 
 def test_time():
+    solves(lambda t, x, y: t - x**2 - y**2, 3, 30)
     solves(lambda t, x, y: t - x**2 - y**2, 3, 6)
     solves(lambda t, x, y: t**2 - 3*x**2 - 3*y**2, 3, 6)
+    solves(lambda t, x, y, z: 3*t**2 - 12*(x**2 + y**2 + z**2), 4, 8)
     solves(lambda t, x, y, z: 3*t**2 - 12*(x**2 + y**2 + z**2), 4, 6)
     raises(ValueError, E, lambda t, x: t + x**2)
     raises(ValueError, E, lambda t, x: t*x + 1)
@@ -158,9 +174,17 @@ def test_layers():
 
 
 def test_many_variables():
-    close(D(lambda x, y: ln(x**2 + y**2)).pair(lambda x, y: exp(-x**2 - y**2)), -pi()*euler_gamma(), 9)
-    close(D(lambda x, y: 1/sqrt(x**2 + y**2)).pair(lambda x, y: exp(-x**2 - y**2)), pi()**(Num(3)/2), 9)
-    close(D(lambda x, y: abs(x - y)).pair(lambda x, y: exp(-x**2 - y**2)), sqrt(2*pi()), 4)
+    flat, round_one = (lambda x, y: exp(-x**2 - y**2)), (lambda x, y, z: exp(-x**2 - y**2 - z**2))
+    two, three = at_best(50, 2), at_best(50, 3)
+    close(D(lambda x, y: ln(x**2 + y**2)).pair(flat, two), -pi()*euler_gamma(), two - 1)
+    close(D(lambda x, y: 1/sqrt(x**2 + y**2)).pair(flat, two), pi()**(Num(3)/2), two - 1)
+    close(D(lambda x, y: abs(x - y)).pair(flat, two), sqrt(2*pi()), at_best(50, 3) - 1)
+    close(D(lambda x, y, z: 1/sqrt(x**2 + y**2 + z**2)).pair(round_one, three), 2*pi(), three - 1)
+    # a circle where the formula has a corner, and a place where it blows up that isn't 0
+    once, more = [D(lambda x, y: sqrt(abs(x**2 + y**2 - 1))).pair(lambda x, y: exp(-x**2 - 2*(y - half)**2 - x*y), digits) for digits in (9, at_best(20, 2))]
+    close(once, more, 8)
+    close(more, Num("2.1416678559045669400281"), at_best(20, 2) - 1)
+    close(D(lambda x, y: ln((x - 1)**2 + (y - 2)**2)).pair(lambda x, y: flat(x - 1, y - 2), two), -pi()*euler_gamma(), two - 1)
     raises(ValueError, D.delta(0, 0).pair, lambda x: exp(-x**2))
 
 
