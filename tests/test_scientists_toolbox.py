@@ -217,6 +217,15 @@ def test_planning():
     raises(ValueError, power_of_test, 1, 1, 1)
 
 
+def test_digits_of_the_power():
+    for n, d, more in ((10, "1.2", {}), (25, "0.5", {"sides": 1}), (200, "0.2", {"groups": 1})):
+        found = power_of_test(n, d, 1, **more)
+        Num.precision = 70
+        better = power_of_test(n, d, 1, **more)
+        Num.precision = 50
+        assert abs(found - better) < Num("2e-50"), (n, d, found, better)
+
+
 def test_latex():
     for x, right in [
             (Num("1.5e-9"), r"1.5 \times 10^{-9}"), (Num("1e20"), "10^{20}"), (pi(), "3.14159"), (Fraction(-3, 4), r"-\frac{3}{4}"), (3 - 2*I, r"3 - 2\, i"), (12345678, "12345678"),

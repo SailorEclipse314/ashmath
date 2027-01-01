@@ -695,7 +695,7 @@ class Distribution:
         part of the integral. side="left" is its mirror image ``(-x)**s`` for x < 0, and "both" is their sum ``abs(x)**s``.
 
         >>> Distribution.power(Num(-3)/2).pair(lambda x: exp(-x))
-        -3.54490770181103
+        -3.5449077018110320545963349666822903655950989122448
         >>> f"{gamma(Num(-1)/2):.15}"
         '-3.54490770181103'
         """

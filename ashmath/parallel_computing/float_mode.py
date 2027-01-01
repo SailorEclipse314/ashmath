@@ -52,8 +52,8 @@ def use_floats(on=True):
     It is off at the start, and then everything has Num.precision digits. While it is on:
 
     - Functions such as `sin`, `gamma`, `mean`, `integral` and `find_root` give floats and complexes if you give them ordinary numbers.
-      `sin`, `exp`, `gamma`, `erf` and the like are about 10 to 100 times as fast. `integral` and `find_root` work with floats too if the function is a
-      smooth one. Others, such as `besselj`, still work with Nums inside. Those gain less.
+      `sin`, `exp`, `gamma`, `erf` and the like are 40 to 200 times as fast. `integral` and `find_root` work with floats too if the function is a
+      smooth one, 10 to 90 times as fast. Others, such as `besselj`, still work with Nums inside. Those gain little or nothing.
     - What you give as a Num stays one, so ``sin(Num(2))`` is a Num.
     - Matrices that you make are fast ones, as with ``fast=True``, if all of their numbers are numbers.
     - Num.precision is 17 and everything else, such as the methods of classes, uses Nums with that many digits. The old precision comes back when you turn it off.

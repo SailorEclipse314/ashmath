@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <map>
+#include <memory>
 #include <mutex>
 
 namespace ash {
@@ -63,14 +64,15 @@ Rule make_rule(bool endless, int level, long long p) {
     return rule;
 }
 
-const Rule& rule_for(bool endless, int level, long long p) {
+// Hold on to what this gives for as long as the places are used: other threads can push it out of the list.
+std::shared_ptr<const Rule> rule_for(bool endless, int level, long long p) {
     static std::mutex lock;
-    static std::map<std::tuple<bool, int, long long>, std::unique_ptr<Rule>> known;
+    static std::map<std::tuple<bool, int, long long>, std::shared_ptr<const Rule>> known;
     std::lock_guard<std::mutex> hold(lock);
-    if (known.size() > 200) return *(known[{endless, level, p}] = std::make_unique<Rule>(make_rule(endless, level, p)));
+    if (known.size() > 200 && !known.count({endless, level, p})) known.clear();
     auto& rule = known[{endless, level, p}];
-    if (!rule) rule = std::make_unique<Rule>(make_rule(endless, level, p));
-    return *rule;
+    if (!rule) rule = std::make_shared<const Rule>(make_rule(endless, level, p));
+    return rule;
 }
 
 // Fejer's second rule with n - 1 places for a piece of length 1, where n is a power of 2. Every second place is one of the rule for n/2.
@@ -167,10 +169,11 @@ bool settled(Running& r, int level, const Real& length, long long digits, long l
     return good;
 }
 
-// The last change shows the error before. This is the power of ten of the error now, if it goes on like that.
+// The last change shows the error before. This is the power of ten of the error now, if it goes on like that. Twice the places give at most
+// twice the digits in the end, even if the first steps look better.
 long long foreseen(long long change, long long before) {
     if (change >= 0 || before >= 0) return change;
-    double faster = std::min((double)change / (double)before, 4.0);
+    double faster = std::min((double)change / (double)before, 2.0);
     return faster < 1 ? 0 : (long long)(0.8 * faster * (double)change);
 }
 
@@ -351,7 +354,8 @@ private:
             }
         }
         for (int fine = 0; fine <= most_; fine++) {
-            const Rule& rule = rule_for(piece.endless(), fine, p_);
+            const std::shared_ptr<const Rule> found = rule_for(piece.endless(), fine, p_);
+            const Rule& rule = *found;
             double down = fine > 2 ? r.far_down + 0.3 : 99, up = fine > 2 ? r.far_up + 0.3 : 99;
             for (bool side : {true, false}) {
                 const std::vector<Place>& places = side ? rule.down : rule.up;
@@ -494,8 +498,10 @@ Nested nested_integral(const Axis& first, const std::vector<Product>& sum, long 
     };
     for (int i = 0; i <= 5; i++) rule_for(false, i, p), rule_for(true, i, p);   // so that the workers find them ready
     for (int n = 8; n <= FEJER / 2; n *= 2) fejer_rule(n, p);
+    std::vector<std::shared_ptr<const Rule>> used;              // the jobs point to their places
     auto places_of = [&](std::size_t i, int fine, double far_down, double far_up, std::vector<Job>& jobs) {
-        const Rule& rule = rule_for(pieces[i].endless(), fine, p);
+        used.push_back(rule_for(pieces[i].endless(), fine, p));
+        const Rule& rule = *used.back();
         for (bool side : {true, false}) {
             bool all = true;
             std::size_t before = jobs.size();
