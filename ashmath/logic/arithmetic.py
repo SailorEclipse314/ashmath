@@ -247,7 +247,7 @@ class _Numbers:
         for some, a in p[-1][0]:
             if x in some:
                 if len(some) > 1:
-                    raise ValueError(f"{'*'.join(some)} is a some of unknowns, and then \"for all\" and \"there exists\" can't be decided")
+                    raise ValueError(f"{'*'.join(some)} is a product of unknowns, and then \"for all\" and \"there exists\" can't be decided")
                 found = a
         return found
 
