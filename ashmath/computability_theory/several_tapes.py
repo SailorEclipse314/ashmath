@@ -35,7 +35,7 @@ class MultitapeTuringMachine(_Machine):
     ----------
     rules : dict or iterable of tuples
         ``{(state, signs): (write, moves, next_state)}``, or a list of (state, signs, write, moves, next_state). With two heads,
-        signs is what both read, such as "1_", write is what both write, and moves is such as "RN": one to the right, and the other
+        signs is what both read, such as ``1_``, write is what both write, and moves is such as "RN": one to the right, and the other
         stays. Signs that are longer than one letter go in a tuple.
     start : state, optional
         Where it starts. Without it, it is the state of the first rule.
