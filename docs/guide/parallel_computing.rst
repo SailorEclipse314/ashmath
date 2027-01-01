@@ -83,8 +83,8 @@ Floats instead of Nums
 floats (or complexes) with 16 digits:
 
 >>> with use_floats():
-...     print(sin(2), sqrt(-4), find_root(lambda x: cos(x) - x, 1))
-0.9092974268256817 2j 0.7390851332151607
+...     print(sin(3), sqrt(-4), find_root(lambda x: cos(x) - x, 1))
+0.1411200080598672 2j 0.7390851332151607
 
 Without ``with``, it stays on until ``use_floats(False)``. It is off at the start, so nothing loses digits unless you ask for it.
 

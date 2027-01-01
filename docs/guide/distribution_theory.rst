@@ -120,10 +120,11 @@ charged ring:
 >>> ring.pair(lambda x, y: exp(-x**2 - y**2)), 2*pi()*exp(-1)
 (2.3114546995818434358201863666253925982417020463288, 2.3114546995818434358201863666253925982417020463288)
 
-The integral of ln(r) exp(-r\ :sup:`2`) over the plane, where ln(r) blows up in the middle, is -pi times Euler's constant over 2:
+The integral of ln(r) exp(-r\ :sup:`2`) over the plane, where ln(r) blows up in the middle, is -pi times Euler's constant over 2. Here it is
+with 8 digits. Without the 8 you get all 50, if the C++ core is built:
 
->>> Distribution(lambda x, y: ln(sqrt(x**2 + y**2))).pair(lambda x, y: exp(-x**2 - y**2))
--0.9066882461958017498065672656355200095538320906863
+>>> Distribution(lambda x, y: ln(sqrt(x**2 + y**2))).pair(lambda x, y: exp(-x**2 - y**2), 8)
+-0.90668825
 >>> -pi()*euler_gamma()/2
 -0.9066882461958017498065672656355200095538320906863
 

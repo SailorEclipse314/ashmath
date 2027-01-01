@@ -65,10 +65,10 @@ def use_floats(on=True):
     Examples
     --------
     >>> with use_floats():
-    ...     print(type(sin(2)).__name__, sin(2))
-    float 0.9092974268256817
-    >>> sin(2)
-    0.90929742682568169539601986591174484270225497144789
+    ...     print(type(sin(3)).__name__, sin(3))
+    float 0.1411200080598672
+    >>> sin(3)
+    0.14112000805986722210074480280811027984693326425227
 
     For a whole program, turn it on at the top:
 

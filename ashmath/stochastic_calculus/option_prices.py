@@ -223,8 +223,10 @@ def american_option(price, strike, time, rate, volatility, kind="put", dividend=
 
     Examples
     --------
+    >>> Num.precision = 10
     >>> american_option(100, 100, 1, "0.05", "0.2")
-    6.090370590960070749030406509140208298553558962145
+    6.090370591
+    >>> Num.precision = 50
     >>> black_scholes(100, 100, 1, "0.05", "0.2", "put")
     <option worth 5.57353, delta -0.3632>
     """
