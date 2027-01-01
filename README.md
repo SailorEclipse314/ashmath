@@ -95,6 +95,8 @@ Arbitrary-precision math in pure Python, with no dependencies.
     ModalFormula("[]p -> [][]p").logics()        # ('K4', 'D4', 'S4', ...): what must be, what is known, and other logics
     IntuitionisticFormula("p and q -> q").proof()    # \p q x. second x: proofs that are programs
     TypeTheory().type("add 1 (add 2 empty)")     # Vector Nat 2: types that can say anything, also what a proof proves
+    HigherOrderLogic().prove("Cantor", "not exists f : i -> i -> o. forall S. exists x. f x = S")    # proofs about sets and functions
+    ParaconsistentLogic("LP").entails(["p", "not p"], "q")    # False: a contradiction that doesn't prove everything
     Structure(range(5), {"*": lambda a, b: a*b % 5}).holds("forall x: x = 0 or exists y: x*y = 1")    # True
     find_model(["forall x, y: x*y = y*x -> x = y"], 2)    # a structure where axioms hold, or None
     print(zfc_axiom("pairing"))                  # the axioms of set theory, in words and as formulas
@@ -434,10 +436,11 @@ Other coordinates and complex functions work too:
 | `logic` | statements that are true or false: truth tables, tautologies, valid arguments, shorter forms, and a SAT solver; numbers that satisfy conditions (an SMT solver); "for all" and "there exists" in finite structures, finding structures for axioms, comparing them; the axioms of set theory (ZFC); subsets, ways to split a set, relations, and partial orders |
 | `graph_theory` | graphs with and without directions and weights, also with loops and double edges: shortest paths, spanning trees, tours, flows, matchings, cliques, colorings, planar graphs, symmetries, and eigenvalues |
 | `automata_theory` | finite automata, regular expressions, context-free grammars with parse trees, pushdown automata, and cellular automata such as rule 30 and the game of life |
-| `computability_theory` | Turing machines and whether they halt, busy beavers, lambda calculus, recursive functions, register machines, FRACTRAN, numbers for programs, and Post's correspondence problem |
+| `computability_theory` | Turing machines and whether they halt, also with several tapes or heads, guesses, chance, amplitudes and oracles; busy beavers, lambda calculus in several orders and with jumps (lambda-mu), the pi-calculus, recursive functions, register machines, FRACTRAN, numbers for programs, and Post's correspondence problem |
 | `proof_system` | theories with axioms of groups, rings, orders, whole numbers, ZFC or your own; proofs line by line, checked down to the rules of logic, where small steps are filled in; proofs that ashmath finds by itself, also inductions; rewriting systems that decide what is equal; induction and other axioms for any formula; assumed theorems, what follows from them, and what every theorem rests on; definitions |
-| `nonclassical_logic` | modal logic with 15 systems from K to S5 and provability logic, Kripke models, who knows what, intuitionistic logic with proofs that are programs, many-valued and fuzzy logic, linear logic with proofs |
-| `type_theory` | programs whose types are found (Hindley and Milner), and dependent types: types of your own, induction, and proofs that are checked by a small kernel |
+| `nonclassical_logic` | modal logic with 15 systems from K to S5 and provability logic, Kripke models, who knows what, intuitionistic logic with proofs that are programs, many-valued and fuzzy logic, linear logic with proofs, nine paraconsistent logics where a contradiction doesn't prove everything, relevant logic |
+| `type_theory` | programs whose types are found (Hindley and Milner), System F and F-omega, and dependent types: types of your own, induction, and proofs that are checked by a small kernel |
+| `higher_order_logic` | "for all" and "there exists" for sets and functions, in simple type theory: proofs that ashmath finds, proofs in steps, a small checker for both, small worlds as counterexamples, and higher-order unification |
 | `interactive_proofs` | proofs one step at a time for a theory or a type theory: see what is known and what is left, take steps back, get hints, save a proof and go on later |
 | `formal_mathematics` | a library of 23 theories, such as logic, sets, orders, groups, fields, real numbers, whole numbers, geometry and topological spaces, with about 280 theorems, each marked as proven or assumed; search by words or by formula; theorems of one theory used in another one, such as those of groups for +; your own libraries as readable text |
 | `knowledge` | everything that ashmath knows as one graph of 4,300 theorems, definitions, equations, quantities and functions: search by words or formula, what depends on what, how two things are connected, questions with patterns; your own graphs as readable text |
@@ -555,11 +558,12 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_graph_theory.py       # graphs and their drawings
     python tests/test_ordinal_theory.py     # ordinals, cardinals, Goodstein's sequences
     python tests/test_automata_theory.py    # automata, regular expressions, grammars
-    python tests/test_computability_theory.py   # Turing machines, lambda calculus, recursive functions
+    python tests/test_computability_theory.py   # Turing machines of all kinds, lambda calculi, recursive functions
     python tests/test_proof_system.py       # proofs from axioms, and that nothing false can be proven
     python tests/test_theorem_proving.py    # proofs that ashmath finds, rewriting, conditions about numbers
-    python tests/test_nonclassical_logic.py # modal, intuitionistic, many-valued and linear logic
-    python tests/test_type_theory.py        # types of programs, dependent types, proofs
+    python tests/test_nonclassical_logic.py # modal, intuitionistic, many-valued, linear, paraconsistent and relevant logic
+    python tests/test_type_theory.py        # types of programs, System F, dependent types, proofs
+    python tests/test_higher_order_logic.py # proofs about sets and functions, and that nothing false can be proven
     python tests/test_interactive_proofs.py # proofs one step at a time
     python tests/test_formal_mathematics.py # every proof in the library of theorems
     python tests/test_knowledge.py          # searching, what depends on what, your own graphs

@@ -4,7 +4,7 @@ ashmath - arbitrary-precision math in pure Python.
 Real and complex numbers with any number of digits, linear algebra,
 calculus, differential equations, calculus of variations, number theory, special functions,
 large numbers, statistics, probability, measurements with uncertainties, data tables, fit reports and design of experiments, curve fitting, integral transforms, tensor calculus, multilinear algebra, exterior calculus,
-Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
+Euclidean, affine, projective, non-Euclidean and metric geometry, abstract algebra, topology, logic, graph theory, ordinals, automata, computability, proofs from axioms, guessing theorems, nonclassical logic, type theory, higher-order logic, interactive proofs, a library of formal mathematics, measure theory, functional analysis, operator theory, spectral theory,
 Banach and C*-algebras, Fourier analysis with wavelets, distribution theory, numerical algebra with sparse matrices, automatic differentiation, fast algorithms such as multigrid and tensor trains, discrete mathematics, asymptotic analysis and perturbation methods, integral equations and Green's functions, matrix groups, Lie theory, Grassmann algebra, Clifford algebras and spinors, representation theory, commutative algebra, optimization theory, dynamical systems, approximation theory, stochastic processes, Itô calculus, Monte Carlo methods, sums of divergent series, integro-differential equations, stochastic, delay and functional differential equations, finite elements and finite volumes, differential-algebraic equations, symplectic geometry, enumerative combinatorics, Clifford theory, high-precision mathematics, physics with units, analytical and celestial mechanics, thermodynamics, statistical mechanics, electromagnetism, optics, waves and sound, fluid mechanics, aerodynamics, elasticity, continuum mechanics, plasma physics, magnetohydrodynamics, special and general relativity, plots and simulations in the browser, all cores and graphics cards, the mathematics of splitting up work, and mathematical and physical constants.
 Written from scratch on top of Python's built-in int. No outside packages.
 
@@ -213,6 +213,8 @@ Written from scratch on top of Python's built-in int. No outside packages.
     <theorem infinitely many primes in numbers: ∀n: ∃p: prime(p) ∧ n < p>
     >>> TypeTheory().check("λn. refl", "(n : Nat) -> 0 + n = n")     # proofs as programs
     True
+    >>> HigherOrderLogic().prove("Cantor", "not exists f : i -> i -> o. forall S. exists x. f x = S")      # proofs about sets and functions
+    <theorem Cantor: ¬(∃f : i -> i -> o. ∀S : i -> o. ∃x : i. f x = S)>
     >>> cantor_measure()((0, Num(1)/3))                    # measure theory
     0.5
     >>> LebesgueSpace(4, "[0, 16]").norm(lambda x: 1)      # functional analysis

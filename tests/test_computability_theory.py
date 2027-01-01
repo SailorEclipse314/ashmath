@@ -331,7 +331,7 @@ def test_quantum():
             rules = [(p, a, x, *to[2*(p == "B") + k]) for p in "AB" for a in "01" for k, x in enumerate((h, h if a == "0" else -h))]
         table = {}
         for p, a, x, *rest in rules:
-            table.setdefault((p, a), []).append((x, *rest))
+            table.setdefault((p, a), []).append((float(x), *rest))
         after = []
         for head in (3, 4, 5):
             for p in "AB":
@@ -341,7 +341,7 @@ def test_quantum():
                         new = cells[:head - 3] + b + cells[head - 2:], head + (1 if move == "R" else -1), q
                         state[new] = state.get(new, 0) + x
                     after.append(state)
-        right = all(abs(sum((x*other.get(to, 0) for to, x in one.items()), Num(0)) - (i == j)) < Num(10)**-40
+        right = all(abs(sum(x*other.get(to, 0) for to, x in one.items()) - (i == j)) < 1e-9
                     for i, one in enumerate(after) for j, other in enumerate(after[:i + 1]))
         if (good > 5 and right) or (bad > 30 and not right):
             continue

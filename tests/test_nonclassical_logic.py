@@ -12,7 +12,7 @@ from random import Random
 
 from checks import method_examples, raises, run
 from ashmath import (
-    IntuitionisticFormula, KripkeModel, LinearSequent, ManyValuedLogic, ModalFormula, ParaconsistentLogic, Proposition, RelevantFormula,
+    IntuitionisticFormula, KripkeModel, LinearSequent, ManyValuedLogic, ModalFormula, ParaconsistentLogic, ProofTree, Proposition, RelevantFormula,
     RoutleyMeyerModel, Structure, TypeTheory)
 from ashmath.nonclassical_logic.deciding import _boxes_only, _by_places, _LOGICS
 from ashmath.nonclassical_logic.linear import _read
@@ -459,6 +459,9 @@ def test_paraconsistent():
             assert logic.entails(["@p", "p", "not p"], "q")
     assert ParaconsistentLogic("LP").needs_consistent(["p or q", "not p"], "q") == ["p"]
     assert ParaconsistentLogic("LP").needs_consistent("p", "q") is None
+    proof = ParaconsistentLogic("mbC").proof(["p or q", "not p", "@p"], "q")
+    assert len(proof) == 11 and len(proof.parts) == 1 and len(str(proof).splitlines()) == 11
+    assert pickle.loads(pickle.dumps(proof)) == copy.deepcopy(proof) == proof != proof.parts[0]
     raises(ValueError, ParaconsistentLogic, "XY")
     raises(ValueError, ParaconsistentLogic("LP").is_valid, "p or")
     assert ParaconsistentLogic("C1").entails(["@p", "p", "not p"], "q") and ParaconsistentLogic("C1").is_equivalent("@p", "not (p and not p)")
@@ -499,7 +502,7 @@ def test_relevant():
 
 
 def test_examples_of_new_methods():
-    method_examples(ParaconsistentLogic, RelevantFormula, RoutleyMeyerModel, type(ParaconsistentLogic("LP").proof("p", "p")))
+    method_examples(ParaconsistentLogic, RelevantFormula, RoutleyMeyerModel, ProofTree)
 
 
 if __name__ == "__main__":

@@ -6,8 +6,9 @@ from .intuitionistic import IntuitionisticFormula
 from .kripke import KripkeModel
 from .many_valued import ManyValuedLogic
 from .linear import LinearSequent
+from .proof_trees import ProofTree
 from .paraconsistent import ParaconsistentLogic
 from .relevant import RelevantFormula, RoutleyMeyerModel
 
 __all__ = ["ModalFormula", "KripkeModel", "IntuitionisticFormula", "ManyValuedLogic", "LinearSequent", "ParaconsistentLogic",
-           "RelevantFormula", "RoutleyMeyerModel"]
+           "RelevantFormula", "RoutleyMeyerModel", "ProofTree"]

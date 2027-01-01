@@ -14,9 +14,10 @@ from checks import raises, run
 from test_plotting import drawn, FLAT, open_pages, SPACE
 
 from ashmath import (AffineMap, AffineSubspace, busy_beaver, Circle, Conic, cosh, DirectedGraph, FiniteAutomaton, FiniteMetricSpace,
-                     Grammar, Graph, HyperbolicPlane, Hydra, inf, Line, ln, MetricBall, Num, Plane, Plot, Polygon, Poset,
-                     ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint, PushdownAutomaton, Quadric, Ray, Segment,
-                     sinh, Sphere, SphericalPlane, Triangle, TuringMachine, Vector)
+                     Grammar, Graph, HyperbolicPlane, Hydra, inf, Line, LinearSequent, ln, MetricBall, MultitapeTuringMachine, NondeterministicTuringMachine,
+                     Num, OracleTuringMachine, ParaconsistentLogic, Plane, Plot, Polygon, Poset, ProbabilisticTuringMachine,
+                     ProjectiveLine, ProjectiveMap, ProjectivePlane, ProjectivePoint, PushdownAutomaton, Quadric, QuantumTuringMachine, Ray, Segment,
+                     sinh, Sphere, SphericalPlane, sqrt, Triangle, TuringMachine, Vector)
 from ashmath.plotting.layers import _Bytes
 from ashmath.plotting.tapes import _Run
 
@@ -414,6 +415,12 @@ def test_saving():
     stack = PushdownAutomaton([(0, "a", "", 0, "A"), (0, "b", "A", 1, ""), (1, "", "Z", 1, "")], 0)
     p.draw(even, stack, FiniteAutomaton.divisible_by(5, 2), busy_beaver(3),
            Grammar("S -> a S b | ε").parse("aabb"), Hydra("((()))").play())
+    h = 1 / sqrt(Num(2))
+    p.draw(MultitapeTuringMachine([("A", "0_", "00", "RR", "A")]), OracleTuringMachine([("A", "__", "__", "NN", "ask")], {"1"}, accept="yes"),
+           NondeterministicTuringMachine([("A", "0", "0", "R", "A"), ("A", "0", "1", "L", "B")], accept="B"),
+           ProbabilisticTuringMachine([("A", "0", "1/3", "0", "R", "A"), ("A", "0", "2/3", "1", "L", "B")]),
+           QuantumTuringMachine([("A", "0", h, "0", "R", "A"), ("A", "0", h, "1", "R", "A")]),
+           LinearSequent("A * B |- B * A").proof(), ParaconsistentLogic("LP").proof("p and q", "q or r"))
     p.tape(busy_beaver(3), "11", steps=30)
     p.tape(busy_beaver(5))
     A.value = 1, 1

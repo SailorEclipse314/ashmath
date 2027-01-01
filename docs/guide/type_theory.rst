@@ -33,6 +33,31 @@ What gets a name with ``let`` can be used with several types. ``let rec`` is for
 >>> p.type(), p.value()
 ('List Int * List Bool', ([1, 4, 9], [False, True]))
 
+Types as inputs
+---------------
+
+In System F a function can take a type, and you write all types yourself. ``/\a. ...`` is a function of a type a, and ``f [Nat]`` gives it one. A `SystemFTerm` checks them:
+
+>>> SystemFTerm(r"/\a. \x : a. x").type()
+'forall a. a -> a'
+>>> SystemFTerm(r"(/\a. \x : a. x) [Nat] 3").to_int()
+3
+
+This goes further than what can be found by itself. An input can be a function for all types, and then it is possible to use it on itself:
+
+>>> SystemFTerm(r"\x : forall a. a -> a. x [forall a. a -> a] x").type()
+'(forall a. a -> a) -> forall a. a -> a'
+
+Nothing has to be built in, as numbers and lists are only functions. Still, every term with a type comes to an end. In F-omega there are also functions from types to
+types, such as the one that makes the type of pairs:
+
+>>> Pair = r"\a b : *. forall c. (a -> b -> c) -> c"
+>>> SystemFTerm.kind(Pair)
+'* -> * -> *'
+>>> first = SystemFTerm(r"/\a b. \p : Pair a b. p [a] (\(x : a) (y : b). x)", Pair=Pair)
+>>> first.type(), first.system()
+('forall a b. (forall c. (a -> b -> c) -> c) -> a', 'F-omega')
+
 Types that depend on values
 ---------------------------
 
@@ -164,4 +189,4 @@ their level by themselves. For other names write it: ``List^1`` is for lists of 
 .. note::
 
    Proofs are only searched for in small steps, with ``auto`` in :doc:`interactive_proofs`. There is no rule that two functions are equal if they give the same for every input. For proofs in ordinary logic where small steps are
-   filled in, see :doc:`proof_system`.
+   filled in, see :doc:`proof_system` and :doc:`higher_order_logic`.

@@ -1035,6 +1035,17 @@ A proof in linear logic, where everything is used exactly once. Each line follow
    p.draw(LinearSequent("A * (B + C) |- (A * B) + (A * C)").proof())
    p.show()
 
+.. image:: _static/gallery/contradiction_proof.png
+   :alt: A tree of statements that hold or don't hold, with a contradiction at the end of each way
+
+Why q follows from "p or q", "not p" and "p is consistent" in the paraconsistent logic mbC. It assumes that q doesn't hold, and each way ends with a contradiction:
+
+.. code-block:: python
+
+   p = Plot(title="No contradiction about p", axes=False, grid=False, legend=False)
+   p.draw(ParaconsistentLogic("mbC").proof(["p or q", "not p", "@p"], "q"))
+   p.show()
+
 Heat
 ----
 
@@ -2106,6 +2117,36 @@ view" in the page change that too:
 
    p = busy_beaver(5).animate(full=True, title="The busy beaver with 5 states")
    p.sliders["step"].value = 500
+   p.show()
+
+.. image:: _static/gallery/guessing_machine.png
+   :alt: Five states with arrows from one to the next. At the first one there are two arrows for the sign 1, one of which leads back to it
+
+This machine guesses. At each 1 it can go on, or claim that this is the third sign from the end, and check it:
+
+.. code-block:: python
+
+   third = NondeterministicTuringMachine([("look", "0", "0", "R", "look"), ("look", "1", "1", "R", "look"), ("look", "1", "1", "R", "two"),
+                                          ("two", "0", "0", "R", "one"), ("two", "1", "1", "R", "one"), ("one", "0", "0", "R", "end"),
+                                          ("one", "1", "1", "R", "end"), ("end", "_", "_", "N", "yes")], accept="yes")
+   p = Plot(title="Is the third sign from the end a 1?", axes=False, grid=False, legend=False)
+   p.draw(third)
+   p.show()
+
+.. image:: _static/gallery/quantum_walk.png
+   :alt: A narrow hill around 0 for the ordinary walk, and a wide line with a high peak on the right for the quantum walk
+
+Two walks with 60 steps. In the ordinary one a coin decides each step, and in the quantum one the coin is part of the machine. There ways can cancel each other, and it gets much
+further:
+
+.. code-block:: python
+
+   h = 1/sqrt(2)
+   quantum = QuantumTuringMachine([("right", "_", h, "_", "R", "right"), ("right", "_", h, "_", "L", "left"),
+                                   ("left", "_", h, "_", "R", "right"), ("left", "_", -h, "_", "L", "left")]).after(60).places()
+   p = Plot(title="Where a walk is after 60 steps", x=(-62, 62), y=(-0.01, 0.25))
+   p.points([(x, Num(binomial(60, 30 + x//2))/2**60) for x in range(-60, 61, 2)], line=True, label="a coin for each step")
+   p.points([(x, quantum.get(x, 0)) for x in range(-60, 61, 2)], line=True, label="a quantum coin")
    p.show()
 
 Fourier analysis

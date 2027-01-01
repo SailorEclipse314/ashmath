@@ -72,6 +72,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    automatic_proofs
    nonclassical_logic
    type_theory
+   higher_order_logic
    interactive_proofs
    formal_mathematics
    knowledge
