@@ -174,4 +174,5 @@ What to watch out for
   Three variables that belong together take from a second to several minutes for 50 digits, so there ``precision=10`` helps: then it is
   a few seconds at most. If not all digits can be made sure of, for example where the formula has corners along a complicated curve, you get
   fewer. A layer on a surface has 9 digits if the test function ends somewhere, as `bump` does. Without the
-  C++ core, there are 9 digits for two such variables and 6 for three.
+  C++ core, there are up to 9 digits for two such variables and 6 for three, and about 3 if
+  there is a corner, like that of `abs(x - y)`.

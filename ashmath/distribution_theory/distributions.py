@@ -897,7 +897,8 @@ class Distribution:
         phi is a TestFunction such as ``bump(0, 1)``, or a smooth function that dies away quickly. The answer has precision digits, or
         Num.precision if you leave that out. Two variables that belong together, as in ln(x**2 + y**2), take a second or so, and three of
         them up to a minute. A lower precision is faster. If not all digits can be made sure of, you get only those that are. Without the
-        C++ core that is so for two variables (9 digits) and three (6) that belong together.
+        C++ core that is so for two variables (up to 9 digits) and three (6) that belong
+        together, and a corner leaves about 3.
 
         >>> T = Distribution(lambda x: ln(abs(x)))
         >>> round(T.derivative().pair(lambda x: x*exp(-x**2)) - sqrt(pi()), 12)
