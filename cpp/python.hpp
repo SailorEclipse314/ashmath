@@ -148,6 +148,8 @@ bool add_arrays(PyObject* module);
 bool add_float_math(PyObject* module);
 bool add_random(PyObject* module);
 bool add_waves(PyObject* module);
+bool add_chemistry(PyObject* module);
+bool add_determinants(PyObject* module);
 
 bool add_functions(PyObject* module, PyMethodDef* methods);
 bool add_type(PyObject* module, const char* name, PyType_Spec* spec, PyTypeObject** type);

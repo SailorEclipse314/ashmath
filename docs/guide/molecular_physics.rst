@@ -117,4 +117,4 @@ What to watch out for
 - `DiatomicMolecule` is good for the lower levels: for carbon monoxide to about 0.1 in 2143 1/cm.
 - `HydrogenMoleculeIon` keeps the nuclei at rest (Born and Oppenheimer), and has no spin and no relativity.
 - `HuckelMolecule` and `DiatomicOrbitals` say how things are ordered, not how large energies are. beta is about -2.5 eV.
-- Energies of molecules with many electrons from first principles aren't here yet.
+- Energies of molecules with many electrons from first principles are in :doc:`molecular_quantum_chemistry`.

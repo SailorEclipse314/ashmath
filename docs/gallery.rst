@@ -3111,6 +3111,73 @@ What a cell with the gas hydrogen chloride takes out of infrared light. Each pea
    p.function(lambda x: band.at(x, gauss=1, lorentz=2.5), color="#1f77b4", width=1.5)
    p.show()
 
+Molecules from first principles, and reactions
+----------------------------------------------
+
+.. image:: _static/gallery/breaking_hydrogen.png
+   :alt: Three curves that fall to the same minimum. On the right one goes far up, one stays flat, and one lies lowest
+
+Two hydrogen atoms that are pulled apart. Hartree and Fock's method with pairs of electrons (red) can't break the bond. With an orbital for each spin (orange) the end is right,
+and all configurations together (blue) are right everywhere:
+
+.. code-block:: python
+
+   def atoms(r):
+       return [("H", 0, 0, 0), ("H", 0, 0, r)]
+   distances = [Num(k)/20 for k in range(8, 91)]
+   p = Plot(title="Breaking the bond of hydrogen", x=(0.3, 4.5), y=(-1.2, -0.7), x_label="distance in angstrom", y_label="energy in hartrees", legend=False)
+   ways = [("#d62728", lambda r: MolecularHartreeFock(atoms(r), "6-31G**")),
+           ("#ff7f0e", lambda r: MolecularHartreeFock(atoms(r), "6-31G**", unrestricted=True)),
+           ("#1f77b4", lambda r: ConfigurationInteraction(atoms(r), basis="6-31G**"))]
+   for color, way in ways:
+       p.points([(r, way(r).energy) for r in distances], line=True, size=0.5, width=2.5, color=color)
+   p.show()
+
+.. image:: _static/gallery/benzene_orbital.png
+   :alt: Two red and two blue spots that are spread over a ring of six atoms
+
+One of the two highest orbitals of benzene that have electrons, half an angstrom above the ring. The black points are the carbon atoms:
+
+.. code-block:: python
+
+   benzene = MolecularHartreeFock("benzene")
+   psi = benzene.orbital(20)
+   places = [Num(k)/10 - 4 for k in range(81)]
+   p = Plot(title="An orbital of benzene", x=(-4, 4), y=(-4, 4), x_label="angstrom", y_label="angstrom", equal=True, legend=False)
+   p.heatmap([[psi(x, y, 0.5) for x in places] for y in places], x=(-4, 4), y=(-4, 4), colors="coolwarm", limits=(-0.2, 0.2))
+   p.points([(x, y) for s, (x, y, z) in zip(benzene.molecule.symbols, benzene.molecule.places) if s == "C"], color="black", size=7)
+   p.show()
+
+.. image:: _static/gallery/over_the_pass.png
+   :alt: A map with three dark valleys, and a white line that leads from one over two passes to another one
+
+A landscape of energies with three valleys. The white line is the easiest way between them, and the crosses are the two transition states:
+
+.. code-block:: python
+
+   surface = muller_brown_surface()
+   passes = [[-0.822, 0.624], [0.212, 0.293]]
+   p = Plot(title="The easiest way over the passes", x=(-1.5, 1.2), y=(-0.3, 2), legend=False)
+   p.contours(surface.function, levels=[-140 + 15*k for k in range(17)], filled=True, colors="viridis", limits=(-145, 100))
+   for start in passes:
+       p.points([(x[0], x[1]) for x in surface.reaction_path(start).points], line=True, size=0.5, width=3, color="white")
+   p.points([tuple(surface.saddle(start)) for start in passes], shape="cross", size=14, color="#d62728")
+   p.show()
+
+.. image:: _static/gallery/brusselator.png
+   :alt: Two curves that go up and down again and again, one with sharp peaks
+
+A mixture that never comes to rest: the Brusselator, four reactions whose amounts go up and down forever. X is blue and Y red:
+
+.. code-block:: python
+
+   mixture = ReactionNetwork({"0 -> X": 1, "2 X + Y -> 3 X": 1, "X -> Y": 3, "X -> 0": 1}).solve({"X": 1, "Y": 1})
+   times = [Num(k)/10 for k in range(401)]
+   p = Plot(title="The Brusselator", x=(0, 40), y=(0, 6), x_label="time", y_label="amount", legend=False)
+   for name, color in (("X", "#1f77b4"), ("Y", "#d62728")):
+       p.points([(t, mixture(t)[name]) for t in times], line=True, size=0.5, width=2.5, color=color)
+   p.show()
+
 Data and measurements
 ---------------------
 

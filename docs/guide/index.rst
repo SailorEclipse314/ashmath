@@ -93,6 +93,8 @@ Read :doc:`Getting started <../getting_started>` first. The
    atomic_physics
    molecular_physics
    spectroscopy
+   molecular_quantum_chemistry
+   chemical_physics
    physics
    analytical_mechanics
    celestial_mechanics
