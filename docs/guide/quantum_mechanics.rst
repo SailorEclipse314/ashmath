@@ -180,7 +180,7 @@ Nobody can tell two electrons apart. Their state changes its sign if two are swa
 >>> IdenticalParticles([0, 1, 3], 2).energies(), IdenticalParticles([0, 1, 3], 2, "bosons").energies()
 ([1, 3, 4], [0, 1, 2, 3, 4, 6])
 
-`IdenticalParticles` also takes a matrix for how they hop between places, and another for how they push each other.
+`IdenticalParticles` also takes a matrix for how they hop between places, and another for how they push each other. For more of them, see :doc:`many_body`.
 
 Spin in a field, and phases
 ---------------------------

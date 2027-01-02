@@ -3324,6 +3324,60 @@ The quantum Hall effect. The resistance across the current (blue) goes up in ste
    p.points([(B, layer.resistance_along(B, 1).value/1000) for B in fields], line=True, size=0.5, width=2, color="#d62728")
    p.show()
 
+Many particles at once
+----------------------
+
+.. image:: _static/gallery/hubbard_gap.png
+   :alt: Three curves: one with peaks everywhere, and two that fall apart into a left and a right half
+
+What it costs to add an electron to a ring of 6 places, or to take one out. Without forces (gray) the dip in the middle is only there because the ring is
+short. The stronger two electrons on one place push each other (blue, then red), the further
+the two halves move apart, and a metal turns into an insulator:
+
+.. code-block:: python
+
+   p = Plot(title="Electrons that push each other", x=(-9, 9), y=(0, 0.55), x_label="energy", y_label="states", legend=False)
+   for U, color in ((0, "#999999"), (4, "#1f77b4"), (10, "#d62728")):
+       ring = HubbardModel(6, 1, U, up=3, down=3, chemical_potential=Num(U)/2)
+       G = ring.green_function((0, "up"))
+       p.points(G.curve(0.3, 500, -9, 9), line=True, size=0.5, width=2.5, color=color)
+   p.show()
+
+.. image:: _static/gallery/spinons.png
+   :alt: Dots between two arches, the largest along the lower one, which touches 0 on both sides and in the middle
+
+How a neutron can shake a ring of 12 spins, by how much its momentum and its energy change. Larger dots are more likely. In an endless chain almost everything lies between the two curves, because
+each flipped spin falls apart into two halves:
+
+.. code-block:: python
+
+   ring = SpinModel.heisenberg(12, magnetization=0)
+   p = Plot(title="Spins fall apart in two", x=(0, 2*pi()), y=(0, 3.4), x_label="momentum", y_label="energy", legend=False)
+   p.function(lambda q: pi()/2*abs(sin(q)), color="#999999")
+   p.function(lambda q: pi()*abs(sin(q/2)), color="#999999")
+   for m in range(1, 12):
+       q = 2*pi()*m/12
+       wave = [(exp(I*q*j)/sqrt(12), "z", j) for j in range(12)]
+       for energy, weight in ring.excitations(wave, steps=60):
+           if weight > 0.0003:
+               p.points([(q, energy)], size=2 + 16*sqrt(weight), color="#1f77b4")
+   p.show()
+
+.. image:: _static/gallery/melting_wall.png
+   :alt: A colored map: two halves, one blue and one yellow, with a cone between them that gets wider upwards
+
+Six spins up next to six spins down. The wall between them melts, and the news travels at a fixed speed (time goes up):
+
+.. code-block:: python
+
+   row = SpinModel.heisenberg(12, periodic=False, magnetization=0)
+   times = [Num(k)/4 for k in range(33)]
+   start = ["1/2"]*6 + ["-1/2"]*6
+   spins = [row.evolved_mean([(1, "z", j)], start, times) for j in range(12)]
+   p = Plot(title="A melting wall", x=(0, 11), y=(0, 8), x_label="place", y_label="time", legend=False)
+   p.heatmap(lambda x, t: spins[min(11, int(x + 0.5))][min(32, int(4*t + 0.5))], colors="viridis")
+   p.show()
+
 Data and measurements
 ---------------------
 

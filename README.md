@@ -80,6 +80,7 @@ Arbitrary-precision math in pure Python, with no dependencies.
     HydrogenAtom().state(1).mean(lambda r: r, 0) # 1.5 Bohr radii: wave functions, spins, scattering, equal particles, sums over paths
     HartreeFock("Ne").energy                      # -128.5471 hartrees: atoms, molecules and their spectra
     TightBinding.material("Si").gap(8)           # <BandGap: 1.1713, indirect>: bands of crystals, their vibrations, semiconductors
+    HubbardModel(6, 1, 4, up=3, down=3).ground_energy    # -3.668706179: many particles with forces, magnets, Green's functions
     split_complex(1, 2) * split_complex(3, 4)    # 11 + 10j, and dual, bicomplex or your own hypercomplex numbers
     NumberSystem(max, min, range(4)).describe()  # commutative semiring: your own rules for + and *, and their laws
     Base(3, {"T": -1, "0": 0, "1": 1}).write(5)  # 1TT: any base, with your own digits
@@ -504,6 +505,7 @@ Other coordinates and complex functions work too:
 | `band_theory` | energies of electrons in crystals: tight binding with s, p and d orbitals, nearly free electrons and pseudopotentials, rows of barriers; gaps, effective masses, velocities, densities of states, Fermi energies, pictures of bands |
 | `phonon_theory` | vibrations of any lattice from springs, potentials and charges; sound, densities of states, heat capacity, entropy, Debye temperatures, how far atoms swing |
 | `condensed_matter` | semiconductors with doping, diodes, excitons; currents, thermoelectric voltage and heat from any bands; Lindhard's screening and plasmons; Landau levels and the quantum Hall effect |
+| `many_body` | creators and annihilators with exact algebra; all states of a few particles with any forces; the models of Hubbard, Bose and Hubbard, and Heisenberg; Green's functions, self-energies, entanglement, changes with time; Bogoliubov's particles, mean fields; Bethe's solutions for long rings and endless chains |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `error_propagation` | numbers with an uncertainty that goes along through every formula, also when they are correlated: repeated readings, weighted means, what the uncertainty consists of, rounding for reports, random inputs |
 | `data_tables` | tables whose columns have units: read and write CSV and JSON, filter, sort, group, join, plot |
@@ -643,6 +645,7 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_band_theory.py        # formulas for simple lattices, published gaps and masses, barriers in two ways
     python tests/test_phonon_theory.py      # formulas for chains, laws of heat, ions, sums over the zone in two ways
     python tests/test_condensed_matter.py   # limits with formulas, sum rules, Hall numbers from the states
+    python tests/test_many_body.py          # matrices built in another way, sum rules, chains with formulas
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics

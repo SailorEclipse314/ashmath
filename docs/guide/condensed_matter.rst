@@ -85,3 +85,4 @@ What to watch out for
 - Mobilities don't fall with doping here. Above about 1e17 atoms for each cm^3 the real ones do.
 - Boltzmann's equation needs the time between two hits from you. Nothing here works it out.
 - The electrons of `ElectronGas` only feel the mean field of the others, and those of `LandauLevels` don't feel each other at all. So there is no fractional Hall effect.
+- For a few electrons that do feel each other, see :doc:`many_body`.

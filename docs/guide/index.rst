@@ -101,6 +101,7 @@ Read :doc:`Getting started <../getting_started>` first. The
    band_theory
    phonon_theory
    condensed_matter
+   many_body
    physics
    analytical_mechanics
    celestial_mechanics
