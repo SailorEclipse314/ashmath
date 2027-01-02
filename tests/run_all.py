@@ -20,7 +20,7 @@ NEEDS_CORE = {"test_complex_analysis.py", "test_copies.py", "test_fractals.py", 
               "test_plotting_data.py", "test_plotting_extras.py", "test_plotting_geometry.py", "test_plotting_more.py",
               "test_proven_special.py", "test_special.py"}             # no --python
 PARTS = {"test_docs.py --python": 9, "test_docs.py": 2, "test_fractional.py --python": 3,
-         "test_transforms.py --python": 2, "test_simulations.py --python": 2, "test_relativity.py --python": 2}
+         "test_transforms.py --python": 2, "test_simulations.py --python": 2, "test_relativity.py --python": 2, "test_stochastic_calculus.py --python": 3}
 # About how many seconds each part of the slow ones takes on GitHub. They start first, and are shared evenly
 # between the computers. If a number is wrong, everything still runs, only a bit later.
 SECONDS = {"test_docs.py --python": 280, "test_docs.py": 250, "test_fractional.py --python": 310,
@@ -29,7 +29,7 @@ SECONDS = {"test_docs.py --python": 280, "test_docs.py": 250, "test_fractional.p
            "test_analytical_mechanics.py --python": 280, "test_celestial_mechanics.py --python": 270,
            "test_large_numbers.py --python": 330, "test_infinite_integrals.py --python": 260,
            "test_differential_equations.py --python": 130, "test_simulations.py": 130, "test_formal_verification.py": 120, "test_formal_verification.py --python": 120,
-           "test_functional_analysis.py --python": 200, "test_probability_theory.py --python": 200, "test_operator_theory.py --python": 160,
+           "test_stochastic_calculus.py --python": 300, "test_functional_analysis.py --python": 200, "test_probability_theory.py --python": 200, "test_operator_theory.py --python": 160,
            "test_numerical_algebra.py --python": 180, "test_distributed_mathematics.py --python": 200, "test_fast_algorithms.py --python": 100, "test_asymptotic_analysis.py --python": 100, "test_integral_equations.py --python": 130, "test_lie_theory.py --python": 50,
            "test_approximation_theory.py --python": 200, "test_integro_differential_equations.py --python": 100, "test_summability_theory.py --python": 100,
            "test_functional_differential_equations.py --python": 110, "test_delay_differential_equations.py --python": 70, "test_numerical_pdes.py --python": 100, "test_differential_algebraic_equations.py --python": 100, "test_quantum_mechanics.py --python": 430, "test_quantum_mechanics.py": 95, "test_atomic_physics.py": 40, "test_atomic_physics.py --python": 30, "test_molecular_physics.py --python": 30, "test_molecular_quantum_chemistry.py --python": 200, "test_molecular_quantum_chemistry.py": 50, "test_chemical_physics.py": 10, "test_chemical_physics.py --python": 15}
