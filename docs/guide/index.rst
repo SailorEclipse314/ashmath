@@ -98,6 +98,9 @@ Read :doc:`Getting started <../getting_started>` first. The
    nuclear_physics
    nuclear_structure
    solid_state_physics
+   band_theory
+   phonon_theory
+   condensed_matter
    physics
    analytical_mechanics
    celestial_mechanics

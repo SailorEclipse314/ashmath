@@ -3260,6 +3260,70 @@ What X-rays from a copper tube show of ordinary salt (blue) and of silicon (oran
            p.points([(angle, 0), (angle, ring.intensity)], line=True, size=0.5, width=3, color=color)
    p.show()
 
+Electrons and vibrations in crystals
+------------------------------------
+
+.. image:: _static/gallery/silicon_bands.png
+   :alt: Ten curved lines over a way with five corners, with an empty strip between the lower four and the others
+
+The energies of electrons in silicon along the usual way through its Brillouin zone. Four bands are full (blue), and above the gap they are empty (orange):
+
+.. code-block:: python
+
+   way = TightBinding.material("Si").along(points=50)
+   p = way.plot(-13, 7, colors=["#1f77b4"]*4 + ["#ff7f0e"], title="The bands of silicon")
+   p.show()
+
+.. image:: _static/gallery/graphene_bands.png
+   :alt: Two surfaces, one above the other, that touch in the tips of six cones
+
+Graphene has two bands that touch in six tips. Near them electrons move as if they had no mass:
+
+.. code-block:: python
+
+   p = Plot(dimensions=3, title="Graphene", x=(-2.6, 2.6), y=(-2.6, 2.6), z=(-3, 3), legend=False)
+   r = lambda x, y: sqrt(abs(3 + 2*cos(x*1.42*sqrt(3)) + 4*cos(x*1.42*sqrt(3)/2)*cos(y*1.42*1.5)))
+   p.function(r, colors="plasma")
+   p.function(lambda x, y: -r(x, y), colors="viridis")
+   p.show()
+
+.. image:: _static/gallery/copper_phonons.png
+   :alt: Three lines that start at 0, rise and fall again between five corners
+
+How copper swings, from one number: the stiffness of the springs between neighbors. The lines that go to 0 are sound:
+
+.. code-block:: python
+
+   p = LatticeVibrations(Crystal("Cu"), [27.5]).along().plot(title="Phonons of copper", low=0)
+   p.show()
+
+.. image:: _static/gallery/van_hove.png
+   :alt: Three curves with sharp corners, one of them with a high peak in the middle
+
+How many states there are at each energy on a chain (gray), a square (blue) and a cubic lattice (red). The corners and peaks are van Hove's:
+
+.. code-block:: python
+
+   p = Plot(title="Densities of states", x=(-6.5, 6.5), y=(0, 1), x_label="energy", y_label="states", legend=False)
+   for name, points, color in (("chain", 600, "#999999"), ("square", 100, "#1f77b4"), ("sc", 30, "#d62728")):
+       dos = TightBinding.neighbors(name, [-1]).density_of_states(points)
+       p.points(dos.curve(300), line=True, size=0.5, width=2.5, color=color)
+   p.show()
+
+.. image:: _static/gallery/quantum_hall.png
+   :alt: A line that goes up in flat steps, and a lower one with a peak at each step
+
+The quantum Hall effect. The resistance across the current (blue) goes up in steps that are the same for every sample, and the one along it (red) is 0 on them:
+
+.. code-block:: python
+
+   layer = LandauLevels("3e11", g=3, width="0.0004")
+   fields = [Num(k)/40 for k in range(40, 561)]
+   p = Plot(title="The quantum Hall effect", x=(1, 14), y=(0, 28), x_label="magnetic field in T", y_label="resistance in kilo-ohm", legend=False)
+   p.points([(B, layer.hall_resistance(B, 1).value/1000) for B in fields], line=True, size=0.5, width=2.5, color="#1f77b4")
+   p.points([(B, layer.resistance_along(B, 1).value/1000) for B in fields], line=True, size=0.5, width=2, color="#d62728")
+   p.show()
+
 Data and measurements
 ---------------------
 
