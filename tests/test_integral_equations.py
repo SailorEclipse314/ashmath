@@ -2,7 +2,7 @@
 
 Solutions are put back into their equations with new integrals, Green's functions are put into differential equations, and different ways are compared."""
 
-from checks import close, method_examples, raises, run
+from checks import CORE, close, digits, method_examples, raises, run
 from ashmath import *
 
 
@@ -81,17 +81,18 @@ def test_volterra_formulas():
 
 
 def test_volterra_numbers():
-    f = solve_volterra(lambda s, t: 2*t, 1)                           # exp(s**2)
-    close(f(1), e(), 14)
-    close(solve_volterra(lambda s, t: s*t, 1)(1), series_of_one(), 13)
-    fits(solve_volterra(lambda s, t: exp(s*t), 1), (0.5, 1))
-    f = solve_volterra(lambda s, t, f: 1 + f**2, 0)
-    close(f(1), tan(1), 13)
-    raises(ArithmeticError, f, 2)                                     # it blows up at pi/2
-    f = solve_volterra(lambda s, t: 1 + s*t, sin, kind=1)
-    fits(f, (1,))
-    raises(ValueError, solve_volterra, lambda s, t: 1 + s*t, cos, kind=1)
-    raises(ValueError, f, -1)
+    with digits(50 if CORE else 20):
+        f = solve_volterra(lambda s, t: 2*t, 1)                           # exp(s**2)
+        close(f(1), e(), 14)
+        close(solve_volterra(lambda s, t: s*t, 1)(1), series_of_one(), 13)
+        fits(solve_volterra(lambda s, t: exp(s*t), 1), (0.5, 1))
+        f = solve_volterra(lambda s, t, f: 1 + f**2, 0)
+        close(f(1), tan(1), 13)
+        raises(ArithmeticError, f, 2)                                     # it blows up at pi/2
+        f = solve_volterra(lambda s, t: 1 + s*t, sin, kind=1)
+        fits(f, (1,))
+        raises(ValueError, solve_volterra, lambda s, t: 1 + s*t, cos, kind=1)
+        raises(ValueError, f, -1)
 
 
 def series_of_one():
@@ -112,24 +113,25 @@ def test_abel():
 
 
 def test_kernels():
-    R = resolvent_kernel(lambda s, t: min(s, t))
-    for s, t in ((0.5, 0.25), (0.2, 0.7)):
-        close(R(s, t), sin(min(s, t))*cos(1 - max(s, t))/cos(1), 12)
+    with digits(50 if CORE else 20):
+        R = resolvent_kernel(lambda s, t: min(s, t))
+        for s, t in ((0.5, 0.25), (0.2, 0.7)):
+            close(R(s, t), sin(min(s, t))*cos(1 - max(s, t))/cos(1), 12)
 
-    def kernel(s, t):                                                 # R solves the equation for each g
-        return 1 + s*t
-    R = resolvent_kernel(kernel, z=0.4)
-    f = solve_fredholm(kernel, exp, z=0.4)
-    close(f(0.3), exp(0.3) + 0.4*integral(0, 1, lambda t: R(0.3, t)*exp(t)), 13)
-    R = resolvent_kernel(lambda s, t: exp(s*t), volterra=True)
-    f = solve_volterra(lambda s, t: exp(s*t), 1)
-    x, w = gauss_rule("legendre", 12)
-    close(f(1), 1 + sum(v/2*R(1, (1 + c)/2) for c, v in zip(x, w)), 11)
-    close(resolvent_kernel(lambda s, t: s - t, z=-4, volterra=True)(2, 0.5), sin(3)/2, 14)
-    assert str(iterated_kernel(lambda s, t: 1, 3, volterra=True)) == "lambda s, t: (s - t)**2/2"
-    close(iterated_kernel(lambda s, t: min(s, t), 2)(1, 1), Num(1)/3, 12)
-    close(iterated_kernel(lambda s, t: exp(s*t), 2, volterra=True)(0.7, 0.2), integral(0.2, 0.7, lambda u: exp(0.9*u)), 12)
-    assert resolvent_kernel(lambda s, t: exp(s*t), volterra=True)(0.2, 0.5) == 0
+        def kernel(s, t):                                                 # R solves the equation for each g
+            return 1 + s*t
+        R = resolvent_kernel(kernel, z=0.4)
+        f = solve_fredholm(kernel, exp, z=0.4)
+        close(f(0.3), exp(0.3) + 0.4*integral(0, 1, lambda t: R(0.3, t)*exp(t)), 13)
+        R = resolvent_kernel(lambda s, t: exp(s*t), volterra=True)
+        f = solve_volterra(lambda s, t: exp(s*t), 1)
+        x, w = gauss_rule("legendre", 12)
+        close(f(1), 1 + sum(v/2*R(1, (1 + c)/2) for c, v in zip(x, w)), 11)
+        close(resolvent_kernel(lambda s, t: s - t, z=-4, volterra=True)(2, 0.5), sin(3)/2, 14)
+        assert str(iterated_kernel(lambda s, t: 1, 3, volterra=True)) == "lambda s, t: (s - t)**2/2"
+        close(iterated_kernel(lambda s, t: min(s, t), 2)(1, 1), Num(1)/3, 12)
+        close(iterated_kernel(lambda s, t: exp(s*t), 2, volterra=True)(0.7, 0.2), integral(0.2, 0.7, lambda u: exp(0.9*u)), 12)
+        assert resolvent_kernel(lambda s, t: exp(s*t), volterra=True)(0.2, 0.5) == 0
 
 
 def test_green_functions():

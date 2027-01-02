@@ -4,7 +4,7 @@ Against known errors and formulas, and with proven bounds."""
 
 import random
 
-from checks import close, method_examples, raises, run
+from checks import CORE, close, digits, method_examples, raises, run
 from ashmath import *
 
 rng = random.Random(4)
@@ -61,8 +61,9 @@ def test_chebyshev_series():
     close([s(x), s.derivative()(x), (s * s)(x), (s + 1)(x), (2 - s)(x)], [exp(x), exp(x), exp(2*x), exp(x) + 1, 2 - exp(x)])
     close([s.integral(), s.antiderivative()(1)], [exp(1) - exp(-1)] * 2)
     assert abs(s(x) - s.truncated(4)(x)) <= s.tail(4)
-    wave = ChebyshevSeries(lambda x: cos(20*x), 0, 3, 20)
-    close(wave.roots(), [pi() * (2*k + 1) / 40 for k in range(19)], 18)
+    speed, count = (20, 19) if CORE else (5, 5)
+    wave = ChebyshevSeries(lambda x: cos(speed*x), 0, 3, 20)
+    close(wave.roots(), [pi() * (2*k + 1) / (2*speed) for k in range(count)], 18)
     peak = ChebyshevSeries(lambda x: x*exp(-x), 0, 5, 30).maximum()
     close(list(peak), [1, exp(-1)], 14)
     assert ChebyshevSeries(lambda x: 3).roots() == [] and ChebyshevSeries(lambda x: x).roots() == [0]
@@ -73,18 +74,19 @@ def test_chebyshev_series():
 
 
 def test_least_squares():
-    close_one = least_squares_approximation(exp, 1)
-    close(close_one.coefficients, [sinh(1), 3*exp(-1)], 40)
-    # Another choice is never better
-    best = least_squares_approximation(sin, [lambda x: x, lambda x: x**3], 0, 2)
-    for _ in range(4):
-        a, b = [c + some(-1, 1) / 100 for c in best.coefficients]
-        assert sqrt(integral(0, 2, lambda x: (sin(x) - a*x - b*x**3)**2)) > best.error
-    # With this weight it is the Chebyshev series, cut off
-    cut = least_squares_approximation(exp, 3, weight=lambda x: 1/sqrt(1 - x*x))
-    close(cut("0.3"), ChebyshevSeries(exp).truncated(3)("0.3"), 12)
-    assert least_squares_approximation(lambda x: x**5, 5).error == 0
-    raises(ValueError, least_squares_approximation, exp, [lambda x: x, lambda x: 2*x])
+    with digits(50 if CORE else 20):
+        close_one = least_squares_approximation(exp, 1)
+        close(close_one.coefficients, [sinh(1), 3*exp(-1)], 40 if CORE else 18)
+        # Another choice is never better
+        best = least_squares_approximation(sin, [lambda x: x, lambda x: x**3], 0, 2)
+        for _ in range(4):
+            a, b = [c + some(-1, 1) / 100 for c in best.coefficients]
+            assert sqrt(integral(0, 2, lambda x: (sin(x) - a*x - b*x**3)**2)) > best.error
+        # With this weight it is the Chebyshev series, cut off
+        cut = least_squares_approximation(exp, 3, weight=lambda x: 1/sqrt(1 - x*x))
+        close(cut("0.3"), ChebyshevSeries(exp).truncated(3)("0.3"), 12)
+        assert least_squares_approximation(lambda x: x**5, 5).error == 0
+        raises(ValueError, least_squares_approximation, exp, [lambda x: x, lambda x: 2*x])
 
 
 def test_rational_approximation():

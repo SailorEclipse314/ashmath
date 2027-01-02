@@ -40,31 +40,53 @@ _TWO = {"add": lambda x, y: x + y, "sub": lambda x, y: x - y, "mul": lambda x, y
 
 def apply_steps(steps, end, inputs):
     """A formula at every place of some arrays, which are bytes of floats."""
-    done = []
+    done, same = [], []                      # same: is it one number everywhere? Then it is worked out only once
     columns = [array("d", data) for data in inputs]
     count = len(columns[0])
     for kind, a, b, extra in steps:
         if kind == "var":
             done.append(columns[a])
+            same.append(False)
             continue
         if kind == "c":
             if extra.imag:
                 raise ValueError("this formula has complex numbers")
             done.append([extra.real] * count)
+            same.append(True)
             continue
         if kind == "power" and steps[b][0] == "c" and steps[b][3].real == int(steps[b][3].real) and abs(steps[b][3].real) <= 64:
             n = int(steps[b][3].real)
-            work, inputs = (lambda x: _whole_power(x, n)), [done[a]]
+            work, places = (lambda x: _whole_power(x, n)), [a]
         elif kind == "root":
-            work, inputs = (lambda x: x ** (1 / extra) if x >= 0 else floats.nan), [done[a]]
+            work, places = (lambda x: x ** (1 / extra) if x >= 0 else floats.nan), [a]
         elif kind in _ONE:
-            work, inputs = _ONE[kind], [done[a]]
+            work, places = _ONE[kind], [a]
         elif kind in _TWO:
-            work, inputs = _TWO[kind], [done[a], done[b]]
+            work, places = _TWO[kind], [a, b]
         else:
             raise ValueError(f"{kind.split('_')[0]}(x) needs ashmath's C++ core for an array")
-        done.append([_value(work, x) for x in zip(*inputs)])
+        same.append(all([same[k] for k in places]))
+        if same[-1]:
+            done.append(_everywhere(kind, work, [done[k][:1] for k in places]) * count)
+        else:
+            done.append(_everywhere(kind, work, [done[k] for k in places]))
     return array("d", [x if floats.isfinite(x) else floats.nan for x in done[end]]).tobytes()
+
+
+def _everywhere(kind, work, lists):
+    """The list of work(x) or work(x, y)."""
+    if kind == "add":                        # these three have no errors, and keep nan
+        return [x + y for x, y in zip(*lists)]
+    if kind == "sub":
+        return [x - y for x, y in zip(*lists)]
+    if kind == "mul":
+        return [x * y for x, y in zip(*lists)]
+    try:
+        if len(lists) == 1:
+            return [work(x) if x == x else x for x in lists[0]]
+        return [work(x, y) if x == x and y == y else floats.nan for x, y in zip(*lists)]
+    except (ArithmeticError, ValueError):    # some place has no value, so look at each
+        return [_value(work, x) for x in zip(*lists)]
 
 
 def _value(work, x):

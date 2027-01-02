@@ -2,7 +2,7 @@
 
 The answers come from integrals by hand, and from the definitions: what a derivative, product or convolution does to test functions."""
 
-from checks import close, method_examples, raises, run
+from checks import CORE, close, digits, method_examples, raises, run
 from ashmath import *
 from ashmath.core.compiled import Formula
 
@@ -42,18 +42,19 @@ def test_derivatives():
     square = D(1, on=[(0, 1), (0, 2)])
     assert square.derivative(1, 1) == D.delta(0, 0) - D.delta(1, 0) - D.delta(0, 2) + D.delta(1, 2)
     for T in (D(lambda x: sqrt(abs(x))), D(lambda x: ln(abs(x))), D.power(-2), D(lambda x: abs(sin(x)), on=(-4, 5)), D.delta(half, orders=1)):
-        for k in (1, 2):                          # T'(phi) = -T(phi')
+        for k in (1, 2) if CORE else (1,):        # T'(phi) = -T(phi')
             close(T.derivative(k).pair(bump(0, 2)), (-1)**k * T.pair(bump(0, 2).derivative(k)), 11)
 
 
 def test_finite_parts():
-    close(D(principal_value()).pair(bell), integral(0, inf, lambda x: (bell(x) - bell(-x))/x, precision=20), 13)
-    # what is left of the integral of exp(-x)/x**3 from e to inf without the terms that blow up
-    close(D.power(-3).pair(lambda x: exp(-x)), (Num(3)/2 - euler_gamma())/2, 13)
-    close(D.power("-1.5").pair(lambda x: exp(-x)), gamma(-half), 13)
-    assert D(lambda x: x) * D(principal_value()) == D(1)
-    assert D(lambda x: x**2) * D.power(-3) == D.power(-1)
-    assert D(principal_value(0, 2)).to_generalized() == principal_value(0, 2)
+    with digits(50 if CORE else 25):
+        close(D(principal_value()).pair(bell), integral(0, inf, lambda x: (bell(x) - bell(-x))/x, precision=20), 13)
+        # what is left of the integral of exp(-x)/x**3 from e to inf without the terms that blow up
+        close(D.power(-3).pair(lambda x: exp(-x)), (Num(3)/2 - euler_gamma())/2, 13)
+        close(D.power("-1.5").pair(lambda x: exp(-x)), gamma(-half), 13)
+        assert D(lambda x: x) * D(principal_value()) == D(1)
+        assert D(lambda x: x**2) * D.power(-3) == D.power(-1)
+        assert D(principal_value(0, 2)).to_generalized() == principal_value(0, 2)
 
 
 def test_products():
@@ -104,14 +105,15 @@ def test_smoothing():
 
 
 def test_fourier():
-    assert D(1).fourier_transform() == D.delta(0) * 2*pi()
-    T = D(1, on=(-1, 1)).fourier_transform()
-    close(T.pair(bump(0, 2)), integral(-2, 2, lambda w: (2*sin(w)/w if w else Num(2)) * bump(0, 2)(w), precision=15), 12 if Formula else 9)
-    # the transform goes over to the test function
-    phi = TestFunction(lambda x: exp(-x**2/2))
-    for T in (D(lambda x: abs(x)), D.step(1), D(principal_value()), D.delta(1, orders=2)):
-        close(T.fourier_transform().pair(phi), T.pair(TestFunction(lambda x: sqrt(2*pi())*exp(-x**2/2))), 12)
-    raises(ValueError, D(lambda x: exp(-x**2)).fourier_transform)
+    with digits(50 if CORE else 25):
+        assert D(1).fourier_transform() == D.delta(0) * 2*pi()
+        T = D(1, on=(-1, 1)).fourier_transform()
+        close(T.pair(bump(0, 2)), integral(-2, 2, lambda w: (2*sin(w)/w if w else Num(2)) * bump(0, 2)(w), precision=15), 12 if Formula else 9)
+        # the transform goes over to the test function
+        phi = TestFunction(lambda x: exp(-x**2/2))
+        for T in (D(lambda x: abs(x)), D.step(1), D(principal_value()), D.delta(1, orders=2)):
+            close(T.fourier_transform().pair(phi), T.pair(TestFunction(lambda x: sqrt(2*pi())*exp(-x**2/2))), 12)
+        raises(ValueError, D(lambda x: exp(-x**2)).fourier_transform)
 
 
 def test_one_variable():

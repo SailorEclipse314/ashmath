@@ -520,6 +520,22 @@ def _values(shells, point, order):
     return out
 
 
+_KEPT = []                                       # the last shells, points, order, and what _values_of gave
+_MOST = 10_000_000                               # floats to keep, 80 MB
+
+
+def _values_of(shells, points, order):
+    """_values at each point, for points as bytes. Each step of a calculation needs the same ones twice, so the last are kept if they aren't too many."""
+    if _KEPT and _KEPT[0] is shells and _KEPT[1] == points and _KEPT[2] == order:
+        return _KEPT[3]
+    found = (_values(shells, p, order) for p in to_rows(points, 3))
+    if len(points) // 24 * size_of(shells) * (1, 4, 10)[order] > _MOST:
+        return found
+    found = [[array("d", x) for x in v] for v in found]
+    _KEPT[:] = [shells, points, order, found]
+    return found
+
+
 def values_at(shells, points):
     """The values of all functions at each point, as rows."""
     if _native:
@@ -534,8 +550,7 @@ def density_at(shells, points, densities, gradient):
         found = _native.chemistry_density(packed(shells), points, [to_bytes(D) for D in densities], gradient)
         return [found[k:k + kinds] for k in range(0, len(found), kinds)]
     out = [[array("d") for _ in range(kinds)] for _ in densities]
-    for p in to_rows(points, 3):
-        v = _values(shells, p, int(gradient))
+    for v in _values_of(shells, points, int(gradient)):
         for D, lists in zip(densities, out):
             half = [dot(row, v[0]) for row in D]
             for kind, x in enumerate(lists):
@@ -549,10 +564,9 @@ def potential_matrix(shells, points, parts):
     if _native:
         return to_rows(_native.chemistry_potential(packed(shells), points, parts), n)
     out, lists = [[0.0] * n for _ in range(n)], [array("d", x) for x in parts]
-    for p, *w in zip(to_rows(points, 3), *lists):
+    for v, *w in zip(_values_of(shells, points, 1 if len(parts) > 1 else 0), *lists):
         if not any(w):
             continue
-        v = _values(shells, p, 1 if len(w) > 1 else 0)
         half = [w[0] / 2 * c for c in v[0]]
         for weight, slope in zip(w[1:], v[1:]):
             half = [a + weight * b for a, b in zip(half, slope)]

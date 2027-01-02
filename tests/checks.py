@@ -7,6 +7,7 @@ With --part=2/3 they do only the second of three parts, so that run_all.py can d
 
 import os
 import sys
+from contextlib import contextmanager
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -16,6 +17,17 @@ if "--python" in sys.argv:
 from ashmath import Matrix, Num, Vector
 
 TINY = Num(10) ** -45
+CORE = "--python" not in sys.argv                  # without it the slowest checks are smaller
+
+
+@contextmanager
+def digits(n):
+    """Work with n digits inside a with block."""
+    old, Num.precision = Num.precision, n
+    try:
+        yield
+    finally:
+        Num.precision = old
 
 
 def my_part(items):

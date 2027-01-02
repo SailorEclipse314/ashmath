@@ -9,12 +9,22 @@ except (ImportError, AttributeError):    # not built, or built from older code
 __all__ = []
 
 
+_TENS = [10 ** k for k in range(1300)]           # kept, because every sum and product counts digits
+
+
 def _digits(n):
     """How many decimal digits abs(n) has (0 has none)."""
     n = abs(n)
     if n == 0:
         return 0
-    d = n.bit_length() * 30103 // 100000
+    bits = n.bit_length()
+    d = bits * 30103 // 100000                  # right, or one off
+    if bits < 4000:
+        if d and _TENS[d - 1] > n:
+            d -= 1
+        while _TENS[d] <= n:
+            d += 1
+        return d
     while 10 ** d <= n:
         d += 1
     while 10 ** (d - 1) > n:

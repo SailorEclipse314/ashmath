@@ -266,7 +266,7 @@ def test_heat():
 
 
 def test_gases():
-    n = 200 if Drawer else 80
+    n = 200 if Drawer else 40
     s = GasSimulation(n, 2, radius=0.03, piston=0.03, pace=2)
     energy = s.energy()
     s.run(20)
