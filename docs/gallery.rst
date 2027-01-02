@@ -3178,6 +3178,88 @@ A mixture that never comes to rest: the Brusselator, four reactions whose amount
        p.points([(t, mixture(t)[name]) for t in times], line=True, size=0.5, width=2.5, color=color)
    p.show()
 
+Nuclei and crystals
+-------------------
+
+.. image:: _static/gallery/nilsson_levels.png
+   :alt: Lines that start together in a few points in the middle and spread out to both sides
+
+The orbits of protons in a nucleus that is stretched (to the right) or pressed flat (to the left). In the middle it's round, and the gaps there are the magic numbers:
+
+.. code-block:: python
+
+   model = NilssonModel("p")
+   lines = {}
+   for k in range(-15, 16):
+       for orbit in model.levels(Num(k)/50, 4):
+           lines.setdefault((orbit.name, orbit.parity), []).append((Num(k)/50, orbit.energy))
+   p = Plot(title="Nilsson's levels", x=(-0.3, 0.3), y=(2, 5.6), x_label="deformation", y_label="energy in hbar omega", legend=False)
+   for (name, parity), points in lines.items():
+       p.points(points, line=True, size=0.5, width=2, color="#1f77b4" if parity > 0 else "#d62728")
+   p.show()
+
+.. image:: _static/gallery/nuclides.png
+   :alt: A long narrow band of colored points from the lower left to the upper right, with black ones along its middle
+
+All nuclides with a known half-life. The black ones are stable, and the brighter a color, the shorter they live. Light nuclei have as many neutrons as protons, heavy ones more:
+
+.. code-block:: python
+
+   colors = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"]
+   groups = {"#000000": [x for x in Nuclide.known() if x.stable]}
+   for x in Nuclide.known():
+       if x.half_life:
+           power = log(x.half_life.to("s").value, 10)
+           groups.setdefault(colors[sum(power < limit for limit in (7, 3, 0, -3))], []).append(x)
+   p = Plot(title="Chart of nuclides", x=(0, 180), y=(0, 120), x_label="neutrons", y_label="protons", legend=False)
+   for color, found in groups.items():
+       p.points([(x.N, x.Z) for x in found], size=3.5, color=color)
+   p.show()
+
+.. image:: _static/gallery/technetium.png
+   :alt: A curve that falls, and one that rises from 0 and then falls together with it
+
+Molybdenum-99 (blue) decays into technetium-99m (red), which hospitals wash out each morning. After a day there is enough again:
+
+.. code-block:: python
+
+   chain = DecayChain({"Mo-99": ("65.9 h", {"Tc-99m": "0.875", "Tc-99": "0.125"}), "Tc-99m": ("6.01 h", "Tc-99")})
+   hours = range(0, 121, 2)
+   found = [chain.activity({"Mo-99": 1e15}, Quantity(t, "h")) for t in hours]
+   p = Plot(title="Technetium for hospitals", x=(0, 120), y=(0, 3.1), x_label="hours", y_label="decays per second, in billions", legend=False)
+   for name, color in (("Mo-99", "#1f77b4"), ("Tc-99m", "#d62728")):
+       p.points([(t, activity[name].value/10**9) for t, activity in zip(hours, found)], line=True, size=0.5, width=2.5, color=color)
+   p.show()
+
+.. image:: _static/gallery/brillouin_zone.png
+   :alt: The edges of a body with 8 sides that have six corners and 6 squares
+
+The first Brillouin zone of copper: all waves that are really different on its lattice. The red points are the closest ones of the reciprocal lattice:
+
+.. code-block:: python
+
+   copper = CrystalLattice("fcc", "3.615")
+   zone = copper.brillouin_zone()
+   p = Plot(dimensions=3, title="The Brillouin zone of copper", x=(-2, 2), y=(-2, 2), z=(-2, 2), legend=False)
+   for a, b in zone.edges():
+       p.points([tuple(zone.vertices[a]), tuple(zone.vertices[b])], line=True, size=4, width=3, color="#1f77b4")
+   p.points([tuple(g) for g in copper.reciprocal().points(3.1)], size=9, color="#d62728")
+   p.show()
+
+.. image:: _static/gallery/powder_rings.png
+   :alt: Narrow peaks of different heights
+
+What X-rays from a copper tube show of ordinary salt (blue) and of silicon (orange). Each crystal has its own pattern, so this tells what a powder is made of:
+
+.. code-block:: python
+
+   p = Plot(title="Salt and silicon in X-rays", x=(20, 80), y=(0, 105), x_label="angle in degrees", y_label="brightness", legend=False)
+   for name, color in (("NaCl", "#1f77b4"), ("Si", "#ff7f0e")):
+       for ring in Crystal(name).powder_pattern("1.5406", highest_angle="80 deg"):
+           angle = ring.angle*180/pi()
+           p.points([(angle, 0), (angle, ring.intensity)], line=True, size=0.5, width=3, color=color)
+   p.show()
+
 Data and measurements
 ---------------------
 

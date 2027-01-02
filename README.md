@@ -497,6 +497,9 @@ Other coordinates and complex functions work too:
 | `spectroscopy` | selection rules, strengths and lifetimes, natural, Doppler and Voigt widths; the spectra of hydrogen, and of molecules that turn and swing; Raman's scattering; Franck-Condon factors |
 | `molecular_quantum_chemistry` | molecules from first principles: Gaussian basis sets, Hartree-Fock, density functionals, perturbation theory, configuration interaction; best shapes, transition states, vibrations, dipoles, orbitals, excited states |
 | `chemical_physics` | reaction rates by Arrhenius, Eyring and Marcus, tunneling; many reactions at once and their balance; entropy and heat of gases, transition states, RRKM; energy surfaces with their passes and paths, and atoms that roll over them |
+| `nuclear_physics` | 3558 nuclides with their measured masses, half-lives and decays (NUBASE2020), and the liquid drop; decay chains, ages of rocks, alpha, beta and gamma decay; reactions with their energies, fusion in stars; cross sections of Rutherford, Mott, Breit and Wigner, Klein and Nishina |
+| `nuclear_structure` | the shell model with magic numbers, spins and moments; Nilsson's orbits in long nuclei; pairing; protons and neutrons with any force between them; rotating nuclei and interacting bosons |
+| `solid_state_physics` | the 14 lattices, reciprocal lattice, Brillouin zones and symmetry; crystals with density, neighbors, Madelung's constant; X-ray and neutron diffraction; metals by Drude and Sommerfeld |
 | `physics` | numbers with units that convert and check themselves; the equations of a first college course, from motion to nuclei, and hundreds more, solved for any letter; your own equations; thermodynamic potentials, states, liquid and gas, engines; energy levels, quantum gases and the Ising model; electromagnetic fields with Maxwell's equations to check and solve, fields of charges, wires, antennas and waveguides; lenses, thin films, polarized light, diffraction, laser beams, nonlinear optics; waves, drums, rooms and sound; flows around cylinders and wings, boundary layers, and checking the Navier-Stokes equations; stress and strain, elastic materials, and beams; large deformations and rubber; the atmosphere, shock waves, airfoils and wings; plasmas, their waves and drifts, and fusion; magnetohydrodynamic waves, liquid metal, tokamaks and stellar winds |
 | `error_propagation` | numbers with an uncertainty that goes along through every formula, also when they are correlated: repeated readings, weighted means, what the uncertainty consists of, rounding for reports, random inputs |
 | `data_tables` | tables whose columns have units: read and write CSV and JSON, filter, sort, group, join, plot |
@@ -630,6 +633,9 @@ Or one at a time. Quick checks, then one file for each folder:
     python tests/test_spectroscopy.py       # sum rules, measured lines, widths against integrals
     python tests/test_molecular_quantum_chemistry.py  # PySCF's energies, exact limits, forces against slopes
     python tests/test_chemical_physics.py   # formulas, measured entropies, known passes, rates in two ways
+    python tests/test_nuclear_physics.py    # measured energies, formulas of Bateman and Gamow, cross sections
+    python tests/test_nuclear_structure.py  # exact limits, forces against integrals, measured levels
+    python tests/test_solid_state_physics.py  # known sums over crystals, rings of powders, cells, metals from tables
     python tests/test_physics.py            # units, and every equation solved for every letter
     python tests/test_electromagnetism.py   # fields put into Maxwell's equations
     python tests/test_optics.py             # lenses, films, lasers, nonlinear optics
