@@ -715,22 +715,41 @@ class MolecularVibrations:
                 raise ValueError(f"there is no angle {key}")
             for i, j, q in found:
                 rows += [(100 * float(k), row) for row in _bending(places, i, j, q)]                # 1e-18 J/angstrom^2 is 100 N/m
-        scale = [1 / floats.sqrt(w) for w in m for _ in range(3)]
-        H = [[0.0] * (3 * n) for _ in range(3 * n)]
+        H = [[0.0] * (3 * n) for _ in range(3 * n)]                            # in N/m
         for k, row in rows:
-            row = [c * s for c, s in zip(row, scale)]
             for a, x in enumerate(row):
                 if x:
                     H[a] = [u + k * x * y for u, y in zip(H[a], row)]
+        self._find(H, places, m)
+
+    @classmethod
+    def _of(cls, molecule, H):
+        """From the matrix of all second derivatives of the energy in N/m. Directions where the energy falls give wave numbers below 0."""
+        self = cls.__new__(cls)
+        self.molecule = molecule
+        self._find(H, *molecule._centered(), signs=True)
+        return self
+
+    def _find(self, H, places, m, signs=False):
+        self.intensities, n = None, len(places)
+        scale = [1 / floats.sqrt(w) for w in m for _ in range(3)]
+        H = [[c * s * t for c, t in zip(row, scale)] for row, s in zip(H, scale)]
         # Motions of the whole molecule cost nothing. They are moved away, so that soft vibrations can't mix with them.
         whole = _rigid(places, m)
+        if signs:                                                              # and what they have from errors is taken out
+            for v in whole:
+                H = [_minus(row, [_dot(row, v) * c for c in v]) for row in H]
+            H = [list(c) for c in zip(*H)]
+            for v in whole:
+                H = [_minus(row, [_dot(row, v) * c for c in v]) for row in H]
         top = max([sum(abs(c) for c in row) for row in H] + [1.0])
         for v in whole:
             for a, x in enumerate(v):
                 H[a] = [u + 10 * top * x * y for u, y in zip(H[a], v)]
         found = _eigen(H)[:3 * n - len(whole)]
         unit = 1 / (2 * floats.pi * float(speed_of_light.value) * 100) / floats.sqrt(float(atomic_mass.value))
-        self.frequencies = [_shown(floats.sqrt(max(v, 0.0)) * unit, 9) if v > 1e-9 * top else Num(0) for v, _ in found]
+        self.frequencies = [_shown(floats.sqrt(v) * unit, 9) if v > 1e-9 * top else _shown(-floats.sqrt(-v) * unit, 9) if signs and v < -1e-9 * top else Num(0)
+                            for v, _ in found]
         self._vectors = [v for _, v in found]
         self._scale = scale
         self.symmetries = self._find_symmetries(places)
@@ -824,7 +843,7 @@ class MolecularVibrations:
         >>> round(Molecule("water").vibrations({("O", "H"): 766}, {("H", "O", "H"): 0.645}).zero_point_energy().value, 3)
         0.558
         """
-        wave = sum(self.frequencies, Num(0)) * 50
+        wave = sum((f for f in self.frequencies if f > 0), Num(0)) * 50
         return Quantity(wave * planck_constant.value * speed_of_light.value, "J").to("eV")
 
 
