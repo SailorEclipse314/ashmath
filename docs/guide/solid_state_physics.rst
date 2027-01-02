@@ -4,7 +4,8 @@ Solid-state physics
 .. currentmodule:: ashmath
 
 Crystals and their lattices, what X-rays see, and electrons that move freely in metals. Lengths are in angstrom unless you give a unit. The heat of solids is in :doc:`thermodynamics`
-with `debye_heat_capacity`, and stress and strain in :doc:`elasticity`.
+with `debye_heat_capacity`, and stress and strain in :doc:`elasticity`. What electrons and vibrations do in crystals is in :doc:`band_theory`,
+:doc:`phonon_theory` and :doc:`condensed_matter`.
 
 Lattices
 --------

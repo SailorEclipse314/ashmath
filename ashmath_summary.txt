@@ -1,5 +1,5 @@
 ASHMATH - PROJECT SUMMARY
-As of January 1, 2027
+As of January 2, 2027
 
 
 1. WHAT IT IS
@@ -11,9 +11,9 @@ fractions either: every formula in it is its own, also for ordinary floats. The 
 parts also come in C++, written from scratch (section 19). Without a C++
 compiler everything still works in Python alone, only slower.
 
-It has 1744 public names in about 277,000 lines of Python and 27,000 of C++.
-It began as one file, num.py, and is now a package of 722 Python files in
-82 folders (section 23).
+It has 1816 public names in about 290,000 lines of Python and 27,000 of C++.
+It began as one file, num.py, and is now a package of 766 Python files in
+90 folders (section 23).
 
     from ashmath import *
 
@@ -2552,6 +2552,43 @@ SommerfeldMetal("Cu"), SommerfeldMetal(density, mass)        .fermi_energy  .fer
 
     Crystal("NaCl").madelung_constant({"Na": 1, "Cl": -1})   1.747564595
 
+Band theory (folder band_theory). Energies in eV, lengths in angstrom, waves in 1/angstrom
+
+TightBinding(lattice, places, [(from, to, cell, energy), ...], energies, spins)      lattice: a CrystalLattice, a length (a chain), or two vectors (flat)
+TightBinding.neighbors("honeycomb", [-2.7], a="2.46")        also "chain" "square" "triangular" "kagome" "lieb" "sc" "bcc" "fcc" "diamond", or a Crystal
+TightBinding.slater_koster(crystal, {"Si": {"s": E, "p": E}}, {("Si", "Si"): {"ss sigma": V, "pp pi": V}}, shells)   TightBinding.material("Si")
+PlaneWaveBands(lattice, {(1, 1, 1): V}, bands, cutoff)       PlaneWaveBands.material("GaAs")       KronigPenney(period, width, height, bands, mass)  .discriminant(E)
+BandStructure(lattice, lambda kx, ky: matrix, spins)         all of them have
+    .energies("X")  .states(k)  .hamiltonian(k)  .velocity(k, band)  .effective_mass(k, band, direction)  .gap(electrons)  .band_range(band)  .fermi_energy(electrons)
+    .density_of_states(points)  .along("G X M G", points)  .special_points
+a BandGap has .size  .direct  .optical  .top  .bottom  .top_wave  .bottom_wave           a ZonePath has .ticks  .bands  .waves  .plot(low, high, colors)
+a DensityOfStates: dos(E)  .count(E)  .energy_with(count)  .curve(points)  .lowest  .highest       (the last two are in solid_state_physics)
+
+    TightBinding.material("Si").gap(8)                       <BandGap: 1.1713, indirect>
+
+Phonon theory (folder phonon_theory). Frequencies in THz, springs in N/m
+
+LatticeVibrations(Crystal("Cu"), [27.5])                     springs for each shell of neighbors: K or (along, across), or {("Na", "Cl"): [...]}; masses, charges
+LatticeVibrations.chain(masses, springs, a)                  LatticeVibrations.from_potential(crystal, potential, reach, masses, charges)  .pressure()
+    .frequencies("X")  .modes(k)  .group_velocity(k, branch)  .sound_speeds(direction)  .is_stable()  .along(path)  .density_of_states(points)
+    .heat_capacity(T)  .energy(T)  .zero_point_energy()  .entropy(T)  .free_energy(T)  .debye_temperature(T)  .mean_square_displacement(T, atom)
+
+    LatticeVibrations(Crystal("Cu"), [27.5]).heat_capacity(300)        23.6 J/(mol K)
+
+Condensed matter physics (folder condensed_matter)
+
+Semiconductor("Si", donors, acceptors, donor_energy, ...)    densities for each cm^3    .gap(T)  .carriers(T)  .chemical_potential(T)  .intrinsic_density(T)  .effective_densities(T)
+    .conductivity(T)  .resistivity(T)  .hall_coefficient(T)  .donor()  .exciton()
+PNJunction("Si", acceptors, donors, temperature, lifetime)   .built_in_voltage  .width(V)  .sides(V)  .field(V)  .capacitance(V)  .current_density(V)  .profile(V)
+BoltzmannTransport(bands, electrons, time, points)           .conductivity(T)  .seebeck(T)  .thermal_conductivity(T)  .lorenz_number(T)  .chemical_potential(T)
+bloch_gruneisen_resistivity(T, debye_temperature, (T0, known), residual)
+ElectronGas("Al", mass, background)                          .permittivity(q, energy)  .screening_length  .plasmon_energy(q)  .screened_potential(r, charge)
+lindhard_function(x, dimension)
+LandauLevels(density, mass, velocity, g, valleys, width)     .filling(B)  .energies(B, count)  .degeneracy(B)  .hall_resistance(B, T)  .resistance_along(B, T)  .chemical_potential(B)
+lattice_hall_numbers(p, q)
+
+    LandauLevels("3e11").hall_resistance(6)                  12906.40373 ohm
+
 Physics (folder physics)
 
 Quantity("5 m/s"), Quantity(5, "m/s")
@@ -3687,7 +3724,7 @@ test_complex_interval.py (random checks), test_proofs.py (the proven_
 functions), test_complex_analysis.py (those for complex functions, which need
 the C++ core), test_proven_special.py (special functions in proofs, also with
 the C++ core), test_differences.py (finite differences and sums as formulas),
-test_umbral.py (umbral calculus), test_surreal_numbers.py (arithmetic, sign expansions both ways, birthdays), test_formal_verification.py (systems against trying all ways, programs against running them, also after changing them at random), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_numerical_pdes.py (against exact solutions, estimated errors against true ones, nothing gets lost), test_differential_algebraic_equations.py (against formulas, ordinary equations, and systems made from known ones), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_quantum_mechanics.py (levels, scattering, spins and paths against formulas and against each other), test_atomic_physics.py (measured lines, published energies), test_molecular_physics.py (symmetry, exact energies, measured distances), test_spectroscopy.py (sum rules, measured lines), test_molecular_quantum_chemistry.py (PySCF's energies, exact limits), test_chemical_physics.py (formulas, measured entropies, known passes), test_nuclear_physics.py (measured energies, formulas, cross sections), test_nuclear_structure.py (exact limits, forces against integrals), test_solid_state_physics.py (known sums over crystals, rings, cells, metals), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
+test_umbral.py (umbral calculus), test_surreal_numbers.py (arithmetic, sign expansions both ways, birthdays), test_formal_verification.py (systems against trying all ways, programs against running them, also after changing them at random), test_clifford_algebra.py (rotors, gamma matrices, spinors), test_representation_theory.py (against character tables), test_commutative_algebra.py (parts multiplied together again, resolutions checked step by step), test_optimization_theory.py (every answer with its prices or reason as a proof), test_dynamical_systems.py (against formulas and numbers from books), test_approximation_theory.py (the error must have its largest size often enough), test_stochastic_processes.py (against all paths, and formulas from books), test_stochastic_calculus.py (solutions put back into the equation), test_monte_carlo.py (the errors must be honest), test_summability_theory.py (against the zeta function and integrals), test_integro_differential_equations.py (solutions put back into the equation, and against formulas), test_stochastic_differential_equations.py (paths against formulas, jumps, fits to known data), test_delay_differential_equations.py (against formulas piece by piece, and stability), test_functional_differential_equations.py (against formulas and other methods), test_numerical_pdes.py (against exact solutions, estimated errors against true ones, nothing gets lost), test_differential_algebraic_equations.py (against formulas, ordinary equations, and systems made from known ones), test_symplectic_geometry.py (forms, moment maps, polytopes, energies), test_enumerative_combinatorics.py (counts against lists of everything), test_clifford_theory.py (Clifford's theorems for many groups), test_high_precision.py (relations, long sums, proven digits), test_band_theory.py, test_phonon_theory.py and test_condensed_matter.py (formulas, sum rules, published numbers), test_quantum_mechanics.py (levels, scattering, spins and paths against formulas and against each other), test_atomic_physics.py (measured lines, published energies), test_molecular_physics.py (symmetry, exact energies, measured distances), test_spectroscopy.py (sum rules, measured lines), test_molecular_quantum_chemistry.py (PySCF's energies, exact limits), test_chemical_physics.py (formulas, measured entropies, known passes), test_nuclear_physics.py (measured energies, formulas, cross sections), test_nuclear_structure.py (exact limits, forces against integrals), test_solid_state_physics.py (known sums over crystals, rings, cells, metals), test_error_propagation.py (against exact rules and random numbers), test_data_tables.py (against plain lists, files written and read back), test_scientists_toolbox.py (fits against exact formulas, designs by counting, LaTeX), test_complex_linear_algebra.py (forms, complex structures), test_hypothesis_tests.py (also against counting all cases), test_probability_theory.py (random variables, Bayes, estimators, against formulas from books), test_logic.py (truth tables and the SAT solver), test_relations.py (sets and relations), test_orders.py (partial orders and Hasse diagrams), test_first_order.py ("for all" and "there exists"), test_model_theory.py, test_set_theory.py (the axioms of ZFC), test_graph_theory.py (graphs and their drawings), test_knowledge.py (what depends on what), test_conjectures.py (guessed laws, bounds, rules and formulas), test_ordinal_theory.py (laws of arithmetic, limits, cardinals), test_automata_theory.py (against Python's re and all short words), test_computability_theory.py (against simple simulations), test_proof_system.py (proofs from axioms, with random checks of the rules against small structures and of the search against truth tables), test_theorem_proving.py (proofs that ashmath finds, with random statements against small structures, rewriting systems, and random conditions about numbers), test_nonclassical_logic.py (against small models, a second method, and a search that tries every rule), test_type_theory.py (against LambdaTerm.type, and that nothing wrong is accepted), test_interactive_proofs.py (proofs in steps, also with random hints), test_formal_mathematics.py (every proof in the library, and theorems with other signs), test_custom.py (your own equations in simulations), test_fluids.py (flows, by integrals around them), test_elasticity.py (stress, materials, beams), test_continuum_mechanics.py (large deformations, rubber), test_aerodynamics.py (the atmosphere, shocks, wings), test_plasma_physics.py (plasmas, waves, drifts, fusion), test_mhd.py (magnetohydrodynamics), test_measure_theory.py, test_functional_analysis.py, test_operator_theory.py, test_spectral_theory.py, test_operator_algebras.py, test_fourier_analysis.py (spectra, wavelets, spikes, groups, spheres), test_distribution_theory.py (derivatives, convolutions, fundamental solutions), test_numerical_algebra.py (against full matrices), test_automatic_differentiation.py (against formulas and small steps), test_fast_algorithms.py (against the slow way), test_distributed_mathematics.py (plans, simulated clusters, and split equations against whole ones), test_discrete_mathematics.py (against trying everything out), test_asymptotic_analysis.py (series against the functions, perturbation methods against exact solutions), test_integral_equations.py (solutions put back, Green's functions in several ways), test_matrix_groups.py (against Lie algebras and character theory), test_lie_theory.py (brackets, against Weyl's formulas), test_grassmann_algebra.py (laws, and integrals against determinants), test_relativity.py (special and general relativity, against exact solutions and published numbers), test_simulations.py (energies, periods and known ways), test_relativity_quantum_simulations.py (orbits around black holes, clocks and lengths near the speed of light, quantum waves), test_physics.py (units, and every equation solved for every letter), test_thermodynamics.py (potentials, engines, energy levels, quantum gases, the Ising model), test_units_in_calculus.py (derivatives and integrals with units), test_analytical_mechanics.py (Lagrangians, Hamiltonians and rigid bodies), test_celestial_mechanics.py (orbits, planets and many bodies), test_electromagnetism.py, test_optics.py and test_waves.py, test_q_series.py (q-series), test_fractional.py (fractional calculus and
 differential equations), test_large_numbers.py, test_euclidean.py, test_affine_projective.py,
 test_non_euclidean.py and test_metric_spaces.py (geometry), test_plotting_geometry.py (its
 objects in plots, with the C++ core) and test_slopes.py (derivatives and roots of the special functions). Nothing else has to be installed for them,
@@ -4862,6 +4899,24 @@ ashmath_project/
             lattices.py         CrystalLattice, LatticeCell
             crystals.py         Crystal, Reflection, atomic_form_factor
             electrons.py        DrudeMetal, SommerfeldMetal
+            zones.py            ZonePath, DensityOfStates, and what bands and vibrations share
+
+        band_theory/
+            __init__.py
+            structures.py       BandStructure, BandGap
+            tight_binding.py    TightBinding
+            plane_waves.py      PlaneWaveBands, KronigPenney
+
+        phonon_theory/
+            __init__.py
+            vibrations.py       LatticeVibrations
+
+        condensed_matter/
+            __init__.py
+            semiconductors.py   Semiconductor, PNJunction
+            transport.py        BoltzmannTransport, bloch_gruneisen_resistivity
+            screening.py        ElectronGas, lindhard_function
+            hall.py             LandauLevels, lattice_hall_numbers
 
         error_propagation/
             __init__.py
