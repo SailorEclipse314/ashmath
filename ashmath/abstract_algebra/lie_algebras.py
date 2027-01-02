@@ -853,7 +853,7 @@ def commutator(a, b):
 
     Parameters
     ----------
-    a, b : Matrix, RingElement, Permutation or element of a LieAlgebra
+    a, b : Matrix, RingElement, LadderOperator, Permutation or element of a LieAlgebra
         Two things of the same kind.
 
     Returns

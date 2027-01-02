@@ -188,6 +188,7 @@ class IdenticalParticles:
     --------
     symmetrized_state, many_particle_wave : The states themselves.
     QuantumBox.ground_energy : Many particles without forces.
+    ManyBodySystem : The same with creators and annihilators, for more states.
     QuantumGas : Endlessly many at a temperature.
 
     Notes
