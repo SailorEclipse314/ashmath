@@ -7,10 +7,19 @@ import re
 import sys
 from inspect import Parameter, getdoc, isclass, isroutine, signature
 
-from checks import my_part, run
+from checks import even_part, my_part, run
 import ashmath
 
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
+
+# About how many seconds the examples of the slowest names and pages take without the C++ core. They are only for sharing
+# the work evenly between the parts of --part.
+SLOW = {"guide/molecular_quantum_chemistry.rst": 248, "guide/simulations.rst": 112,
+        "guide/quantum_mechanics.rst": 81, "guide/distributed_mathematics.rst": 69, "consensus": 67,
+        "SplashSimulation": 53, "guide/analytical_mechanics.rst": 46, "guide/distribution_theory.rst": 39,
+        "NBodySystem": 35, "SchrodingerOperator": 31, "guide/fractional.rst": 28, "GasSimulation": 28,
+        "guide/approximation_theory.rst": 26, "solve_fde": 25, "guide/dynamical_systems.rst": 24,
+        "guide/general_relativity.rst": 21, "RadialPotential": 20}
 
 TWO_FORMS = {"ellipe", "ellippi"}      # like range(), their first input can be left out
 
@@ -76,16 +85,27 @@ def test_first_examples():
     run_examples(ashmath.__doc__, "ashmath")
 
 
+def ours():
+    """The names and pages whose examples belong to this part."""
+    guide = ["guide/" + page for page in sorted(os.listdir(os.path.join(DOCS, "guide")))]
+    everything = ["index.rst", "getting_started.rst"] + guide + [name for name, _ in functions_and_classes()]
+    slow = SLOW if "--python" in sys.argv else {}
+    return even_part(everything, lambda what: slow.get(what, 4 if what.endswith(".rst") else 0.5))
+
+
 def test_examples():
-    for name, obj in my_part(functions_and_classes()):
-        text = getdoc(obj) or ""
+    for name in ours():
+        if name.endswith(".rst"):
+            continue
+        text = getdoc(getattr(ashmath, name)) or ""
         if "--python" not in sys.argv or "Without the C++ core" not in text:
             run_examples(text, name)
 
 
 def test_pages():
-    guide = ["guide/" + page for page in sorted(os.listdir(os.path.join(DOCS, "guide")))]
-    for page in my_part(["index.rst", "getting_started.rst"] + guide):
+    for page in ours():
+        if not page.endswith(".rst"):
+            continue
         with open(os.path.join(DOCS, page), encoding="utf-8") as file:
             run_examples(file.read(), page)
 

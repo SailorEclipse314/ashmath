@@ -40,6 +40,21 @@ def my_part(items):
     return list(items)
 
 
+def even_part(items, cost):
+    """Like my_part, but the parts take about equally long. cost(item) says how long one takes."""
+    for arg in sys.argv[1:]:
+        if arg.startswith("--part="):
+            k, n = map(int, arg[len("--part="):].split("/"))
+            assert 1 <= k <= n, f"there is no part {k} of {n}"
+            lists, work = [[] for _ in range(n)], [0] * n
+            for item in sorted(items, key=cost, reverse=True):     # the next one goes where the least is so far
+                least = work.index(min(work))
+                lists[least].append(item)
+                work[least] += cost(item)
+            return lists[k - 1]
+    return list(items)
+
+
 def parts(x):
     """The numbers in a number, Vector, Matrix or list."""
     if isinstance(x, Matrix):
