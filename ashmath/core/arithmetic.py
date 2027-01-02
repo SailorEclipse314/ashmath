@@ -1,6 +1,6 @@
 """Arithmetic on (m, e) pairs of ints, meaning m * 10**e, and on pairs of those."""
 
-from .integers import _digits, _isqrt
+from .integers import _digits, _isqrt, _TENS
 
 __all__ = []
 
@@ -39,7 +39,7 @@ def _round(x, p, to=0):
         return _norm(m, e)
     cut = _digits(m) - p
     if cut > 0:
-        unit = 10 ** cut
+        unit = _TENS[cut] if cut < 1300 else 10 ** cut
         q, r = divmod(abs(m), unit)
         if to:
             if r and (m > 0) == (to > 0):
@@ -125,7 +125,10 @@ def _cmp(x, y):
 
 
 def _whole(*xs):
-    return all(x[1] >= 0 for x in xs)
+    for x in xs:
+        if x[1] < 0:
+            return False
+    return True
 
 
 def _to_int(x):

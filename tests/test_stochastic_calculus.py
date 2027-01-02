@@ -2,7 +2,7 @@
 
 Solutions are put back into Itô's formula, averages are compared with the distributions, and paths with the same random numbers must agree."""
 
-from checks import close, method_examples, raises, run
+from checks import CORE, close, digits, method_examples, raises, run
 from ashmath import *
 
 
@@ -68,20 +68,22 @@ def test_averages():
 
 
 def test_ends():
-    B, pushed = ItoProcess.brownian(1, 2), BrownianMotion(drift=1, sd=2)
-    close([B.chance_before(5, -4, 0), B.time_between(5, -4, 0)], [pushed.chance_before(5, -4), pushed.time_between(5, -4)], 12)
-    G = ItoProcess.geometric("0.1", "0.3")
-    p = 1 - 2*Num("0.1")/Num("0.09")                          # S**p is a fair game
-    close(G.chance_before(150, 50, 100), (Num(100)**p - Num(50)**p) / (Num(150)**p - Num(50)**p), 12)
-    # Two valleys. Far up there is a wall, so it doesn't matter where exactly the upper end is, though the numbers there are huge
-    valleys = ItoProcess(lambda t, x: x - x**3, "0.5")
-    close(valleys.time_between(5, 0, 1), valleys.time_between(4, 0, 1), 11)
-    assert abs(sum(valleys_time(valleys, seed) for seed in range(300))/300 - 18.4) < 3
-    # With small pushes it takes about pi/sqrt(2) * exp(height/...) (Kramers)
-    slow = ItoProcess(lambda t, x: x - x**3, "0.1").time_between(3, 0, 1)
-    assert abs(slow/(pi()/sqrt(2)*exp(50)) - 1) < Num("0.02")
-    close(ItoProcess.bessel(3).chance_before(2, "0.1", 1), Num(18)/19, 14)
-    raises(ValueError, ItoProcess.bessel(3).chance_before, 2, 0, 1)
+    with digits(50 if CORE else 25):
+        B, pushed = ItoProcess.brownian(1, 2), BrownianMotion(drift=1, sd=2)
+        close([B.chance_before(5, -4, 0), B.time_between(5, -4, 0)], [pushed.chance_before(5, -4), pushed.time_between(5, -4)], 12)
+        G = ItoProcess.geometric("0.1", "0.3")
+        p = 1 - 2*Num("0.1")/Num("0.09")                          # S**p is a fair game
+        close(G.chance_before(150, 50, 100), (Num(100)**p - Num(50)**p) / (Num(150)**p - Num(50)**p), 12)
+        # Two valleys. Far up there is a wall, so it doesn't matter where exactly the upper end is, though the numbers there are huge
+        valleys = ItoProcess(lambda t, x: x - x**3, "0.5")
+        close(valleys.time_between(5, 0, 1), valleys.time_between(4, 0, 1), 11)
+        count = 300 if CORE else 60
+        assert abs(sum(valleys_time(valleys, seed) for seed in range(count))/count - 18.4) < (3 if CORE else 6)
+        # With small pushes it takes about pi/sqrt(2) * exp(height/...) (Kramers)
+        slow = ItoProcess(lambda t, x: x - x**3, "0.1").time_between(3, 0, 1)
+        assert abs(slow/(pi()/sqrt(2)*exp(50)) - 1) < Num("0.02")
+        close(ItoProcess.bessel(3).chance_before(2, "0.1", 1), Num(18)/19, 14)
+        raises(ValueError, ItoProcess.bessel(3).chance_before, 2, 0, 1)
 
 
 def valleys_time(process, seed):
@@ -140,32 +142,27 @@ def test_options():
     close(o.gamma, (value(100 + h) - 2*value() + value(100 - h))/h**2, 18)
     close(o.vega, (value(s=Num("0.25") + h) - value(s=Num("0.25") - h))/(2*h), 18)
     close(implied_volatility(o.value, 100, 110, 2, "0.03", "put", "0.01"), Num("0.25"), 40)
-    # The value solves the equation that Itô's formula gives: discounted, it is a fair game under the interest rate
-    stock = ItoProcess.geometric("0.05", "0.2")
-    close(stock.expected(lambda S: largest(S - 100, 0), 1, 100)*exp(Num("-0.05")), black_scholes(100, 100, 1, "0.05", "0.2").value, 10)
-    assert abs(american_option(36, 40, 1, "0.06", "0.2") - Num("4.478")) < Num("0.01")      # Longstaff and Schwartz
-    assert abs(american_option(100, 100, 1, "0.05", "0.2", "call") - black_scholes(100, 100, 1, "0.05", "0.2").value) < Num("0.001")
+    with digits(50 if CORE else 20):
+        # The value solves the equation that Itô's formula gives: discounted, it is a fair game under the interest rate
+        stock = ItoProcess.geometric("0.05", "0.2")
+        close(stock.expected(lambda S: largest(S - 100, 0), 1, 100)*exp(Num("-0.05")), black_scholes(100, 100, 1, "0.05", "0.2").value, 10)
+        assert abs(american_option(36, 40, 1, "0.06", "0.2") - Num("4.478")) < Num("0.01")      # Longstaff and Schwartz
+        assert abs(american_option(100, 100, 1, "0.05", "0.2", "call") - black_scholes(100, 100, 1, "0.05", "0.2").value) < Num("0.001")
     raises(ValueError, implied_volatility, 50, 100, 50, 1, "0.03")
 
 
 def test_early_use():
     """american_option has all the digits it shows. Calls and puts go through different equations, and a call is a put with the price and the
     strike, and the interest and the dividend, in each other's places."""
-    with_digits = lambda digits, *args: at_precision(digits, lambda: american_option(*args))
+    def with_digits(n, *args):
+        with digits(n):
+            return american_option(*args)
     put = with_digits(20, 100, 100, 1, "0.05", "0.2", "put")
     close(put, Num("6.090370590960070749030406509140208298553558962145"), 18)
     for S, K, r, q in ((100, 110, "0.05", "0.02"), (90, 80, "0.02", "0.06")):
         one, other = with_digits(14, S, K, 1, r, "0.3", "call", q), with_digits(18, K, S, 1, q, "0.3", "put", r)
         close(one, other, 12)
     close(american_option(100, 100, 1, "0.05", "0.2", "call"), black_scholes(100, 100, 1, "0.05", "0.2").value, 47)
-
-
-def at_precision(digits, f):
-    old, Num.precision = Num.precision, digits
-    try:
-        return f()
-    finally:
-        Num.precision = old
 
 
 def test_examples_of_methods():

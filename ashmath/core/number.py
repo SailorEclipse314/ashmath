@@ -91,6 +91,9 @@ class PythonNumber:
             return NotImplemented
         parts = []
         for x, y in zip(self._z, other._z):
+            if not x[0] and not y[0]:                  # the imaginary parts of most numbers
+                parts.append(ZERO)
+                continue
             exact = _whole(x, y) and max(_top(x), _top(y)) <= MAX_EXACT
             parts.append(_add(x, y, None if exact else self._p()))
         return self._make(tuple(parts))
@@ -109,6 +112,10 @@ class PythonNumber:
         if other is None:
             return NotImplemented
         z, w = self._z, other._z
+        if not z[1][0] and not w[1][0]:                # both are real
+            x, y = z[0], w[0]
+            exact = x[1] >= 0 and y[1] >= 0 and _top(x) + _top(y) <= MAX_EXACT
+            return self._make((_mul(x, y, None if exact else self._p()), ZERO))
         exact = (_whole(*z, *w)
                  and max(map(_top, z)) + max(map(_top, w)) <= MAX_EXACT)
         return self._make(_cmul(z, w, None if exact else self._p()))

@@ -522,7 +522,9 @@ Everything, several files at a time (GitHub runs this too, and it finds new test
 
     python tests/run_all.py
 
-With `--part=2/3` it does only the second third of them. GitHub shares the work between three computers this way.
+With `--part=2/4` it does only the second quarter of them. GitHub shares the work between four computers this way.
+With `--half=1` or `--half=2` it does only half of the tests without the C++ core (but all of `test_docs.py`). GitHub
+gives each half to two of its four setups, so that each test meets Windows and Linux, and an old and a new Python.
 
 Or one at a time. Quick checks, then one file for each folder:
 

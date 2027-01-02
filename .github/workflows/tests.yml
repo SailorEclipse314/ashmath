@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new commit in a pull request stops the tests of the one before. On main every run finishes.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
     strategy:
@@ -15,9 +20,9 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-24.04]   # newer Ubuntu has no Python 3.9
         python: ["3.9", "3.14"]
-        part: [1, 2, 3]                      # each does a third of the tests
+        part: [1, 2, 3, 4]                   # each does a quarter of the tests
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60   # normally about 20; stops a run that hangs
+    timeout-minutes: 45   # normally about 15; stops a run that hangs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,7 +32,8 @@ jobs:
       # An OpenCL driver that runs on the processor, to test what is meant for graphics cards.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pocl-opencl-icd ocl-icd-libopencl1
         if: runner.os == 'Linux'
-      - run: python tests/run_all.py --part=${{ matrix.part }}/3
+      # Each test without the C++ core runs on two of the four setups: both systems, and both versions of Python.
+      - run: python tests/run_all.py --part=${{ matrix.part }}/4 --half=${{ (matrix.os == 'windows-latest') == (matrix.python == '3.9') && 1 || 2 }}
       # A ready-made copy that installs without a C++ compiler.
       - run: pip wheel . --no-deps -w dist
         if: matrix.python == '3.14' && matrix.part == 1

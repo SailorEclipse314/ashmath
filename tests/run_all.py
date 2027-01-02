@@ -4,8 +4,12 @@ It finds the files itself, so a new test_*.py needs no list. Those that use
 checks.py run twice: with the C++ core and with the Python version (--python).
 The slowest ones run in several parts at the same time.
 
-python tests/run_all.py --part=2/3 does only a third of all that. GitHub uses it to share the
-work between three computers.
+python tests/run_all.py --part=2/4 does only a quarter of all that. GitHub uses it to share the
+work between four computers.
+
+With --half=1 or --half=2 it does only half of the tests without the C++ core, but all of test_docs.py.
+GitHub has four setups, Windows and Linux with an old and a new Python. Each half runs on two of them, so that
+each test meets both systems and both versions of Python.
 """
 
 import os
@@ -19,20 +23,90 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NEEDS_CORE = {"test_complex_analysis.py", "test_copies.py", "test_fractals.py", "test_plotting.py",
               "test_plotting_data.py", "test_plotting_extras.py", "test_plotting_geometry.py", "test_plotting_more.py",
               "test_proven_special.py", "test_special.py"}             # no --python
-PARTS = {"test_docs.py --python": 9, "test_docs.py": 2, "test_fractional.py --python": 3,
-         "test_transforms.py --python": 2, "test_simulations.py --python": 2, "test_relativity.py --python": 2, "test_stochastic_calculus.py --python": 3}
-# About how many seconds each part of the slow ones takes on GitHub. They start first, and are shared evenly
+PARTS = {"test_docs.py --python": 20, "test_docs.py": 4, "test_stochastic_calculus.py --python": 3, "test_number.py": 2,
+         **{f"test_{name}.py --python": 2 for name in
+            ("distribution_theory", "fractional", "integral_equations", "quantum_mechanics", "relativity", "simulations", "transforms")}}
+# About how many seconds each part of the slow ones takes on GitHub, as its log says. They start first, and are shared evenly
 # between the computers. If a number is wrong, everything still runs, only a bit later.
-SECONDS = {"test_docs.py --python": 280, "test_docs.py": 250, "test_fractional.py --python": 310,
-           "test_transforms.py --python": 300, "test_simulations.py --python": 280, "test_relativity.py --python": 260,
-           "test_physics.py --python": 400, "test_number.py": 340, "test_variations.py --python": 280,
-           "test_analytical_mechanics.py --python": 280, "test_celestial_mechanics.py --python": 270,
-           "test_large_numbers.py --python": 330, "test_infinite_integrals.py --python": 260,
-           "test_differential_equations.py --python": 130, "test_simulations.py": 130, "test_formal_verification.py": 120, "test_formal_verification.py --python": 120,
-           "test_stochastic_calculus.py --python": 300, "test_functional_analysis.py --python": 200, "test_probability_theory.py --python": 200, "test_operator_theory.py --python": 160,
-           "test_numerical_algebra.py --python": 180, "test_distributed_mathematics.py --python": 200, "test_fast_algorithms.py --python": 100, "test_asymptotic_analysis.py --python": 100, "test_integral_equations.py --python": 130, "test_lie_theory.py --python": 50,
-           "test_approximation_theory.py --python": 200, "test_integro_differential_equations.py --python": 100, "test_summability_theory.py --python": 100,
-           "test_functional_differential_equations.py --python": 110, "test_delay_differential_equations.py --python": 70, "test_numerical_pdes.py --python": 100, "test_differential_algebraic_equations.py --python": 100, "test_quantum_mechanics.py --python": 430, "test_quantum_mechanics.py": 95, "test_atomic_physics.py": 40, "test_atomic_physics.py --python": 30, "test_molecular_physics.py --python": 30, "test_molecular_quantum_chemistry.py --python": 200, "test_molecular_quantum_chemistry.py": 50, "test_chemical_physics.py": 10, "test_chemical_physics.py --python": 15}
+SECONDS = {
+    "test_stochastic_calculus.py --python": 410,
+    "test_approximation_theory.py --python": 260,
+    "test_probability_theory.py --python": 240,
+    "test_docs.py": 210,
+    "test_functional_analysis.py --python": 210,
+    "test_physics.py --python": 210,
+    "test_number.py": 200,
+    "test_distribution_theory.py --python": 190,
+    "test_distributed_mathematics.py --python": 180,
+    "test_integro_differential_equations.py --python": 180,
+    "test_summability_theory.py --python": 180,
+    "test_docs.py --python": 170,
+    "test_quantum_mechanics.py --python": 170,
+    "test_simulations.py --python": 170,
+    "test_molecular_quantum_chemistry.py --python": 160,
+    "test_operator_theory.py --python": 160,
+    "test_simulations.py": 160,
+    "test_transforms.py --python": 150,
+    "test_celestial_mechanics.py --python": 140,
+    "test_formal_verification.py": 140,
+    "test_integral_equations.py --python": 140,
+    "test_large_numbers.py --python": 140,
+    "test_numerical_algebra.py --python": 140,
+    "test_distribution_theory.py": 130,
+    "test_analytical_mechanics.py --python": 120,
+    "test_asymptotic_analysis.py --python": 120,
+    "test_fractional.py --python": 120,
+    "test_infinite_integrals.py --python": 120,
+    "test_differential_algebraic_equations.py --python": 100,
+    "test_fast_algorithms.py --python": 100,
+    "test_formal_verification.py --python": 100,
+    "test_mhd.py --python": 100,
+    "test_quantum_mechanics.py": 100,
+    "test_relativity.py --python": 100,
+    "test_theorem_proving.py": 100,
+    "test_numerical_pdes.py": 90,
+    "test_dynamical_systems.py --python": 80,
+    "test_formula.py": 80,
+    "test_functional_differential_equations.py --python": 80,
+    "test_atomic_physics.py": 70,
+    "test_electromagnetism.py --python": 70,
+    "test_measure_theory.py --python": 70,
+    "test_numerical_pdes.py --python": 70,
+    "test_scientists_toolbox.py --python": 70,
+    "test_variations.py --python": 70,
+    "test_automatic_differentiation.py --python": 60,
+    "test_fluids.py --python": 60,
+    "test_large_numbers.py": 60,
+    "test_primes.py": 60,
+    "test_spectral_theory.py --python": 60,
+    "test_calculus.py --python": 50,
+    "test_delay_differential_equations.py --python": 50,
+    "test_differential_equations.py --python": 50,
+    "test_enumerative_combinatorics.py --python": 50,
+    "test_fractional.py": 50,
+    "test_molecular_physics.py --python": 50,
+    "test_plotting.py": 50,
+    "test_proofs.py --python": 50,
+    "test_theorem_proving.py --python": 50,
+    "test_thermodynamics.py --python": 50,
+    "test_conjectures.py": 40,
+    "test_fourier_analysis.py --python": 40,
+    "test_fractals.py": 40,
+    "test_linear_algebra.py --python": 40,
+    "test_model_theory.py": 40,
+    "test_proof_system.py": 40,
+    "test_proven_special.py": 40,
+    "test_quaternions.py --python": 40,
+    "test_special.py": 40,
+    "test_commutative_algebra.py --python": 30,
+    "test_complex_interval.py --python": 30,
+    "test_constants.py --python": 30,
+    "test_electromagnetism.py": 30,
+    "test_geometry.py --python": 30,
+    "test_relativity_quantum_simulations.py --python": 30,
+    "test_stochastic_differential_equations.py --python": 30,
+    "test_waves.py --python": 30,
+}
 
 
 def jobs():
@@ -55,7 +129,7 @@ def title(name, options):
 
 def seconds(job):
     name, options = job
-    return SECONDS.get(title(name, [option for option in options if not option.startswith("--part")]), 40)
+    return SECONDS.get(title(name, [option for option in options if not option.startswith("--part")]), 10)
 
 
 def share(todo, k, n):
@@ -66,6 +140,13 @@ def share(todo, k, n):
         lists[least].append(job)
         work[least] += seconds(job)
     return lists[k - 1]
+
+
+def half(todo, k):
+    """Everything with the C++ core, test_docs.py, and the k-th half of the other tests without the core."""
+    twice = [job for job in todo if "--python" in job[1] and job[0] != "test_docs.py"]
+    other = share(twice, 3 - k, 2)
+    return [job for job in todo if job not in other]
 
 
 def run(name, options):
@@ -79,10 +160,13 @@ def run(name, options):
 def main():
     failed = []
     todo = jobs()
-    for arg in sys.argv[1:]:
+    for arg in sorted(sys.argv[1:]):         # --half before --part
+        if arg in ("--half=1", "--half=2"):
+            todo = half(todo, int(arg[-1]))
+            continue
         k, n = map(int, arg[len("--part="):].split("/")) if arg.startswith("--part=") else (0, 0)
         if not 1 <= k <= n:
-            sys.exit(f"{arg} isn't something like --part=2/3")
+            sys.exit(f"{arg} isn't something like --part=2/4 or --half=1")
         todo = share(todo, k, n)
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
         running = {pool.submit(run, *job): title(*job) for job in todo}
