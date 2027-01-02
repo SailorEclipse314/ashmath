@@ -19,23 +19,38 @@ class DecayChain:
 
     Parameters
     ----------
-    decays : dict
-        ``{name: (half-life, {what it becomes: fraction})}``. A half-life is in seconds or has a unit, such as "5.27 yr". The fractions may add up to less than 1. One name
+    decays : str, Nuclide or dict
+        The name of a nuclide such as "U-238", and everything that comes after it is looked up. Or ``{name: (half-life, {what it becomes: fraction})}``. A half-life is in seconds or has a unit, such as "5.27 yr". The fractions may add up to less than 1. One name
         alone instead of the dict of fractions means all of it. Names without an entry are stable.
+    least : number, optional
+        Ways that happen less often than this aren't looked up.
 
     Raises
     ------
     ValueError
+        If a half-life isn't known.
         If a fraction is below 0, they add up to more than 1, or something becomes itself again.
 
     See Also
     --------
+    Nuclide.decays : What is looked up.
     decay_age : How old a rock is.
     ReactionNetwork : Reactions where particles meet.
     physics_equation : Has "half life" and "activity".
 
+    Notes
+    -----
+    The table doesn't say how often a decay ends in an isomer, so the chains that are looked up go through ground states only. Nuclei that split in two end there, and nuclides
+    whose fractions aren't known take the first way in the table.
+
     Examples
     --------
+    Uranium ends as lead. In old ore everything in between decays as often as the uranium:
+
+    >>> chain = DecayChain("U-238")
+    >>> len(chain.names), chain.names[:5], chain.half_life("Ra-226")
+    (21, ['U-238', 'Th-234', 'Pa-234', 'U-234', 'Th-230'], Quantity('1.6 kyr'))
+
     Molybdenum-99 for hospitals. After a day the technetium decays as fast as it's made:
 
     >>> chain = DecayChain({"Mo-99": ("65.9 h", {"Tc-99m": "0.875", "Tc-99": "0.125"}), "Tc-99m": ("6.01 h", "Tc-99")})
@@ -46,11 +61,14 @@ class DecayChain:
     {'Mo-99': 0.7769, 'Tc-99m': 0.0627, 'Tc-99': 0.1604}
     """
 
-    def __init__(self, decays):
-        self._rates, self._into = {}, {}
+    def __init__(self, decays, least="1e-6"):
+        self._rates, self._into, self._half = {}, {}, {}
+        if isinstance(decays, (str, Nuclide)):
+            decays = _looked_up(Nuclide(decays), _real(least, "the least fraction"))
         for name, (half, ends) in decays.items():
             name, ends = str(name), ends if isinstance(ends, dict) else {ends: 1}
             self._rates[name] = None if half is None else positive(seconds(half, "a half-life"), "a half-life")
+            self._half[name] = half if isinstance(half, Quantity) else self._rates[name]
             self._into[name] = {str(end): _real(x, "a fraction") for end, x in ends.items()}
             if any(x < 0 for x in self._into[name].values()) or sum(self._into[name].values(), Num(0)) > 1 + Num(10) ** -12:
                 raise ValueError(f"the fractions of {name} must be 0 or more and add up to at most 1")
@@ -91,8 +109,9 @@ class DecayChain:
 
     def half_life(self, name):
         """The half-life of one of them, or None if it's stable."""
-        half = self._rates[str(name)]
-        return None if half is None else Quantity(half, "s")
+        self._rates[str(name)]
+        half = self._half.get(str(name))
+        return half if half is None or isinstance(half, Quantity) else Quantity(half, "s")
 
     def _solved(self, start, t, digits):
         """The amounts with this many digits in between. Each is a sum of exp(-rate*t), one for everything that it can come from."""
@@ -167,6 +186,29 @@ class DecayChain:
             half = self._rates[name]
             out[name] = Quantity(Num(0) if half is None else _rounded(x * ln(Num(2)) / half, 15), "Bq")
         return out
+
+
+def _looked_up(first, least):
+    """What DecayChain takes, for everything that comes after a nuclide."""
+    out, left = {}, [first]
+    while left:
+        x = left.pop()
+        if str(x) in out:
+            continue
+        if x.half_life is None and not x.stable:
+            raise ValueError(f"the half-life of {x} isn't known")
+        ways, ends = {} if x.stable else x.decays, {}
+        known = sum((f for f in ways.values() if f), Num(0))
+        unknown = next((way for way, f in ways.items() if f is None), None)
+        if unknown and 1 - known > Num("0.01"):
+            ways[unknown] = 1 - known
+        for way, fraction in ways.items():
+            if fraction and fraction >= least and "fission" not in way:
+                end = x.after(way)
+                ends[str(end)] = ends.get(str(end), Num(0)) + fraction
+                left.append(end)
+        out[str(x)] = (x.half_life, ends)
+    return out
 
 
 def decay_age(half_life, ratio, start=0):
@@ -340,13 +382,14 @@ class BetaDecay:
     def __init__(self, parent, energy=None, kind="beta-"):
         if kind not in ("beta-", "beta+"):
             raise ValueError('the kind must be "beta-" or "beta+"')
+        self._parent = None
         if isinstance(parent, int):
             if energy is None:
                 raise ValueError("this needs the energy")
             self._Z = _count_of(parent, "the number of protons")
             self._A = max(1, round(2 * self._Z + 0.015 * self._Z ** (5 / 3)))
         else:
-            parent = Nuclide(parent)
+            parent = self._parent = Nuclide(parent)
             left = parent.after(kind)
             self._Z, self._A = left.Z, left.A
         self._Q = parent._released(kind) if energy is None else mev(energy)
@@ -423,8 +466,19 @@ class BetaDecay:
         """
         return _rounded(self._moments()[0], 10)
 
-    def log_ft(self, half_life):
-        """The logarithm with base 10 of f times the half-life in seconds: about 3 to 4 if the nuclei before and after look alike, and more if not."""
+    def log_ft(self, half_life=None):
+        """The logarithm with base 10 of f times the half-life in seconds: about 3 to 4 if the nuclei before and after look alike, and more if not.
+
+        Without a half-life it's the measured one, as if all decays ended in the ground state.
+
+        >>> round(BetaDecay("t").log_ft(), 2), round(BetaDecay("C-14").log_ft(), 2)
+        (3.05, 9.04)
+        """
+        if half_life is None:
+            fraction = self._parent and self._parent.decays.get(self.kind)
+            if not fraction or self._parent.half_life is None:
+                raise ValueError("this needs the half-life")
+            half_life = self._parent.half_life / fraction
         return _rounded(ln(self._moments()[0] * positive(seconds(half_life, "the half-life"), "the half-life")) / ln(Num(10)), 10)
 
 

@@ -2507,7 +2507,9 @@ Nuclear physics (folder nuclear_physics). Energies in MeV, lengths in fm
 
 Nuclide("U-238")                         also "238U", "uranium-238", "alpha", "p", or Nuclide(92, 238)
     .Z  .N  .A  .mass  .nuclear_mass  .mass_excess  .measured  .binding_energy()  .separation_energy("n")  .decay_energy("alpha")  .after("beta-")  .radius()
+    .half_life  .stable  .decays  .spin_parity  .abundance  .activity("1 g")  Nuclide.known("tin")       from NUBASE2020: 3558 nuclides and isomers such as "Tc-99m"
 LiquidDrop(volume, surface, coulomb, asymmetry, pairing)     .binding_energy(Z, A)  .most_stable(A)  .fissility(Z, A)  .deformation_energy(Z, A, beta)  LiquidDrop.fit()
+DecayChain("U-238", least)               everything that comes after it, looked up
 DecayChain({"A": ("5 d", {"B": "0.9", "C": "0.1"}), "B": (3600, "C")})       .amounts({"A": 1}, time)  .activity(start, time)  .half_life(name)
 decay_age(half_life, ratio, start)  alpha_half_life(nuclide, energy, l, method)  gamma_decay_rate(energy, "E2", A)
 BetaDecay(nuclide, energy, "beta+")      .spectrum(energy)  .fermi_function(energy)  .mean_energy()  .phase_space()  .log_ft(half_life)

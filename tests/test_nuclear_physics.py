@@ -42,6 +42,54 @@ def test_masses():
     raises(ValueError, Nuclide("C-12").decay_energy, "gold")
 
 
+def test_table():
+    """The table against the masses of the elements (IUPAC), and with itself: every decay that was seen sets energy free."""
+    for element, mass in (("Mg", "24.305"), ("Cl", "35.45"), ("Fe", "55.845"), ("Sn", "118.710"), ("W", "183.84"), ("Pb", "207.2"), ("U", "238.02891")):
+        found = [x for x in Nuclide.known(element) if x.abundance]
+        near(sum(x.abundance for x in found), 1, "1e-3")
+        near(sum(x.abundance * x.mass.value for x in found), mass, "1e-3")
+    everything = Nuclide.known()
+    assert len(everything) == 3558 and sum(x.stable for x in everything) > 240
+    for x in everything:
+        assert sum((f for f in x.decays.values() if f), Num(0)) < 1 + Num(10) ** -9, x
+        for mode, fraction in x.decays.items():
+            if fraction and mode in ("alpha", "beta-", "capture", "2beta-", "C-14"):
+                assert x.decay_energy(mode).value > 0, (x, mode)
+    assert Nuclide("99mTc") == Nuclide("Tc-99m1") == Nuclide("technetium-99m") and Nuclide("23na") == Nuclide("Na-23")
+    assert str(Nuclide("Hf-178m2")) == "Hf-178n" and Nuclide("Hf-178m2").spin_parity == "16+"
+    near(Nuclide("Hf-178m2").decay_energy("gamma"), "2.44609", "1e-9")
+    assert Nuclide("Ta-180m").stable and not Nuclide("Ta-180").stable and Nuclide(120, 300).half_life is None and not Nuclide(120, 300).stable
+    assert "capture" in Nuclide("Fe-55").decays and "beta+" in Nuclide("Na-22").decays
+    assert Nuclide("Br-87").after("beta-n") == Nuclide("Kr-86") and Nuclide("Ra-223").after("C-14") == Nuclide("Pb-209")
+    near(Nuclide("Ra-223").decay_energy("C-14"), "31.83", "1e-3")
+    near(Nuclide("Ne-17").decay_energy("beta+palpha"), (Nuclide("Ne-17")._excess() - sum(Nuclide(x)._excess() for x in ("C-12", "p", "alpha")) - 2 * electron()), "1e-9")
+    near(Nuclide("Co-60").activity("1 g").to("TBq"), "41.8", "0.01")
+    near(Nuclide("Co-60").activity("1 mol"), Nuclide("Co-60").activity(Quantity(Nuclide("Co-60").mass.value, "g")).value, "1e-9")
+    assert Nuclide("Pb-208").activity("1 g").value == 0
+    raises(ValueError, Nuclide(120, 300).activity, "1 g")
+    raises(ValueError, Nuclide("C-14").activity, 5)
+    raises(ValueError, Nuclide("C-14").activity, "5 m")
+    raises(ValueError, Nuclide("C-14").after, "fission")
+    raises(ValueError, Nuclide("C-14").separation_energy, "beta-")
+    raises(ValueError, Nuclide, "C-14m")
+
+
+def test_looked_up_chains():
+    """The four families end where they should, and old ore is in balance."""
+    for first, last in (("U-238", "Pb-206"), ("U-235", "Pb-207"), ("Th-232", "Pb-208"), ("Np-237", "Tl-205")):
+        chain = DecayChain(first)
+        assert chain.names[0] == first and last in chain.names and chain.half_life(last) is None
+    old = DecayChain("U-238").activity({"U-238": Num(10) ** 24}, "100 Myr")
+    for name in ("Th-234", "U-234", "Ra-226", "Rn-222", "Po-210"):
+        near(old[name], old["U-238"].value, "1e-3")
+    assert "Pu-238" in DecayChain("U-238", 0).names and "Pu-238" not in DecayChain("U-238").names
+    assert DecayChain(Nuclide("Br-87")).names[0] == "Br-87" and "Kr-86" in DecayChain("Br-87").names
+    assert DecayChain("Pb-208").names == ["Pb-208"]
+    raises(ValueError, DecayChain, Nuclide(120, 300))
+    near(BetaDecay("n").log_ft(), BetaDecay("n").log_ft(Nuclide("n").half_life), "1e-9")
+    raises(ValueError, BetaDecay(5, 1).log_ft)
+
+
 def test_liquid_drop():
     drop = LiquidDrop(15, 18, "0.7", 23, 12)
     near(drop.binding_energy(20, 40), 15 * 40 - 18 * Num(40) ** (Num(2) / 3) - Num("0.7") * 380 / Num(40).root(3) + 12 / Num(40).sqrt(), "1e-10")

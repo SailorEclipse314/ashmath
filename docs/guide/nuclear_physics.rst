@@ -9,28 +9,49 @@ Nuclides and their masses, radioactive decay, and nuclei that hit each other. En
 Nuclides
 --------
 
-`Nuclide` takes a name as you would write it, and knows the mass if it was measured:
+`Nuclide` takes a name as you would write it, and looks up what was measured. The table is NUBASE2020, with 3558 nuclides and their isomers:
 
 >>> iron = Nuclide("Fe-56")
 >>> iron.Z, iron.N, iron.mass
 (26, 30, Quantity('55.934935537 u'))
 >>> f"{iron.binding_energy() / 56:.5}", f"{iron.separation_energy('n'):.3}"
-('8.7904 MeV', '8.84 MeV')
+('8.7904 MeV', '11.2 MeV')
 >>> Nuclide("helium-4") == Nuclide("alpha")
 True
+>>> potassium = Nuclide("K-40")
+>>> potassium.half_life, potassium.decays, potassium.spin_parity, potassium.abundance
+(Quantity('1.248 Gyr'), {'beta-': 0.8928, 'beta+': 0.1072}, '4-', 0.000117)
+>>> f"{potassium.activity('1 g').to('kBq'):.3}"
+'265 kBq'
+>>> [str(x) for x in Nuclide.known("lead") if x.stable]
+['Pb-204', 'Pb-206', 'Pb-207', 'Pb-208']
 
-`LiquidDrop` explains the masses with five numbers, and gives those that nobody has measured. ``fit`` finds the numbers again:
+The isomers have an m or n at the end, and sit above the ground state:
+
+>>> Nuclide("Tc-99m").half_life, f"{Nuclide('Tc-99m').decay_energy('gamma').to('keV'):.4}"
+(Quantity('6.0066 h'), '142.7 keV')
+
+`LiquidDrop` explains the masses with five numbers, and gives those of nuclides that aren't in the table. ``fit`` finds the numbers again, from 2500 measured masses:
 
 >>> drop = LiquidDrop()
 >>> f"{drop.binding_energy(92, 238):.5}", f"{Nuclide('U-238').binding_energy():.5}"
 ('1814.7 MeV', '1801.7 MeV')
 >>> [drop.most_stable(A) for A in (16, 56, 208)]
 [8, 26, 84]
+>>> fitted = LiquidDrop.fit()
+>>> [round(x, 2) for x in (fitted.volume, fitted.surface, fitted.coulomb, fitted.asymmetry, fitted.pairing)]
+[15.41, 16.86, 0.7, 22.5, 12.03]
 
 Decay
 -----
 
-`DecayChain` solves nuclei that decay into others that decay too, with all branches. Times can have any unit:
+`DecayChain` solves nuclei that decay into others that decay too, with all branches. Give it a name, and it looks up everything that comes after it:
+
+>>> radium = DecayChain("Ra-226")
+>>> f"{radium.activity({'Ra-226': '1e20'}, '30 d')['Rn-222'].to('GBq'):.3}"          # the radon gas that has come out of 40 mg
+'1.37 GBq'
+
+Or write the chain yourself, here because a part of the molybdenum ends in an isomer. Times can have any unit:
 
 >>> chain = DecayChain({"Mo-99": ("65.9 h", {"Tc-99m": "0.875", "Tc-99": "0.125"}), "Tc-99m": ("6.01 h", "Tc-99")})
 >>> activity = chain.activity({"Mo-99": 1e15}, "24 h")
@@ -49,10 +70,13 @@ Alpha particles tunnel out of the nucleus, so a little more energy makes an enor
 >>> [round(ln(alpha_half_life("U-238", E).to("yr").value) / ln(10)) for E in (4, 5, 6)]      # powers of ten, in years
 [12, 4, -2]
 
+>>> f"{alpha_half_life('Ra-226').to('yr'):.2}", Nuclide("Ra-226").half_life        # the estimate, and what was measured
+('1000 yr', Quantity('1.6 kyr'))
+
 `BetaDecay` has the spectrum of the electrons, and `gamma_decay_rate` estimates how long a nucleus waits before it sends out light:
 
 >>> tritium = BetaDecay("t")
->>> f"{tritium.energy.to('keV'):.4}", f"{tritium.mean_energy().to('keV'):.3}", round(tritium.log_ft("12.32 yr"), 2)
+>>> f"{tritium.energy.to('keV'):.4}", f"{tritium.mean_energy().to('keV'):.3}", round(tritium.log_ft(), 2)
 ('18.59 keV', '5.7 keV', 3.05)
 >>> [f"{(ln(2) / gamma_decay_rate('0.1427 MeV', kind, 99)):.2}" for kind in ("M1", "M4")]     # the second is one way that technetium-99m has
 ['7.6e-12 s', '880000000 s']
@@ -99,7 +123,11 @@ matter:
 What to watch out for
 ---------------------
 
-- Look at ``measured`` before you trust a mass. Without a measured one it's the estimate of a `LiquidDrop`, which can be wrong by several MeV.
+- Look at ``measured`` before you trust a mass. If it's False, the mass is what the neighbors suggest. Nuclides that aren't in the table get the estimate of a `LiquidDrop`,
+  which can be wrong by several MeV.
+- A half-life of None means that it isn't known, or that the nuclide is ``stable``.
+- "beta+" in ``decays`` also counts the electrons that are captured.
+- Chains that are looked up go through ground states only. The table doesn't say how often a decay ends in an isomer.
 - The mass of a `Nuclide` is that of the whole atom. ``nuclear_mass`` is without electrons.
 - `alpha_half_life` and `gamma_decay_rate` are estimates: expect the right power of ten within two or so.
 - Cross sections are seen from the center of mass, and angles without a unit are in radians.

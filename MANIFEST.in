@@ -2,3 +2,4 @@ recursive-include cpp *.hpp
 
 recursive-include ashmath/plotting/page *
 recursive-include ashmath/formal_mathematics/theories *
+include ashmath/nuclear_physics/nuclides.txt

@@ -205,12 +205,13 @@ def pairing_gap(nuclide, kind="n", points=3):
 
     Notes
     -----
-    With three points it's ``(-1)^N/2*(2B(N) - B(N - 1) - B(N + 1))`` for the binding energies B. Nuclides without a measured mass are estimated with `LiquidDrop`.
+    With three points it's ``(-1)^N/2*(2B(N) - B(N - 1) - B(N + 1))`` for the binding energies B. Nuclides that aren't in the table of `Nuclide` are estimated with
+    `LiquidDrop`, where the gap is only the pairing of the formula.
 
     Examples
     --------
     >>> f"{pairing_gap('Sn-120'):.3}"
-    '1.16 MeV'
+    '1.47 MeV'
     """
     from ..nuclear_physics.nuclides import Nuclide
     from ..nuclear_physics.units import shown

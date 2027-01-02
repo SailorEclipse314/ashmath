@@ -3198,6 +3198,24 @@ The orbits of protons in a nucleus that is stretched (to the right) or pressed f
        p.points(points, line=True, size=0.5, width=2, color="#1f77b4" if parity > 0 else "#d62728")
    p.show()
 
+.. image:: _static/gallery/nuclides.png
+   :alt: A long narrow band of colored points from the lower left to the upper right, with black ones along its middle
+
+All nuclides with a known half-life. The black ones are stable, and the brighter a color, the shorter they live. Light nuclei have as many neutrons as protons, heavy ones more:
+
+.. code-block:: python
+
+   colors = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"]
+   groups = {"#000000": [x for x in Nuclide.known() if x.stable]}
+   for x in Nuclide.known():
+       if x.half_life:
+           power = log(x.half_life.to("s").value, 10)
+           groups.setdefault(colors[sum(power < limit for limit in (7, 3, 0, -3))], []).append(x)
+   p = Plot(title="Chart of nuclides", x=(0, 180), y=(0, 120), x_label="neutrons", y_label="protons", legend=False)
+   for color, found in groups.items():
+       p.points([(x.N, x.Z) for x in found], size=3.5, color=color)
+   p.show()
+
 .. image:: _static/gallery/technetium.png
    :alt: A curve that falls, and one that rises from 0 and then falls together with it
 
